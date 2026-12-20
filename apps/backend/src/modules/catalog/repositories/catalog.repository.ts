@@ -5,7 +5,7 @@ import type {
   CategoryUpdateInput,
   ItemCreateInput,
   ItemUpdateInput,
-} from "@amal/schemas";
+} from "../schema";
 
 export interface CategoryRow {
   id: string;
