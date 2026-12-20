@@ -131,7 +131,7 @@ describe("Accounts service", () => {
       for (const byte of bytes) binary += String.fromCharCode(byte);
       return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
     };
-    const legacyHash = \`pbkdf2-sha256$100000$\${encode(salt)}$\${encode(derived)}\`;
+    const legacyHash = "pbkdf2-sha256$100000$" + encode(salt) + "$" + encode(derived);
     await env.DB.prepare("UPDATE user_credentials SET password_hash = ? WHERE user_id = ?")
       .bind(legacyHash, session.user.id).run();
 
