@@ -20,12 +20,15 @@
     "deploy:prod": "pnpm --filter @amal/backend exec wrangler deploy --env production"
   },
   "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.6.4",
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.49.1",
     "@types/node": "^22.10.0",
     "eslint": "^9.17.0",
     "prettier": "^3.4.2",
     "tsx": "^4.19.2",
     "typescript": "^5.5.4",
-    "vitest": "^2.1.8",
-    "playwright": "^1.49.1"
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.8"
   }
 }
