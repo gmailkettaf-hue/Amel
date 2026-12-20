@@ -15,6 +15,21 @@ describe("foundation D1 migrations", () => {
     ]);
   });
 
+  it("creates all Accounts-owned tables", async () => {
+    const result = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?) ORDER BY name",
+    ).bind("users", "user_credentials", "sessions", "user_roles", "verification_tokens", "login_attempts", "user_blocks").all<{ name: string }>();
+    expect(result.results.map(row => row.name)).toEqual([
+      "login_attempts",
+      "sessions",
+      "user_blocks",
+      "user_credentials",
+      "user_roles",
+      "users",
+      "verification_tokens",
+    ]);
+  });
+
   it("enforces valid outbox and inbox states", async () => {
     await expect(env.DB.prepare(
       "INSERT INTO _outbox (id, aggregate_id, aggregate_type, event_type, partition_key, payload, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
