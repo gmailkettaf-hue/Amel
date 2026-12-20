@@ -1,22 +1,45 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["@cloudflare/workers-types"],
-    "noEmit": true,
+    "types": [
+      "@cloudflare/workers-types"
+    ],
+    "noEmit": false,
     "composite": true,
     "baseUrl": ".",
     "paths": {
-      "@amal/errors": ["../../shared/errors/src/index.ts"],
-      "@amal/logging": ["../../shared/logging/src/index.ts"],
-      "@amal/events": ["../../shared/events/src/index.ts"],
-      "@amal/schemas": ["../../shared/schemas/src/index.ts"]
-    }
+      "@amal/errors": [
+        "../../shared/errors/src/index.ts"
+      ],
+      "@amal/logging": [
+        "../../shared/logging/src/index.ts"
+      ],
+      "@amal/events": [
+        "../../shared/events/src/index.ts"
+      ],
+      "@amal/schemas": [
+        "../../shared/schemas/src/index.ts"
+      ]
+    },
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist/types"
   },
   "references": [
-    { "path": "../../shared/errors" },
-    { "path": "../../shared/logging" },
-    { "path": "../../shared/events" },
-    { "path": "../../shared/schemas" }
+    {
+      "path": "../../shared/errors"
+    },
+    {
+      "path": "../../shared/logging"
+    },
+    {
+      "path": "../../shared/events"
+    },
+    {
+      "path": "../../shared/schemas"
+    }
   ],
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts"
+  ]
 }
