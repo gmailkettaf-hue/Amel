@@ -5,6 +5,7 @@ import {
   createOpaqueToken,
   hashOpaqueToken,
   hashPassword,
+  passwordNeedsRehash,
   signAccessToken,
   verifyAccessToken,
   verifyPassword,
@@ -18,6 +19,12 @@ describe("Accounts cryptography", () => {
     expect(await verifyPassword("wrong-password-value", encoded)).toBe(false);
     expect(await verifyPassword("anything", "plain-text-password")).toBe(false);
   }, 15_000);
+
+  it("detects legacy password hashes that need upgrading", () => {
+    expect(passwordNeedsRehash("pbkdf2-sha256$600000$abc$def")).toBe(false);
+    expect(passwordNeedsRehash("pbkdf2-sha256$100000$abc$def")).toBe(true);
+    expect(passwordNeedsRehash("unknown$600000$abc$def")).toBe(true);
+  });
 
   it("creates opaque refresh tokens and stores only their digest", async () => {
     const token = createOpaqueToken();
