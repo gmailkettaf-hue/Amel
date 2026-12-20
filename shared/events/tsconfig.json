@@ -2,9 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "noEmit": true,
-    "types": ["@cloudflare/workers-types"],
-    "rootDir": "src"
+    "noEmit": false,
+    "types": [
+      "@cloudflare/workers-types"
+    ],
+    "rootDir": "src",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist/types"
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts"
+  ]
 }
