@@ -26,3 +26,7 @@ CREATE TABLE IF NOT EXISTS customer_addresses (
 
 CREATE INDEX IF NOT EXISTS idx_customer_addresses_owner
   ON customer_addresses(customer_id, is_default DESC, created_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_customer_one_default_address
+  ON customer_addresses(customer_id)
+  WHERE is_default = 1;
