@@ -23,7 +23,7 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
     : "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
 };
 
-export const corsWhitelist: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
+export const corsWhitelist: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header("Origin");
   const configured = (c.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(v => v.trim()).filter(Boolean);
   const allowed = c.env.APP_ENV === "dev" ? new Set([...DEV_ORIGINS, ...configured]) : new Set(configured);
