@@ -27,5 +27,7 @@
   "admin_actions_log": "admin",
   "moderation_queue": "admin",
   "feature_flags": "admin",
-  "catalog_search_fts": "catalog"
+  "catalog_search_fts": "catalog",
+  "customer_profiles": "customers",
+  "customer_addresses": "customers"
 }
