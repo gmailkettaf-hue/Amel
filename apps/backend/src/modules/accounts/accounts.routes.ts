@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { ValidationError } from "@amal/errors";
 import {
   blockUserSchema,
@@ -21,7 +21,7 @@ import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
 
-function requestMeta(context: Parameters<Parameters<Hono<AppEnv>["post"]>[1]>[0]) {
+function requestMeta(context: Context<AppEnv>) {
   const forwarded = context.req.header("CF-Connecting-IP") ??
     context.req.header("X-Forwarded-For")?.split(",")[0]?.trim();
   return {
@@ -30,11 +30,11 @@ function requestMeta(context: Parameters<Parameters<Hono<AppEnv>["post"]>[1]>[0]
   };
 }
 
-function service(context: Parameters<Parameters<Hono<AppEnv>["post"]>[1]>[0]) {
+function service(context: Context<AppEnv>) {
   return new AccountsService(context.env.DB, context.env);
 }
 
-function userIdParam(context: { req: { param(name: string): string } }): string {
+function userIdParam(context: Context<AppEnv>): string {
   const userId = context.req.param("userId");
   if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(userId)) {
     throw new ValidationError([{ field: "userId", code: "invalid_format" }]);
