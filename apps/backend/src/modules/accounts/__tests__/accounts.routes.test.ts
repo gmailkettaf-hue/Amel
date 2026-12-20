@@ -88,6 +88,12 @@ describe("Accounts HTTP routes", () => {
     expect(me.status).toBe(200);
     expect((await me.json() as { id: string }).id).toBe(verified.user.id);
 
+    const badLogin = await jsonRequest("/api/v1/accounts/login", {
+      phone: "0551234567",
+      password: "incorrect-password",
+    });
+    expect(badLogin.status).toBe(401);
+
     const login = await jsonRequest("/api/v1/accounts/login", {
       phone: "0551234567",
       password,
@@ -146,6 +152,10 @@ describe("Accounts HTTP routes", () => {
   it("enforces authentication, role guards and user block permissions", async () => {
     const missingAuth = await app.request("/api/v1/accounts/me", undefined, workerEnv);
     expect(missingAuth.status).toBe(401);
+    const invalidToken = await app.request("/api/v1/accounts/me", {
+      headers: { Authorization: "Bearer invalid.token.value" },
+    }, workerEnv);
+    expect(invalidToken.status).toBe(401);
 
     const invalidRole = await signAccessToken(
       "01ARZ3NDEKTSV4RRFFQ69G5FAV",
