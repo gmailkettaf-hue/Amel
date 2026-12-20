@@ -174,6 +174,12 @@ export class AccountsRepository {
     return result.meta.changes === 1 ? id : null;
   }
 
+  async updatePasswordHash(userId: string, passwordHash: string, now: number): Promise<void> {
+    await retrySqliteBusy(() => this.db.prepare(
+      "UPDATE user_credentials SET password_hash = ?, password_updated_at = ?, updated_at = ? WHERE user_id = ?",
+    ).bind(passwordHash, now, now, userId).run());
+  }
+
   async countFailedLogins(phone: string, since: number): Promise<number> {
     const result = await this.db.prepare(
       "SELECT COUNT(*) AS total FROM login_attempts WHERE phone = ? AND action = 'login' AND success = 0 AND attempted_at >= ?",
