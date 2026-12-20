@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { registerAuth } from "@amal/auth";
 import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./modules/accounts";
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
+import { registerCustomerRoutes } from "./modules/customers";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
@@ -17,6 +18,7 @@ app.get("/health", (c) => c.json({ ok: true, service: "amal-backend" }));
 app.get("/api/v1", (c) => c.json({ name: "AMAL API", version: "v1" }));
 registerAccountsRoutes(app);
 registerCatalogRoutes(app);
+registerCustomerRoutes(app);
 
 export default {
   fetch: app.fetch,
