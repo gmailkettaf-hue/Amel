@@ -6,6 +6,12 @@ const PASSWORD_ITERATIONS = 600_000;
 const PASSWORD_HASH_BITS = 256;
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.length);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function encodeBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -32,7 +38,7 @@ export async function hashPassword(password: string): Promise<string> {
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",
-    salt,
+    salt: toArrayBuffer(salt),
     iterations: PASSWORD_ITERATIONS,
     hash: "SHA-256",
   }, material, PASSWORD_HASH_BITS);
@@ -54,7 +60,7 @@ export async function verifyPassword(password: string, encoded: string): Promise
     const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits({
       name: "PBKDF2",
-      salt,
+      salt: toArrayBuffer(salt),
       iterations,
       hash: "SHA-256",
     }, material, PASSWORD_HASH_BITS);
@@ -123,7 +129,7 @@ export async function verifyAccessToken(
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
-      decodeBase64Url(encodedSignature),
+      toArrayBuffer(decodeBase64Url(encodedSignature)),
       encoder.encode(`${encodedHeader}.${encodedPayload}`),
     );
     if (!valid) return null;
