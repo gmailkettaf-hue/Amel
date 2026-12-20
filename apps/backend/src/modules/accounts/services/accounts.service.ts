@@ -23,7 +23,7 @@ import {
   verifyPassword,
 } from "./crypto";
 import { createOtpSender, DEVELOPMENT_OTP_CODE, OTP_TTL_MS } from "./otp";
-import { AccountsRepository, type AccountRow, type SessionInput, type SessionRow } from "../repositories/accounts.repository";
+import { AccountsRepository, type AccountRow, type SessionInput } from "../repositories/accounts.repository";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const THIRTY_MINUTES = 30 * 60 * 1000;
@@ -70,7 +70,7 @@ export class AccountsService {
   private readonly repository: AccountsRepository;
   private readonly otpSender;
 
-  constructor(private readonly db: D1Database, private readonly env: Env) {
+  constructor(db: D1Database, private readonly env: Env) {
     this.repository = new AccountsRepository(db);
     this.otpSender = createOtpSender(env);
   }
