@@ -1,6 +1,9 @@
 {
   "files": [],
   "references": [
-    { "path": "./apps/backend" }
+    { "path": "./apps/backend" },
+    { "path": "./apps/customer" },
+    { "path": "./apps/artisan" },
+    { "path": "./apps/admin" }
   ]
 }
