@@ -10,8 +10,6 @@ const THIRTY_DAYS = 30 * DAY;
  * is governed by ADR-003 and must be settled before Notifications.
  */
 export async function runMaintenance(db: D1Database, now = Date.now()): Promise<void> {
-  const staleOutbox = db.prepare(`(status = 'failed' AND attempts >= 6) OR (status = 'pending' AND created_at < ?)`);
-
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO _outbox_dlq
       (id, aggregate_id, aggregate_type, event_type, schema_version, payload, metadata, created_at, failed_at, error_message, attempts)
