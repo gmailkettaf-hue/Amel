@@ -29,6 +29,8 @@ export default defineWorkersConfig({
         "../../shared/schemas/src/**/*.ts": 100,
         "../../shared/errors/src/**/*.ts": 90,
         "../../shared/logging/src/**/*.ts": 90,
+        "src/modules/**/*.service.ts": { lines: 80 },
+        "src/modules/**/*.routes.ts": { lines: 70 },
       },
     },
   },
