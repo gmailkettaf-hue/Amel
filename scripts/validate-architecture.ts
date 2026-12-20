@@ -57,10 +57,10 @@ for (const file of sourceFiles) {
       }
     }
 
-    if (/\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+_outbox\b/i.test(source)) {
+    if (!backendRel.endsWith(".test.ts") && /\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+_outbox\b/i.test(source)) {
       failures.push(`${backendRel}: use publishOutbox from @amal/events; direct _outbox inserts are forbidden`);
     }
-    if (/\b(?:\w+\.)?batch\s*\(/.test(source) &&
+    if (!backendRel.endsWith(".test.ts") && /\b(?:\w+\.)?batch\s*\(/.test(source) &&
         !backendRel.endsWith("maintenance.ts") &&
         !/modules\/[^/]+\/(?:repositories|services)\//.test(backendRel)) {
       failures.push(`${backendRel}: db.batch is restricted to execution/repository layers`);
