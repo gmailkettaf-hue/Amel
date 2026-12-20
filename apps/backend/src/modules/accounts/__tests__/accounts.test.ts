@@ -1,0 +1,165 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "cloudflare:test";
+import { ConflictError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
+import type { Env } from "../../../types";
+import { AccountsRepository } from "../repositories/accounts.repository";
+import { AccountsService } from "../services/accounts.service";
+
+const workerEnv: Env = {
+  DB: env.DB,
+  APP_ENV: "test",
+  JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum",
+};
+const meta = { ip: "198.51.100.25", userAgent: "AMAL tests" };
+const password = "correct-horse-battery";
+
+function service() {
+  return new AccountsService(env.DB, workerEnv);
+}
+
+async function registerAndVerify(phone = "0551234567", displayName = "Test User") {
+  const accounts = service();
+  const challenge = await accounts.register({
+    phone,
+    password,
+    displayName,
+    roles: ["customer", "artisan"],
+  }, meta);
+  const session = await accounts.verifyOtp({
+    challengeId: challenge.challengeId,
+    code: "000000",
+  }, meta);
+  return { accounts, challenge, session };
+}
+
+describe("Accounts service", () => {
+  beforeEach(async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM user_blocks"),
+      env.DB.prepare("DELETE FROM sessions"),
+      env.DB.prepare("DELETE FROM verification_tokens"),
+      env.DB.prepare("DELETE FROM login_attempts"),
+      env.DB.prepare("DELETE FROM user_roles"),
+      env.DB.prepare("DELETE FROM user_credentials"),
+      env.DB.prepare("DELETE FROM users"),
+      env.DB.prepare("DELETE FROM _outbox"),
+      env.DB.prepare("DELETE FROM _outbox_dlq"),
+      env.DB.prepare("DELETE FROM _inbox"),
+      env.DB.prepare("DELETE FROM _idempotency"),
+    ]);
+  });
+
+  it("registers, verifies and publishes the account event atomically", async () => {
+    const accounts = service();
+    const challenge = await accounts.register({
+      phone: "0551234567",
+      password,
+      displayName: "Test User",
+      roles: ["customer", "artisan"],
+    }, meta);
+
+    expect(challenge.debugCode).toBe("000000");
+    expect(challenge.challengeId).toHaveLength(26);
+
+    const pending = await env.DB.prepare("SELECT status FROM users WHERE phone = ?")
+      .bind("+213551234567").first<{ status: string }>();
+    expect(pending?.status).toBe("pending_verification");
+
+    const session = await accounts.verifyOtp({ challengeId: challenge.challengeId, code: "000000" }, meta);
+    expect(session.tokenType).toBe("Bearer");
+    expect(session.expiresIn).toBe(900);
+    expect(session.user.roles).toEqual(["artisan", "customer"]);
+
+    const active = await env.DB.prepare("SELECT status, phone_verified_at FROM users WHERE id = ?")
+      .bind(session.user.id).first<{ status: string; phone_verified_at: number | null }>();
+    expect(active?.status).toBe("active");
+    expect(active?.phone_verified_at).not.toBeNull();
+
+    const event = await env.DB.prepare(
+      "SELECT event_type FROM _outbox WHERE aggregate_id = ? AND event_type = 'Accounts.UserRegistered'",
+    ).bind(session.user.id).first<{ event_type: string }>();
+    expect(event?.event_type).toBe("Accounts.UserRegistered");
+  });
+
+  it("rejects duplicate phone registration", async () => {
+    const accounts = service();
+    await accounts.register({ phone: "0551234567", password, displayName: "First", roles: ["customer"] }, meta);
+    await expect(accounts.register({
+      phone: "+213551234567",
+      password,
+      displayName: "Second",
+      roles: ["artisan"],
+    }, meta)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("logs in, rotates refresh tokens, and revokes the new session on logout", async () => {
+    const { accounts, session } = await registerAndVerify();
+    const login = await accounts.login({ phone: "0551234567", password }, meta);
+    expect(login.user.id).toBe(session.user.id);
+    expect(login.refreshToken).not.toBe(session.refreshToken);
+
+    const refreshed = await accounts.refresh(login.refreshToken, meta);
+    expect(refreshed.refreshToken).not.toBe(login.refreshToken);
+    await expect(accounts.refresh(login.refreshToken, meta)).rejects.toBeInstanceOf(UnauthorizedError);
+
+    await accounts.logout(refreshed.refreshToken);
+    await expect(accounts.refresh(refreshed.refreshToken, meta)).rejects.toBeInstanceOf(UnauthorizedError);
+  }, 20_000);
+
+  it("limits OTP requests and locks a challenge after five invalid codes", async () => {
+    const accounts = service();
+    const challenge = await accounts.register({
+      phone: "0551234567",
+      password,
+      displayName: "Test User",
+      roles: ["customer"],
+    }, meta);
+
+    await accounts.requestOtp({ phone: "0551234567" }, meta);
+    await accounts.requestOtp({ phone: "0551234567" }, meta);
+    await expect(accounts.requestOtp({ phone: "0551234567" }, meta))
+      .rejects.toBeInstanceOf(TooManyRequestsError);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await expect(accounts.verifyOtp({ challengeId: challenge.challengeId, code: "111111" }, meta))
+        .rejects.toBeInstanceOf(UnauthorizedError);
+    }
+    await expect(accounts.verifyOtp({ challengeId: challenge.challengeId, code: "000000" }, meta))
+      .rejects.toBeInstanceOf(TooManyRequestsError);
+  });
+
+  it("locks an account after five failed logins and enforces the IP ceiling", async () => {
+    const accounts = service();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await expect(accounts.login({ phone: "0551234567", password }, meta))
+        .rejects.toBeInstanceOf(UnauthorizedError);
+    }
+    await expect(accounts.login({ phone: "0551234567", password }, meta))
+      .rejects.toBeInstanceOf(TooManyRequestsError);
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const phone = `055000000${attempt}`;
+      await expect(accounts.login({ phone, password }, { ...meta, ip: "198.51.100.99" }))
+        .rejects.toBeInstanceOf(UnauthorizedError);
+    }
+    await expect(accounts.login({ phone: "0550000010", password }, { ...meta, ip: "198.51.100.99" }))
+      .rejects.toBeInstanceOf(TooManyRequestsError);
+  });
+
+  it("creates and removes global user blocks with ownership-scoped queries", async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)")
+        .bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "+213551111111", "Blocker", Date.now(), Date.now()),
+      env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)")
+        .bind("01ARZ3NDEKTSV4RRFFQ69G5FAW", "+213552222222", "Blocked", Date.now(), Date.now()),
+    ]);
+    const repository = new AccountsRepository(env.DB);
+    await repository.blockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "spam");
+    expect(await repository.hasUserBlock("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(true);
+    await expect(repository.blockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"))
+      .rejects.toThrow();
+    expect(await repository.unblockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(true);
+    expect(await repository.hasUserBlock("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
+    expect(await repository.unblockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
+  });
+});
