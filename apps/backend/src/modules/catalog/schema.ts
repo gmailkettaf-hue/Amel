@@ -6,6 +6,7 @@ export {
   itemUpdateSchema,
   catalogSearchSchema,
   catalogItemsQuerySchema,
+  emptyInputSchema,
   type CategoryCreateInput,
   type CategoryUpdateInput,
   type ItemCreateInput,
