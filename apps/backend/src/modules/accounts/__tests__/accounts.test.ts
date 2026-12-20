@@ -106,6 +106,37 @@ describe("Accounts service", () => {
     await expect(accounts.refresh(refreshed.refreshToken, meta)).rejects.toBeInstanceOf(UnauthorizedError);
   }, 20_000);
 
+  it("upgrades a legacy PBKDF2 hash after successful login", async () => {
+    const { session } = await registerAndVerify();
+    const salt = new Uint8Array(16).fill(7);
+    const material = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const derived = new Uint8Array(await crypto.subtle.deriveBits({
+      name: "PBKDF2",
+      salt: salt.buffer,
+      iterations: 100_000,
+      hash: "SHA-256",
+    }, material, 256));
+    const encode = (bytes: Uint8Array) => {
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    };
+    const legacyHash = \`pbkdf2-sha256$100000$\${encode(salt)}$\${encode(derived)}\`;
+    await env.DB.prepare("UPDATE user_credentials SET password_hash = ? WHERE user_id = ?")
+      .bind(legacyHash, session.user.id).run();
+
+    await service().login({ phone: "0551234567", password }, meta);
+    const updated = await env.DB.prepare("SELECT password_hash FROM user_credentials WHERE user_id = ?")
+      .bind(session.user.id).first<{ password_hash: string }>();
+    expect(updated?.password_hash).toMatch(/^pbkdf2-sha256\\$600000\\$/);
+  }, 20_000);
+
   it("limits OTP requests and locks a challenge after five invalid codes", async () => {
     const accounts = service();
     const challenge = await accounts.register({
