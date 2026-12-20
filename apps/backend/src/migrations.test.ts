@@ -30,6 +30,19 @@ describe("foundation D1 migrations", () => {
     ]);
   });
 
+  it("creates and seeds the bilingual Catalog tables and FTS5 index", async () => {
+    const categories = await env.DB.prepare("SELECT COUNT(*) AS total FROM service_categories")
+      .first<{ total: number }>();
+    const items = await env.DB.prepare("SELECT COUNT(*) AS total FROM service_items")
+      .first<{ total: number }>();
+    const fts = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'catalog_search_fts'",
+    ).first<{ name: string }>();
+    expect(categories?.total).toBe(12);
+    expect(items?.total).toBe(24);
+    expect(fts?.name).toBe("catalog_search_fts");
+  });
+
   it("enforces valid outbox and inbox states", async () => {
     await expect(env.DB.prepare(
       "INSERT INTO _outbox (id, aggregate_id, aggregate_type, event_type, partition_key, payload, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
