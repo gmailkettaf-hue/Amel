@@ -5,16 +5,27 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev:backend": "pnpm --filter @amal/backend dev",
+    "dev:customer": "pnpm --filter @amal/customer dev",
+    "dev:artisan": "pnpm --filter @amal/artisan dev",
+    "dev:admin": "pnpm --filter @amal/admin dev",
     "test": "pnpm -r --if-present test",
+    "test:backend": "pnpm --filter @amal/backend test",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
-    "build": "pnpm -r --if-present build"
+    "validate:arch": "tsx scripts/validate-architecture.ts",
+    "build": "pnpm -r --if-present build",
+    "deploy:staging": "pnpm --filter @amal/backend exec wrangler deploy --env staging",
+    "deploy:prod": "pnpm --filter @amal/backend exec wrangler deploy --env production"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "eslint": "^9.17.0",
     "prettier": "^3.4.2",
-    "typescript": "^5.5.4"
+    "tsx": "^4.19.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.8",
+    "playwright": "^1.49.1"
   }
 }
