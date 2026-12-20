@@ -18,7 +18,7 @@ export default defineWorkersConfig({
       },
     },
     coverage: {
-      provider: "v8",
+      provider: "istanbul",
       include: [
         "src/**/*.ts",
         "../../shared/schemas/src/**/*.ts",
