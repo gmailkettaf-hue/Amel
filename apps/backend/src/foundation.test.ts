@@ -72,6 +72,12 @@ describe("shared logging", () => {
     });
   });
 
+  it("marks cyclic references instead of crashing redaction", () => {
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(redact(circular)).toEqual({ self: "[Circular]" });
+  });
+
   it("writes all log levels through their matching console method", () => {
     const info = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
