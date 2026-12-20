@@ -12,6 +12,7 @@ export const categoryCreateSchema = z.object({
   parentId: z.string().length(26).nullable().optional(),
   iconKey: z.string().trim().max(64).optional(),
   sortOrder: z.number().int().min(0).max(10_000).default(0),
+  isActive: z.boolean().default(true),
 }).strict();
 
 export const categoryUpdateSchema = categoryCreateSchema.partial()
@@ -25,6 +26,7 @@ export const itemCreateSchema = z.object({
   descriptionAr: z.string().trim().max(500).optional(),
   descriptionFr: z.string().trim().max(500).optional(),
   sortOrder: z.number().int().min(0).max(10_000).default(0),
+  isActive: z.boolean().default(true),
 }).strict();
 
 export const itemUpdateSchema = itemCreateSchema.partial()
