@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import * as ts from "typescript";
 
 const root = process.cwd();
 const backend = join(root, "apps/backend/src");
@@ -36,19 +37,28 @@ for (const file of sourceFiles) {
       }
     }
 
-    const authIndex = source.indexOf("requireAuth(");
-    const roleIndex = source.indexOf("requireRole(");
-    const permissionIndex = source.indexOf("requirePermission(");
-    const validationIndex = source.indexOf("validateInput(");
-    if (roleIndex >= 0 && (authIndex < 0 || authIndex > roleIndex)) {
-      failures.push(`${backendRel}: requireAuth must precede requireRole`);
+    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    function checkRouteGuards(node: ts.Node): void {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          ["get", "post", "put", "patch", "delete"].includes(node.expression.name.text)) {
+        const middlewareText = node.arguments.slice(1, -1).map(argument => argument.getText(sourceFile)).join("\\n");
+        const authIndex = middlewareText.indexOf("requireAuth(");
+        const roleIndex = middlewareText.indexOf("requireRole(");
+        const permissionIndex = middlewareText.indexOf("requirePermission(");
+        const validationIndex = middlewareText.indexOf("validateInput(");
+        const protectedRoute = authIndex >= 0 || roleIndex >= 0 || permissionIndex >= 0;
+
+        if (protectedRoute) {
+          if (authIndex < 0 || roleIndex < 0 || permissionIndex < 0 || validationIndex < 0) {
+            failures.push(`${backendRel}: protected route must include all four guards`);
+          } else if (!(authIndex < roleIndex && roleIndex < permissionIndex && permissionIndex < validationIndex)) {
+            failures.push(`${backendRel}: protected route guards must follow requireAuth -> requireRole -> requirePermission -> validateInput`);
+          }
+        }
+      }
+      ts.forEachChild(node, checkRouteGuards);
     }
-    if (permissionIndex >= 0 && (authIndex < 0 || authIndex > permissionIndex || (roleIndex >= 0 && roleIndex > permissionIndex))) {
-      failures.push(`${backendRel}: auth guards must follow requireAuth -> requireRole -> requirePermission`);
-    }
-    if (validationIndex >= 0 && ((authIndex >= 0 && authIndex > validationIndex) || (roleIndex >= 0 && roleIndex > validationIndex) || (permissionIndex >= 0 && permissionIndex > validationIndex))) {
-      failures.push(`${backendRel}: validateInput must follow authentication guards`);
-    }
+    checkRouteGuards(sourceFile);
 
     for (const [table, owner] of Object.entries(ownership)) {
       if (owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
