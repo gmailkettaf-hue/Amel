@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
+import { logger, redact } from "@amal/logging";
+import { roleSchema } from "@amal/schemas";
 import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
-import { logger, redact } from "@amal/logging";
-import { roleSchema } from "@amal/schemas";
-import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database };
 
@@ -64,10 +64,25 @@ describe("shared logging", () => {
     expect(redact({
       user: { email: "private@example.com", phone: "+213000000000", displayName: "Amal" },
       request: { ip: "192.0.2.1", route: "/health" },
+      metadata: [{ token: "secret", count: 2 }],
     })).toEqual({
       user: { email: "[REDACTED]", phone: "[REDACTED]", displayName: "Amal" },
       request: { ip: "[REDACTED]", route: "/health" },
+      metadata: [{ token: "[REDACTED]", count: 2 }],
     });
+  });
+
+  it("writes all log levels through their matching console method", () => {
+    const info = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    logger.info("started", { requestId: "r1" });
+    logger.warn("slow", {});
+    logger.error("failed", {});
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 });
 
@@ -88,18 +103,3 @@ describe("shared errors", () => {
     expect(new ConflictError().status).toBe(409);
   });
 });
-
-  it("writes all log levels through their matching console method", () => {
-    const info = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    logger.info("started", { requestId: "r1" });
-    logger.warn("slow", {});
-    logger.error("failed", {});
-    expect(info).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledTimes(1);
-    info.mockRestore();
-    warn.mockRestore();
-    error.mockRestore();
-  });
