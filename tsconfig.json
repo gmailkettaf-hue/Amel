@@ -1,6 +1,12 @@
 {
   "files": [],
   "references": [
+    { "path": "./shared/errors" },
+    { "path": "./shared/logging" },
+    { "path": "./shared/auth" },
+    { "path": "./shared/events" },
+    { "path": "./shared/schemas" },
+    { "path": "./shared/ui" },
     { "path": "./apps/backend" },
     { "path": "./apps/customer" },
     { "path": "./apps/artisan" },
