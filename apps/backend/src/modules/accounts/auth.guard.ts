@@ -6,7 +6,7 @@ import type { AppEnv } from "../../types";
 import { verifyAccessToken } from "./services/crypto";
 
 const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
-  customer: ["accounts:read:self", "accounts:block", "accounts:unblock"],
+  customer: ["accounts:read:self", "accounts:block", "accounts:unblock", "customers:profile:manage"],
   artisan: ["accounts:read:self", "accounts:block", "accounts:unblock"],
   admin: ["accounts:read:self", "accounts:read:any", "accounts:block", "accounts:unblock", "catalog:manage"],
   super_admin: ["*"],
