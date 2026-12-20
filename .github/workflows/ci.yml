@@ -13,14 +13,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Require committed pnpm lockfile
         if: hashFiles('pnpm-lock.yaml') == ''
         run: |
           echo "::error::pnpm-lock.yaml is missing. Merge the generated lockfile PR first."
           exit 1
-      - name: Checkout
-        if: hashFiles('pnpm-lock.yaml') != ''
-        uses: actions/checkout@v4
       - name: Setup pnpm
         if: hashFiles('pnpm-lock.yaml') != ''
         uses: pnpm/action-setup@v4
