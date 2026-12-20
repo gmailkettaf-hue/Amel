@@ -1,3 +1,4 @@
+import { BadRequestError, ConflictError, NotFoundError } from "@amal/errors";
 import { AccountsRepository } from "./repositories/accounts.repository";
 
 export { accountsAuth } from "./auth.guard";
@@ -22,7 +23,24 @@ export async function blockUser(
   blockedUserId: string,
   reason?: string,
 ): Promise<void> {
-  return new AccountsRepository(db).blockUser(blockerUserId, blockedUserId, reason);
+  if (blockerUserId === blockedUserId) {
+    throw new BadRequestError("You cannot block your own account");
+  }
+  const repository = new AccountsRepository(db);
+  const [blocker, blocked] = await Promise.all([
+    repository.getUserById(blockerUserId),
+    repository.getUserById(blockedUserId),
+  ]);
+  if (!blocker || !blocked) throw new NotFoundError("Account not found");
+  try {
+    await repository.blockUser(blockerUserId, blockedUserId, reason);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/UNIQUE constraint failed: user_blocks/i.test(message)) {
+      throw new ConflictError("This account is already blocked");
+    }
+    throw error;
+  }
 }
 
 export async function unblockUser(
