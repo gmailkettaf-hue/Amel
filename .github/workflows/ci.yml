@@ -11,33 +11,48 @@ permissions:
 
 jobs:
   verify:
-    if: hashFiles('pnpm-lock.yaml') != ''
     runs-on: ubuntu-latest
     steps:
+      - name: Require committed pnpm lockfile
+        if: hashFiles('pnpm-lock.yaml') == ''
+        run: |
+          echo "::error::pnpm-lock.yaml is missing. Merge the generated lockfile PR first."
+          exit 1
       - name: Checkout
+        if: hashFiles('pnpm-lock.yaml') != ''
         uses: actions/checkout@v4
       - name: Setup pnpm
+        if: hashFiles('pnpm-lock.yaml') != ''
         uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
       - name: Setup Node
+        if: hashFiles('pnpm-lock.yaml') != ''
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - name: Install locked dependencies
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm install --frozen-lockfile
       - name: Typecheck
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm typecheck
       - name: Lint
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm lint
       - name: Architecture validation
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm validate:arch
       - name: Unit and integration tests with coverage
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm test
       - name: Install Playwright browser
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm exec playwright install --with-deps chromium
       - name: End-to-end tests
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm test:e2e
       - name: Build all workspaces
+        if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm build
