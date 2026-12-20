@@ -1,11 +1,15 @@
 type LogContext = Record<string, unknown>;
-const SENSITIVE_KEY = /password|token|authorization|secret|phone|email|credential|cookie|address|birthdate|ip/i;
+const SENSITIVE_KEY = /password|token|authorization|secret|phone|email|credential|cookie|address|birthdate|(^|[_-])ip($|[_-])/i;
 
 function sanitize(value: unknown, seen: WeakSet<object>): unknown {
-  if (Array.isArray(value)) return value.map(item => sanitize(item, seen));
   if (value && typeof value === "object") {
     if (seen.has(value)) return "[Circular]";
     seen.add(value);
+    if (Array.isArray(value)) {
+      const safe = value.map(item => sanitize(item, seen));
+      seen.delete(value);
+      return safe;
+    }
     const safe = Object.fromEntries(Object.entries(value).map(([key, nested]) => [
       key,
       SENSITIVE_KEY.test(key) ? "[REDACTED]" : sanitize(nested, seen),
