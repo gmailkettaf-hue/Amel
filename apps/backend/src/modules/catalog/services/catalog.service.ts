@@ -5,7 +5,7 @@ import type {
   CatalogSearchInput,
   ItemCreateInput,
   ItemUpdateInput,
-} from "@amal/schemas";
+} from "../schema";
 import { CatalogRepository, type CategoryRow, type ItemRow } from "../repositories/catalog.repository";
 
 function categoryView(row: CategoryRow) {
