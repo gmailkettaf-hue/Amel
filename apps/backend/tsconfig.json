@@ -12,5 +12,11 @@
       "@amal/schemas": ["../../shared/schemas/src/index.ts"]
     }
   },
+  "references": [
+    { "path": "../../shared/errors" },
+    { "path": "../../shared/logging" },
+    { "path": "../../shared/events" },
+    { "path": "../../shared/schemas" }
+  ],
   "include": ["src/**/*.ts"]
 }
