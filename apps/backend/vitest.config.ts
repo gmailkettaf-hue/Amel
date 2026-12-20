@@ -13,7 +13,7 @@ export default defineWorkersConfig({
       workers: {
         wrangler: { configPath: "./wrangler.toml" },
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations },
+          bindings: { TEST_MIGRATIONS: migrations, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum" },
         },
       },
     },
