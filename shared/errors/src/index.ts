@@ -29,3 +29,13 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(message = "Conflict") { super(message, "CONFLICT", 409); }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = "Too many requests") { super(message, "RATE_LIMITED", 429); }
+}
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "Service temporarily unavailable") { super(message, "SERVICE_UNAVAILABLE", 503); }
+}
+export class BadRequestError extends AppError {
+  constructor(message = "Bad request") { super(message, "BAD_REQUEST", 400); }
+}
