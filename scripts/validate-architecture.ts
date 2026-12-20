@@ -52,7 +52,7 @@ for (const file of sourceFiles) {
 
     for (const [table, owner] of Object.entries(ownership)) {
       if (owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
-          new RegExp(\`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+\${table}\\b\`, "i").test(source)) {
+          new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+${table}\\b`, "i").test(source)) {
         failures.push(`${backendRel}: SQL access to ${table} owned by ${owner}`);
       }
     }
@@ -60,7 +60,7 @@ for (const file of sourceFiles) {
     if (/\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+_outbox\b/i.test(source)) {
       failures.push(`${backendRel}: use publishOutbox from @amal/events; direct _outbox inserts are forbidden`);
     }
-    if (/\\b(?:\w+\.)?batch\\s*\\(/.test(source) &&
+    if (/\b(?:\w+\.)?batch\s*\(/.test(source) &&
         !backendRel.endsWith("maintenance.ts") &&
         !/modules\/[^/]+\/(?:repositories|services)\//.test(backendRel)) {
       failures.push(`${backendRel}: db.batch is restricted to execution/repository layers`);
