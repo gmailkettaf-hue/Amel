@@ -68,6 +68,10 @@ export class CustomersRepository {
     const results = await this.db.batch([
       this.db.prepare("DELETE FROM customer_addresses WHERE customer_id = ? AND id = ?").bind(userId, id),
       ...publishOutboxIfChanged(this.db, { id: ulid(), aggregateId: userId, aggregateType: "CustomerAddress", eventType: "Customers.AddressDeleted", schemaVersion: 1, partitionKey: userId, payload: { addressId: id, userId }, createdAt: Date.now() }),
+      this.db.prepare(`UPDATE customer_addresses SET is_default = 1, updated_at = ?
+        WHERE id = (SELECT id FROM customer_addresses WHERE customer_id = ? ORDER BY created_at DESC LIMIT 1)
+          AND changes() = 1
+          AND NOT EXISTS (SELECT 1 FROM customer_addresses WHERE customer_id = ? AND is_default = 1)`).bind(Date.now(), userId, userId),
     ]);
     return results[0].meta.changes === 1;
   }
