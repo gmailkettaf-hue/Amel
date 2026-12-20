@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types"],
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@amal/errors": ["../../shared/errors/src/index.ts"],
+      "@amal/logging": ["../../shared/logging/src/index.ts"],
+      "@amal/events": ["../../shared/events/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}
