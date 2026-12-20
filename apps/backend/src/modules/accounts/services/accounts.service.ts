@@ -230,8 +230,16 @@ export class AccountsService {
   async verifyOtp(input: VerifyOtpInput, meta: RequestMeta): Promise<SessionResponse> {
     this.assertTokenConfiguration();
     const now = Date.now();
-    const attemptId = await this.recordAttempt("", meta, "otp_verify", "ip", 5, FIFTEEN_MINUTES, now);
     const verification = await this.repository.getVerification(input.challengeId);
+    const attemptId = await this.recordAttempt(
+      verification?.phone ?? "",
+      meta,
+      "otp_verify",
+      verification ? "phone" : "ip",
+      5,
+      FIFTEEN_MINUTES,
+      now,
+    );
     if (!verification || verification.consumed_at !== null || verification.expires_at <= now ||
         (verification.locked_until !== null && verification.locked_until > now)) {
       throw new UnauthorizedError("Invalid or expired verification code");
@@ -265,10 +273,10 @@ export class AccountsService {
     this.assertTokenConfiguration();
     const phone = normalizePhone(input.phone);
     const now = Date.now();
-    const attemptId = await this.recordAttempt(phone, meta, "login", "ip", 10, FIFTEEN_MINUTES, now);
     if (await this.repository.countFailedLogins(phone, now - THIRTY_MINUTES) >= 5) {
       throw new TooManyRequestsError("Account temporarily locked after repeated failed logins");
     }
+    const attemptId = await this.recordAttempt(phone, meta, "login", "ip", 10, FIFTEEN_MINUTES, now);
 
     const user = await this.repository.findUserByPhone(phone);
     const credential = user ? await this.repository.getCredential(user.id) : null;
