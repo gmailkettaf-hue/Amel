@@ -35,7 +35,7 @@ function service(context: Context<AppEnv>) {
 }
 
 function userIdParam(context: Context<AppEnv>): string {
-  const userId = context.req.param("userId");
+  const userId = context.req.param("userId") ?? "";
   if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(userId)) {
     throw new ValidationError([{ field: "userId", code: "invalid_format" }]);
   }
