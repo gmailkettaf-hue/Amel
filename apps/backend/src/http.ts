@@ -59,7 +59,7 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
 
 export function validateInput(
   schema: ZodTypeAny,
-  target: "json" | "none" = "json",
+  target: "json" | "none" | "query" = "json",
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     let input: unknown = {};
@@ -69,6 +69,8 @@ export function validateInput(
       } catch {
         throw new BadRequestError("Malformed JSON body");
       }
+    } else if (target === "query") {
+      input = c.req.query();
     }
     const parsed = schema.safeParse(input);
     if (!parsed.success) {
