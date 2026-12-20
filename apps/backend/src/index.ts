@@ -3,7 +3,7 @@ import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { Env } from "./types";
 
-const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<{ Bindings: Env }>();
 app.use("*", securityHeaders);
 app.use("*", corsWhitelist);
 installErrorHandler(app);
