@@ -25,11 +25,13 @@ for (const file of sourceFiles) {
       failures.push(`${rel}: cross-module import must use modules/${moduleImport[1]}/index.ts`);
     }
   }
-  const guarded = source.includes("requireRole") || source.includes("requirePermission");
-  if (guarded && source.indexOf("requireAuth") > source.indexOf("requireRole") && source.includes("requireRole")) {
+  const authIndex = source.indexOf("requireAuth(");
+  const roleIndex = source.indexOf("requireRole(");
+  const permissionIndex = source.indexOf("requirePermission(");
+  if (roleIndex >= 0 && (authIndex < 0 || authIndex > roleIndex)) {
     failures.push(`${rel}: requireAuth must precede requireRole`);
   }
-  if (guarded && source.includes("requirePermission") && source.indexOf("requireAuth") > source.indexOf("requirePermission")) {
+  if (permissionIndex >= 0 && (authIndex < 0 || authIndex > permissionIndex)) {
     failures.push(`${rel}: requireAuth must precede requirePermission`);
   }
   for (const [table, owner] of Object.entries(ownership)) {
