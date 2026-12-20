@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { publishOutbox } from "@amal/events";
+import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import type {
   CategoryCreateInput,
   CategoryUpdateInput,
@@ -85,10 +85,10 @@ export class CatalogRepository {
   async listItems(categoryId?: string, limit = 50): Promise<ItemRow[]> {
     const result = categoryId
       ? await this.db.prepare(
-        "SELECT * FROM service_items WHERE category_id = ? AND is_active = 1 ORDER BY sort_order, name_ar LIMIT ?",
+        "SELECT i.* FROM service_items i INNER JOIN service_categories c ON c.id = i.category_id WHERE i.category_id = ? AND i.is_active = 1 AND c.is_active = 1 ORDER BY i.sort_order, i.name_ar LIMIT ?",
       ).bind(categoryId, limit).all<ItemRow>()
       : await this.db.prepare(
-        "SELECT * FROM service_items WHERE is_active = 1 ORDER BY sort_order, name_ar LIMIT ?",
+        "SELECT i.* FROM service_items i INNER JOIN service_categories c ON c.id = i.category_id WHERE i.is_active = 1 AND c.is_active = 1 ORDER BY i.sort_order, i.name_ar LIMIT ?",
       ).bind(limit).all<ItemRow>();
     return result.results;
   }
@@ -185,7 +185,7 @@ export class CatalogRepository {
     ).bind(...values, now, id);
     const results = await retryBusy(() => this.db.batch([
       statement,
-      ...publishOutbox(this.db, {
+      ...publishOutboxIfChanged(this.db, {
         id: ulid(),
         aggregateId: id,
         aggregateType: "CatalogCategory",
@@ -247,7 +247,7 @@ export class CatalogRepository {
     ).bind(...values, now, id);
     const results = await retryBusy(() => this.db.batch([
       statement,
-      ...publishOutbox(this.db, {
+      ...publishOutboxIfChanged(this.db, {
         id: ulid(),
         aggregateId: id,
         aggregateType: "CatalogItem",
