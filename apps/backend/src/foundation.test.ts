@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { app } from "./index";
+import { runMaintenance } from "./maintenance";
+
+const env = { APP_ENV: "dev", DB: {} as D1Database };
+
+describe("foundation HTTP", () => {
+  it("serves health and mandatory security headers", async () => {
+    const response = await app.request("/health", undefined, env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, service: "amal-backend" });
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+  });
+
+  it("allows only the configured development origins", async () => {
+    const allowed = await app.request("/health", {
+      headers: { Origin: "http://localhost:5173" },
+    }, env);
+    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:5173");
+
+    const rejected = await app.request("/health", {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.example" },
+    }, env);
+    expect(rejected.status).toBe(403);
+  });
+});
+
+describe("foundation maintenance", () => {
+  it("executes bounded maintenance in one D1 batch", async () => {
+    let captured: Array<{ sql: string; values: unknown[] }> = [];
+    const db = {
+      prepare(sql: string) {
+        return {
+          bind(...values: unknown[]) {
+            return { sql, values };
+          },
+        };
+      },
+      async batch(statements: Array<{ sql: string; values: unknown[] }>) {
+        captured = statements;
+        return [];
+      },
+    } as unknown as D1Database;
+
+    await runMaintenance(db, 1_000_000);
+    expect(captured).toHaveLength(6);
+    expect(captured[0].sql).toContain("INSERT OR IGNORE INTO _outbox_dlq");
+    expect(captured[1].sql).toContain("DELETE FROM _outbox");
+    expect(captured[1].sql).toContain("FROM _outbox");
+    expect(captured[1].sql).not.toContain("FROM _outbox_dlq");
+    expect(captured.every(statement => statement.sql.includes("LIMIT 500"))).toBe(true);
+  });
+});
