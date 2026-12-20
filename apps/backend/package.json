@@ -20,7 +20,7 @@
     "@amal/auth": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "4.20241205.0",
+    "@cloudflare/workers-types": "4.20250408.0",
     "wrangler": "^3.80.0",
     "typescript": "^5.5.0"
   }
