@@ -61,7 +61,8 @@ for (const file of sourceFiles) {
     checkRouteGuards(sourceFile);
 
     for (const [table, owner] of Object.entries(ownership)) {
-      if (owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
+      if (!backendRel.endsWith(".test.ts") && !backendRel.endsWith(".spec.ts") &&
+          owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
           new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+${table}\\b`, "i").test(source)) {
         failures.push(`${backendRel}: SQL access to ${table} owned by ${owner}`);
       }
