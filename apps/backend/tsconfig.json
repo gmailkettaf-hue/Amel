@@ -20,6 +20,9 @@
       ],
       "@amal/schemas": [
         "../../shared/schemas/src/index.ts"
+      ],
+      "@amal/auth": [
+        "../../shared/auth/src/index.ts"
       ]
     },
     "declaration": true,
