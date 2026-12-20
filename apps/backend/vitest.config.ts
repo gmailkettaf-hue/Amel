@@ -8,5 +8,19 @@ export default defineWorkersConfig({
         wrangler: { configPath: "./wrangler.toml" },
       },
     },
+    coverage: {
+      provider: "v8",
+      include: [
+        "src/**/*.ts",
+        "../../shared/schemas/src/**/*.ts",
+        "../../shared/errors/src/**/*.ts",
+        "../../shared/logging/src/**/*.ts",
+      ],
+      thresholds: {
+        "../../shared/schemas/src/**/*.ts": 100,
+        "../../shared/errors/src/**/*.ts": 90,
+        "../../shared/logging/src/**/*.ts": 90,
+      },
+    },
   },
 });
