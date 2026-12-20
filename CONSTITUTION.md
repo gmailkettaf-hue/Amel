@@ -1,0 +1,390 @@
+# AMAL — الدستور الشامل النهائي
+
+**الإصدار:** 6.1 (النسخة المعتمدة للإغلاق — نص واحد كامل)  
+**التاريخ:** 20 ديسمبر 2026  
+**الحالة:** نهائي ومغلق — لا قرارات معلقة غير مُعلنة (جميع الفجوات التنفيذية المتبقية موثّقة ومجدولة في القسم 13)  
+**الغرض:** مرجع واحد (Single Source of Truth) يفهم منه أي AI أو مطوّر المشروع كاملاً ويبدأ التنفيذ مباشرة دون افتراضات أو حلقة تحسين وثائق إضافية.
+
+## 0. كيف يُقرأ هذا الملف
+
+- هذا الملف هو **مصدر الحقيقة الوحيد**. عند التعارض مع أي ملف أو محادثة سابقة، **هذا الملف أعلى سلطة**.
+- القرارات التفصيلية اللاحقة تُوثّق في `docs/decisions/` (ADR).
+- القوالب وعقود الـ API في `docs/module-template.md` و`docs/api-conventions.md`.
+- أي AI يبدأ العمل يجب أن يقرأ هذا الملف كاملاً قبل كتابة أي سطر كود.
+
+## 1. تعريف المشروع
+
+**أمال (Amal)** — منصة سوق خدمات وحرفيين في الجزائر.
+
+- **السوق الأول:** ولاية سطيف.
+- **النمط المعماري:** Modular Monolith + DDD + Vertical Slices + Monorepo.
+- **Backend:** Cloudflare Workers + D1 + Queues + Cron Triggers + Hono + Zod + R2 (مؤجل).
+- **Frontend:** React 18 + Vite + TypeScript (Strict) + TanStack Query + Tailwind CSS + Shadcn/ui.
+- **التطبيقات:** 3 تطبيقات (`customer`, `artisan`, `admin`) + Backend واحد.
+- **اللغة:** العربية (RTL) للواجهة، الإنجليزية للتقنية والكود.
+
+## 2. القرارات المعمارية المغلقة
+
+|#|القرار|
+|---|---|
+|1|Modular Monolith (لا Microservices في v1)|
+|2|Worker واحد + قاعدة D1 واحدة (binding name: `DB`)|
+|3|3 تطبيقات واجهة مستقلة: `customer`, `artisan`, `admin`|
+|4|حساب واحد متعدد الأدوار (Single Account Multi-Role)|
+|5|فصل منطقي للمستخدم: User / Credential / Role / Profile|
+|6|كل وحدة تملك جداولها؛ ممنوع الكتابة أو SQL المباشر عبر الوحدات|
+|7|التواصل بين الوحدات: Public API (`index.ts`) + Events (`[D]` داخلي، `[I]` عبر Outbox)|
+|8|`shared/auth` عقد فقط (DI) — **لا يستورد** من `accounts` أو أي وحدة أخرى|
+|9|`publishOutbox` لا ينفّذ استعلامات مباشرة؛ يُرجع `D1PreparedStatement[]` ليُجمع في `db.batch()`|
+|10|`Zod` هو المصدر الوحيد للـ Schemas والـ Types (ممنوع التكرار اليدوي في Frontend/Backend)|
+|11|ممنوع وضع منطق أعمال (Business Logic) في الـ Frontend|
+|12|`module.md` إلزامي لكل وحدة (7 أقسام + DoD)|
+|13|`validate-architecture` في CI يفرض الحدود + يستدعي الاختبارات|
+|14|الاختبارات تستخدم `vitest-pool-workers` مع Miniflare مدمج فقط|
+|15|لا دفع إلكتروني في MVP؛ بنية محايدة تجاه المزوّد|
+|16|R2 و`Discovery` المتقدم مؤجلان لما بعد MVP بموافقة صريحة|
+|17|`artisan_service_offerings` ملك `Artisans`|
+|18|الحظر العام (`user_blocks`) في `Accounts` + كتم المحادثة (`conversation_mutes`) في `Messaging`|
+|19|لا خدمات مدفوعة أو deploy إلى الإنتاج بدون موافقة صريحة|
+
+## 3. التقنيات والإصدارات
+
+### 3.1 Backend
+
+|العنصر|التقنية|الإصدار|
+|---|---|---|
+|Runtime|Cloudflare Workers|`compatibility_date = "2024-12-01"` (مثبت عمداً على إصدار مستقر معروف؛ يُراجع ربع سنوياً)|
+|Database|Cloudflare D1|latest|
+|HTTP Router|Hono|^4.5|
+|Validation|Zod|^3.23|
+|IDs|ULID (`ulid`)|^3.0|
+|Storage|Cloudflare R2|مؤجل|
+|Types|`@cloudflare/workers-types`|latest|
+
+### 3.2 Frontend
+
+|العنصر|التقنية|الإصدار|
+|---|---|---|
+|Framework|React|^18.3|
+|Build Tool|Vite|^5.4|
+|Language|TypeScript (Strict)|^5.5|
+|Data Fetching|TanStack Query|^5.50|
+|Routing|React Router|^6.26|
+|Styling/UI|Tailwind CSS + Shadcn/ui|^3.4 / latest|
+|Forms|React Hook Form + Zod|^7.52 / ^3.23|
+|Icons|Lucide React|latest|
+
+### 3.3 أدوات مشتركة
+
+- **Monorepo:** `pnpm` workspaces ^9.0
+- **Lint/Format:** ESLint ^9.0 (flat config) + Prettier ^3.3
+- **Testing:** Vitest ^2.0 + `@cloudflare/vitest-pool-workers` + Playwright ^1.45 (E2E)
+- **CI/CD:** GitHub Actions + Conventional Commits
+
+## 4. الوحدات والترتيب التنفيذي
+
+### 4.1 وحدات MVP (11 وحدة)
+
+|#|الوحدة|تعتمد على|
+|---|---|---|
+|1|**Accounts**|لا شيء (الجذر)|
+|2|**Catalog**|Accounts|
+|3|**Customers**|Accounts|
+|4|**Artisans**|Accounts, Catalog|
+|5|**Requests**|Customers, Artisans, Catalog|
+|6|**Quotes**|Requests, Artisans|
+|7|**Services**|Quotes, Requests|
+|8|**Reviews**|Services, Customers, Artisans|
+|9|**Messaging**|Accounts, Requests|
+|10|**Notifications**|تستهلك أحداث الوحدات (بدون backfill تاريخي عام)|
+|11|**Admin (مبسّط)**|قراءة عبر Public API للوحدات المالكة|
+
+**البحث في MVP:** داخل `Catalog` و`Artisans` بـ `LIKE` (حد أقصى 5,000 صف)، وعند تجاوز العتبة يُرحّل إلى D1 FTS5 مع مزامنة بـ Cron يومي (بلا Triggers).
+
+### 4.2 وحدات Post-MVP
+
+`Payments`, `Rewards`, `Reels`, `Discovery` (المتقدم).
+
+## 5. قواعد الحوكمة والأمان
+
+### 5.1 حدود الوحدات
+
+1. كل وحدة تملك جداولها ومنطقها ولا تكتب في جداول غيرها.
+2. لا `import` من داخل `modules/[other]/` إلا عبر `modules/[other]/index.ts`.
+3. لا SQL مباشر يستهدف جدول وحدة أخرى (يُفحص في CI عبر `scripts/table-ownership.json`).
+4. سلسلة التحقق الإلزامية في كل Endpoint محمي: `requireAuth()` ثم `requireRole()` ثم `requirePermission()` ثم `validateInput(Schema)`.
+
+### 5.2 آلية المصادقة (Auth Mechanism) — محسومة
+
+- **Access Token:** JWT (`HS256`) بصلاحية **15 دقيقة**.
+- **Refresh Token:** Opaque token عشوائي (32 bytes)، يُخزّن **hash فقط** في جدول `sessions` بصلاحية **30 يوماً**.
+- **النقل:** `Authorization: Bearer <jwt>` (لا Cookies في MVP → تقليل تعقيد CSRF).
+- **التدوير (Rotation):** كل عملية refresh تُبطل التوكن القديم وتصدر زوجاً جديداً.
+- **الإبطال (Revocation):** تسجيل الخروج يحذف السجل من `sessions`.
+- **JWT Claims:** `{ sub: userId, roles: string[], iat, exp, jti }`.
+- **التخزين في Frontend:** Access Token في الذاكرة (in-memory)، وRefresh Token في `localStorage` مع توثيق المخاطر في ADR (ويُقترن إلزامياً بسياسة CSP صارمة في الإنتاج).
+
+### 5.3 Rate Limiting (دفاع متعدد الطبقات)
+
+- **الخط الأول (Edge):** قواعد **Cloudflare Rate Limiting** على مستوى الـ Edge لحماية IP والهاتف قبل الوصول إلى الـ Worker.
+- **الخط الثاني (D1 / Defense in Depth):** جدول `login_attempts` في MVP (بلا Redis)، مع تغليف الكتابة بـ **Exponential Backoff + Retry** أو تعامل `best-effort` عند `SQLITE_BUSY` حتى لا ينهار الـ Worker تحت ضغط التزامن.
+
+|العملية|الحد|النافذة|الإجراء|
+|---|---|---|---|
+|طلب OTP|3|15 دقيقة / هاتف|`429` + cooldown|
+|تحقق OTP|5|15 دقيقة / هاتف|قفل مؤقت 1 ساعة|
+|تسجيل الدخول|10|15 دقيقة / IP|`429`|
+|فشل تسجيل الدخول|5|30 دقيقة / حساب|قفل 30 دقيقة|
+
+### 5.4 CORS، Security Headers، والمراقبة (Observability)
+
+- **Allowed Origins (Whitelist دقيقة لكل بيئة، لا wildcard):**
+  - `dev`: `http://localhost:5173`, `http://localhost:5174`, `http://localhost:5175`
+  - `staging`: نطاقات staging الرسمية فقط
+  - `production`: نطاقات production الرسمية فقط
+- **Headers إلزامية على كل Response:**
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Strict-Transport-Security: max-age=31536000`
+- **Content-Security-Policy (تختلف حسب البيئة):**
+  - `dev`: مرنة بما يكفي لدعم Vite HMR وTailwind/Radix أثناء التطوير.
+  - `staging` / `production`: صارمة (`default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';` مع السماح بالمصادر الموثوقة صراحةً فقط، ودون `unsafe-inline` أو `unsafe-eval` في `script-src`).
+- **إلزامية RTL في Frontend:** استخدام Tailwind Logical Properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`) وتجنّب الاتجاهات الفيزيائية الثابتة.
+- **Logging & Observability:** يُمنع تسجيل كلمات المرور، التوكنات، أو PII الحساسة؛ يُستخدم `redact` من `shared/logging`. يجب ربط الـ Worker بمزود سجلات/أخطاء خارجي (مثل Sentry + Logflare/Axiom أو Cloudflare Logs) قبل اعتماد بيئة `staging`.
+
+## 6. عقود الـ API (`docs/api-conventions.md`)
+
+- **Versioning:** `/api/v1/...`
+- **Pagination:** Cursor-based (`?cursor=<ulid>&limit=20`) → `{ items: [], next_cursor: string | null }`
+- **Idempotency:** Header `Idempotency-Key: <ulid>` إلزامي للـ mutations الحساسة (`Quotes`, `Services`)، يُخزّن 24 ساعة في `_idempotency`.
+- **Error Envelope (RFC 7807 مبسّط):**
+
+```json
+{
+  "type": "https://amal.dz/errors/validation",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "Invalid phone format",
+  "instance": "/api/v1/accounts/login",
+  "errors": [{ "field": "phone", "code": "invalid_format" }],
+  "trace_id": "01HX..."
+}
+```
+
+- **HTTP Status Map:** `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`.
+
+## 7. هيكل المستودع (Monorepo)
+
+```text
+amal-platform/
+├── apps/
+│   ├── customer/               # Vite + React
+│   ├── artisan/                # Vite + React
+│   ├── admin/                  # Vite + React
+│   └── backend/                # Cloudflare Worker
+│       ├── src/
+│       │   ├── index.ts        # يسجّل auth implementation ثم يشغّل app
+│       │   ├── types.ts
+│       │   └── modules/[module]/
+│       │       ├── module.md
+│       │       ├── index.ts    # Public API فقط
+│       │       ├── schema.ts
+│       │       ├── handlers/
+│       │       ├── services/
+│       │       ├── repositories/
+│       │       └── __tests__/
+│       ├── migrations/
+│       │   ├── 0001_foundation.sql
+│       │   └── 0002_idempotency.sql
+│       ├── wrangler.toml
+│       └── vitest.config.ts
+├── shared/
+│   ├── schemas/                # Zod Schemas + inferred Types (المصدر الوحيد)
+│   ├── errors/
+│   ├── logging/
+│   ├── auth/                   # عقد DI فقط (بلا استيراد من modules)
+│   ├── events/                 # Outbox/Inbox/DLQ utilities
+│   └── ui/
+├── scripts/
+│   ├── validate-architecture.ts
+│   └── table-ownership.json
+├── docs/
+│   ├── module-template.md
+│   ├── api-conventions.md
+│   └── decisions/
+├── .github/workflows/ci.yml
+├── package.json
+├── pnpm-workspace.yaml
+└── tsconfig.base.json          # Project references (tsc -b)
+```
+
+## 8. `MVP-FOUNDATION v1.2`
+
+### 8.1 مخطط Outbox / Inbox / DLQ / Idempotency (متوافق مع SQLite/D1)
+
+```sql
+-- 0001_foundation.sql
+CREATE TABLE _outbox (
+  id             TEXT PRIMARY KEY,              -- ULID
+  aggregate_id   TEXT NOT NULL,
+  aggregate_type TEXT NOT NULL,                 -- User | Session | Request | Quote ...
+  event_type     TEXT NOT NULL,                 -- e.g. 'Accounts.UserRegistered'
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  partition_key  TEXT NOT NULL,                 -- aggregate_id لضمان الترتيب
+  payload        TEXT NOT NULL,
+  metadata       TEXT,
+  created_at     INTEGER NOT NULL,
+  published_at   INTEGER,
+  status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'failed')),
+  attempts       INTEGER NOT NULL DEFAULT 0,
+  last_error     TEXT
+);
+
+CREATE INDEX idx_outbox_pending
+  ON _outbox(partition_key, created_at)
+  WHERE status = 'pending';
+
+CREATE INDEX idx_outbox_retention
+  ON _outbox(status, published_at)
+  WHERE status != 'pending';
+
+CREATE TABLE _inbox (
+  id             TEXT PRIMARY KEY,              -- = _outbox.id
+  source_module  TEXT NOT NULL,
+  event_type     TEXT NOT NULL,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  payload        TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'processed', 'failed')),
+  processed_at   INTEGER,
+  error_message  TEXT,
+  CHECK (
+    (status = 'pending' AND processed_at IS NULL) OR
+    (status != 'pending' AND processed_at IS NOT NULL)
+  )
+);
+
+CREATE TABLE _outbox_dlq (
+  id             TEXT PRIMARY KEY,
+  aggregate_id   TEXT NOT NULL,
+  aggregate_type TEXT NOT NULL,
+  event_type     TEXT NOT NULL,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  payload        TEXT NOT NULL,
+  metadata       TEXT,
+  created_at     INTEGER NOT NULL,
+  failed_at      INTEGER NOT NULL,
+  error_message  TEXT NOT NULL,
+  attempts       INTEGER NOT NULL DEFAULT 6
+);
+```
+
+```sql
+-- 0002_idempotency.sql
+CREATE TABLE _idempotency (
+  key         TEXT PRIMARY KEY,
+  module      TEXT NOT NULL,
+  response    TEXT NOT NULL,
+  status_code INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL
+);
+
+CREATE INDEX idx_idem_expiry ON _idempotency(expires_at);
+```
+
+**سياسة Retention والتنظيف بالـ Cron:**
+
+- **جدولة Cron:** تعمل **كل 5 دقائق** لمعالجة الـ Outbox المتأخر ونقل الفاشل إلى DLQ، وتنفيذ التنظيف على **دفعات صغيرة (`LIMIT 500`)** لتجنّب الأقفال الطويلة وتجزئة SQLite.
+- `_outbox` (`status = 'published'` و`published_at < now - 24h`) → حذف بدفعات (`LIMIT 500`).
+- `_outbox` (`status = 'failed'` بعد 6 محاولات أو `pending` أقدم من 6 ساعات) → نقل إلى `_outbox_dlq` ثم حذف من `_outbox`.
+- `_inbox` (`processed` أقدم من 7 أيام) → حذف بدفعات بـ Cron.
+- `_outbox_dlq` → يُحفظ 30 يوماً للمراجعة اليدوية.
+
+### 8.2 عقد `shared/auth` (DI)
+
+```ts
+// shared/auth/src/index.ts
+export interface AuthContext {
+  userId: string;
+  roles: string[];
+}
+
+export interface AuthGuard {
+  requireAuth(): Middleware;
+  requireRole(roles: string[]): Middleware;
+  requirePermission(permission: string): Middleware;
+}
+
+let impl: AuthGuard | null = null;
+export function registerAuth(guard: AuthGuard): void { impl = guard; }
+export function getAuth(): AuthGuard {
+  if (!impl) throw new Error('Auth implementation not registered');
+  return impl;
+}
+```
+
+- `apps/backend/src/index.ts` يستدعي `registerAuth(accountsAuthImpl)` عند الإقلاع.
+
+### 8.3 فرض `publishOutbox` داخل `db.batch()`
+
+- `publishOutbox(batch, event)` يُرجع `D1PreparedStatement[]` محدّثة ولا يُنفّذ أي استعلام بنفسه.
+- قاعدة ESLint مخصصة تمنع `INSERT INTO _outbox` المباشر وتقيّد استدعاء `db.batch()` بطبقة التنفيذ.
+
+### 8.4 `validate-architecture.ts`
+
+يفحص في CI:
+
+1. عدم وجود استيراد داخلي بين الوحدات خارج `index.ts`.
+2. عدم وجود SQL مباشر لجداول وحدة أخرى (مقارنةً بـ `scripts/table-ownership.json`).
+3. وجود `requireAuth` قبل `requireRole`/`requirePermission`.
+4. وجود `module.md` في كل وحدة.
+5. تشغيل `pnpm test` واجتيازه.
+
+## 9. وحدة `Accounts` (مبسّطة لـ MVP)
+
+- **الأدوار ثابتة (Enum في `shared/schemas/roles.ts`):** `customer`, `artisan`, `admin`, `super_admin`.
+- **لا حاجة لجداول صلاحيات ديناميكية (`permissions` / `role_permissions`) في MVP** — مؤجلة لـ Post-MVP.
+- **الجداول الأساسية (6):** `users`, `user_credentials`, `sessions`, `user_roles`, `verification_tokens`, `login_attempts` (مع `user_blocks` للحظر العام).
+
+## 10. معايير الاختبار والـ CI
+
+- **Unit:** Vitest | **Integration:** Vitest + `vitest-pool-workers` | **E2E:** Playwright.
+- **كل Endpoint يجب أن يختبر:** `200/201`, `400`, `401`, `403`, `404`, `409`, `422`, `429`، وIdempotency للـ mutations الحساسة (بما في ذلك اختبار **إرسال متزامن** بنفس `Idempotency-Key` للتحقق من منع التكرار دون crash).
+- **عزل الاختبارات:** كل ملف اختبار يعمل على قاعدة D1 مؤقتة مع تنظيف الجداول في `beforeEach`.
+- **أهداف التغطية:** `shared/schemas` 100% | `errors`/`logging` ≥ 90% | `services` ≥ 80% | `handlers` ≥ 70% | Frontend ≥ 60%.
+- **خط CI (`.github/workflows/ci.yml`):** `pnpm install --frozen-lockfile` → `typecheck` (`tsc -b`) → `lint` → `validate:arch` → `test --coverage` → `build`.
+- **النشر:** `staging` تلقائياً بعد نجاح CI، و`production` بموافقة يدوية عبر GitHub Environments.
+
+## 11. بيئة التطوير وإصدارات Git
+
+- **أوامر `package.json`:** `dev:backend`, `dev:customer`, `dev:artisan`, `dev:admin`, `test`, `test:backend`, `test:e2e`, `lint`, `format`, `typecheck`, `validate:arch`, `build`, `deploy:staging`, `deploy:prod`.
+- **الفروع:** `main` (محمي/إنتاج)، `staging`، `dev`، `feature/[module]-[desc]`، `fix/[desc]`، `chore/[desc]`.
+- **Conventional Commits إلزامي** (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
+- **تحديث `compatibility_date`:** مراجعة ربع سنوية عبر PR مستقل.
+
+## 12. أمر البدء للـ AI
+
+> "اعتمد `CONSTITUTION.md` (v6.1) كمرجع وحيد لبناء منصة AMAL. نفّذ بالترتيب:
+>
+> 1. إنشاء هيكل Monorepo و`tsconfig.base.json` و`wrangler.toml`
+> 2. تنفيذ `MVP-FOUNDATION v1.2` (`0001_foundation.sql`, `0002_idempotency.sql`, `shared/errors`, `shared/logging`, `shared/auth` DI, `shared/events` مع Cron كل 5 دقائق وحذف `LIMIT 500`, CSP متكيّف حسب البيئة + Security Headers)
+> 3. تنفيذ وحدة `Accounts` (مع Auth JWT/Refresh وRate Limiting ثنائي الطبقة + retry لـ `SQLITE_BUSY` بعد حسم ADR-001 وADR-002)
+> 4. متابعة الوحدات بالترتيب في القسم 4.1 وفق نمط Vertical Slice (`module.md` → schema → code → test)
+> 5. الالتزام بـ `validate:arch` وConventional Commits."
+
+## 13. Known Gaps (Deferred to ADR)
+
+كل فجوة أدناه **مُعلنة ومُجدولة صراحةً** حتى لا يبقى أي قرار مخفياً قبل التنفيذ:
+
+|#|الفجوة|القرار المؤجل|المسؤول|الموعد|
+|---|---|---|---|---|
+|1|Password hashing|`ADR-001` (اختيار خوارزمية متوافقة مع Workers WebCrypto)|Backend|قبل تنفيذ `Accounts`|
+|2|OTP provider|`ADR-002` (OTP ثابت في `dev/test` فقط؛ يُحدّد مزوّد SMS فعلي قبل الإنتاج في الجزائر)|Backend|قبل إطلاق `Accounts`|
+|3|Outbox consumer model|`ADR-003` (استهلاك عبر Cron inline أو Queue)|Backend|قبل تنفيذ `Notifications`|
+|4|Artisan geo|`ADR-004` (`commune` + إحداثيات `lat/lng` اختيارية)|Product|قبل تنفيذ `Artisans`|
+|5|Media strategy|`ADR-005` (بلا رفع صور في MVP التزاماً بتأجيل R2، أو بديل مؤقت بموافقة صريحة)|Product|قبل تنفيذ `Artisans`|
+|6|D1 backup|`ADR-006` (آلية نسخ احتياطي/تصدير مجدول لـ D1 دون تفعيل R2 تلقائياً إلا بموافقة صريحة)|DevOps|قبل `staging`|
+|7|Token reuse detection|Post-MVP|Backend|`v1.1`|
+
+**نهاية الدستور — الإصدار 6.1 (معتمد ومغلق للتنفيذ الفوري)**
