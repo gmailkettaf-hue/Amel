@@ -71,6 +71,11 @@ export class CatalogRepository {
       .bind(id).first<CategoryRow>();
   }
 
+  getItemById(id: string): Promise<ItemRow | null> {
+    return this.db.prepare("SELECT * FROM service_items WHERE id = ? LIMIT 1")
+      .bind(id).first<ItemRow>();
+  }
+
   async getCategoryBySlug(slug: string): Promise<{ category: CategoryRow; items: ItemRow[] } | null> {
     const category = await this.db.prepare(
       "SELECT * FROM service_categories WHERE slug = ? AND is_active = 1 LIMIT 1",
