@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { publishOutbox } from "@amal/events";
+import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 
 export interface AccountRow {
   id: string;
@@ -190,16 +190,16 @@ export class AccountsRepository {
     verificationId: string;
     session: SessionInput;
     now: number;
-  }): Promise<void> {
+  }): Promise<boolean> {
     const statements = [
       this.db.prepare(
-        "UPDATE users SET status = 'active', phone_verified_at = ?, updated_at = ? WHERE id = ?",
-      ).bind(input.now, input.now, input.userId),
+        "UPDATE verification_tokens SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ? AND (locked_until IS NULL OR locked_until <= ?)",
+      ).bind(input.now, input.verificationId, input.now, input.now),
       this.db.prepare(
-        "UPDATE verification_tokens SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL",
-      ).bind(input.now, input.verificationId),
-      this.sessionInsert(input.session),
-      ...publishOutbox(this.db, {
+        "UPDATE users SET status = 'active', phone_verified_at = ?, updated_at = ? WHERE id = ? AND status = 'pending_verification' AND changes() = 1",
+      ).bind(input.now, input.now, input.userId),
+      this.sessionInsertIfChanged(input.session),
+      ...publishOutboxIfChanged(this.db, {
         id: ulid(),
         aggregateId: input.userId,
         aggregateType: "User",
@@ -210,7 +210,8 @@ export class AccountsRepository {
         createdAt: input.now,
       }),
     ];
-    await retrySqliteBusy(() => this.db.batch(statements));
+    const results = await retrySqliteBusy(() => this.db.batch(statements));
+    return results[2].meta.changes === 1;
   }
 
   async createSession(session: SessionInput): Promise<void> {
@@ -220,6 +221,15 @@ export class AccountsRepository {
   private sessionInsert(session: SessionInput): D1PreparedStatement {
     return this.db.prepare(
       "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      session.id, session.userId, session.refreshTokenHash, session.expiresAt,
+      session.createdAt, session.createdAt, session.ip, session.userAgent,
+    );
+  }
+
+  private sessionInsertIfChanged(session: SessionInput): D1PreparedStatement {
+    return this.db.prepare(
+      "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
     ).bind(
       session.id, session.userId, session.refreshTokenHash, session.expiresAt,
       session.createdAt, session.createdAt, session.ip, session.userAgent,
@@ -269,7 +279,7 @@ export class AccountsRepository {
       this.db.prepare(
         "INSERT INTO user_blocks (id, blocker_user_id, blocked_user_id, reason, created_at) VALUES (?, ?, ?, ?, ?)",
       ).bind(ulid(), blockerUserId, blockedUserId, reason ?? null, now),
-      ...publishOutbox(this.db, {
+      ...publishOutboxIfChanged(this.db, {
         id: ulid(),
         aggregateId: blockerUserId,
         aggregateType: "User",
@@ -288,7 +298,7 @@ export class AccountsRepository {
       this.db.prepare(
         "DELETE FROM user_blocks WHERE blocker_user_id = ? AND blocked_user_id = ?",
       ).bind(blockerUserId, blockedUserId),
-      ...publishOutbox(this.db, {
+      ...publishOutboxIfChanged(this.db, {
         id: ulid(),
         aggregateId: blockerUserId,
         aggregateType: "User",
