@@ -188,7 +188,7 @@ export class AccountsRepository {
   }
 
   async markAttemptSuccessful(id: string): Promise<void> {
-    await this.db.prepare("UPDATE login_attempts SET success = 1 WHERE id = ?").bind(id).run();
+    await retrySqliteBusy(() => this.db.prepare("UPDATE login_attempts SET success = 1 WHERE id = ?").bind(id).run());
   }
 
   async verifyAndCreateSession(input: {
@@ -263,7 +263,7 @@ export class AccountsRepository {
   }
 
   async deleteSessionByHash(hash: string): Promise<void> {
-    await this.db.prepare("DELETE FROM sessions WHERE refresh_token_hash = ?").bind(hash).run();
+    await retrySqliteBusy(() => this.db.prepare("DELETE FROM sessions WHERE refresh_token_hash = ?").bind(hash).run());
   }
 
   async getAccount(userId: string): Promise<{ user: AccountRow; roles: string[] } | null> {
@@ -319,7 +319,7 @@ export class AccountsRepository {
   }
 
   async runMaintenance(now = Date.now()): Promise<void> {
-    await this.db.batch([
+    await retrySqliteBusy(() => this.db.batch([
       this.db.prepare(`DELETE FROM verification_tokens WHERE id IN (
         SELECT id FROM verification_tokens WHERE expires_at < ? OR consumed_at < ?
         ORDER BY created_at LIMIT 500
@@ -332,6 +332,6 @@ export class AccountsRepository {
         SELECT id FROM login_attempts WHERE attempted_at < ?
         ORDER BY attempted_at LIMIT 500
       )`).bind(now - 30 * 24 * 60 * 60 * 1000),
-    ]);
+    ]));
   }
 }
