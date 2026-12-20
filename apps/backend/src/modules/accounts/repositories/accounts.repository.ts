@@ -146,9 +146,9 @@ export class AccountsRepository {
   }
 
   async incrementVerificationAttempts(id: string, now: number): Promise<void> {
-    await this.db.prepare(
+    await retrySqliteBusy(() => this.db.prepare(
       "UPDATE verification_tokens SET attempts = attempts + 1, locked_until = CASE WHEN attempts + 1 >= 5 THEN ? ELSE locked_until END WHERE id = ? AND consumed_at IS NULL",
-    ).bind(now + 60 * 60 * 1000, id).run();
+    ).bind(now + 60 * 60 * 1000, id).run());
   }
 
   async recordRateLimitedAttempt(input: {
