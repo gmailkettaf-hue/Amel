@@ -82,8 +82,16 @@ export class CatalogService {
     return result.map(itemView);
   }
 
-  search(input: CatalogSearchInput) {
-    return this.repository.search(input.q, input.limit);
+  async search(input: CatalogSearchInput) {
+    const rows = await this.repository.search(input.q, input.limit);
+    return rows.map(row => ({
+      type: row.entity_type,
+      id: row.id,
+      categoryId: row.category_id,
+      nameAr: row.name_ar,
+      nameFr: row.name_fr,
+      slug: row.slug,
+    }));
   }
 
   async createCategory(input: CategoryCreateInput): Promise<{ id: string }> {
