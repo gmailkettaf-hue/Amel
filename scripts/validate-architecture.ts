@@ -52,12 +52,12 @@ for (const file of sourceFiles) {
 
     for (const [table, owner] of Object.entries(ownership)) {
       if (owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
-          new RegExp(`\\\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\\\s+${table}\\\\b`, "i").test(source)) {
+          new RegExp(\`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+\${table}\\b\`, "i").test(source)) {
         failures.push(`${backendRel}: SQL access to ${table} owned by ${owner}`);
       }
     }
 
-    if (/\\bINSERT\\s+(?:OR\\s+\\w+\\s+)?INTO\\s+_outbox\\b/i.test(source)) {
+    if (/\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+_outbox\b/i.test(source)) {
       failures.push(`${backendRel}: use publishOutbox from @amal/events; direct _outbox inserts are forbidden`);
     }
     if (/\\b(?:\w+\.)?batch\\s*\\(/.test(source) &&
@@ -66,7 +66,7 @@ for (const file of sourceFiles) {
       failures.push(`${backendRel}: db.batch is restricted to execution/repository layers`);
     }
   } else if (!rel.endsWith("shared/events/src/index.ts") &&
-      /\\bINSERT\\s+(?:OR\\s+\\w+\\s+)?INTO\\s+_outbox\\b/i.test(source)) {
+      /\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+_outbox\b/i.test(source)) {
     failures.push(`${rel}: direct _outbox inserts are forbidden outside shared/events`);
   }
 }
