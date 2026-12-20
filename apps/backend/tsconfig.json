@@ -34,6 +34,9 @@
       "path": "../../shared/logging"
     },
     {
+      "path": "../../shared/auth"
+    },
+    {
       "path": "../../shared/events"
     },
     {
