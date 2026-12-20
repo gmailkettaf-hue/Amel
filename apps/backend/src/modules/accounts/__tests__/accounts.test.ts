@@ -134,7 +134,7 @@ describe("Accounts service", () => {
     await service().login({ phone: "0551234567", password }, meta);
     const updated = await env.DB.prepare("SELECT password_hash FROM user_credentials WHERE user_id = ?")
       .bind(session.user.id).first<{ password_hash: string }>();
-    expect(updated?.password_hash).toMatch(/^pbkdf2-sha256\\$600000\\$/);
+    expect(updated?.password_hash).toMatch(/^pbkdf2-sha256\$600000\$/);
   }, 20_000);
 
   it("limits OTP requests and locks a challenge after five invalid codes", async () => {
