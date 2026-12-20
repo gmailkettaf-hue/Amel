@@ -182,6 +182,16 @@ describe("Accounts service", () => {
       roles: ["customer"],
     }, meta)).rejects.toThrow("Production OTP delivery is not configured");
 
+    const pending = service();
+    await pending.register({
+      phone: "0553333333",
+      password,
+      displayName: "Pending",
+      roles: ["customer"],
+    }, meta);
+    await expect(staging.requestOtp({ phone: "0553333333" }, meta))
+      .rejects.toThrow("Production OTP delivery is not configured");
+
     const { accounts: activeAccounts } = await registerAndVerify();
     await expect(activeAccounts.requestOtp({ phone: "0551234567" }, meta))
       .rejects.toBeInstanceOf(ConflictError);
