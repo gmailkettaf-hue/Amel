@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
-import { redact } from "@amal/logging";
+import { logger, redact } from "@amal/logging";
 import { roleSchema } from "@amal/schemas";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
 
@@ -88,3 +88,18 @@ describe("shared errors", () => {
     expect(new ConflictError().status).toBe(409);
   });
 });
+
+  it("writes all log levels through their matching console method", () => {
+    const info = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    logger.info("started", { requestId: "r1" });
+    logger.warn("slow", {});
+    logger.error("failed", {});
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    info.mockRestore();
+    warn.mockRestore();
+    error.mockRestore();
+  });
