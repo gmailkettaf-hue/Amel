@@ -6,12 +6,17 @@ export interface OutboxEvent {
   schemaVersion: number;
   partitionKey: string;
   payload: unknown;
+  metadata?: unknown;
   createdAt: number;
 }
-/** Returns a prepared statement; caller must compose it into D1Database.batch(). */
-export function publishOutbox(db: D1Database, event: OutboxEvent): D1PreparedStatement {
-  return db.prepare(
-    "INSERT INTO _outbox (id, aggregate_id, aggregate_type, event_type, schema_version, partition_key, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-  ).bind(event.id, event.aggregateId, event.aggregateType, event.eventType,
-    event.schemaVersion, event.partitionKey, JSON.stringify(event.payload), event.createdAt);
+
+/** Prepares an outbox insert. The caller MUST include the returned statements in db.batch(). */
+export function publishOutbox(db: D1Database, event: OutboxEvent): D1PreparedStatement[] {
+  return [db.prepare(
+    "INSERT INTO _outbox (id, aggregate_id, aggregate_type, event_type, schema_version, partition_key, payload, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(
+    event.id, event.aggregateId, event.aggregateType, event.eventType,
+    event.schemaVersion, event.partitionKey, JSON.stringify(event.payload),
+    event.metadata === undefined ? null : JSON.stringify(event.metadata), event.createdAt,
+  )];
 }
