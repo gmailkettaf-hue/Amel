@@ -3,6 +3,8 @@ import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
 import { redact } from "@amal/logging";
+import { roleSchema } from "@amal/schemas";
+import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database };
 
@@ -66,5 +68,23 @@ describe("shared logging", () => {
       user: { email: "[REDACTED]", phone: "[REDACTED]", displayName: "Amal" },
       request: { ip: "[REDACTED]", route: "/health" },
     });
+  });
+});
+
+describe("shared schemas", () => {
+  it("accepts only the four constitution roles", () => {
+    expect(roleSchema.options).toEqual(["customer", "artisan", "admin", "super_admin"]);
+    expect(roleSchema.safeParse("customer").success).toBe(true);
+    expect(roleSchema.safeParse("owner").success).toBe(false);
+  });
+});
+
+describe("shared errors", () => {
+  it("exposes the standard domain error status map", () => {
+    expect(new ValidationError([{ field: "phone", code: "invalid_format" }]).status).toBe(422);
+    expect(new UnauthorizedError().status).toBe(401);
+    expect(new ForbiddenError().status).toBe(403);
+    expect(new NotFoundError().status).toBe(404);
+    expect(new ConflictError().status).toBe(409);
   });
 });
