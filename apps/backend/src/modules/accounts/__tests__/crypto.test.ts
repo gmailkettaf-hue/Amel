@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createOtpSender } from "../services/otp";
 import {
   constantTimeEqual,
   createOpaqueToken,
@@ -50,5 +51,21 @@ describe("Accounts cryptography", () => {
     expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(true);
     expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4]))).toBe(false);
     expect(constantTimeEqual(new Uint8Array([1]), new Uint8Array([1, 0]))).toBe(false);
+  });
+});
+
+describe("OTP sender boundary", () => {
+  it("exposes the deterministic code only in dev and test", async () => {
+    const development = createOtpSender({ APP_ENV: "dev" });
+    expect(development.available).toBe(true);
+    await expect(development.send("+213551234567", "000000")).resolves.toBe("000000");
+
+    const testing = createOtpSender({ APP_ENV: "test" });
+    expect(testing.available).toBe(true);
+
+    const production = createOtpSender({ APP_ENV: "production" });
+    expect(production.available).toBe(false);
+    await expect(production.send("+213551234567", "000000"))
+      .rejects.toThrow("A production OTP provider must be configured before release");
   });
 });
