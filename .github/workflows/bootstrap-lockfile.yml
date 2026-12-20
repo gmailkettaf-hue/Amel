@@ -29,7 +29,6 @@ jobs:
         if: hashFiles('pnpm-lock.yaml') == ''
         run: pnpm install --lockfile-only
       - name: Open lockfile pull request
-        if: hashFiles('pnpm-lock.yaml') == ''
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
