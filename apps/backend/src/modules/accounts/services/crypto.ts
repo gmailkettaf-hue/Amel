@@ -153,3 +153,8 @@ export async function verifyAccessToken(
     return null;
   }
 }
+
+export function passwordNeedsRehash(encoded: string): boolean {
+  const [algorithm, iterationText] = encoded.split("$");
+  return algorithm !== "pbkdf2-sha256" || Number(iterationText) !== PASSWORD_ITERATIONS;
+}
