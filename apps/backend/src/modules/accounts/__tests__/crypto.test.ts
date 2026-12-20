@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  constantTimeEqual,
+  createOpaqueToken,
+  hashOpaqueToken,
+  hashPassword,
+  signAccessToken,
+  verifyAccessToken,
+  verifyPassword,
+} from "../services/crypto";
+
+describe("Accounts cryptography", () => {
+  it("hashes passwords with a salted, versioned PBKDF2 format", async () => {
+    const encoded = await hashPassword("correct-horse-battery");
+    expect(encoded).toMatch(/^pbkdf2-sha256\$600000\$/);
+    expect(await verifyPassword("correct-horse-battery", encoded)).toBe(true);
+    expect(await verifyPassword("wrong-password-value", encoded)).toBe(false);
+    expect(await verifyPassword("anything", "plain-text-password")).toBe(false);
+  }, 15_000);
+
+  it("creates opaque refresh tokens and stores only their digest", async () => {
+    const token = createOpaqueToken();
+    const digest = await hashOpaqueToken(token);
+    expect(token).toHaveLength(43);
+    expect(digest).toHaveLength(43);
+    expect(digest).not.toBe(token);
+    expect(await hashOpaqueToken(token)).toBe(digest);
+  });
+
+  it("signs and verifies 15-minute HS256 access tokens", async () => {
+    const now = 1_800_000_000_000;
+    const { token, expiresIn } = await signAccessToken(
+      "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      ["customer", "artisan"],
+      "unit-test-jwt-secret-with-at-least-32-characters",
+      now,
+    );
+    expect(expiresIn).toBe(900);
+    expect(await verifyAccessToken(token, "unit-test-jwt-secret-with-at-least-32-characters", now))
+      .toEqual({ userId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", roles: ["customer", "artisan"] });
+    expect(await verifyAccessToken(token, "wrong-secret-with-at-least-32-characters", now)).toBeNull();
+    expect(await verifyAccessToken(token, "unit-test-jwt-secret-with-at-least-32-characters", now + 901_000)).toBeNull();
+
+    const parts = token.split(".");
+    parts[1] = parts[1].slice(0, -1) + (parts[1].endsWith("a") ? "b" : "a");
+    expect(await verifyAccessToken(parts.join("."), "unit-test-jwt-secret-with-at-least-32-characters", now)).toBeNull();
+  });
+
+  it("compares byte arrays without early length-based equality", () => {
+    expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(true);
+    expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4]))).toBe(false);
+    expect(constantTimeEqual(new Uint8Array([1]), new Uint8Array([1, 0]))).toBe(false);
+  });
+});
