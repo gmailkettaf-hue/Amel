@@ -79,6 +79,10 @@ describe("Accounts service", () => {
       "SELECT event_type FROM _outbox WHERE aggregate_id = ? AND event_type = 'Accounts.UserRegistered'",
     ).bind(session.user.id).first<{ event_type: string }>();
     expect(event?.event_type).toBe("Accounts.UserRegistered");
+    const verifiedEvent = await env.DB.prepare(
+      "SELECT event_type FROM _outbox WHERE aggregate_id = ? AND event_type = 'Accounts.UserVerified'",
+    ).bind(session.user.id).first<{ event_type: string }>();
+    expect(verifiedEvent?.event_type).toBe("Accounts.UserVerified");
   });
 
   it("rejects duplicate phone registration", async () => {
@@ -192,6 +196,10 @@ describe("Accounts service", () => {
     expect(await repository.unblockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(true);
     expect(await repository.hasUserBlock("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
     expect(await repository.unblockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
+    const events = await env.DB.prepare(
+      "SELECT event_type FROM _outbox WHERE aggregate_id = ? AND event_type IN ('Accounts.UserBlocked', 'Accounts.UserUnblocked') ORDER BY event_type",
+    ).bind("01ARZ3NDEKTSV4RRFFQ69G5FAV").all<{ event_type: string }>();
+    expect(events.results.map(row => row.event_type)).toEqual(["Accounts.UserBlocked", "Accounts.UserUnblocked"]);
   });
   it("rejects unavailable OTP delivery, invalid phone input and verified-account OTP requests", async () => {
     const accounts = service();
