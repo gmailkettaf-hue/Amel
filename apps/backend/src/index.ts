@@ -1,19 +1,27 @@
 import { Hono } from "hono";
+import { registerAuth } from "@amal/auth";
+import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./modules/accounts";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
-import type { Env } from "./types";
+import type { AppEnv, Env } from "./types";
 
-export const app = new Hono<{ Bindings: Env }>();
+registerAuth(accountsAuth);
+
+export const app = new Hono<AppEnv>();
 app.use("*", securityHeaders);
 app.use("*", corsWhitelist);
 installErrorHandler(app);
 
 app.get("/health", (c) => c.json({ ok: true, service: "amal-backend" }));
 app.get("/api/v1", (c) => c.json({ name: "AMAL API", version: "v1" }));
+registerAccountsRoutes(app);
 
 export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runMaintenance(env.DB));
+    ctx.waitUntil(Promise.all([
+      runMaintenance(env.DB),
+      runAccountsMaintenance(env.DB),
+    ]).then(() => undefined));
   },
 };
