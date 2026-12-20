@@ -162,4 +162,62 @@ describe("Accounts service", () => {
     expect(await repository.hasUserBlock("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
     expect(await repository.unblockUser("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW")).toBe(false);
   });
+  it("rejects unavailable OTP delivery, invalid phone input and verified-account OTP requests", async () => {
+    const accounts = service();
+    await expect(accounts.register({
+      phone: "invalid",
+      password,
+      displayName: "Bad Phone",
+      roles: ["customer"],
+    }, meta)).rejects.toThrow();
+
+    const staging = new AccountsService(env.DB, {
+      ...workerEnv,
+      APP_ENV: "staging",
+    });
+    await expect(staging.register({
+      phone: "0551234567",
+      password,
+      displayName: "Staging",
+      roles: ["customer"],
+    }, meta)).rejects.toThrow("Production OTP delivery is not configured");
+
+    const { accounts: activeAccounts } = await registerAndVerify();
+    await expect(activeAccounts.requestOtp({ phone: "0551234567" }, meta))
+      .rejects.toBeInstanceOf(ConflictError);
+    await expect(activeAccounts.requestOtp({ phone: "0559999999" }, meta))
+      .rejects.toThrow();
+  });
+
+  it("returns account details and rejects refresh after suspension", async () => {
+    const { accounts, session } = await registerAndVerify();
+    const profile = await accounts.me(session.user.id);
+    expect(profile.phone).toBe("+213551234567");
+    expect(profile.roles).toEqual(["artisan", "customer"]);
+
+    await env.DB.prepare("UPDATE users SET status = 'suspended' WHERE id = ?")
+      .bind(session.user.id).run();
+    await expect(accounts.refresh(session.refreshToken, meta))
+      .rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(accounts.me("01ARZ3NDEKTSV4RRFFQ69G5FAZ"))
+      .rejects.toThrow();
+  }, 20_000);
+
+  it("validates block ownership, duplicate blocks and scheduled cleanup", async () => {
+    const { accounts, session } = await registerAndVerify("0551111111", "Blocker");
+    const other = await registerAndVerify("0552222222", "Blocked");
+    await expect(accounts.blockUser(session.user.id, session.user.id))
+      .rejects.toThrow();
+    await expect(accounts.blockUser(session.user.id, "01ARZ3NDEKTSV4RRFFQ69G5FAZ"))
+      .rejects.toThrow();
+
+    await accounts.blockUser(session.user.id, other.session.user.id, "abuse");
+    await expect(accounts.blockUser(session.user.id, other.session.user.id, "duplicate"))
+      .rejects.toBeInstanceOf(ConflictError);
+    expect(await accounts.hasUserBlock(session.user.id, other.session.user.id)).toBe(true);
+    expect(await accounts.unblockUser(session.user.id, other.session.user.id)).toBe(true);
+    expect(await accounts.unblockUser(session.user.id, other.session.user.id)).toBe(false);
+    await accounts.runMaintenance(Date.now() + 31 * 24 * 60 * 60 * 1000);
+  }, 20_000);
+
 });
