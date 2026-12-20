@@ -1,7 +1,9 @@
 import type { MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "@amal/errors";
-import type { Env } from "./types";
+import type { AppEnv } from "./types";
+import { BadRequestError, ValidationError } from "@amal/errors";
+import type { ZodTypeAny } from "zod";
 
 const DEV_ORIGINS = new Set([
   "http://localhost:5173",
@@ -9,7 +11,7 @@ const DEV_ORIGINS = new Set([
   "http://localhost:5175",
 ]);
 
-export const securityHeaders: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
+export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
@@ -39,7 +41,7 @@ export const corsWhitelist: MiddlewareHandler<{ Bindings: Env }> = async (c, nex
   await next();
 };
 
-export function installErrorHandler(app: import("hono").Hono<{ Bindings: Env }>): void {
+export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
   app.onError((error, c) => {
     const appError = error instanceof AppError ? error : null;
     const status = (appError?.status ?? 500) as ContentfulStatusCode;
@@ -53,4 +55,29 @@ export function installErrorHandler(app: import("hono").Hono<{ Bindings: Env }>)
       trace_id: crypto.randomUUID(),
     }, status);
   });
+}
+
+export function validateInput(
+  schema: ZodTypeAny,
+  target: "json" | "none" = "json",
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    let input: unknown = {};
+    if (target === "json") {
+      try {
+        input = await c.req.json();
+      } catch {
+        throw new BadRequestError("Malformed JSON body");
+      }
+    }
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues.map(issue => ({
+        field: issue.path.join("."),
+        code: issue.code,
+      })));
+    }
+    c.set("validatedInput", parsed.data);
+    await next();
+  };
 }
