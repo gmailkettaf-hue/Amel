@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
+import { redact } from "@amal/logging";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database };
 
@@ -53,5 +54,17 @@ describe("foundation maintenance", () => {
     expect(captured[1].sql).toContain("FROM _outbox");
     expect(captured[1].sql).not.toContain("FROM _outbox_dlq");
     expect(captured.every(statement => statement.sql.includes("LIMIT 500"))).toBe(true);
+  });
+});
+
+describe("shared logging", () => {
+  it("redacts sensitive values recursively without hiding safe fields", () => {
+    expect(redact({
+      user: { email: "private@example.com", phone: "+213000000000", displayName: "Amal" },
+      request: { ip: "192.0.2.1", route: "/health" },
+    })).toEqual({
+      user: { email: "[REDACTED]", phone: "[REDACTED]", displayName: "Amal" },
+      request: { ip: "[REDACTED]", route: "/health" },
+    });
   });
 });
