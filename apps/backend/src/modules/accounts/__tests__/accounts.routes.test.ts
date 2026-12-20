@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import type { Env } from "../../../types";
 import { app } from "../../../index";
-import { AccountsService } from "../services/accounts.service";
 import { signAccessToken } from "../services/crypto";
 
 const workerEnv: Env = {
