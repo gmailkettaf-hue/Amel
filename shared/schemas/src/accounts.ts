@@ -43,3 +43,9 @@ export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
+
+export const blockUserSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+}).strict();
+
+export type BlockUserInput = z.infer<typeof blockUserSchema>;
