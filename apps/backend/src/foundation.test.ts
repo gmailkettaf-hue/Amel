@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
 
-const env = { APP_ENV: "dev", DB: {} as D1Database };
+const env: Env = { APP_ENV: "dev", DB: {} as D1Database };
 
 describe("foundation HTTP", () => {
   it("serves health and mandatory security headers", async () => {
