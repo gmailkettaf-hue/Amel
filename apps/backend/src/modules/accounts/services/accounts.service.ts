@@ -19,6 +19,7 @@ import {
   createOpaqueToken,
   hashOpaqueToken,
   hashPassword,
+  passwordNeedsRehash,
   signAccessToken,
   verifyPassword,
 } from "./crypto";
@@ -283,6 +284,9 @@ export class AccountsService {
     if (!user || !credential || user.status !== "active" ||
         !(await verifyPassword(input.password, credential.password_hash))) {
       throw new UnauthorizedError("Invalid phone number or password");
+    }
+    if (passwordNeedsRehash(credential.password_hash)) {
+      await this.repository.updatePasswordHash(user.id, await hashPassword(input.password), now);
     }
 
     const roles = await this.repository.getRoles(user.id);
