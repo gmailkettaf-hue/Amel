@@ -15,7 +15,7 @@ import {
   type CategoryUpdateInput,
   type ItemCreateInput,
   type ItemUpdateInput,
-} from "@amal/schemas";
+} from "./schema";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
