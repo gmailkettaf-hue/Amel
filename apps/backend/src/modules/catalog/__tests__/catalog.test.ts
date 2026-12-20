@@ -33,10 +33,10 @@ describe("Catalog service", () => {
   it("searches Arabic and French labels with a bounded LIKE query", async () => {
     const catalog = new CatalogService(env.DB);
     const french = await catalog.search({ q: "Plomberie", limit: 10 });
-    expect(french.some(row => row.entity_type === "category" && row.slug === "plomberie")).toBe(true);
+    expect(french.some(row => row.type === "category" && row.slug === "plomberie")).toBe(true);
 
     const arabic = await catalog.search({ q: "تسربات", limit: 10 });
-    expect(arabic.some(row => row.entity_type === "item" && row.slug === "reparation-fuites-eau")).toBe(true);
+    expect(arabic.some(row => row.type === "item" && row.slug === "reparation-fuites-eau")).toBe(true);
   });
 
   it("creates and updates categories and items with atomic Outbox events", async () => {
