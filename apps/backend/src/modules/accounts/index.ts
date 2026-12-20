@@ -1,4 +1,3 @@
-import type { D1Database } from "@cloudflare/workers-types";
 import { AccountsRepository } from "./repositories/accounts.repository";
 
 export { accountsAuth } from "./auth.guard";
