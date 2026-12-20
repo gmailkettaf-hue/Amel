@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { registerAuth } from "@amal/auth";
 import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./modules/accounts";
+import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
@@ -15,10 +16,15 @@ installErrorHandler(app);
 app.get("/health", (c) => c.json({ ok: true, service: "amal-backend" }));
 app.get("/api/v1", (c) => c.json({ name: "AMAL API", version: "v1" }));
 registerAccountsRoutes(app);
+registerCatalogRoutes(app);
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (event.cron === "0 3 * * *") {
+      ctx.waitUntil(runCatalogSearchMaintenance(env.DB));
+      return;
+    }
     ctx.waitUntil(Promise.all([
       runMaintenance(env.DB),
       runAccountsMaintenance(env.DB),
