@@ -109,7 +109,7 @@ jobs:
           EOF
 
           pnpm --filter @amal/backend exec wrangler d1 execute "$DB_NAME" --remote --config "$TMP_CONFIG" --file "$RESTORE_SQL"
-          pnpm --filter @amal/backend exec wrangler d1 execute "$DB_NAME" --remote --config "$TMP_CONFIG" --file scripts/rebuild-catalog-search-fts.sql
+          pnpm --filter @amal/backend exec wrangler d1 execute "$DB_NAME" --remote --config "$TMP_CONFIG" --file ../../scripts/rebuild-catalog-search-fts.sql
 
           TABLES="$(pnpm --filter @amal/backend exec wrangler d1 execute "$DB_NAME" --remote --config "$TMP_CONFIG" --json --command "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")"
           FTS="$(pnpm --filter @amal/backend exec wrangler d1 execute "$DB_NAME" --remote --config "$TMP_CONFIG" --json --command "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='catalog_search_fts'")"
