@@ -45,6 +45,11 @@ jobs:
       - name: Lint
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm lint
+      - name: Validate D1 backup encryption and shell scripts
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: |
+          node scripts/d1-backup-crypto.mjs self-test
+          bash -n scripts/backup-d1-encrypted.sh
       - name: Architecture validation
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm validate:arch
