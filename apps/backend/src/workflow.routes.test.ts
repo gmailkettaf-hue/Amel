@@ -109,6 +109,9 @@ describe("MVP workflow routes", () => {
     const created = await send("/api/v1/conversations", "POST", { requestId }, customerToken);
     expect(created.status).toBe(201);
     const conversationId = (await created.json() as { id: string }).id;
+    await consumeOutboxNotifications(env.DB, 150);
+    expect(await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).toMatchObject({ results: [] });
+    expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(artisanId).all()).results).toHaveLength(1);
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
@@ -135,8 +138,8 @@ describe("MVP workflow routes", () => {
     expect(artisanNotifications.status).toBe(200);
     const customerRows = (await customerNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
     const artisanRows = (await artisanNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
-    expect(customerRows.length).toBe(2); // ConversationCreated plus the explicit message notification.
-    expect(artisanRows.length).toBe(1);
+    expect(customerRows.length).toBe(1); // Explicit message event addressed to the customer.
+    expect(artisanRows.length).toBe(2); // Actual message plus the explicit message event.
     expect(customerRows.every(row => row.user_id === customerId)).toBe(true);
     expect(artisanRows.every(row => row.user_id === artisanId)).toBe(true);
     const customerNotice = customerRows[0]!;
