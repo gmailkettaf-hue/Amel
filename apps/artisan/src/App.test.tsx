@@ -190,4 +190,15 @@ await u.type(screen.getByLabelText("رمز التحقق"),"123456");
 await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
 expect(await screen.findByText("رمز غير صالح")).toBeTruthy();
 });
+
+it("does not toggle availability without a loaded profile",async()=>{
+vi.mocked(restoreSession).mockResolvedValue(session);
+vi.mocked(api).mockRejectedValue(new Error("profile unavailable"));
+render(<App/>);
+expect(await screen.findByRole("alert")).toBeTruthy();
+const button=screen.getByRole("button",{name:"تفعيل التوفر"}) as HTMLButtonElement;
+button.disabled=false;
+fireEvent.click(button);
+expect(vi.mocked(api).mock.calls.some(([path,options])=>String(path)==="/api/v1/artisans/me"&&options?.method==="PATCH")).toBe(false);
+});
 });
