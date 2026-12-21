@@ -23,6 +23,15 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - [ ] Confirm monitoring and alert delivery.
 - [ ] Obtain the explicit production release approval required by Constitution §2 and §10, then deploy through the protected GitHub Environment.
 
+## Deployment automation
+
+- `.github/workflows/deploy-staging.yml` listens for a successful `AMAL CI` run on `main`, checks out the exact verified commit, installs the frozen lockfile, and deploys the `staging` Wrangler environment. It then installs the staging `JWT_SECRET` as a Worker secret.
+- Staging requires GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, and secret `AMAL_STAGING_JWT_SECRET`. If any is missing, deployment is explicitly skipped with a warning; CI success alone does not claim a deployment.
+- `.github/workflows/deploy-production.yml` is manual-only (`workflow_dispatch`) and targets the GitHub `production` Environment. It requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `AMAL_PRODUCTION_JWT_SECRET`.
+- Configure at least one required reviewer and prevent self-review in GitHub Settings → Environments → production before using the production workflow. The repository connection available here cannot configure GitHub Environment protection or write GitHub Actions secrets.
+- The backend build now performs Wrangler dry-run packaging for the base, staging, and production configurations, so environment-specific config errors are caught by CI.
+- OTP remains intentionally unavailable outside `dev/test`. Staging and production user registration/OTP flows cannot be released until ADR-002 selects and implements a real Algerian SMS provider. No provider or credentials were invented.
+
 ## Cloudflare provisioning completed\n\n- Staging database: `amal-staging` (EU jurisdiction).\n- Production database: `amal-production` (EU jurisdiction).\n- Both databases contain the 13 migrations currently in `apps/backend/migrations/`; `d1_migrations` records all 13 filenames.\n- `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.\n- The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.\n- No Worker was deployed as part of provisioning. The staging and production Worker deployments remain gated on secrets and release configuration.\n\n## Implemented repository checks
 
 The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds.
