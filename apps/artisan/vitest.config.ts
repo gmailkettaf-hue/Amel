@@ -8,7 +8,8 @@ export default defineConfig({
     clearMocks: true,
     coverage: {
       provider: "istanbul",
-      include: ["src/App.tsx"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.tsx"],
       reporter: ["text", "json", "json-summary", "lcov"],
       thresholds: {
         statements: 100,
