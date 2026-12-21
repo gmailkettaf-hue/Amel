@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api, restoreSession } from "@amal/ui";
@@ -8,15 +8,15 @@ vi.mock("@amal/ui", () => ({
   api: vi.fn(),
   authenticate: vi.fn(),
   logout: vi.fn(),
-  restoreSession: vi.fn().mockResolvedValue(null),
+  restoreSession: vi.fn(),
 }));
 
+beforeEach(() => vi.mocked(restoreSession).mockResolvedValue(null));
 afterEach(() => cleanup());
 
 describe("artisan application DOM", () => {
   it("renders the sign-in form and switches to registration", async () => {
     const user = userEvent.setup();
-    vi.mocked(restoreSession).mockResolvedValue(null);
     render(<App />);
     expect(await screen.findByRole("heading", { name: "مساحتك المهنية تبدأ هنا." })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "تسجيل حرفي" }));
