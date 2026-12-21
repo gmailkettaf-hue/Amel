@@ -30,3 +30,8 @@ Do not put secrets in `VITE_*` variables: Vite embeds them in the browser bundle
 - Admin: `http://127.0.0.1:4175`
 
 The suite checks each Arabic RTL entry point and includes browser-level workflow checks for customer artisan search and artisan phone-verification registration. API responses in these workflow tests are intercepted by Playwright, so they verify frontend behavior without requiring a provisioned remote API or sending real OTP messages. Backend API behavior remains covered by the Worker integration tests.
+
+
+## Service execution workflow
+
+The artisan workspace loads the authenticated user's service orders from `GET /api/v1/services/me` and allows the assigned artisan to start an accepted service through `PATCH /api/v1/services/:id/status` with `in_progress`. The customer workspace also lists the service orders associated with the authenticated customer and displays their current status and latest update. These screens call the backend workflow; they do not implement service-state business rules in the frontend.
