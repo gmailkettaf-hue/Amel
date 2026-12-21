@@ -8,7 +8,7 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - [x] Apply all 13 repository migrations to the remote staging database, record them in `d1_migrations`, and verify the schema. The same initial schema and migration history were also applied to the new production database.
 - [ ] Configure `JWT_SECRET` as a Worker secret (at least 32 characters); never commit it or expose it through a `VITE_*` variable.
 - [ ] Set `APP_ENV=staging` and set `CORS_ALLOWED_ORIGINS` to the exact HTTPS origins of the three staging applications.
-- [ ] Provision a real Algerian SMS/OTP provider and its credentials. The deterministic `000000` sender is intentionally restricted to `dev` and `test`; registration and OTP requests must fail closed in staging until delivery is configured.
+- [ ] **Deferred by product decision (21 Dec 2026):** select and integrate a real Algerian SMS/OTP provider in a later phase. The deterministic `000000` sender remains restricted to `dev` and `test`; registration and OTP requests must fail closed in staging until delivery is configured.
 - [ ] Configure Cloudflare Edge rate-limit rules for OTP requests, OTP verification and login as specified in Constitution §5.3.
 - [ ] Configure the approved external Worker logs/error sink and verify that authorization headers, tokens, passwords and sensitive personal data are redacted.
 - [ ] Implement and rehearse the accepted D1 backup procedure from ADR-006. Confirm restore steps and retention against the actual Cloudflare account and plan.
@@ -30,7 +30,7 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - `.github/workflows/deploy-production.yml` is manual-only (`workflow_dispatch`) and targets the GitHub `production` Environment. It requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AMAL_PRODUCTION_JWT_SECRET`, and `AMAL_PRODUCTION_BACKUP_VERIFIED=true` after the production backup/restore checks.
 - Configure at least one required reviewer and prevent self-review in GitHub Settings → Environments → production before using the production workflow. The repository connection available here cannot configure GitHub Environment protection or write GitHub Actions secrets.
 - The backend build now performs Wrangler dry-run packaging for the base, staging, and production configurations, so environment-specific config errors are caught by CI.
-- OTP remains intentionally unavailable outside `dev/test`. Staging and production user registration/OTP flows cannot be released until ADR-002 selects and implements a real Algerian SMS provider. No provider or credentials were invented.
+- SMS/OTP integration is explicitly deferred by product decision (21 Dec 2026). OTP remains intentionally unavailable outside `dev/test`. Staging and production user registration/OTP flows cannot be released until ADR-002 selects and implements a real Algerian SMS provider. No provider or credentials were invented.
 
 ## Cloudflare provisioning completed
 
@@ -55,7 +55,7 @@ The CI workflow runs dependency installation, TypeScript project typechecking, E
 
 ### Coverage exception — frontend release gate remains open
 
-The latest verified CI run (commit `7e31d1376792eef0fe1c6c0efd5e5681b2785393`, run `50807763366`) completed successfully. The previously measured Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
+The latest verified CI run at the time of this update (commit `ce72626e6324a748ae30ecc95e011f873ba2896e`, run `50808585114`) completed successfully. The previously measured Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
 
 | Application | Line coverage | Target |
 |---|---:|---:|
