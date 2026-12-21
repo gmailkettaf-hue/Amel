@@ -8,8 +8,8 @@ const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",e
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
 const conversations=[{id:"cv1",request_id:"request-12345678",customer_id:"c1",artisan_id:"a1",last_message_at:null}];
-let failPath="";
-function workspace(){vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(failPath&&p.includes(failPath))throw "offline";if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p==="/api/v1/artisans/me")return profile as never;if(p.includes("/offerings"))return {offerings:[{id:"o1",title:"كهرباء المنازل",description:"تركيب",priceMin:1000,priceMax:3000,priceType:"starting_at",isActive:true}]} as never;if(p.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء"}]} as never;if(p.includes("/requests/open"))return {requests} as never;if(p.includes("/services/me"))return {services:[{id:"s1",request_id:"r1",customer_id:"c1",artisan_id:"a1",status:"accepted",created_at:1700000000000,updated_at:1700000000000}]} as never;if(p.includes("/conversations/")&&p.includes("/messages"))return {messages:[{id:"m1",conversation_id:"cv1",sender_id:"a1",body:"مرحباً",created_at:1700000000000}]} as never;if(p.includes("/conversations"))return {conversations} as never;if(p.includes("/notifications"))return {notifications:[{id:"n1",type:"x",title:"تنبيه",body:"نص",read_at:null,created_at:1700000000000}]} as never;return {} as never;});}
+let failPath="",failWithError=false;
+function workspace(){vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(failPath&&p.includes(failPath)){if(failWithError)throw new Error("api failure");throw "offline";}if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p==="/api/v1/artisans/me")return profile as never;if(p.includes("/offerings"))return {offerings:[{id:"o1",title:"كهرباء المنازل",description:"تركيب",priceMin:1000,priceMax:3000,priceType:"starting_at",isActive:true}]} as never;if(p.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء"}]} as never;if(p.includes("/requests/open"))return {requests} as never;if(p.includes("/services/me"))return {services:[{id:"s1",request_id:"r1",customer_id:"c1",artisan_id:"a1",status:"accepted",created_at:1700000000000,updated_at:1700000000000}]} as never;if(p.includes("/conversations/")&&p.includes("/messages"))return {messages:[{id:"m1",conversation_id:"cv1",sender_id:"a1",body:"مرحباً",created_at:1700000000000}]} as never;if(p.includes("/conversations"))return {conversations} as never;if(p.includes("/notifications"))return {notifications:[{id:"n1",type:"x",title:"تنبيه",body:"نص",read_at:null,created_at:1700000000000}]} as never;return {} as never;});}
 beforeEach(()=>{vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api).mockResolvedValue({} as never);});
 afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
@@ -113,5 +113,59 @@ expect(screen.queryByText(/رمز التجربة/)).toBeNull();
 await u.type(screen.getByLabelText("رمز التحقق"),"000000");
 await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
 expect(await screen.findByText("الدور غير مطابق.")).toBeTruthy();
+});
+
+it("covers Error-object failures for all artisan commands and refresh controls",async()=>{
+const u=userEvent.setup();
+workspace();
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+await screen.findByText("إصلاح منزل");
+failWithError=true;
+failPath="/notifications/n1/read";
+await u.click(screen.getByRole("button",{name:"تعليم كمقروء"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/messages";
+await u.click(screen.getByRole("button",{name:/طلب #12345678/}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"رسالة");
+await u.click(screen.getByRole("button",{name:"إرسال"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/artisans/me";
+await u.click(screen.getByRole("button",{name:"حفظ الملف"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"إيقاف التوفر"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/offerings";
+await u.selectOptions(screen.getByLabelText("التصنيف"),"cat1");
+await u.type(screen.getByLabelText("اسم الخدمة"),"خدمة أخرى");
+await u.click(screen.getByRole("button",{name:"نشر الخدمة"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/offerings/o1";
+await u.click(screen.getAllByRole("button",{name:"إلغاء النشر"})[0]);
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/services/s1/status";
+await u.click(screen.getByRole("button",{name:"بدء التنفيذ"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/quotes";
+const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElement;
+await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"2300");
+await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="/artisans/me";
+await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
+expect(await screen.findByText("api failure")).toBeTruthy();
+failPath="";
+failWithError=false;
+});
+it("renders empty artisan dashboard states and null profile fields",async()=>{
+vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(p==="/api/v1/artisans/me")return {userId:"a1",displayName:"حرفي فارغ",bio:null,commune:"سطيف",yearsExperience:null,isAvailable:false} as never;if(p.includes("/offerings"))return {offerings:[]} as never;if(p.includes("/catalog/categories"))return {categories:[]} as never;if(p.includes("/requests/open"))return {requests:[]} as never;if(p.includes("/services/me"))return {services:[]} as never;if(p.includes("/conversations"))return {conversations:[]} as never;if(p.includes("/notifications"))return {notifications:[]} as never;return {} as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+expect(await screen.findByText("لا توجد طلبات متاحة حالياً.")).toBeTruthy();
+expect(screen.getByText("لا توجد خدمات مقبولة بعد.")).toBeTruthy();
+expect(screen.getByText("لا توجد إشعارات حالياً.")).toBeTruthy();
+expect(screen.getByText("لا توجد محادثات بعد.")).toBeTruthy();
+expect(screen.getByText("لم تضف خدمات بعد.")).toBeTruthy();
 });
 });
