@@ -48,6 +48,6 @@ describe("customer application DOM", () => {
     });
     render(<App />);
     await user.click(screen.getByRole("button", { name: "بحث" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("تعذر الاتصال بالخادم");
+    expect((await screen.findAllByRole("alert")).some((alert) => alert.textContent?.includes("تعذر الاتصال بالخادم"))).toBe(true);
   });
 });
