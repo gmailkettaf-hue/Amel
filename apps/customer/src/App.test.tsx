@@ -155,7 +155,7 @@ vi.mocked(restoreSession).mockResolvedValue(session);
 render(<App/>);
 await screen.findByText("عرض مناسب");
 await u.click(screen.getByRole("button",{name:"قبول العرض"}));
-expect(await screen.findByText("تم قبول العرض وإنشاء طلب الخدمة.")).toBeTruthy();
+expect(await screen.findByText("تم قبول العرض وإنشاء طلب الخدمة.")).toBeTruthy();request.status="accepted";
 });
 it("covers non-Error authentication and OTP paths",async()=>{
 const u=userEvent.setup();
@@ -171,19 +171,29 @@ await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
 expect(screen.queryByText(/رمز التجربة/)).toBeNull();
 await u.type(screen.getByLabelText("رمز التحقق"),"000000");
 await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);\nvi.mocked(authenticate).mockRejectedValue(new Error("otp error"));\nawait u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));\nexpect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
+expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
+vi.mocked(authenticate).mockRejectedValue(new Error("otp error"));
+await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
+expect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
 });
 
-it("covers empty customer states and rejected session restoration",async()=>{
+it("covers rejected session restoration",async()=>{
 vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
-vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{requests:[],services:[],reviews:[],notifications:[],conversations:[]} as never);
+vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
 render(<App/>);
 expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();
-expect(screen.getByText("لا توجد نتائج مطابقة")).toBeTruthy();
-expect(screen.getByText("لا توجد خدمات متفق عليها بعد.")).toBeTruthy();
-expect(screen.getByText("لم تصل عروض لهذا الطلب بعد.")).toBeTruthy();
-expect(screen.getByText("لا توجد إشعارات حالياً.")).toBeTruthy();
-expect(screen.getByText("لا توجد محادثات بعد.")).toBeTruthy();
+expect(screen.getByText("سجّل الدخول بحساب زبون لتتمكن من إرسال طلب خدمة ومتابعته.")).toBeTruthy();
+});
+it("covers empty customer dashboard states",async()=>{
+const u=userEvent.setup();
+vi.mocked(restoreSession).mockResolvedValue(session);
+vi.mocked(api).mockImplementation(async p=>{const path=String(p);if(path.includes("/catalog/categories"))return {categories:[]} as never;if(path.includes("/requests/me"))return {requests:[]} as never;if(path.includes("/services/me"))return {services:[]} as never;if(path.includes("/reviews/me"))return {reviews:[]} as never;if(path.includes("/notifications"))return {notifications:[]} as never;if(path==="/api/v1/conversations")return {conversations:[]} as never;if(path.includes("/api/v1/artisans?"))return {artisans:[]} as never;return {} as never;});
+render(<App/>);
+await screen.findByText("لا توجد خدمات متفق عليها بعد.");
+await screen.findByText("لا توجد إشعارات حالياً.");
+await screen.findByText("لا توجد محادثات بعد.");
+await u.click(screen.getByRole("button",{name:"بحث"}));
+expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();
 });
 it("ignores a restored session with the wrong customer role",async()=>{
 vi.mocked(restoreSession).mockResolvedValue({...session,user:{...session.user,roles:["artisan"]}});
