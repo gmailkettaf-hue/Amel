@@ -105,6 +105,7 @@ async function decrypt(inputPath, outputPath) {
     );
     await chmod(temporaryPlaintext, 0o600);
     await link(temporaryPlaintext, outputPath);
+    await rm(temporaryPlaintext, { force: true });
   } catch (error) {
     await rm(temporaryPlaintext, { force: true });
     throw new Error("Backup authentication/decryption failed; no plaintext output was kept.", {
