@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: amal-d1-operations
+  group: amal-production-deploy
   cancel-in-progress: false
 
 jobs:
