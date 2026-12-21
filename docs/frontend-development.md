@@ -38,3 +38,8 @@ The artisan workspace loads the authenticated user's service orders from `GET /a
 
 
 The customer can confirm completion of an in-progress service. Once completed, the workspace offers a 1–5 star review with an optional comment. Submitted reviews are retrieved from the customer-scoped `GET /api/v1/reviews/me` endpoint so the interface does not invite duplicate reviews after a reload.
+
+
+## Participant messaging
+
+After a customer accepts an artisan quote, the customer can create or reopen the request conversation with `POST /api/v1/conversations`. Both customer and artisan workspaces list their participant-scoped conversations with `GET /api/v1/conversations`, load the latest messages with `GET /api/v1/conversations/:id/messages`, and send bounded text messages with `POST /api/v1/conversations/:id/messages`. The backend enforces conversation participation and blocks before accepting a message; the frontend does not treat a conversation ID as authorization.
