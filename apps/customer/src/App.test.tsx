@@ -13,7 +13,7 @@ beforeEach(()=>{vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api)
 afterEach(()=>cleanup());
 describe("customer DOM",()=>{
 it("renders discovery, request and account areas",async()=>{render(<App/>);expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();expect(screen.getByRole("heading",{name:"اشرح لنا ما تحتاجه"})).toBeTruthy();});
-it("searches with text, commune and category and displays results",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never:{artisans:[{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null}]} as never);render(<App/>);await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");await u.selectOptions(screen.getByLabelText("التخصص"),"cat1");await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("أحمد")).toBeTruthy();expect(screen.getByText("السعر بالاتفاق")).toBeTruthy();});
+it("searches with text, commune and category and displays results",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never:{artisans:[{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null},{user_id:"a2",display_name:"سليم",bio:null,commune:"العلمة",years_experience:2,offering_id:"o2",title:"دهان",description:null,price_min:1500,price_max:3000}]} as never);render(<App/>);await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");await u.selectOptions(screen.getByLabelText("التخصص"),"cat1");await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("أحمد")).toBeTruthy();expect(screen.getByText("السعر بالاتفاق")).toBeTruthy();});
 it("shows no-result and search-error states",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{artisans:[]} as never);render(<App/>);await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();});
 it("registers and verifies a new customer",async()=>{const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);await u.click(screen.getByRole("button",{name:"حساب جديد"}));await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون تجريبي");await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));expect(await screen.findByText("رمز التجربة: 000000")).toBeTruthy();await u.type(screen.getByLabelText("رمز التحقق"),"000000");await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();});
 it("rejects a wrong role and handles login failure",async()=>{const u=userEvent.setup();vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["artisan"]}});render(<App/>);await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));expect((await screen.findAllByText("هذا الحساب ليس حساب زبون.")).length).toBeGreaterThan(0);expect(logout).toHaveBeenCalled();});
@@ -159,7 +159,7 @@ expect(await screen.findByText("تم قبول العرض وإنشاء طلب ا�
 });
 it("covers non-Error authentication and OTP paths",async()=>{
 const u=userEvent.setup();
-vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch-no-debug"} as never:{} as never);
+let registerCalls=0;vi.mocked(api).mockImplementation(async p=>{if(String(p).includes("/accounts/register")){registerCalls+=1;if(registerCalls===1)throw "registration offline";return {challengeId:"ch-no-debug"} as never;}if(String(p).includes("/catalog/categories"))return {categories:[]} as never;return {} as never;});
 vi.mocked(authenticate).mockRejectedValue("otp offline");
 render(<App/>);
 await u.click(screen.getByRole("button",{name:"دخول"}));
@@ -171,6 +171,24 @@ await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
 expect(screen.queryByText(/رمز التجربة/)).toBeNull();
 await u.type(screen.getByLabelText("رمز التحقق"),"000000");
 await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
+expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);\nvi.mocked(authenticate).mockRejectedValue(new Error("otp error"));\nawait u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));\nexpect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
+});
+
+it("covers empty customer states and rejected session restoration",async()=>{
+vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
+vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{requests:[],services:[],reviews:[],notifications:[],conversations:[]} as never);
+render(<App/>);
+expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();
+expect(screen.getByText("لا توجد نتائج مطابقة")).toBeTruthy();
+expect(screen.getByText("لا توجد خدمات متفق عليها بعد.")).toBeTruthy();
+expect(screen.getByText("لم تصل عروض لهذا الطلب بعد.")).toBeTruthy();
+expect(screen.getByText("لا توجد إشعارات حالياً.")).toBeTruthy();
+expect(screen.getByText("لا توجد محادثات بعد.")).toBeTruthy();
+});
+it("ignores a restored session with the wrong customer role",async()=>{
+vi.mocked(restoreSession).mockResolvedValue({...session,user:{...session.user,roles:["artisan"]}});
+render(<App/>);
+expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();
+expect(screen.getByText("سجّل الدخول بحساب زبون لتتمكن من إرسال طلب خدمة ومتابعته.")).toBeTruthy();
 });
 });
