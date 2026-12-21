@@ -55,15 +55,15 @@ The CI workflow runs dependency installation, TypeScript project typechecking, E
 
 ### Coverage exception — frontend release gate remains open
 
-The latest verified CI run at the time of this update (commit `ce72626e6324a748ae30ecc95e011f873ba2896e`, run `50808585114`) completed successfully. The previously measured Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
+The latest verified CI run (commit `aaa0eee824541e493968c578e30dba969997c2ad`, run `50810967351`) completed successfully, including typecheck, lint, architecture validation, unit/integration tests, Playwright E2E and all workspace builds. The Istanbul reports from that run confirm that the three frontend applications still do **not** meet the Constitution's 60% frontend line-coverage target:
 
 | Application | Line coverage | Target |
 |---|---:|---:|
 | Customer | 23.07% | 60% |
-| Artisan | 20.00% | 60% |
+| Artisan | 18.75% | 60% |
 | Admin | 44.44% | 60% |
 
-Each frontend currently has only one shallow server-rendered markup test. These tests do not exercise authenticated states, interactive forms, API success/error paths or user workflows. The current per-file threshold entries in the three Vitest configs are not enforcing the intended 60% gate: CI passed despite the measured line coverage being below target. Treat the green CI result as build/test success only, not as evidence that frontend coverage compliance has been achieved.
+Each frontend currently has only one shallow server-rendered markup test. The latest Playwright suite exercises customer category/commune search, artisan availability and quote submission, and admin moderation search/decision workflows, but Playwright coverage does not increase Vitest/Istanbul frontend line coverage. The unit-test gap remains open: add behavior-level component tests for authenticated states, interactive forms, API success/error paths and core workflows. The current per-file threshold entries in the three Vitest configs are not enforcing the intended 60% gate: CI passed despite the measured line coverage being below target. Treat the green CI result as build/test success only, not as evidence that frontend coverage compliance has been achieved.
 
 Before closing this gate, replace the shallow tests with behavior-level component tests (including authenticated and unauthenticated states, form validation/submission, API failures and core workflows), configure Vitest's supported numeric coverage thresholds, and require all three applications to meet at least 60% line coverage. Do not lower the constitutional target or describe this gate as passed.
 
