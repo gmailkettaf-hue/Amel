@@ -165,6 +165,7 @@ const u=userEvent.setup();
 vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch-no-debug"} as never:String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
 vi.mocked(authenticate).mockRejectedValueOnce("otp offline").mockRejectedValueOnce(new Error("otp error"));
 render(<App/>);
+await u.click(screen.getByRole("button",{name:"دخول"}));
 await u.click(screen.getByRole("button",{name:"حساب جديد"}));
 await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون");
 await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
