@@ -79,7 +79,7 @@ const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElem
 await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"1900");
 await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));
 expect(await screen.findByText("تعذر إرسال العرض")).toBeTruthy();
-failPath="/conversations/cv1/messages";
+failPath="/messages";
 await u.click(screen.getByRole("button",{name:/طلب #12345678/}));
 expect(await screen.findByText("تعذر تحميل الرسائل")).toBeTruthy();
 await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"رسالة");
