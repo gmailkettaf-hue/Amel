@@ -9,10 +9,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: amal-dom-lockfile
-  cancel-in-progress: true
-
 jobs:
   lockfile:
     runs-on: ubuntu-latest
