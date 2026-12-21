@@ -25,7 +25,22 @@ This checklist is an execution gate, not a declaration that deployment has happe
 
 ## Implemented repository checks
 
-The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds. Playwright coverage is split across the customer, artisan and admin applications, including customer artisan search and artisan phone-verification registration.
+The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds.
+
+### Coverage exception — frontend release gate remains open
+
+The latest verified CI run (commit `c952b5fdfd139aaee877d13595ad08c2224c59e2`, run `50796141030`) completed successfully, but its Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
+
+| Application | Line coverage | Target |
+|---|---:|---:|
+| Customer | 23.07% | 60% |
+| Artisan | 20.00% | 60% |
+| Admin | 44.44% | 60% |
+
+Each frontend currently has only one shallow server-rendered markup test. These tests do not exercise authenticated states, interactive forms, API success/error paths or user workflows. The current per-file threshold entries in the three Vitest configs are not enforcing the intended 60% gate: CI passed despite the measured line coverage being below target. Treat the green CI result as build/test success only, not as evidence that frontend coverage compliance has been achieved.
+
+Before closing this gate, replace the shallow tests with behavior-level component tests (including authenticated and unauthenticated states, form validation/submission, API failures and core workflows), configure Vitest's supported numeric coverage thresholds, and require all three applications to meet at least 60% line coverage. Do not lower the constitutional target or describe this gate as passed.
+ Playwright coverage is split across the customer, artisan and admin applications, including customer artisan search and artisan phone-verification registration.
 
 The backend workflow integration test covers the request → quote → service → review lifecycle, participant-only messaging, notification read operations, and moderation authorization. It also verifies notification recipients for quote submission, quote decisions, service creation and service status changes, rejects a second quote from the same artisan for the same request, and checks that an unrelated account cannot read a conversation or mark another participant's notification as read. Messaging is checked from both customer and artisan sides. Accounts route tests cover refresh-token rotation, rejection of reused tokens, and concurrent refresh attempts where only one rotation may succeed.
 
