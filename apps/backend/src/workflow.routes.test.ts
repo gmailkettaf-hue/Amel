@@ -82,8 +82,16 @@ describe("MVP workflow routes", () => {
 
   it("enforces participant messaging and serves notifications", async () => {
     const requestId = "01ARZ3NDEKTSV4RRFFQ69G5FC4";
-    const conversationId = "01ARZ3NDEKTSV4RRFFQ69G5FC5";
-    await env.DB.prepare("INSERT INTO conversations(id,request_id,customer_id,artisan_id,created_at) VALUES(?,?,?,?,?)").bind(conversationId, requestId, customerId, artisanId, 10).run();
+    const quoteId = "01ARZ3NDEKTSV4RRFFQ69G5FC5";
+    const serviceId = "01ARZ3NDEKTSV4RRFFQ69G5FC6";
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO service_requests(id,customer_id,category_id,title,description,commune,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(requestId, customerId, categoryId, "Repair plumbing", "Water leak in the kitchen", "El Eulma", 10, 10),
+      env.DB.prepare("INSERT INTO quotes(id,request_id,artisan_id,amount,created_at,updated_at) VALUES(?,?,?,?,?,?)").bind(quoteId, requestId, artisanId, 3000, 10, 10),
+      env.DB.prepare("INSERT INTO service_orders(id,request_id,quote_id,customer_id,artisan_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(serviceId, requestId, quoteId, customerId, artisanId, 10, 10),
+    ]);
+    const created = await send("/api/v1/conversations", "POST", { requestId }, customerToken);
+    expect(created.status).toBe(201);
+    const conversationId = (await created.json() as { id: string }).id;
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
     const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken);
