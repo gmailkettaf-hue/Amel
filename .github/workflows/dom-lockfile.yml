@@ -3,6 +3,8 @@ name: Generate DOM test lockfile
 on:
   push:
     branches: [test/frontend-dom-coverage]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
