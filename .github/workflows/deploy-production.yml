@@ -48,3 +48,4 @@ jobs:
           fi
           pnpm deploy:prod
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env production
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors https://amal-backend.wissal-algeria.workers.dev/health
