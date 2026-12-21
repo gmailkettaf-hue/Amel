@@ -197,7 +197,7 @@ vi.mocked(api).mockImplementation(async p=>{const path=String(p);if(path.include
 render(<App/>);
 await screen.findByText("لا توجد خدمات متفق عليها بعد.");
 await screen.findByText("لا توجد إشعارات حالياً.");
-await screen.findByText("لا توجد محادثات بعد.");
+await screen.findByRole("heading",{name:"محادثاتك مع الحرفيين"});
 await u.click(screen.getByRole("button",{name:"بحث"}));
 expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();
 });
