@@ -20,6 +20,7 @@ export function registerReviewRoutes(app: Hono<AppEnv>) {
     ]);
     return c.json({id},201);
   });
+  app.get(base+"/me",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(emptyInputSchema,"none"),async c=>{const userId=c.get("auth").userId??"";const rows=await c.env.DB.prepare("SELECT id,service_id,rating,comment,created_at FROM reviews WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(userId).all();return c.json({reviews:rows.results});});
   app.get(base+"/artisan/:artisanId",validateInput(emptyInputSchema,"none"),async c=>{
     const rows=await c.env.DB.prepare("SELECT rating,comment,created_at FROM reviews WHERE artisan_id=? ORDER BY created_at DESC LIMIT 100").bind(c.req.param("artisanId")??"").all();
     return c.json({reviews:rows.results});
