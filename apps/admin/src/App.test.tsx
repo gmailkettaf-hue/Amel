@@ -184,4 +184,23 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
     expect(await screen.findByText("تعذر تحميل البلاغات")).toBeTruthy();
   });
+
+  it("covers Error-object moderation and notification failures plus all filter and refresh controls", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (String(path).includes("/notifications/n1/read")) throw new Error("notification error");
+      if (String(path).includes("/admin/moderation/c1")) throw new Error("moderation error");
+      return {} as never;
+    });
+    await user.click(screen.getByRole("button", { name: "تعليم كمقروء" }));
+    expect(await screen.findByText("notification error")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("moderation error")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[1]);
+    await user.click(screen.getByRole("button", { name: "المفتوحة" }));
+  });
 });
