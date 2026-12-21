@@ -53,22 +53,22 @@ This checklist is an execution gate, not a declaration that deployment has happe
 
 The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds.
 
-### Coverage exception — frontend release gate remains open
+### Frontend coverage gate — passed
 
-The latest verified CI run (commit `aaa0eee824541e493968c578e30dba969997c2ad`, run `50810967351`) completed successfully, including typecheck, lint, architecture validation, unit/integration tests, Playwright E2E and all workspace builds. The Istanbul reports from that run confirm that the three frontend applications still do **not** meet the Constitution's 60% frontend line-coverage target:
+The final verified CI run on `main` (commit `c208e907ef196740fd83f8b308ddd895f40951c8`, run `50864349255`) completed successfully. Istanbul reports show all three frontends meet the Constitution's 100% thresholds for statements, branches, functions and lines, including their application entrypoints:
 
-| Application | Line coverage | Target |
-|---|---:|---:|
-| Customer | 23.07% | 60% |
-| Artisan | 18.75% | 60% |
-| Admin | 44.44% | 60% |
+| Application | Statements | Branches | Functions | Lines |
+|---|---:|---:|---:|---:|
+| Customer | 100% | 100% | 100% | 100% |
+| Artisan | 100% | 100% | 100% | 100% |
+| Admin | 100% | 100% | 100% | 100% |
 
-Each frontend currently has only one shallow server-rendered markup test. The latest Playwright suite exercises customer category/commune search, artisan availability and quote submission, and admin moderation search/decision workflows, but Playwright coverage does not increase Vitest/Istanbul frontend line coverage. The unit-test gap remains open: add behavior-level component tests for authenticated states, interactive forms, API success/error paths and core workflows. The current per-file threshold entries in the three Vitest configs are not enforcing the intended 60% gate: CI passed despite the measured line coverage being below target. Treat the green CI result as build/test success only, not as evidence that frontend coverage compliance has been achieved.
+Coverage includes all TypeScript and TSX source under each frontend `src` directory; test files are excluded. DOM behavior tests and entrypoint bootstrap tests run under Vitest/jsdom. The 100% gate is enforced by numeric Vitest/Istanbul thresholds and passed in the final main-branch CI run.
 
-Before closing this gate, replace the shallow tests with behavior-level component tests (including authenticated and unauthenticated states, form validation/submission, API failures and core workflows), configure Vitest's supported numeric coverage thresholds, and require all three applications to meet at least 60% line coverage. Do not lower the constitutional target or describe this gate as passed.
+The CI run validates repository code. It does not provision Cloudflare resources or prove a remote release.
 
 Playwright E2E coverage is split across the customer, artisan and admin applications, including customer artisan search and artisan phone-verification registration. These E2E tests validate browser workflows but do not increase Vitest/Istanbul unit-test coverage.
 
 The backend workflow integration test covers the request → quote → service → review lifecycle, participant-only messaging, notification read operations, and moderation authorization. It also verifies notification recipients for quote submission, quote decisions, service creation and service status changes, rejects a second quote from the same artisan for the same request, and checks that an unrelated account cannot read a conversation or mark another participant's notification as read. Messaging is checked from both customer and artisan sides. Accounts route tests cover refresh-token rotation, rejection of reused tokens, and concurrent refresh attempts where only one rotation may succeed.
 
-A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. The staging workflow was verified to run after CI and to skip deployment because Cloudflare/GitHub secrets and the backup-verification flag are not configured. Do not run `deploy:staging` or `deploy:prod` until the corresponding remote D1 configuration, Worker secrets, OTP provider and operational controls above are actually provisioned.
+A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. The latest staging workflow run completed without deploying: its logs showed the Cloudflare API token and staging backup-verification flag were empty. A green workflow result in this case means the guarded deployment step skipped, not that a Worker was deployed. Do not run `deploy:staging` or `deploy:prod` until the corresponding remote D1 configuration, Worker secrets, OTP provider and operational controls above are actually provisioned.
