@@ -6,7 +6,7 @@ const offeringView=(r:ArtisanOfferingRow)=>({id:r.id,categoryId:r.category_id,it
 export class ArtisansService {
  private readonly repo:ArtisansRepository;
  constructor(db:D1Database){this.repo=new ArtisansRepository(db);}
- async getProfile(userId:string){let r=await this.repo.getProfile(userId);if(!r) throw new NotFoundError("Artisan profile not found");return profileView(r);}
+ async getProfile(userId:string){const r=await this.repo.getProfile(userId);if(!r) throw new NotFoundError("Artisan profile not found");return profileView(r);}
  async updateProfile(userId:string,input:ArtisanProfileUpdateInput){if(!await this.repo.updateProfile(userId,input)) throw new NotFoundError("Artisan profile not found");return this.getProfile(userId);}
  async listOfferings(userId:string){return (await this.repo.listOfferings(userId)).map(offeringView);}
  async createOffering(userId:string,input:ArtisanOfferingCreateInput){return {id:await this.repo.createOffering(userId,input)};}
