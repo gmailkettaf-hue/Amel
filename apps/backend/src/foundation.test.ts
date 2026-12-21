@@ -30,6 +30,43 @@ describe("foundation HTTP", () => {
     }, env);
     expect(rejected.status).toBe(403);
   });
+
+  it("enforces exact production CORS origins and handles preflight requests", async () => {
+    const productionEnv: Env = {
+      ...env,
+      APP_ENV: "production",
+      CORS_ALLOWED_ORIGINS: "https://customer.amal.dz, https://artisan.amal.dz",
+    };
+    const allowed = await app.request("https://api.amal.dz/health", {
+      headers: { Origin: "https://customer.amal.dz" },
+    }, productionEnv);
+    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe("https://customer.amal.dz");
+    expect(allowed.headers.get("Vary")).toBe("Origin");
+
+    const denied = await app.request("https://api.amal.dz/health", {
+      method: "OPTIONS",
+      headers: { Origin: "https://untrusted.example" },
+    }, productionEnv);
+    expect(denied.status).toBe(403);
+    expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const originless = await app.request("https://api.amal.dz/health", {
+      method: "OPTIONS",
+    }, productionEnv);
+    expect(originless.status).toBe(204);
+  });
+
+  it("uses the production CSP and emits HSTS only for HTTPS requests", async () => {
+    const productionEnv: Env = { ...env, APP_ENV: "production" };
+    const secure = await app.request("https://api.amal.dz/health", undefined, productionEnv);
+    const csp = secure.headers.get("Content-Security-Policy") ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).not.toContain("unsafe-inline");
+    expect(secure.headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
+
+    const insecure = await app.request("/health", undefined, productionEnv);
+    expect(insecure.headers.get("Strict-Transport-Security")).toBeNull();
+  });
 });
 
 describe("foundation maintenance", () => {
