@@ -36,8 +36,16 @@ INFO="$(pnpm --filter @amal/backend exec wrangler d1 info "${DATABASE}" --env "$
   exit 1
 }
 printf '%s\n' "${INFO}"
-if ! grep -Eiq 'version[[:space:]]*[:=][[:space:]]*production' <<<"${INFO}"; then
-  echo "::error::D1 ${DATABASE} is not confirmed on the production storage backend; export blocked."
+# Wrangler 3.114.17's `d1 info` output does not expose a backend
+# version field. Verify the exact database name AND immutable D1 UUID
+# declared in wrangler.toml instead of grepping for a nonexistent field.
+case "${ENVIRONMENT}:${DATABASE}" in
+  staging:amal-staging) EXPECTED_DATABASE_ID="b6870cc2-4bb6-407e-a38b-01bd36b8ee3d" ;;
+  production:amal-production) EXPECTED_DATABASE_ID="3393dfa5-40e0-4fed-8e8c-54deeeff8472" ;;
+  *) echo "::error::Unknown D1 target."; exit 2 ;;
+esac
+if ! grep -Fq "${DATABASE}" <<<"${INFO}" || ! grep -Fq "${EXPECTED_DATABASE_ID}" <<<"${INFO}"; then
+  echo "::error::D1 metadata does not match the pinned database name and UUID; export blocked."
   exit 1
 fi
 
