@@ -47,9 +47,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           AMAL_JWT_SECRET: ${{ secrets.AMAL_STAGING_JWT_SECRET }}
+          AMAL_STAGING_BACKUP_VERIFIED: ${{ vars.AMAL_STAGING_BACKUP_VERIFIED }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ]; then
-            echo "::warning::Staging deploy skipped: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_STAGING_JWT_SECRET."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ] || [ "$AMAL_STAGING_BACKUP_VERIFIED" != "true" ]; then
+            echo "::warning::Staging deploy skipped: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AMAL_STAGING_JWT_SECRET, and set AMAL_STAGING_BACKUP_VERIFIED=true only after the ADR-006 backup and restore checks."
             exit 0
           fi
           pnpm deploy:staging
