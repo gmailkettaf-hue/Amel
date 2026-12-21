@@ -55,3 +55,4 @@ jobs:
           fi
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors https://amal-backend-staging.wissal-algeria.workers.dev/health
