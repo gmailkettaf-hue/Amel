@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS artisan_profiles (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   CHECK ((latitude IS NULL AND longitude IS NULL) OR
-    (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
+    (latitude IS NOT NULL AND longitude IS NOT NULL AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
 );
 CREATE INDEX IF NOT EXISTS idx_artisans_commune_available ON artisan_profiles(commune, is_available);
 CREATE TABLE IF NOT EXISTS artisan_service_offerings (
