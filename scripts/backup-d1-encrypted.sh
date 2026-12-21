@@ -42,7 +42,7 @@ if ! grep -Eiq 'version[[:space:]]*[:=][[:space:]]*production' <<<"${INFO}"; the
 fi
 
 echo "Discovering exportable tables without touching the live schema..."
-SCHEMA_JSON="$(pnpm --filter @amal/backend exec wrangler d1 execute "${DATABASE}" --remote --json --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name")"
+SCHEMA_JSON="$(pnpm --filter @amal/backend exec wrangler d1 execute "${DATABASE}" --remote --env "${ENVIRONMENT}" --json --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name")"
 mapfile -t ALL_TABLES < <(jq -r '.[0].results[]?.name // empty' <<<"${SCHEMA_JSON}")
 mapfile -t VIRTUAL_TABLES < <(jq -r '.[0].results[]? | select((.sql // "") | test("^CREATE VIRTUAL TABLE"; "i")) | .name' <<<"${SCHEMA_JSON}")
 
@@ -54,6 +54,7 @@ for virtual_table in "${VIRTUAL_TABLES[@]}"; do
 done
 
 TABLE_ARGS=()
+TABLE_COUNT=0
 for table in "${ALL_TABLES[@]}"; do
   case "${table}" in
     sqlite_*|_cf_KV) continue ;;
@@ -67,15 +68,16 @@ for table in "${ALL_TABLES[@]}"; do
   done
   if [[ "${skip_table}" == false ]]; then
     TABLE_ARGS+=(--table "${table}")
+    TABLE_COUNT=$((TABLE_COUNT + 1))
   fi
 done
 
-if [[ ${#TABLE_ARGS[@]} -eq 0 ]]; then
+if [[ ${TABLE_COUNT} -eq 0 ]]; then
   echo "::error::No ordinary D1 tables were discovered; backup stopped."
   exit 1
 fi
 
-echo "Exporting ${#TABLE_ARGS[@]} ordinary D1 tables. Derived FTS5 index will be rebuilt from catalog source tables during restore."
+echo "Exporting ${TABLE_COUNT} ordinary D1 tables. Derived FTS5 index will be rebuilt from catalog source tables during restore."
 pnpm --filter @amal/backend exec wrangler d1 export "${DATABASE}" --remote --env "${ENVIRONMENT}" --skip-confirmation --output "${PLAIN}" "${TABLE_ARGS[@]}"
 test -s "${PLAIN}"
 
