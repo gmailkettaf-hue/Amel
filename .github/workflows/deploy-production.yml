@@ -2,9 +2,15 @@ name: AMAL Production Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      production_restore_drill_run_id:
+        description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: amal-production-deploy
@@ -20,6 +26,25 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+
+      - name: Verify successful production restore drill for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required."; exit 1; }
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
+          jq -e --arg sha "$GITHUB_SHA" '
+            .name == "AMAL Production Backup Restore Drill" and
+            .conclusion == "success" and
+            .head_sha == $sha and
+            .event == "workflow_run"
+          ' <<< "$RUN" >/dev/null || {
+            echo "::error::Production restore drill must have succeeded for this exact commit after successful staging deployment."
+            exit 1
+          }
+          echo "Verified production restore drill run $RESTORE_RUN_ID for $GITHUB_SHA."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -57,10 +82,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           AMAL_JWT_SECRET: ${{ secrets.AMAL_PRODUCTION_JWT_SECRET }}
-          AMAL_PRODUCTION_BACKUP_VERIFIED: ${{ vars.AMAL_PRODUCTION_BACKUP_VERIFIED }}
+          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ] || [ "$AMAL_PRODUCTION_BACKUP_VERIFIED" != "true" ]; then
-            echo "::error::Production deploy blocked: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, AMAL_PRODUCTION_JWT_SECRET, and set AMAL_PRODUCTION_BACKUP_VERIFIED=true only after the ADR-006 backup and restore checks."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ]; then
+            echo "::error::Production deploy blocked: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_PRODUCTION_JWT_SECRET; a successful production restore drill for this exact commit is also required."
             exit 1
           fi
           pnpm deploy:prod
