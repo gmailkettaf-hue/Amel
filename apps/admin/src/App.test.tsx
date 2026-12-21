@@ -118,9 +118,9 @@ describe("admin DOM workflows", () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockRejectedValue(new Error("server unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("server unavailable");
+    expect((await screen.findByRole("alert")).textContent).toContain("server unavailable");
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
-    expect(await screen.findByRole("alert")).toHaveTextContent("server unavailable");
+    expect((await screen.findByRole("alert")).textContent).toContain("server unavailable");
   });
 
   it("resolves, dismisses and starts review of cases, then logs out", async () => {
@@ -130,7 +130,7 @@ describe("admin DOM workflows", () => {
     render(<App />);
     await screen.findByText("بلاغ جديد");
     await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
-    expect(await screen.findByRole("status")).toHaveTextContent("تم تحديث حالة البلاغ");
+    expect((await screen.findByRole("status")).textContent).toContain("تم تحديث حالة البلاغ");
     await user.click(screen.getAllByRole("button", { name: "رفض" })[0]);
     await user.click(screen.getAllByRole("button", { name: "بدء المراجعة" })[0]);
     await user.click(screen.getByRole("button", { name: "خروج" }));
