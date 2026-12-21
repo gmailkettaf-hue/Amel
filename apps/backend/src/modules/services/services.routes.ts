@@ -27,7 +27,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
     const now = Date.now();
     await executeServiceBatch(c.env.DB,[
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=?").bind(status, now, status, now, status, now, id),
-      ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status }, createdAt: now }),
+      ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: service.artisan_id === userId ? service.customer_id : service.artisan_id }, createdAt: now }),
     ]);
     return c.body(null, 204);
   });
