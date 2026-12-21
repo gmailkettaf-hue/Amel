@@ -117,6 +117,19 @@ describe("Accounts HTTP routes", () => {
     expect(reused.status).toBe(401);
   }, 20_000);
 
+  it("allows only one concurrent refresh rotation for the same token", async () => {
+    const session = await registerAndVerify("0553333333");
+    const attempts = await Promise.all([
+      jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken }),
+      jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken }),
+    ]);
+    expect(attempts.map(response => response.status).sort()).toEqual([200, 401]);
+    const winner = attempts.find(response => response.status === 200)!;
+    const rotated = await winner.json() as { refreshToken: string };
+    expect(rotated.refreshToken).not.toBe(session.refreshToken);
+    expect((await jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken })).status).toBe(401);
+  }, 20_000);
+
   it("returns the documented input and conflict errors", async () => {
     const malformed = await app.request("/api/v1/accounts/register", {
       method: "POST",
