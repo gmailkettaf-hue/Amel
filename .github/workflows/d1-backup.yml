@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: amal-d1-encrypted-backups
+  group: amal-d1-operations
   cancel-in-progress: false
 
 jobs:
