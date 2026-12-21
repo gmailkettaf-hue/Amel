@@ -24,3 +24,10 @@ export const artisanOfferingCreateSchema = z.object({
 });
 export type ArtisanProfileUpdateInput = z.infer<typeof artisanProfileUpdateSchema>;
 export type ArtisanOfferingCreateInput = z.infer<typeof artisanOfferingCreateSchema>;
+export const artisanSearchSchema = z.object({
+  commune: z.string().trim().min(2).max(100).optional(),
+  categoryId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/).optional(),
+  q: z.string().trim().min(2).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type ArtisanSearchInput = z.infer<typeof artisanSearchSchema>;

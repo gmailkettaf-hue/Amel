@@ -25,6 +25,18 @@ describe("Artisans routes", () => {
     const bad = await app.request("/api/v1/artisans/me", { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ latitude: 36.1 }) }, workerEnv);
     expect(bad.status).toBe(422);
   });
+  it("publishes active offerings in the public artisan search", async () => {
+    const created = await app.request("/api/v1/artisans/me/offerings", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ categoryId: "01ARZ3NDEKTSV4RRFFQ69G5F01", title: "Plumbing repair", priceType: "quote" }),
+    }, workerEnv);
+    expect(created.status).toBe(201);
+    const search = await app.request("/api/v1/artisans?commune=El%20Eulma&categoryId=01ARZ3NDEKTSV4RRFFQ69G5F01", {}, workerEnv);
+    expect(search.status).toBe(200);
+    expect((await search.json() as { artisans: unknown[] }).artisans).toHaveLength(1);
+  });
+
   it("enforces artisan role and validates offerings", async () => {
     const customer = (await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET)).token;
     const denied = await app.request("/api/v1/artisans/me", { headers: { Authorization: "Bearer " + customer } }, workerEnv);

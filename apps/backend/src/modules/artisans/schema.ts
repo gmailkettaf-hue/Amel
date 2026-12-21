@@ -1,4 +1,4 @@
 export {
-  artisanProfileUpdateSchema, artisanOfferingCreateSchema,
-  type ArtisanProfileUpdateInput, type ArtisanOfferingCreateInput,
+  artisanProfileUpdateSchema, artisanOfferingCreateSchema, artisanSearchSchema,
+  type ArtisanProfileUpdateInput, type ArtisanOfferingCreateInput, type ArtisanSearchInput,
 } from "@amal/schemas";
