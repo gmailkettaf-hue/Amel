@@ -21,12 +21,12 @@ When the frontend and API share an origin and `/api/*` is routed to the Worker, 
 
 Do not put secrets in `VITE_*` variables: Vite embeds them in the browser bundle.
 
-## Browser smoke tests
+## Browser tests
 
-`pnpm test:e2e` starts all three applications concurrently and checks their Arabic RTL entry points:
+`pnpm test:e2e` starts all three applications concurrently:
 
 - Customer: `http://127.0.0.1:4173`
 - Artisan: `http://127.0.0.1:4174`
 - Admin: `http://127.0.0.1:4175`
 
-The Playwright projects are isolated by app, so each smoke test runs against its matching application rather than accidentally testing the customer shell three times.
+The suite checks each Arabic RTL entry point and includes browser-level workflow checks for customer artisan search and artisan phone-verification registration. API responses in these workflow tests are intercepted by Playwright, so they verify frontend behavior without requiring a provisioned remote API or sending real OTP messages. Backend API behavior remains covered by the Worker integration tests.
