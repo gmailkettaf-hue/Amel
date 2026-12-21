@@ -23,7 +23,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const id = ulid(), now = Date.now();
     await executeMessagingBatch(c.env.DB, [
       c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) VALUES(?,?,?,?,?)").bind(id, requestId, service.customer_id, service.artisan_id, now),
-      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: requestId, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: userId, payload: { requestId, customerId: service.customer_id, artisanId: service.artisan_id }, createdAt: now }),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: requestId, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: userId, payload: { requestId, customerId: service.customer_id, artisanId: service.artisan_id, createdById: userId }, createdAt: now }),
     ]);
     const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id=? AND customer_id=? AND artisan_id=?")
       .bind(requestId, service.customer_id, service.artisan_id).first<{ id: string }>();
