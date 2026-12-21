@@ -214,4 +214,11 @@ render(<App/>);
 expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();
 expect(screen.getByText("سجّل الدخول بحساب زبون لتتمكن من إرسال طلب خدمة ومتابعته.")).toBeTruthy();
 });
+
+it("covers non-Error request loading fallback",async()=>{
+vi.mocked(restoreSession).mockResolvedValue(session);
+vi.mocked(api).mockRejectedValue("offline");
+render(<App/>);
+expect((await screen.findAllByText("تعذر تحميل طلباتك")).length).toBeGreaterThan(0);
+});
 });
