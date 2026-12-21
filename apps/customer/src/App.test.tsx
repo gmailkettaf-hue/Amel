@@ -160,30 +160,35 @@ await screen.findByText("عرض مناسب");
 await u.click(screen.getByRole("button",{name:"قبول العرض"}));
 expect(await screen.findByText("تم قبول العرض وإنشاء طلب الخدمة.")).toBeTruthy();request.status="accepted";
 });
-it("covers non-Error authentication and OTP paths",async()=>{
+it("covers no-debug registration and OTP error fallbacks",async()=>{
 const u=userEvent.setup();
-let registerCalls=0;vi.mocked(api).mockImplementation(async p=>{if(String(p).includes("/accounts/register")){registerCalls+=1;if(registerCalls===1)throw "registration offline";return {challengeId:"ch-no-debug"} as never;}if(String(p).includes("/catalog/categories"))return {categories:[]} as never;return {} as never;});
-vi.mocked(authenticate).mockRejectedValue("otp offline");
+vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch-no-debug"} as never:String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
+vi.mocked(authenticate).mockRejectedValueOnce("otp offline").mockRejectedValueOnce(new Error("otp error"));
 render(<App/>);
-await u.click(screen.getByRole("button",{name:"دخول"}));
+await u.click(screen.getByRole("button",{name:"حساب جديد"}));
+await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون");
+await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
+await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
+await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
+expect(await screen.findByText(/أُنشئ الحساب/)).toBeTruthy();
+expect(screen.queryByText(/رمز التجربة/)).toBeNull();
+await u.type(screen.getByLabelText("رمز التحقق"),"000000");
+await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
+expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
+await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
+expect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
+});
+it("covers registration API non-Error fallback",async()=>{
+const u=userEvent.setup();
+vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?Promise.reject("registration offline"):String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
+render(<App/>);
 await u.click(screen.getByRole("button",{name:"حساب جديد"}));
 await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون");
 await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
 await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
 await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
 expect((await screen.findAllByText("حدث خطأ")).length).toBeGreaterThan(0);
-await waitFor(()=>expect((screen.getByRole("button",{name:"إنشاء الحساب"}) as HTMLButtonElement).disabled).toBe(false));
-await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
-expect(screen.queryByText(/رمز التجربة/)).toBeNull();
-expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
-await u.type(screen.getByLabelText("رمز التحقق"),"000000");
-await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
-vi.mocked(authenticate).mockRejectedValue(new Error("otp error"));
-await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
 });
-
 it("covers rejected session restoration",async()=>{
 vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
 vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
