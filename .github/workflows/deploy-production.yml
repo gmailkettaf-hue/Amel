@@ -7,6 +7,10 @@ on:
         description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
         required: true
         type: string
+  workflow_run:
+    workflows: ["AMAL Production Backup Restore Drill"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,6 +22,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
@@ -25,17 +30,18 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verify successful production restore drill for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
-          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
+          RESTORE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.production_restore_drill_run_id }}
+          EXPECTED_DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -Eeuo pipefail
           [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required."; exit 1; }
           RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
-          jq -e --arg sha "$GITHUB_SHA" '
+          jq -e --arg sha "$EXPECTED_DEPLOY_SHA" '
             .name == "AMAL Production Backup Restore Drill" and
             .conclusion == "success" and
             .head_sha == $sha and
