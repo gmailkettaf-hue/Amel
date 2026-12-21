@@ -35,3 +35,6 @@ The suite checks each Arabic RTL entry point and includes browser-level workflow
 ## Service execution workflow
 
 The artisan workspace loads the authenticated user's service orders from `GET /api/v1/services/me` and allows the assigned artisan to start an accepted service through `PATCH /api/v1/services/:id/status` with `in_progress`. The customer workspace also lists the service orders associated with the authenticated customer and displays their current status and latest update. These screens call the backend workflow; they do not implement service-state business rules in the frontend.
+
+
+The customer can confirm completion of an in-progress service. Once completed, the workspace offers a 1–5 star review with an optional comment. Submitted reviews are retrieved from the customer-scoped `GET /api/v1/reviews/me` endpoint so the interface does not invite duplicate reviews after a reload.
