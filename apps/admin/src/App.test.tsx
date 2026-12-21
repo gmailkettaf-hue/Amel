@@ -147,4 +147,23 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
     expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
   });
+
+  it("covers super-admin access and non-Error fallback branches", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue({ ...session, user: { ...session.user, roles: ["super_admin"] } });
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (String(path).includes("/notifications/n1/read")) throw "read failed";
+      if (String(path).includes("/admin/moderation/c1")) throw "decision failed";
+      throw "load failed";
+    });
+    await user.click(screen.getByRole("button", { name: "تعليم كمقروء" }));
+    expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
+    expect(await screen.findByText("تعذر تحميل البلاغات")).toBeTruthy();
+  });
 });
