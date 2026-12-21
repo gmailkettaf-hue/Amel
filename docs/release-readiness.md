@@ -1,11 +1,11 @@
 # AMAL release-readiness gate
 
-This checklist is an execution gate, not a declaration that deployment has happened. The repository currently contains a local D1 placeholder in `apps/backend/wrangler.toml`; remote deployment must remain blocked until the following items are provisioned and verified.
+This checklist is an execution gate, not a declaration that deployment has happened. The repository keeps a local-only D1 placeholder for development. Separate remote staging and production D1 databases have now been provisioned in the connected Cloudflare account, and the environment-specific Wrangler bindings are committed. Deployment remains gated on secrets, OTP delivery, operational controls and verification.
 
 ## Required before staging
 
-- [ ] Provision the remote D1 database and replace the local placeholder `database_id` with its real UUID in the environment-specific deployment configuration.
-- [ ] Apply every migration to the remote staging database and verify the resulting schema.
+- [x] Provision remote D1 databases for staging and production in the EU jurisdiction and configure their real UUIDs in the corresponding Wrangler environments. The local development placeholder remains intentionally isolated.
+- [x] Apply all 13 repository migrations to the remote staging database, record them in `d1_migrations`, and verify the schema. The same initial schema and migration history were also applied to the new production database.
 - [ ] Configure `JWT_SECRET` as a Worker secret (at least 32 characters); never commit it or expose it through a `VITE_*` variable.
 - [ ] Set `APP_ENV=staging` and set `CORS_ALLOWED_ORIGINS` to the exact HTTPS origins of the three staging applications.
 - [ ] Provision a real Algerian SMS/OTP provider and its credentials. The deterministic `000000` sender is intentionally restricted to `dev` and `test`; registration and OTP requests must fail closed in staging until delivery is configured.
@@ -23,7 +23,7 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - [ ] Confirm monitoring and alert delivery.
 - [ ] Obtain the explicit production release approval required by Constitution §2 and §10, then deploy through the protected GitHub Environment.
 
-## Implemented repository checks
+## Cloudflare provisioning completed\n\n- Staging database: `amal-staging` (EU jurisdiction).\n- Production database: `amal-production` (EU jurisdiction).\n- Both databases contain the 13 migrations currently in `apps/backend/migrations/`; `d1_migrations` records all 13 filenames.\n- `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.\n- The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.\n- No Worker was deployed as part of provisioning. The staging and production Worker deployments remain gated on secrets and release configuration.\n\n## Implemented repository checks
 
 The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds.
 
