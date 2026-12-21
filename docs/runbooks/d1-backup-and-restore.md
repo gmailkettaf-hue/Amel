@@ -5,7 +5,7 @@
 The repository now contains:
 - `.github/workflows/d1-backup.yml`: daily encrypted exports of staging and production, plus manual dispatch.
 - `scripts/backup-d1-encrypted.sh`: target allowlist, remote database version check, SQL export, encryption, and SHA-256 sidecar.
-- `scripts/d1-backup-crypto.mjs`: streaming AES-256-GCM encryption/decryption with an authenticated file header and a self-test.
+- `scripts/d1-backup-crypto.mjs`: streaming AES-256-GCM encryption/decryption with an authenticated file header and a self-test.\n- `scripts/rebuild-catalog-search-fts.sql`: deterministic rebuild of the derived FTS5 index after restore.
 
 The backup workflow uploads only `.sql.amal.enc` files and their SHA-256 sidecars. Artifacts expire after 30 days. Plaintext SQL is created only in the ephemeral Actions runner workspace and is deleted immediately after successful encryption. Do not add plaintext SQL, the encryption key, or decrypted exports to Git.\n\nCloudflare D1's import-compatible export does not support virtual tables. The backup script therefore discovers and exports all ordinary tables while excluding the derived `catalog_search_fts` virtual table and its shadow tables; it does not drop or alter anything in staging or production. The canonical catalog data is preserved in `service_categories` and `service_items`. After restoring, rebuild the derived FTS5 index with `scripts/rebuild-catalog-search-fts.sql`.
 
