@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "25 3 * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["AMAL CI"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
