@@ -4,6 +4,13 @@ import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { registerCustomerRoutes } from "./modules/customers";
 import { registerArtisanRoutes } from "./modules/artisans";
+import { registerRequestRoutes } from "./modules/requests";
+import { registerQuoteRoutes } from "./modules/quotes";
+import { registerServiceRoutes } from "./modules/services";
+import { registerReviewRoutes } from "./modules/reviews";
+import { registerMessagingRoutes } from "./modules/messaging";
+import { registerNotificationRoutes, consumeOutboxNotifications } from "./modules/notifications";
+import { registerAdminRoutes } from "./modules/admin";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
@@ -19,6 +26,13 @@ registerAccountsRoutes(app);
 registerCatalogRoutes(app);
 registerCustomerRoutes(app);
 registerArtisanRoutes(app);
+registerRequestRoutes(app);
+registerQuoteRoutes(app);
+registerServiceRoutes(app);
+registerReviewRoutes(app);
+registerMessagingRoutes(app);
+registerNotificationRoutes(app);
+registerAdminRoutes(app);
 
 export default {
   fetch: app.fetch,
@@ -27,6 +41,10 @@ export default {
       ctx.waitUntil(runCatalogSearchMaintenance(env.DB));
       return;
     }
-    ctx.waitUntil(Promise.all([runMaintenance(env.DB), runAccountsMaintenance(env.DB)]).then(() => undefined));
+    ctx.waitUntil(Promise.all([
+      runMaintenance(env.DB),
+      runAccountsMaintenance(env.DB),
+      consumeOutboxNotifications(env.DB),
+    ]).then(() => undefined));
   },
 };
