@@ -18,8 +18,6 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      HAS_DEPLOY_CREDS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && secrets.AMAL_STAGING_JWT_SECRET != '' }}
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@v4
@@ -40,23 +38,15 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Deploy staging Worker
-        if: ${{ env.HAS_DEPLOY_CREDS == 'true' }}
+      - name: Deploy staging when credentials are configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm deploy:staging
-
-      - name: Set staging JWT secret
-        if: ${{ env.HAS_DEPLOY_CREDS == 'true' }}
-        env:
           AMAL_JWT_SECRET: ${{ secrets.AMAL_STAGING_JWT_SECRET }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
-
-      - name: Report deployment prerequisites
-        if: ${{ env.HAS_DEPLOY_CREDS != 'true' }}
         run: |
-          echo "::warning::Staging deployment skipped: configure CLOUDFLARE_API_TOKEN, repository variable CLOUDFLARE_ACCOUNT_ID, and AMAL_STAGING_JWT_SECRET."
-          echo "Staging deployment was not attempted because required credentials are unavailable."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ]; then
+            echo "::warning::Staging deploy skipped: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_STAGING_JWT_SECRET."
+            exit 0
+          fi
+          pnpm deploy:staging
+          printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
