@@ -111,18 +111,38 @@ describe("MVP workflow routes", () => {
     const conversationId = (await created.json() as { id: string }).id;
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
+    expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
     const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken);
     expect(sent.status).toBe(201);
+    const artisanMessages = await get("/api/v1/conversations/" + conversationId + "/messages", artisanToken);
+    expect((await artisanMessages.json() as { messages: Array<{ sender_id: string; body: string }> }).messages)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ sender_id: customerId, body: "Bonjour" })]));
     const outsider = await token(adminId, ["admin"]);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", outsider)).status).toBe(403);
+    const unrelatedCustomer = await token("01ARZ3NDEKTSV4RRFFQ69G5FC7", ["customer"]);
+    expect((await get("/api/v1/conversations/" + conversationId + "/messages", unrelatedCustomer)).status).toBe(404);
 
-    await env.DB.prepare("INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,created_at) VALUES(?,?,?,?,?,?,?,?)")
-      .bind("01ARZ3NDEKTSV4RRFFQ69G5FC6", conversationId, "Conversation", "Messaging.MessageSent", 1, customerId, JSON.stringify({ recipientId: customerId }), 100).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,created_at) VALUES(?,?,?,?,?,?,?,?)")
+        .bind("01ARZ3NDEKTSV4RRFFQ69G5FC7", conversationId, "Conversation", "Messaging.MessageSent", 1, customerId, JSON.stringify({ recipientId: customerId }), 100),
+      env.DB.prepare("INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,created_at) VALUES(?,?,?,?,?,?,?,?)")
+        .bind("01ARZ3NDEKTSV4RRFFQ69G5FC8", conversationId, "Conversation", "Messaging.MessageSent", 1, artisanId, JSON.stringify({ recipientId: artisanId }), 101),
+    ]);
     await consumeOutboxNotifications(env.DB, 200);
-    expect((await get("/api/v1/notifications", customerToken)).status).toBe(200);
-    const notice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).first<{ id: string }>();
-    expect(notice).not.toBeNull();
-    expect((await send("/api/v1/notifications/" + notice!.id + "/read", "PATCH", {}, customerToken)).status).toBe(204);
+    const customerNotifications = await get("/api/v1/notifications", customerToken);
+    const artisanNotifications = await get("/api/v1/notifications", artisanToken);
+    expect(customerNotifications.status).toBe(200);
+    expect(artisanNotifications.status).toBe(200);
+    const customerRows = (await customerNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
+    const artisanRows = (await artisanNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
+    expect(customerRows.length).toBe(1);
+    expect(artisanRows.length).toBe(1);
+    const customerNotice = customerRows[0]!;
+    const artisanNotice = artisanRows[0]!;
+    expect((await send("/api/v1/notifications/" + artisanNotice.id + "/read", "PATCH", {}, customerToken)).status).toBe(204);
+    const untouched = await env.DB.prepare("SELECT read_at FROM notifications WHERE id=?").bind(artisanNotice.id).first<{ read_at: number | null }>();
+    expect(untouched?.read_at).toBeNull();
+    expect((await send("/api/v1/notifications/" + customerNotice.id + "/read", "PATCH", {}, customerToken)).status).toBe(204);
   });
 
   it("creates and lists moderation cases with admin authorization", async () => {
