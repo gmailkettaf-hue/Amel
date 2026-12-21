@@ -168,4 +168,22 @@ expect(screen.getByText("لا توجد إشعارات حالياً.")).toBeTruth
 expect(screen.getByText("لا توجد محادثات بعد.")).toBeTruthy();
 expect(screen.getByText("لم تضف خدمات بعد.")).toBeTruthy();
 });
+
+it("covers non-Error login and OTP rejection fallbacks",async()=>{
+const u=userEvent.setup();
+vi.mocked(api).mockRejectedValueOnce("register offline").mockResolvedValueOnce({challengeId:"ch3"} as never);
+vi.mocked(authenticate).mockRejectedValue("otp offline");
+render(<App/>);
+await u.click(screen.getByRole("button",{name:"تسجيل حرفي"}));
+await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"حرفي");
+await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
+await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
+await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
+expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
+expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
+await u.type(screen.getByLabelText("رمز التحقق"),"123456");
+await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
+expect(await screen.findByText("رمز غير صالح")).toBeTruthy();
+});
 });
