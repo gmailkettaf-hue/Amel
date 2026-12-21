@@ -61,6 +61,8 @@ describe("MVP workflow routes", () => {
     const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken);
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
+    const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken);
+    expect(duplicateQuote.status).toBe(409);
     await consumeOutboxNotifications(env.DB, 100);
     const submittedNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Submitted'").bind(customerId).first<{ id: string }>();
     expect(submittedNotice).not.toBeNull();
