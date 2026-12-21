@@ -39,3 +39,45 @@ test("customer can search and see artisan results", async ({ page }) => {
   await expect(page.getByText("تركيب وصيانة الكهرباء")).toBeVisible();
   await expect(page.getByText("العلمة", { exact: true }).first()).toBeVisible();
 });
+
+
+test("customer can sign in and submit a service request", async ({ page }) => {
+  let submitted = false;
+  await page.route("**/api/v1/catalog/categories", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ categories: [{ id: "cat-1", nameAr: "سباكة", nameFr: "Plomberie" }] }) });
+  });
+  await page.route("**/api/v1/accounts/login", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      accessToken: "customer-test-access", refreshToken: "customer-test-refresh", tokenType: "Bearer", expiresIn: 900,
+      user: { id: "customer-1", phone: "0550000001", displayName: "زبون تجريبي", roles: ["customer"] },
+    }) });
+  });
+  await page.route("**/api/v1/requests/me", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ requests: submitted ? [{
+      id: "request-1", title: "إصلاح تسرب ماء", description: "تسرب في المطبخ يحتاج إلى إصلاح", commune: "العلمة", status: "open", created_at: 1797850000,
+    }] : [] }) });
+  });
+  await page.route("**/api/v1/services/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ services: [] }) }));
+  await page.route("**/api/v1/reviews/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reviews: [] }) }));
+  await page.route("**/api/v1/conversations", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ conversations: [] }) }));
+  await page.route("**/api/v1/notifications", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ notifications: [] }) }));
+  await page.route("**/api/v1/requests", async route => {
+    if (route.request().method() !== "POST") return route.continue();
+    const payload = route.request().postDataJSON() as { categoryId: string; title: string; description: string; commune: string };
+    expect(payload).toEqual({ categoryId: "cat-1", title: "إصلاح تسرب ماء", description: "تسرب في المطبخ يحتاج إلى إصلاح", commune: "العلمة" });
+    submitted = true;
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "request-1" }) });
+  });
+
+  await page.goto("/");
+  await page.getByLabel("رقم الهاتف").fill("0550000001");
+  await page.getByLabel("كلمة المرور").fill("AmalTestPass123");
+  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  await expect(page.getByText("مرحباً، زبون تجريبي")).toBeVisible();
+  await page.getByLabel("نوع الخدمة").selectOption("cat-1");
+  await page.getByLabel("عنوان الطلب").fill("إصلاح تسرب ماء");
+  await page.locator("#request textarea").fill("تسرب في المطبخ يحتاج إلى إصلاح");
+  await page.getByLabel("البلدية", { exact: false }).last().fill("العلمة");
+  await page.getByRole("button", { name: "إرسال الطلب" }).click();
+  await expect(page.getByText(/تم إرسال طلبك بنجاح/)).toBeVisible();
+});
