@@ -46,6 +46,16 @@ jobs:
           AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
         run: bash scripts/backup-d1-encrypted.sh staging amal-staging
 
+      - name: Upload encrypted staging backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: amal-staging-d1-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/amal-d1-backups/amal-staging-*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/amal-staging-*.sql.amal.enc.sha256
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Export and encrypt production D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -53,12 +63,12 @@ jobs:
           AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
         run: bash scripts/backup-d1-encrypted.sh production amal-production
 
-      - name: Upload encrypted backups only
+      - name: Upload encrypted production backup
         uses: actions/upload-artifact@v4
         with:
-          name: amal-d1-encrypted-backups-${{ github.run_id }}
+          name: amal-production-d1-backup-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
-            ${{ runner.temp }}/amal-d1-backups/*.sha256
+            ${{ runner.temp }}/amal-d1-backups/amal-production-*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/amal-production-*.sql.amal.enc.sha256
           if-no-files-found: error
           retention-days: 30
