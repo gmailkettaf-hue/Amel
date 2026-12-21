@@ -23,3 +23,11 @@
 - No R2 bucket, object binding, or storage cost is introduced.
 - Time Travel retention is plan-dependent and is not a substitute for the independent encrypted export.
 - Staging and production use separate real D1 UUIDs in `apps/backend/wrangler.toml`; the local development placeholder is isolated to the base environment. Deployment remains blocked until the Cloudflare API token and environment JWT secret are configured in GitHub, and a second-person restore rehearsal is complete.
+
+## Automation status
+
+The repository backup automation is implemented in `.github/workflows/d1-backup.yml` and the pre-deployment export steps in both deployment workflows. Exports are encrypted with AES-256-GCM before they are uploaded as GitHub Actions artifacts; only ciphertext and SHA-256 sidecars are retained for 30 days. The encryption implementation is covered by a CI self-test.
+
+The automation requires the GitHub Actions secret `AMAL_BACKUP_ENCRYPTION_KEY` (32 random bytes encoded as 64 hexadecimal characters), the existing Cloudflare API token, and the Cloudflare account ID variable. The backup workflow must complete successfully before an encrypted backup can be considered available.
+
+**Release gate remains closed:** implementation and successful export do not prove recoverability. Neither `AMAL_STAGING_BACKUP_VERIFIED` nor `AMAL_PRODUCTION_BACKUP_VERIFIED` may be set to `true` until an independent restore into `amal-restore-test` passes the integrity, foreign-key, migration-history, and FTS5 checks and receives a second-person review. See `docs/runbooks/d1-backup-and-restore.md`.
