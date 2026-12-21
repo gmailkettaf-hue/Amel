@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, authenticate, clearSession, getRefreshToken, hasSession, logout, type AmalSession } from "@amal/ui";
+import { api, authenticate, logout, type AmalSession } from "@amal/ui";
 
 type Artisan = { user_id: string; display_name: string; bio: string | null; commune: string; years_experience: number; offering_id: string; title: string; description: string | null; price_min: number | null; price_max: number | null; price_type: string };
 export default function App() {
