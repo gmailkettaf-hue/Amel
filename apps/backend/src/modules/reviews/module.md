@@ -6,3 +6,5 @@
 5. Events: Reviews.Created.
 6. Dependencies: Services and Accounts.
 7. DoD: completed-service ownership, unique review, rating validation, Outbox.
+
+Customer review history is exposed through `GET /api/v1/reviews/me`, scoped to the authenticated customer. The endpoint returns only that customer's submitted reviews and supports the customer workspace's completed-service review state.
