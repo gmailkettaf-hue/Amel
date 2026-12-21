@@ -50,6 +50,10 @@ jobs:
         run: |
           node scripts/d1-backup-crypto.mjs self-test
           bash -n scripts/backup-d1-encrypted.sh
+          pnpm --filter @amal/backend exec wrangler d1 export --help > "$RUNNER_TEMP/wrangler-d1-export-help.txt"
+          grep -q -- '--table' "$RUNNER_TEMP/wrangler-d1-export-help.txt"
+          pnpm --filter @amal/backend exec wrangler d1 execute --help > "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
+          grep -q -- '--json' "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
       - name: Architecture validation
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm validate:arch
