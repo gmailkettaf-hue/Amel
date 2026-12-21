@@ -2,12 +2,15 @@
 
 ## Backup automation
 
-The repository now contains:
+The repository contains:
 - `.github/workflows/d1-backup.yml`: daily encrypted exports of staging and production, plus manual dispatch.
-- `scripts/backup-d1-encrypted.sh`: target allowlist, remote database version check, SQL export, encryption, and SHA-256 sidecar.
-- `scripts/d1-backup-crypto.mjs`: streaming AES-256-GCM encryption/decryption with an authenticated file header and a self-test.\n- `scripts/rebuild-catalog-search-fts.sql`: deterministic rebuild of the derived FTS5 index after restore.
+- `scripts/backup-d1-encrypted.sh`: target allowlist, remote database version check, table discovery, SQL export, encryption, and SHA-256 sidecar.
+- `scripts/d1-backup-crypto.mjs`: streaming AES-256-GCM encryption/decryption with an authenticated file header and a self-test.
+- `scripts/rebuild-catalog-search-fts.sql`: deterministic rebuild of the derived FTS5 index after restore.
 
-The backup workflow uploads only `.sql.amal.enc` files and their SHA-256 sidecars. Artifacts expire after 30 days. Plaintext SQL is created only in the ephemeral Actions runner workspace and is deleted immediately after successful encryption. Do not add plaintext SQL, the encryption key, or decrypted exports to Git.\n\nCloudflare D1's import-compatible export does not support virtual tables. The backup script therefore discovers and exports all ordinary tables while excluding the derived `catalog_search_fts` virtual table and its shadow tables; it does not drop or alter anything in staging or production. The canonical catalog data is preserved in `service_categories` and `service_items`. After restoring, rebuild the derived FTS5 index with `scripts/rebuild-catalog-search-fts.sql`.
+The backup workflow uploads only `.sql.amal.enc` files and their SHA-256 sidecars. Artifacts expire after 30 days. Plaintext SQL is created only in the ephemeral Actions runner workspace and is deleted immediately after successful encryption. Do not add plaintext SQL, the encryption key, or decrypted exports to Git.
+
+Cloudflare D1's import-compatible export does not support virtual tables. The backup script therefore discovers and exports all ordinary tables while excluding the derived `catalog_search_fts` virtual table and its shadow tables; it does not drop or alter anything in staging or production. The canonical catalog data is preserved in `service_categories` and `service_items`. After restoring, rebuild the derived FTS5 index with `scripts/rebuild-catalog-search-fts.sql`.
 
 ## Required GitHub configuration
 
@@ -34,10 +37,19 @@ The workflow uses the existing Wrangler configuration and targets only the expli
 1. Download one encrypted artifact from the GitHub Actions run and verify its SHA-256 sidecar with `sha256sum -c <file>.sha256`.
 2. In a trusted, isolated operator environment, provide `AMAL_BACKUP_ENCRYPTION_KEY` through a protected environment variable and decrypt the archive:
    `node scripts/d1-backup-crypto.mjs decrypt <backup.sql.amal.enc> <backup.sql>`.
-3. Restore the SQL into a disposable D1 database named `amal-restore-test`; never import it into staging or production as part of a rehearsal.
-4. Compare the restored schema and migration history with the source export. Run the supported integrity and foreign-key checks, verify the FTS5 virtual table and its indexes, and run representative read-only application queries.
-5. Record the artifact digest, source database, restore target, command results, table/index counts, migration count, and reviewer. A second person must review the evidence.
-6. Only after the restore drill passes may an authorized operator set `AMAL_STAGING_BACKUP_VERIFIED=true` or `AMAL_PRODUCTION_BACKUP_VERIFIED=true` in the matching GitHub Actions variables. Do not set either flag based only on a successful export.
+3. Run a local SQLite integrity check on the decrypted export:
+   ```sh
+   sqlite3 amal-restore-check.sqlite < backup.sql
+   sqlite3 amal-restore-check.sqlite "PRAGMA integrity_check;"
+   sqlite3 amal-restore-check.sqlite "PRAGMA foreign_key_check;"
+   ```
+   `integrity_check` must return `ok`; `foreign_key_check` must return no rows.
+4. Restore the SQL into a disposable D1 database named `amal-restore-test` using `wrangler d1 execute amal-restore-test --remote --file=<absolute-path-to-backup.sql>`. Never import it into staging or production as part of a rehearsal.
+5. Recreate the derived FTS5 virtual table and its contents:
+   `pnpm --filter @amal/backend exec wrangler d1 execute amal-restore-test --remote --file=../../scripts/rebuild-catalog-search-fts.sql`.
+6. Compare the restored schema and migration history with the source export. Run `PRAGMA foreign_key_check` on the disposable D1, verify the FTS5 virtual table and its indexes, and run representative read-only application queries. Cloudflare may reject remote `PRAGMA integrity_check` with `SQLITE_AUTH`; that rejection is not a passing result, which is why the local SQLite check is required.
+7. Record the artifact digest, source database, restore target, command results, table/index counts, migration count, and reviewer. A second person must review the evidence.
+8. Only after the restore drill passes may an authorized operator set `AMAL_STAGING_BACKUP_VERIFIED=true` or `AMAL_PRODUCTION_BACKUP_VERIFIED=true` in the matching GitHub Actions variables. Do not set either flag based only on a successful export.
 
 ## Safety
 
