@@ -91,6 +91,8 @@ describe("MVP workflow routes", () => {
 
     const review = await send("/api/v1/reviews", "POST", { serviceId: service!.id, rating: 5, comment: "Excellent work" }, customerToken);
     expect(review.status).toBe(201);
+    const ownReviews = await get("/api/v1/reviews/me", customerToken);
+    expect((await ownReviews.json() as { reviews: Array<{ service_id: string; rating: number }> }).reviews).toEqual(expect.arrayContaining([expect.objectContaining({ service_id: service!.id, rating: 5 })]));
     const reviews = await get("/api/v1/reviews/artisan/" + artisanId, artisanToken);
     expect((await reviews.json() as { reviews: unknown[] }).reviews).toHaveLength(1);
   });
