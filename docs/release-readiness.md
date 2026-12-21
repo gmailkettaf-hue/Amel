@@ -32,13 +32,30 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - The backend build now performs Wrangler dry-run packaging for the base, staging, and production configurations, so environment-specific config errors are caught by CI.
 - OTP remains intentionally unavailable outside `dev/test`. Staging and production user registration/OTP flows cannot be released until ADR-002 selects and implements a real Algerian SMS provider. No provider or credentials were invented.
 
-## Cloudflare provisioning completed\n\n- Staging database: `amal-staging` (EU jurisdiction).\n- Production database: `amal-production` (EU jurisdiction).\n- Both databases contain the 13 migrations currently in `apps/backend/migrations/`; `d1_migrations` records all 13 filenames.\n- `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.\n- The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.\n- No Worker was deployed as part of provisioning. The staging and production Worker deployments remain gated on secrets and release configuration.\n\n## Implemented repository checks
+## Cloudflare provisioning completed
+
+- Staging database: `amal-staging` (EU jurisdiction).
+- Production database: `amal-production` (EU jurisdiction).
+- Both databases contain the 13 migrations currently in `apps/backend/migrations/`; `d1_migrations` records all 13 filenames.
+- `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.
+- The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.
+- No Worker was deployed as part of provisioning. The staging and production Worker deployments remain gated on secrets and release configuration.
+
+## Initial D1 backup snapshot
+
+- Cloudflare Time Travel bookmarks were successfully retrieved for both remote databases.
+- The live-row inventory was checked in both environments: 13 migration records, 12 service categories and 24 service items; all other application tables and the FTS5 virtual table contained zero rows.
+- An environment-specific logical SQL data export was generated for each database and encrypted with AES-256-GCM. The encrypted archive and decryption helper were delivered separately; keep the encryption key stored separately from the archive.
+- The D1 export API's standard import-compatible format rejects the FTS5 virtual table, so the delivered logical export relies on replaying migrations `0001`–`0013` from the recorded source commit before importing the data rows.
+- **Restore rehearsal remains open.** Do not set `AMAL_STAGING_BACKUP_VERIFIED` or `AMAL_PRODUCTION_BACKUP_VERIFIED` to `true` until a second person has verified the encrypted files, performed a restore into a separate empty D1 database, and checked the restored row counts and application behavior.
+
+## Implemented repository checks
 
 The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds.
 
 ### Coverage exception — frontend release gate remains open
 
-The latest verified CI run (commit `c952b5fdfd139aaee877d13595ad08c2224c59e2`, run `50796141030`) completed successfully, but its Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
+The latest verified CI run (commit `7e31d1376792eef0fe1c6c0efd5e5681b2785393`, run `50807763366`) completed successfully. The previously measured Istanbul reports show that the three frontend applications do **not** meet the Constitution's 60% frontend coverage target:
 
 | Application | Line coverage | Target |
 |---|---:|---:|
@@ -54,4 +71,4 @@ Playwright E2E coverage is split across the customer, artisan and admin applicat
 
 The backend workflow integration test covers the request → quote → service → review lifecycle, participant-only messaging, notification read operations, and moderation authorization. It also verifies notification recipients for quote submission, quote decisions, service creation and service status changes, rejects a second quote from the same artisan for the same request, and checks that an unrelated account cannot read a conversation or mark another participant's notification as read. Messaging is checked from both customer and artisan sides. Accounts route tests cover refresh-token rotation, rejection of reused tokens, and concurrent refresh attempts where only one rotation may succeed.
 
-A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. Do not run `deploy:staging` or `deploy:prod` until the corresponding remote D1 configuration, Worker secrets, OTP provider and operational controls above are actually provisioned.
+A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. The staging workflow was verified to run after CI and to skip deployment because Cloudflare/GitHub secrets and the backup-verification flag are not configured. Do not run `deploy:staging` or `deploy:prod` until the corresponding remote D1 configuration, Worker secrets, OTP provider and operational controls above are actually provisioned.
