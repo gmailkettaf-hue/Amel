@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api, restoreSession } from "@amal/ui";
+import { api } from "@amal/ui";
 import App from "./App";
 
 vi.mock("@amal/ui", () => ({
