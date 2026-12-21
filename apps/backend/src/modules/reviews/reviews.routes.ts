@@ -9,7 +9,7 @@ import { executeReviewBatch } from "./services/transaction.service";
 import type { AppEnv } from "../../types";
 export function registerReviewRoutes(app: Hono<AppEnv>) {
   const base="/api/v1/reviews",auth=accountsAuth.requireAuth();
-  app.post(base,auth,accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(reviewCreateSchema),async c=>{
+  app.post(base,accountsAuth.requireAuth(),accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(reviewCreateSchema),async c=>{
     const input=c.get("validatedInput") as ReviewCreate,userId=c.get("auth").userId??"";
     const service=await getCompletedServiceForReview(c.env.DB,input.serviceId,userId);
     if(!service)return c.json({status:404,title:"Completed service not found"},404);

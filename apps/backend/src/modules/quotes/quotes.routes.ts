@@ -12,8 +12,7 @@ import type { AppEnv } from "../../types";
 
 export function registerQuoteRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/quotes";
-  const auth = accountsAuth.requireAuth();
-  app.post(base, auth, accountsAuth.requireRole(["artisan"]), accountsAuth.requirePermission("artisans:profile:manage"), validateInput(quoteCreateSchema), async c => {
+  app.post(base, accountsAuth.requireAuth(), accountsAuth.requireRole(["artisan"]), accountsAuth.requirePermission("artisans:profile:manage"), validateInput(quoteCreateSchema), async c => {
     const input = c.get("validatedInput") as QuoteCreate;
     const userId = c.get("auth").userId ?? "";
     const request = await getRequestForQuote(c.env.DB, input.requestId);
@@ -25,13 +24,13 @@ export function registerQuoteRoutes(app: Hono<AppEnv>) {
     ]);
     return c.json({ id, status: "pending" }, 201);
   });
-  app.get(base + "/request/:requestId", auth, accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/request/:requestId", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(emptyInputSchema, "none"), async c => {
     const request = await getRequestForQuote(c.env.DB, c.req.param("requestId") ?? "");
     if (!request || request.customer_id !== c.get("auth").userId) return c.json({ status: 404, title: "Request not found" }, 404);
     const rows = await c.env.DB.prepare("SELECT id,artisan_id,amount,currency,description,estimated_days,status,created_at FROM quotes WHERE request_id=? ORDER BY created_at").bind(request.id).all();
     return c.json({ quotes: rows.results });
   });
-  app.patch(base + "/:id/decision", auth, accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(quoteDecisionSchema), async c => {
+  app.patch(base + "/:id/decision", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(quoteDecisionSchema), async c => {
     const quoteId = c.req.param("id") ?? "";
     const quote = await c.env.DB.prepare("SELECT request_id,artisan_id,status FROM quotes WHERE id=?").bind(quoteId).first<{ request_id: string; artisan_id: string; status: string }>();
     if (!quote) return c.json({ status: 404, title: "Quote not found" }, 404);
