@@ -14,8 +14,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      HAS_DEPLOY_CREDS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && secrets.AMAL_PRODUCTION_JWT_SECRET != '' }}
     environment: production
     steps:
       - name: Checkout main
@@ -37,23 +35,15 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Deploy production Worker
-        if: ${{ env.HAS_DEPLOY_CREDS == 'true' }}
+      - name: Deploy production after Environment approval
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm deploy:prod
-
-      - name: Set production JWT secret
-        if: ${{ env.HAS_DEPLOY_CREDS == 'true' }}
-        env:
           AMAL_JWT_SECRET: ${{ secrets.AMAL_PRODUCTION_JWT_SECRET }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env production
-
-      - name: Report deployment prerequisites
-        if: ${{ env.HAS_DEPLOY_CREDS != 'true' }}
         run: |
-          echo "::error::Production deployment skipped: configure CLOUDFLARE_API_TOKEN, repository variable CLOUDFLARE_ACCOUNT_ID, and AMAL_PRODUCTION_JWT_SECRET."
-          exit 1
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ]; then
+            echo "::error::Production deploy blocked: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_PRODUCTION_JWT_SECRET."
+            exit 1
+          fi
+          pnpm deploy:prod
+          printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env production
