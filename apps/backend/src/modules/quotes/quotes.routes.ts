@@ -5,7 +5,7 @@ import { publishOutbox } from "@amal/events";
 import { emptyInputSchema, quoteCreateSchema, quoteDecisionSchema, type QuoteCreate } from "@amal/schemas";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
-import { getRequestForQuote } from "../requests";
+import { getRequestForQuote, prepareRequestStatusUpdate } from "../requests";
 import { createServiceOrder } from "../services";
 import { executeQuoteBatch } from "./services/transaction.service";
 import type { AppEnv } from "../../types";
@@ -42,7 +42,7 @@ export function registerQuoteRoutes(app: Hono<AppEnv>) {
     const now = Date.now();
     const statements: D1PreparedStatement[] = [
       c.env.DB.prepare("UPDATE quotes SET status=?,updated_at=? WHERE id=? AND status='pending'").bind(decision, now, quoteId),
-      c.env.DB.prepare("UPDATE service_requests SET status=?,updated_at=? WHERE id=?").bind(decision === "accepted" ? "accepted" : "quoted", now, request.id),
+      prepareRequestStatusUpdate(c.env.DB, request.id, decision === "accepted" ? "accepted" : "quoted", now),
     ];
     if (decision === "accepted") {
       const serviceId = ulid();
