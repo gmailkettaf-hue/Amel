@@ -194,6 +194,8 @@ describe("admin DOM workflows", () => {
     vi.mocked(api).mockImplementation(async (path) => {
       if (String(path).includes("/notifications/n1/read")) throw new Error("notification error");
       if (String(path).includes("/admin/moderation/c1")) throw new Error("moderation error");
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
       return {} as never;
     });
     await user.click(screen.getByRole("button", { name: "تعليم كمقروء" }));
