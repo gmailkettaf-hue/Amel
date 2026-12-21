@@ -78,7 +78,7 @@ if [[ ${TABLE_COUNT} -eq 0 ]]; then
 fi
 
 echo "Exporting ${TABLE_COUNT} ordinary D1 tables. Derived FTS5 index will be rebuilt from catalog source tables during restore."
-pnpm --filter @amal/backend exec wrangler d1 export "${DATABASE}" --remote --env "${ENVIRONMENT}" --skip-confirmation --output "${PLAIN}" "${TABLE_ARGS[@]}"
+pnpm --filter @amal/backend exec wrangler d1 export "${DATABASE}" --remote --env "${ENVIRONMENT}" --output "${PLAIN}" "${TABLE_ARGS[@]}"
 test -s "${PLAIN}"
 
 echo "Encrypting D1 export with AES-256-GCM..."
