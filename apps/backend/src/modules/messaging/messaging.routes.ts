@@ -1,10 +1,11 @@
 import { executeMessagingBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
-import { publishOutbox } from "@amal/events";
-import { emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
+import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
+import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
 import { validateInput } from "../../http";
 import { accountsAuth, hasUserBlock } from "../accounts";
+import { getServiceForConversation } from "../services";
 import type { AppEnv } from "../../types";
 
 export function registerMessagingRoutes(app: Hono<AppEnv>) {
@@ -12,6 +13,22 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   const auth = accountsAuth.requireAuth();
   const role = accountsAuth.requireRole(["customer", "artisan"]);
   const permission = accountsAuth.requirePermission("accounts:read:self");
+
+
+  app.post(base, auth, role, permission, validateInput(conversationCreateSchema), async c => {
+    const userId = c.get("auth").userId ?? "";
+    const requestId = (c.get("validatedInput") as { requestId: string }).requestId;
+    const service = await getServiceForConversation(c.env.DB, requestId, userId);
+    if (!service) return c.json({ status: 404, title: "Service not found" }, 404);
+    const id = ulid(), now = Date.now();
+    await executeMessagingBatch(c.env.DB, [
+      c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) VALUES(?,?,?,?,?)").bind(id, requestId, service.customer_id, service.artisan_id, now),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: requestId, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: userId, payload: { requestId, customerId: service.customer_id, artisanId: service.artisan_id }, createdAt: now }),
+    ]);
+    const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id=? AND customer_id=? AND artisan_id=?")
+      .bind(requestId, service.customer_id, service.artisan_id).first<{ id: string }>();
+    return c.json({ id: conversation?.id ?? id }, 201);
+  });
 
   app.get(base, auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";

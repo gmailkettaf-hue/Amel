@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  messageCreateSchema, moderationCreateSchema, quoteCreateSchema, quoteDecisionSchema,
+  conversationCreateSchema, messageCreateSchema, moderationCreateSchema, quoteCreateSchema, quoteDecisionSchema,
   requestCreateSchema, reviewCreateSchema, serviceStatusSchema,
 } from "@amal/schemas";
 
@@ -20,6 +20,7 @@ describe("workflow schemas", () => {
     expect(serviceStatusSchema.safeParse({ status: "pending" }).success).toBe(false);
     expect(reviewCreateSchema.safeParse({ serviceId: id, rating: 5, comment: "Excellent work" }).success).toBe(true);
     expect(reviewCreateSchema.safeParse({ serviceId: id, rating: 6 }).success).toBe(false);
+    expect(conversationCreateSchema.safeParse({ requestId: id }).success).toBe(true);
     expect(messageCreateSchema.safeParse({ body: "Hello" }).success).toBe(true);
     expect(messageCreateSchema.safeParse({ body: "" }).success).toBe(false);
     expect(moderationCreateSchema.safeParse({ targetType: "review", targetId: id, reason: "Please review this content" }).success).toBe(true);
