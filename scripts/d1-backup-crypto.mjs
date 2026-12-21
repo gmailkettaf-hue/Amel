@@ -45,6 +45,7 @@ async function encrypt(inputPath, outputPath) {
   const cipher = createCipheriv(ALGORITHM, key, iv);
   const temporaryCiphertext = `${outputPath}.cipher-${process.pid}.tmp`;
 
+  let completed = false;
   try {
     await pipeline(
       createReadStream(inputPath),
@@ -68,8 +69,10 @@ async function encrypt(inputPath, outputPath) {
       createWriteStream(outputPath, { flags: "wx", mode: 0o600 }),
     );
     await chmod(outputPath, 0o600);
+    completed = true;
   } finally {
     await rm(temporaryCiphertext, { force: true });
+    if (!completed) await rm(outputPath, { force: true });
   }
 }
 
