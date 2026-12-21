@@ -119,7 +119,7 @@ async function selfTest() {
   const encrypted = join(directory, "sample.sql.amal.enc");
   const decrypted = join(directory, "restored.sql");
   const sample = Buffer.from(
-    "PRAGMA foreign_keys=ON;\\nCREATE TABLE backup_test(id INTEGER PRIMARY KEY);\\n",
+    "PRAGMA foreign_keys=ON;\nCREATE TABLE backup_test(id INTEGER PRIMARY KEY);\n",
     "utf8",
   );
 
@@ -131,7 +131,7 @@ async function selfTest() {
     if (actual.length !== sample.length || !timingSafeEqual(actual, sample)) {
       throw new Error("Backup encryption self-test failed: plaintext mismatch.");
     }
-    process.stdout.write("AMAL D1 backup encryption self-test passed.\\n");
+    process.stdout.write("AMAL D1 backup encryption self-test passed.\n");
   } finally {
     await rm(directory, { recursive: true, force: true });
     if (previousKey === undefined) {
@@ -156,6 +156,6 @@ try {
     );
   }
 } catch (error) {
-  process.stderr.write(`AMAL D1 backup crypto error: ${error.message}\\n`);
+  process.stderr.write(`AMAL D1 backup crypto error: ${error.message}\n`);
   process.exitCode = 1;
 }
