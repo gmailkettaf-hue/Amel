@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: "istanbul",
       include: ["src/App.tsx"],
-      reporter: ["text", "json-summary", "lcov"],
+      reporter: ["text", "json", "json-summary", "lcov"],
       thresholds: {
         statements: 100,
         branches: 100,
