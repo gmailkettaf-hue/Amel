@@ -11,10 +11,10 @@ import {
 } from "node:fs";
 import {
   chmod,
+  link,
   mkdtemp,
   open,
   readFile,
-  rename,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -44,8 +44,8 @@ async function encrypt(inputPath, outputPath) {
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv);
   const temporaryCiphertext = `${outputPath}.cipher-${process.pid}.tmp`;
+  const temporaryEncrypted = `${outputPath}.encrypted-${process.pid}.tmp`;
 
-  let completed = false;
   try {
     await pipeline(
       createReadStream(inputPath),
@@ -66,13 +66,13 @@ async function encrypt(inputPath, outputPath) {
     );
     await pipeline(
       source,
-      createWriteStream(outputPath, { flags: "wx", mode: 0o600 }),
+      createWriteStream(temporaryEncrypted, { flags: "wx", mode: 0o600 }),
     );
-    await chmod(outputPath, 0o600);
-    completed = true;
+    await chmod(temporaryEncrypted, 0o600);
+    await link(temporaryEncrypted, outputPath);
   } finally {
     await rm(temporaryCiphertext, { force: true });
-    if (!completed) await rm(outputPath, { force: true });
+    await rm(temporaryEncrypted, { force: true });
   }
 }
 
@@ -104,7 +104,7 @@ async function decrypt(inputPath, outputPath) {
       createWriteStream(temporaryPlaintext, { flags: "wx", mode: 0o600 }),
     );
     await chmod(temporaryPlaintext, 0o600);
-    await rename(temporaryPlaintext, outputPath);
+    await link(temporaryPlaintext, outputPath);
   } catch (error) {
     await rm(temporaryPlaintext, { force: true });
     throw new Error("Backup authentication/decryption failed; no plaintext output was kept.", {
@@ -121,6 +121,8 @@ async function selfTest() {
   const input = join(directory, "sample.sql");
   const encrypted = join(directory, "sample.sql.amal.enc");
   const decrypted = join(directory, "restored.sql");
+  const tampered = join(directory, "tampered.sql.amal.enc");
+  const tamperedOutput = join(directory, "tampered-restored.sql");
   const sample = Buffer.from(
     "PRAGMA foreign_keys=ON;\nCREATE TABLE backup_test(id INTEGER PRIMARY KEY);\n",
     "utf8",
@@ -133,6 +135,19 @@ async function selfTest() {
     const actual = await readFile(decrypted);
     if (actual.length !== sample.length || !timingSafeEqual(actual, sample)) {
       throw new Error("Backup encryption self-test failed: plaintext mismatch.");
+    }
+
+    const corrupted = await readFile(encrypted);
+    corrupted[corrupted.length - 1] ^= 0x01;
+    await writeFile(tampered, corrupted, { mode: 0o600 });
+    let tamperRejected = false;
+    try {
+      await decrypt(tampered, tamperedOutput);
+    } catch {
+      tamperRejected = true;
+    }
+    if (!tamperRejected) {
+      throw new Error("Backup encryption self-test failed: tampered ciphertext was accepted.");
     }
     process.stdout.write("AMAL D1 backup encryption self-test passed.\n");
   } finally {
