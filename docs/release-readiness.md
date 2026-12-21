@@ -25,4 +25,8 @@ This checklist is an execution gate, not a declaration that deployment has happe
 
 ## Implemented repository checks
 
-The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds. Playwright smoke coverage is split across the customer, artisan and admin Vite applications. A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release.
+The CI workflow runs dependency installation, TypeScript project typechecking, ESLint, architecture validation, unit/integration coverage, Playwright browser installation, E2E tests and workspace builds. Playwright coverage is split across the customer, artisan and admin applications, including customer artisan search and artisan phone-verification registration.
+
+The backend workflow integration test covers the request → quote → service → review lifecycle, participant-only messaging, notification read operations, and moderation authorization. It also verifies notification recipients for quote submission, quote decisions, service creation and service status changes.
+
+A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. Do not run `deploy:staging` or `deploy:prod` until the corresponding remote D1 configuration, Worker secrets, OTP provider and operational controls above are actually provisioned.
