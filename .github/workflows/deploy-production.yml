@@ -45,7 +45,7 @@ jobs:
         run: pnpm deploy:prod
 
       - name: Set production JWT secret
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && secrets.AMAL_PRODUCTION_JWT_SECRET != '' }}
+        if: ${{ env.HAS_DEPLOY_CREDS == 'true' }}
         env:
           AMAL_JWT_SECRET: ${{ secrets.AMAL_PRODUCTION_JWT_SECRET }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
