@@ -69,6 +69,10 @@ test("admin can sign in, review a report, and resolve it", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeVisible();
   await expect(page.getByText("بيانات مهنية غير صحيحة")).toBeVisible();
+  await page.getByLabel("بحث في البلاغات").fill("لا يوجد تطابق");
+  await expect(page.getByText("لا توجد بلاغات في هذا التصنيف")).toBeVisible();
+  await page.getByLabel("بحث في البلاغات").fill("بيانات مهنية");
+  await expect(page.getByText("بيانات مهنية غير صحيحة")).toBeVisible();
   await page.getByRole("button", { name: "حلّ البلاغ" }).click();
   await expect(page.getByText("تم تحديث حالة البلاغ وتسجيل الإجراء.")).toBeVisible();
   await page.getByRole("button", { name: "المحلولة" }).click();

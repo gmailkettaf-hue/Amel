@@ -48,3 +48,10 @@ After a customer accepts an artisan quote, the customer can create or reopen the
 ## In-app notification center
 
 Customer, artisan, and admin workspaces load their own notifications from `GET /api/v1/notifications`. Unread items are visually distinguished and can be marked read with `PATCH /api/v1/notifications/:id/read`. Both endpoints are authenticated and scoped by the backend to the current user; the client only updates its local unread indicator after the PATCH succeeds.
+
+
+## Stage 6 interface completion
+
+The customer directory supports filtering by service category, commune and free-text query; an explicit empty-result state distinguishes an empty search from the initial page. The artisan workspace exposes the profile availability switch backed by `PATCH /api/v1/artisans/me`, supports commune filtering of open requests, and publishes service-offering price bounds through the existing Artisans API contract. The admin workspace provides moderation status totals and client-side search over the bounded moderation queue returned by the API. These controls are presentation and request orchestration only; authorization, validation and state transitions remain enforced by the Worker.
+
+All three workspaces retain Arabic RTL layouts, responsive small-screen behavior, visible keyboard focus, and live regions for asynchronous errors/status. OTP provider integration remains deferred; the frontend registration flow continues to depend on the backend verification contract and is not evidence of production SMS delivery.

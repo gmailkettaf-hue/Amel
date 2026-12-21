@@ -36,9 +36,16 @@ test("artisan can sign in and submit a quote for an open request", async ({ page
       user: { id: "artisan-1", phone: "0550000002", displayName: "حرفي تجريبي", roles: ["artisan"] },
     }) });
   });
-  await page.route("**/api/v1/artisans/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-    userId: "artisan-1", displayName: "حرفي تجريبي", bio: null, commune: "العلمة", yearsExperience: 5, isAvailable: true,
-  }) }));
+  let isAvailable = true;
+  await page.route("**/api/v1/artisans/me", async route => {
+    if (route.request().method() === "PATCH") {
+      const payload = route.request().postDataJSON() as { isAvailable?: boolean };
+      if (payload.isAvailable !== undefined) isAvailable = payload.isAvailable;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "artisan-1", displayName: "حرفي تجريبي", bio: null, commune: "العلمة", yearsExperience: 5, isAvailable }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "artisan-1", displayName: "حرفي تجريبي", bio: null, commune: "العلمة", yearsExperience: 5, isAvailable }) });
+  });
   await page.route("**/api/v1/artisans/me/offerings", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ offerings: [] }) }));
   await page.route("**/api/v1/catalog/categories", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ categories: [{ id: "cat-1", nameAr: "سباكة" }] }) }));
   await page.route("**/api/v1/requests/open", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ requests: [{
@@ -58,6 +65,9 @@ test("artisan can sign in and submit a quote for an open request", async ({ page
   await page.getByLabel("كلمة المرور").fill("AmalTestPass123");
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(page.getByRole("heading", { name: "مرحباً، حرفي تجريبي" })).toBeVisible();
+  await expect(page.getByText("متاح لاستقبال الطلبات")).toBeVisible();
+  await page.getByRole("button", { name: "إيقاف التوفر" }).click();
+  await expect(page.getByText("تم إيقاف استقبال الطلبات مؤقتاً.")).toBeVisible();
   await page.getByLabel("عرض السعر بالدينار").fill("4500");
   await page.getByLabel("مدة الإنجاز (أيام)").fill("2");
   await page.getByRole("button", { name: "إرسال العرض" }).click();
