@@ -171,7 +171,10 @@ await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زب�
 await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
 await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
 await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
+expect((await screen.findAllByText("حدث خطأ")).length).toBeGreaterThan(0);
+await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
 expect(screen.queryByText(/رمز التجربة/)).toBeNull();
+expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
 await u.type(screen.getByLabelText("رمز التحقق"),"000000");
 await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
 expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
