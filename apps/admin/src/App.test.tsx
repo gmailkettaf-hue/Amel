@@ -166,4 +166,22 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
     expect(await screen.findByText("تعذر تحميل البلاغات")).toBeTruthy();
   });
+
+  it("waits for dashboard readiness and executes notification and moderation fallback handlers", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "تعليم كمقروء" })[0] as HTMLButtonElement).disabled).toBe(false));
+    vi.mocked(api).mockRejectedValue("offline");
+    await user.click(screen.getAllByRole("button", { name: "تعليم كمقروء" })[0]);
+    expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "حلّ البلاغ" })[0] as HTMLButtonElement).disabled).toBe(false));
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "تحديث" })[0] as HTMLButtonElement).disabled).toBe(false));
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
+    expect(await screen.findByText("تعذر تحميل البلاغات")).toBeTruthy();
+  });
 });
