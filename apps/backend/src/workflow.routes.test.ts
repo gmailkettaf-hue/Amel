@@ -61,12 +61,20 @@ describe("MVP workflow routes", () => {
     const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken);
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
+    await consumeOutboxNotifications(env.DB, 100);
+    const submittedNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Submitted'").bind(customerId).first<{ id: string }>();
+    expect(submittedNotice).not.toBeNull();
     const listed = await get("/api/v1/quotes/request/" + requestId, customerToken);
     expect(listed.status).toBe(200);
     expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
 
     const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken);
     expect(decision.status).toBe(204);
+    await consumeOutboxNotifications(env.DB, 200);
+    const decisionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Decided'").bind(artisanId).first<{ id: string }>();
+    const serviceNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.Created'").bind(artisanId).first<{ id: string }>();
+    expect(decisionNotice).not.toBeNull();
+    expect(serviceNotice).not.toBeNull();
     const customerServices = await get("/api/v1/services/me", customerToken);
     expect((await customerServices.json() as { services: unknown[] }).services).toHaveLength(1);
     const service = await env.DB.prepare("SELECT id FROM service_orders WHERE quote_id=?").bind(quoteId).first<{ id: string }>();
