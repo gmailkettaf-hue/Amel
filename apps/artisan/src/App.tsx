@@ -1,9 +1,11 @@
-export default function App() {
-  return (
-    <main className="app-shell" dir="rtl">
-      <h1>أمال</h1>
-      <p>منصة الخدمات والحرفيين — مساحة الحرفي</p>
-      <small>الأساس التقني جاهز؛ تُضاف الوظائف وفق وحدات الدستور.</small>
-    </main>
-  );
-}
+import { useEffect,useState } from "react";
+import { api,logout } from "@amal/ui";
+type Profile={user_id:string;display_name:string;bio:string|null;commune:string;years_experience:number;is_available:number};
+type Offering={id:string;title:string;description:string|null;price_min:number|null;price_max:number|null;price_type:string;is_active:number};
+export default function App(){const [profile,setProfile]=useState<Profile|null>(null);const [offerings,setOfferings]=useState<Offering[]>([]);const [title,setTitle]=useState("");const [description,setDescription]=useState("");const [commune,setCommune]=useState("");const [bio,setBio]=useState("");const [years,setYears]=useState("0");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+async function load(){setBusy(true);setError("");try{const [p,o]=await Promise.all([api<Profile>("/api/v1/artisans/me"),api<{offerings:Offering[]}>("/api/v1/artisans/me/offerings")]);setProfile(p);setOfferings(o.offerings);setBio(p.bio??"");setCommune(p.commune);setYears(String(p.years_experience??0));}catch(e){setError(e instanceof Error?e.message:"تعذر تحميل البيانات");}finally{setBusy(false);}}
+useEffect(()=>{void load();},[]);
+async function save(e:React.FormEvent){e.preventDefault();try{await api("/api/v1/artisans/me",{method:"PATCH",body:JSON.stringify({bio,commune,yearsExperience:Number(years)})});await load();}catch(e){setError(e instanceof Error?e.message:"تعذر الحفظ");}}
+async function add(e:React.FormEvent){e.preventDefault();try{await api("/api/v1/artisans/me/offerings",{method:"POST",body:JSON.stringify({title,description,priceType:"negotiable"})});setTitle("");setDescription("");await load();}catch(e){setError(e instanceof Error?e.message:"تعذر إضافة الخدمة");}}
+async function remove(id:string){try{await api(`/api/v1/artisans/me/offerings/${id}`,{method:"DELETE"});await load();}catch(e){setError(e instanceof Error?e.message:"تعذر حذف الخدمة");}}
+return <main className="amal dashboard" dir="rtl"><header className="topbar"><a className="brand" href="#">أمال<span>.</span></a><span>مساحة الحرفي</span><button className="ghost" onClick={async()=>{await logout();location.reload();}}>تسجيل الخروج</button></header><section className="dash-hero"><span className="eyebrow">لوحة الحرفي</span><h1>{profile? `مرحباً، ${profile.display_name}`:"إدارة نشاطك المهني"}</h1><p>حدّث ملفك وأدر الخدمات التي تعرضها للزبائن في سطيف.</p></section>{error&&<p className="error">{error}</p>}<div className="dash-grid"><section className="panel"><h2>الملف المهني</h2><form onSubmit={save}><label>البلدية<input required value={commune} onChange={e=>setCommune(e.target.value)}/></label><label>نبذة عنك<textarea value={bio} onChange={e=>setBio(e.target.value)}/></label><label>سنوات الخبرة<input type="number" min="0" max="70" value={years} onChange={e=>setYears(e.target.value)}/></label><button className="primary" disabled={busy}>حفظ الملف</button></form></section><section className="panel"><h2>إضافة خدمة</h2><form onSubmit={add}><label>اسم الخدمة<input required value={title} onChange={e=>setTitle(e.target.value)}/></label><label>التفاصيل<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label><button className="primary">نشر الخدمة</button></form><div className="offerings"><h3>خدماتك المنشورة ({offerings.length})</h3>{offerings.map(o=><article className="offering" key={o.id}><div><b>{o.title}</b><p>{o.description}</p></div><button className="danger" onClick={()=>remove(o.id)}>إلغاء النشر</button></article>)}{!offerings.length&&<p className="muted">لم تضف خدمات بعد.</p>}</div></section></div></main>}

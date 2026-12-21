@@ -1,9 +1,7 @@
-export default function App() {
-  return (
-    <main className="app-shell" dir="rtl">
-      <h1>أمال</h1>
-      <p>منصة الخدمات والحرفيين — لوحة الإدارة</p>
-      <small>الأساس التقني جاهز؛ تُضاف الوظائف وفق وحدات الدستور.</small>
-    </main>
-  );
-}
+import { useEffect,useState } from "react";
+import { api,logout } from "@amal/ui";
+type Case={id:string;target_type:string;target_id:string;reporter_id:string;reason:string;created_at:number;status:string};
+export default function App(){const [cases,setCases]=useState<Case[]>([]);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+async function load(){setBusy(true);setError("");try{const r=await api<{cases:Case[]}>("/api/v1/admin/moderation");setCases(r.cases);}catch(e){setError(e instanceof Error?e.message:"تعذر تحميل البلاغات");}finally{setBusy(false);}}
+useEffect(()=>{void load();},[]);
+return <main className="amal dashboard" dir="rtl"><header className="topbar"><a className="brand" href="#">أمال<span>.</span></a><span>مركز الإدارة</span><div><button className="ghost" onClick={()=>void load()}>تحديث</button> <button className="ghost" onClick={async()=>{await logout();location.reload();}}>خروج</button></div></header><section className="dash-hero"><span className="eyebrow">إدارة المنصة</span><h1>مركز المتابعة والإشراف.</h1><p>مراجعة البلاغات المسجلة ومتابعة سلامة السوق.</p></section>{error&&<p className="error">{error}</p>}<section className="panel"><div className="section-head"><div><h2>بلاغات قيد المراجعة</h2><p className="muted">قائمة البلاغات المسجلة عبر النظام</p></div><strong className="count">{cases.length}</strong></div>{busy&&<p>جارٍ التحميل…</p>}{cases.map(c=><article className="case-row" key={c.id}><div><b>{c.target_type} · {c.target_id}</b><p>{c.reason}</p><small>المبلّغ: {c.reporter_id} · {new Date(c.created_at).toLocaleString("ar-DZ")}</small></div><span className="status">{c.status}</span></article>)}{!busy&&!cases.length&&<div className="empty"><b>لا توجد بلاغات معلّقة</b><p>ستظهر البلاغات الجديدة هنا.</p></div>}</section></main>}
