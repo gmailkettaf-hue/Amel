@@ -7,8 +7,8 @@ vi.mock("@amal/ui",()=>({api:vi.fn(),authenticate:vi.fn(),logout:vi.fn(),restore
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
-const conversations=[{id:"cv1",request_id:"request-12345678",customer_id:"c1",artisan_id:"a1",last_message_at:null}];
-function workspace(){vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p==="/api/v1/artisans/me")return profile as never;if(p.includes("/offerings"))return {offerings:[{id:"o1",title:"كهرباء المنازل",description:"تركيب",priceMin:1000,priceMax:3000,priceType:"starting_at",isActive:true}]} as never;if(p.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء"}]} as never;if(p.includes("/requests/open"))return {requests} as never;if(p.includes("/services/me"))return {services:[{id:"s1",request_id:"r1",customer_id:"c1",artisan_id:"a1",status:"accepted",created_at:1700000000000,updated_at:1700000000000}]} as never;if(p.includes("/conversations/")&&p.includes("/messages"))return {messages:[{id:"m1",conversation_id:"cv1",sender_id:"a1",body:"مرحباً",created_at:1700000000000}]} as never;if(p.includes("/conversations"))return {conversations} as never;if(p.includes("/notifications"))return {notifications:[{id:"n1",type:"x",title:"تنبيه",body:"نص",read_at:null,created_at:1700000000000}]} as never;return {} as never;});}
+const conversations=[{id:"cv1",request_id:"request-12345678",customer_id:"c1",artisan_id:"a1",last_message_at:null}];\nlet failPath="";
+function workspace(){vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(failPath&&p.includes(failPath))throw "offline";if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p.includes("/accounts/register"))return {challengeId:"ch",debugCode:"000000"} as never;if(p==="/api/v1/artisans/me")return profile as never;if(p.includes("/offerings"))return {offerings:[{id:"o1",title:"كهرباء المنازل",description:"تركيب",priceMin:1000,priceMax:3000,priceType:"starting_at",isActive:true}]} as never;if(p.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء"}]} as never;if(p.includes("/requests/open"))return {requests} as never;if(p.includes("/services/me"))return {services:[{id:"s1",request_id:"r1",customer_id:"c1",artisan_id:"a1",status:"accepted",created_at:1700000000000,updated_at:1700000000000}]} as never;if(p.includes("/conversations/")&&p.includes("/messages"))return {messages:[{id:"m1",conversation_id:"cv1",sender_id:"a1",body:"مرحباً",created_at:1700000000000}]} as never;if(p.includes("/conversations"))return {conversations} as never;if(p.includes("/notifications"))return {notifications:[{id:"n1",type:"x",title:"تنبيه",body:"نص",read_at:null,created_at:1700000000000}]} as never;return {} as never;});}
 beforeEach(()=>{vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api).mockResolvedValue({} as never);});
 afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
@@ -56,5 +56,61 @@ expect(await screen.findByText("تعذر تحميل الرسائل")).toBeTruthy
 await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"رسالة");
 await u.click(screen.getByRole("button",{name:"إرسال"}));
 expect(await screen.findByText("تعذر إرسال الرسالة")).toBeTruthy();
+});
+
+it("exercises every artisan service failure path",async()=>{
+const u=userEvent.setup();
+workspace();
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+await screen.findByText("إصلاح منزل");
+failPath="/notifications/n1/read";
+await u.click(screen.getByRole("button",{name:"تعليم كمقروء"}));
+expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
+failPath="/artisans/me";
+await u.click(screen.getByRole("button",{name:"حفظ الملف"}));
+expect(await screen.findByText("offline")).toBeTruthy();
+failPath="/services/s1/status";
+await u.click(screen.getByRole("button",{name:"بدء التنفيذ"}));
+expect(await screen.findByText("offline")).toBeTruthy();
+failPath="/quotes";
+const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElement;
+await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"1900");
+await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));
+expect(await screen.findByText("تعذر إرسال العرض")).toBeTruthy();
+failPath="/conversations/request-12345678/messages";
+await u.click(screen.getByRole("button",{name:/طلب #12345678/}));
+expect(await screen.findByText("تعذر تحميل الرسائل")).toBeTruthy();
+await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"رسالة");
+await u.click(screen.getByRole("button",{name:"إرسال"}));
+expect(await screen.findByText("تعذر إرسال الرسالة")).toBeTruthy();
+failPath="/offerings";
+await u.selectOptions(screen.getByLabelText("التصنيف"),"cat1");
+await u.type(screen.getByLabelText("اسم الخدمة"),"خدمة جديدة");
+await u.click(screen.getByRole("button",{name:"نشر الخدمة"}));
+expect(await screen.findByText("تعذر إضافة الخدمة")).toBeTruthy();
+const item=screen.getByText("كهرباء المنازل").closest("article") as HTMLElement;
+await u.click(within(item).getByRole("button",{name:"إلغاء النشر"}));
+expect(await screen.findByText("تعذر إلغاء النشر")).toBeTruthy();
+failPath="/requests/open";
+await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
+expect(await screen.findByText("offline")).toBeTruthy();
+failPath="";
+});
+it("handles OTP role mismatch and registration without debug code",async()=>{
+const u=userEvent.setup();
+vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch2"} as never:{} as never);
+vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["customer"]}});
+render(<App/>);
+await u.click(screen.getByRole("button",{name:"تسجيل حرفي"}));
+await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"حرفي");
+await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
+await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
+await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
+expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
+expect(screen.queryByText(/رمز التجربة/)).toBeNull();
+await u.type(screen.getByLabelText("رمز التحقق"),"000000");
+await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
+expect(await screen.findByText("الدور غير مطابق.")).toBeTruthy();
 });
 });
