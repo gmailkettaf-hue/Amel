@@ -24,7 +24,7 @@ fi
 
 mkdir -p "${OUTPUT_DIR}"
 chmod 700 "${OUTPUT_DIR}"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$"
 PLAIN="${OUTPUT_DIR}/amal-${ENVIRONMENT}-${STAMP}.sql"
 ENCRYPTED="${OUTPUT_DIR}/amal-${ENVIRONMENT}-${STAMP}.sql.amal.enc"
 trap 'rm -f "${PLAIN}"' EXIT
