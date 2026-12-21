@@ -1,0 +1,65 @@
+name: AMAL D1 Encrypted Backups
+
+on:
+  schedule:
+    - cron: "25 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: amal-d1-encrypted-backups
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify backup encryption implementation
+        run: node scripts/d1-backup-crypto.mjs self-test
+
+      - name: Export and encrypt staging D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
+        run: bash scripts/backup-d1-encrypted.sh staging amal-staging
+
+      - name: Export and encrypt production D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
+        run: bash scripts/backup-d1-encrypted.sh production amal-production
+
+      - name: Upload encrypted backups only
+        uses: actions/upload-artifact@v4
+        with:
+          name: amal-d1-encrypted-backups-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/*.sha256
+          if-no-files-found: error
+          retention-days: 30
