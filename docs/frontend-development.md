@@ -43,3 +43,8 @@ The customer can confirm completion of an in-progress service. Once completed, t
 ## Participant messaging
 
 After a customer accepts an artisan quote, the customer can create or reopen the request conversation with `POST /api/v1/conversations`. Both customer and artisan workspaces list their participant-scoped conversations with `GET /api/v1/conversations`, load the latest messages with `GET /api/v1/conversations/:id/messages`, and send bounded text messages with `POST /api/v1/conversations/:id/messages`. The backend enforces conversation participation and blocks before accepting a message; the frontend does not treat a conversation ID as authorization.
+
+
+## In-app notification center
+
+Customer, artisan, and admin workspaces load their own notifications from `GET /api/v1/notifications`. Unread items are visually distinguished and can be marked read with `PATCH /api/v1/notifications/:id/read`. Both endpoints are authenticated and scoped by the backend to the current user; the client only updates its local unread indicator after the PATCH succeeds.
