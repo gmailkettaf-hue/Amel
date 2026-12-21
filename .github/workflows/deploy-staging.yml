@@ -68,4 +68,17 @@ jobs:
           fi
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
-          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors https://amal-backend-staging.wissal-algeria.workers.dev/health
+          BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health" | tee "$RUNNER_TEMP/amal-health.json"
+          node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
+
+          curl --fail --silent --show-error "$BASE_URL/api/v1" | tee "$RUNNER_TEMP/amal-api-root.json"
+          node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.name!=="AMAL API"||x.version!=="v1")process.exit(1)' "$RUNNER_TEMP/amal-api-root.json"
+
+          ME_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-me.json" -w '%{http_code}' "$BASE_URL/api/v1/accounts/me")"
+          if [ "$ME_STATUS" != "401" ]; then
+            echo "::error::Protected /accounts/me endpoint must reject anonymous requests with HTTP 401; got $ME_STATUS."
+            cat "$RUNNER_TEMP/amal-me.json"
+            exit 1
+          fi
+          echo "Staging API smoke tests passed: health, API version, and anonymous access denial."
