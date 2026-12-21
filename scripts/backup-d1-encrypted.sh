@@ -31,11 +31,11 @@ trap 'rm -f "${PLAIN}"' EXIT
 
 echo "Checking remote D1 target metadata for ${ENVIRONMENT}..."
 INFO="$(pnpm --filter @amal/backend exec wrangler d1 info "${DATABASE}" --env "${ENVIRONMENT}" 2>&1)" || {
-  printf '%s\\n' "${INFO}"
+  printf '%s\n' "${INFO}"
   echo "::error::Unable to inspect remote D1 database ${DATABASE}."
   exit 1
 }
-printf '%s\\n' "${INFO}"
+printf '%s\n' "${INFO}"
 if ! grep -Eiq 'version[[:space:]]*[:=][[:space:]]*production' <<<"${INFO}"; then
   echo "::error::D1 ${DATABASE} is not confirmed on the production storage backend; export blocked."
   exit 1
