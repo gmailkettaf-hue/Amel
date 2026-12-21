@@ -135,8 +135,10 @@ describe("MVP workflow routes", () => {
     expect(artisanNotifications.status).toBe(200);
     const customerRows = (await customerNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
     const artisanRows = (await artisanNotifications.json() as { notifications: Array<{ id: string; user_id: string }> }).notifications;
-    expect(customerRows.length).toBe(1);
+    expect(customerRows.length).toBe(2); // ConversationCreated plus the explicit message notification.
     expect(artisanRows.length).toBe(1);
+    expect(customerRows.every(row => row.user_id === customerId)).toBe(true);
+    expect(artisanRows.every(row => row.user_id === artisanId)).toBe(true);
     const customerNotice = customerRows[0]!;
     const artisanNotice = artisanRows[0]!;
     expect((await send("/api/v1/notifications/" + artisanNotice.id + "/read", "PATCH", {}, customerToken)).status).toBe(204);
