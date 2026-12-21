@@ -26,7 +26,7 @@
 
 ## Automation status
 
-The repository backup automation is implemented in `.github/workflows/d1-backup.yml` and the pre-deployment export steps in both deployment workflows. Exports are encrypted with AES-256-GCM before they are uploaded as GitHub Actions artifacts; only ciphertext and SHA-256 sidecars are retained for 30 days. The encryption implementation is covered by a CI self-test.
+The repository backup automation is implemented in `.github/workflows/d1-backup.yml` and the pre-deployment export steps in both deployment workflows. Exports are encrypted with AES-256-GCM before they are uploaded as GitHub Actions artifacts; only ciphertext and SHA-256 sidecars are retained for 30 days. Because D1's import-compatible export excludes virtual tables, the backup exports all ordinary tables without modifying the live schema; the derived `catalog_search_fts` table is recreated from canonical catalog data during restore using `scripts/rebuild-catalog-search-fts.sql`. The encryption implementation is covered by a CI self-test.
 
 The automation requires the GitHub Actions secret `AMAL_BACKUP_ENCRYPTION_KEY` (32 random bytes encoded as 64 hexadecimal characters), the existing Cloudflare API token, and the Cloudflare account ID variable. The backup workflow must complete successfully before an encrypted backup can be considered available.
 
