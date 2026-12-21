@@ -3,22 +3,22 @@ import { registerAuth } from "@amal/auth";
 import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./modules/accounts";
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { registerCustomerRoutes } from "./modules/customers";
+import { registerArtisanRoutes } from "./modules/artisans";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
 
 registerAuth(accountsAuth);
-
 export const app = new Hono<AppEnv>();
 app.use("*", securityHeaders);
 app.use("*", corsWhitelist);
 installErrorHandler(app);
-
-app.get("/health", (c) => c.json({ ok: true, service: "amal-backend" }));
-app.get("/api/v1", (c) => c.json({ name: "AMAL API", version: "v1" }));
+app.get("/health", c => c.json({ ok: true, service: "amal-backend" }));
+app.get("/api/v1", c => c.json({ name: "AMAL API", version: "v1" }));
 registerAccountsRoutes(app);
 registerCatalogRoutes(app);
 registerCustomerRoutes(app);
+registerArtisanRoutes(app);
 
 export default {
   fetch: app.fetch,
@@ -27,9 +27,6 @@ export default {
       ctx.waitUntil(runCatalogSearchMaintenance(env.DB));
       return;
     }
-    ctx.waitUntil(Promise.all([
-      runMaintenance(env.DB),
-      runAccountsMaintenance(env.DB),
-    ]).then(() => undefined));
+    ctx.waitUntil(Promise.all([runMaintenance(env.DB), runAccountsMaintenance(env.DB)]).then(() => undefined));
   },
 };
