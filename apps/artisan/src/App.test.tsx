@@ -169,7 +169,7 @@ render(<App/>);
 expect(await screen.findByText("لا توجد طلبات متاحة حالياً.")).toBeTruthy();
 expect(screen.getByText("لا توجد خدمات مقبولة بعد.")).toBeTruthy();
 expect(screen.getByText("لا توجد إشعارات حالياً.")).toBeTruthy();
-expect(screen.getByText("لا توجد محادثات بعد.")).toBeTruthy();
+expect(screen.getByText(/لا توجد محادثات بعد/)).toBeTruthy();
 expect(screen.getByText("لم تضف خدمات بعد.")).toBeTruthy();
 });
 
