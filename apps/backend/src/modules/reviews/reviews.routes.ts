@@ -1,2 +1,27 @@
-import {Hono} from "hono";import {ulid} from "ulid";import {publishOutbox} from "@amal/events";import {emptyInputSchema,reviewCreateSchema,type ReviewCreate} from "@amal/schemas";import {validateInput} from "../../http";import {accountsAuth} from "../accounts";import type {AppEnv} from "../../types";
-export function registerReviewRoutes(app:Hono<AppEnv>){const b="/api/v1/reviews",a=accountsAuth.requireAuth();app.post(b,a,accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(reviewCreateSchema),async c=>{const v=c.get("validatedInput") as ReviewCreate,u=c.get("auth").userId,s=await c.env.DB.prepare("SELECT artisan_id FROM service_orders WHERE id=? AND customer_id=? AND status='completed'").bind(v.serviceId,u).first<{artisan_id:string}>();if(!s)return c.json({status:404,title:"Completed service not found"},404);const id=ulid(),n=Date.now();await c.env.DB.batch([c.env.DB.prepare("INSERT INTO reviews(id,service_id,customer_id,artisan_id,rating,comment,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,v.serviceId,u,s.artisan_id,v.rating,v.comment??null,n,n),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"Review",eventType:"Reviews.Created",schemaVersion:1,partitionKey:s.artisan_id,payload:{reviewId:id,artisanId:s.artisan_id,rating:v.rating},createdAt:n})]);return c.json({id},201);});app.get(b+"/artisan/:artisanId",validateInput(emptyInputSchema,"none"),async c=>{const x=await c.env.DB.prepare("SELECT rating,comment,created_at FROM reviews WHERE artisan_id=? ORDER BY created_at DESC LIMIT 100").bind(c.req.param("artisanId")).all();return c.json({reviews:x.results});});}
+import { Hono } from "hono";
+import { ulid } from "ulid";
+import { publishOutbox } from "@amal/events";
+import { emptyInputSchema, reviewCreateSchema, type ReviewCreate } from "@amal/schemas";
+import { validateInput } from "../../http";
+import { accountsAuth } from "../accounts";
+import { getCompletedServiceForReview } from "../services";
+import { executeReviewBatch } from "./services/transaction.service";
+import type { AppEnv } from "../../types";
+export function registerReviewRoutes(app: Hono<AppEnv>) {
+  const base="/api/v1/reviews",auth=accountsAuth.requireAuth();
+  app.post(base,auth,accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(reviewCreateSchema),async c=>{
+    const input=c.get("validatedInput") as ReviewCreate,userId=c.get("auth").userId??"";
+    const service=await getCompletedServiceForReview(c.env.DB,input.serviceId,userId);
+    if(!service)return c.json({status:404,title:"Completed service not found"},404);
+    const id=ulid(),now=Date.now();
+    await executeReviewBatch(c.env.DB,[
+      c.env.DB.prepare("INSERT INTO reviews(id,service_id,customer_id,artisan_id,rating,comment,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,input.serviceId,userId,service.artisan_id,input.rating,input.comment??null,now,now),
+      ...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"Review",eventType:"Reviews.Created",schemaVersion:1,partitionKey:service.artisan_id,payload:{reviewId:id,artisanId:service.artisan_id,rating:input.rating},createdAt:now})
+    ]);
+    return c.json({id},201);
+  });
+  app.get(base+"/artisan/:artisanId",validateInput(emptyInputSchema,"none"),async c=>{
+    const rows=await c.env.DB.prepare("SELECT rating,comment,created_at FROM reviews WHERE artisan_id=? ORDER BY created_at DESC LIMIT 100").bind(c.req.param("artisanId")??"").all();
+    return c.json({reviews:rows.results});
+  });
+}

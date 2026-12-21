@@ -1,3 +1,4 @@
+import { executeServiceBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { publishOutbox } from "@amal/events";
@@ -24,7 +25,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
     const status = (c.get("validatedInput") as { status: string }).status;
     if ((status === "in_progress" && service.artisan_id !== userId) || (status === "completed" && service.customer_id !== userId)) return c.json({ status: 403, title: "Forbidden" }, 403);
     const now = Date.now();
-    await c.env.DB.batch([
+    await executeServiceBatch(c.env.DB,[
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=?").bind(status, now, status, now, status, now, id),
       ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status }, createdAt: now }),
     ]);

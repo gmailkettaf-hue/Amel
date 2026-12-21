@@ -1,3 +1,4 @@
+import { executeMessagingBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { publishOutbox } from "@amal/events";
@@ -37,7 +38,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const body = (c.get("validatedInput") as MessageCreate).body ?? "";
     const messageId = ulid();
     const now = Date.now();
-    await c.env.DB.batch([
+    await executeMessagingBatch(c.env.DB,[
       c.env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").bind(messageId, id, userId, body, now),
       c.env.DB.prepare("UPDATE conversations SET last_message_at=? WHERE id=?").bind(now, id),
       ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, createdAt: now }),

@@ -1,5 +1,56 @@
-import {Hono} from "hono";import {ulid} from "ulid";import {ConflictError} from "@amal/errors";import {publishOutbox} from "@amal/events";import {emptyInputSchema,quoteCreateSchema,quoteDecisionSchema,type QuoteCreate} from "@amal/schemas";import {validateInput} from "../../http";import {accountsAuth} from "../accounts";import type {AppEnv} from "../../types";
-export function registerQuoteRoutes(app:Hono<AppEnv>){const b="/api/v1/quotes",a=accountsAuth.requireAuth();
-app.post(b,a,accountsAuth.requireRole(["artisan"]),accountsAuth.requirePermission("artisans:profile:manage"),validateInput(quoteCreateSchema),async c=>{const v=c.get("validatedInput") as QuoteCreate,u=c.get("auth").userId,q=await c.env.DB.prepare("SELECT id FROM service_requests WHERE id=? AND status IN ('open','quoted')").bind(v.requestId).first();if(!q)return c.json({status:404,title:"Request not found"},404);const id=ulid(),n=Date.now();await c.env.DB.batch([c.env.DB.prepare("INSERT INTO quotes(id,request_id,artisan_id,amount,description,estimated_days,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,v.requestId,u,v.amount,v.description??null,v.estimatedDays??null,n,n),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"Quote",eventType:"Quotes.Submitted",schemaVersion:1,partitionKey:v.requestId,payload:{quoteId:id,requestId:v.requestId,artisanId:u},createdAt:n})]);return c.json({id,status:"pending"},201);});
-app.get(b+"/request/:requestId",a,accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(emptyInputSchema,"none"),async c=>{const q=await c.env.DB.prepare("SELECT customer_id FROM service_requests WHERE id=?").bind(c.req.param("requestId")).first<{customer_id:string}>();if(!q||q.customer_id!==c.get("auth").userId)return c.json({status:404,title:"Request not found"},404);const rows=await c.env.DB.prepare("SELECT id,artisan_id,amount,currency,description,estimated_days,status,created_at FROM quotes WHERE request_id=? ORDER BY created_at").bind(c.req.param("requestId")).all();return c.json({quotes:rows.results});});
-app.patch(b+"/:id/decision",a,accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(quoteDecisionSchema),async c=>{const quoteId=c.req.param("id")??"",q=await c.env.DB.prepare("SELECT q.request_id,q.artisan_id,q.status,r.customer_id FROM quotes q JOIN service_requests r ON r.id=q.request_id WHERE q.id=?").bind(quoteId).first<{request_id:string;artisan_id:string;status:string;customer_id:string}>();if(!q||q.customer_id!==c.get("auth").userId)return c.json({status:404,title:"Quote not found"},404);if(q.status!=="pending")throw new ConflictError("Quote is no longer pending");const d=(c.get("validatedInput") as {decision:"accepted"|"rejected"}).decision,n=Date.now(),statements:D1PreparedStatement[]=[c.env.DB.prepare("UPDATE quotes SET status=?,updated_at=? WHERE id=? AND status='pending'").bind(d,n,quoteId),c.env.DB.prepare("UPDATE service_requests SET status=?,updated_at=? WHERE id=?").bind(d==="accepted"?"accepted":"quoted",n,q.request_id)];if(d==="accepted"){const serviceId=ulid(),conversationId=ulid();statements.push(c.env.DB.prepare("INSERT INTO service_orders(id,request_id,quote_id,customer_id,artisan_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(serviceId,q.request_id,quoteId,q.customer_id,q.artisan_id,n,n),c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) VALUES(?,?,?,?,?)").bind(conversationId,q.request_id,q.customer_id,q.artisan_id,n),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:serviceId,aggregateType:"ServiceOrder",eventType:"Services.Created",schemaVersion:1,partitionKey:q.artisan_id,payload:{serviceId,requestId:q.request_id,customerId:q.customer_id,artisanId:q.artisan_id},createdAt:n}));}statements.push(...publishOutbox(c.env.DB,{id:ulid(),aggregateId:quoteId,aggregateType:"Quote",eventType:"Quotes.Decided",schemaVersion:1,partitionKey:q.artisan_id,payload:{quoteId,requestId:q.request_id,decision:d,customerId:q.customer_id,artisanId:q.artisan_id},createdAt:n}));await c.env.DB.batch(statements);return c.body(null,204);});}
+import { Hono } from "hono";
+import { ulid } from "ulid";
+import { ConflictError } from "@amal/errors";
+import { publishOutbox } from "@amal/events";
+import { emptyInputSchema, quoteCreateSchema, quoteDecisionSchema, type QuoteCreate } from "@amal/schemas";
+import { validateInput } from "../../http";
+import { accountsAuth } from "../accounts";
+import { getRequestForQuote } from "../requests";
+import { createServiceOrder } from "../services";
+import { executeQuoteBatch } from "./services/transaction.service";
+import type { AppEnv } from "../../types";
+
+export function registerQuoteRoutes(app: Hono<AppEnv>) {
+  const base = "/api/v1/quotes";
+  const auth = accountsAuth.requireAuth();
+  app.post(base, auth, accountsAuth.requireRole(["artisan"]), accountsAuth.requirePermission("artisans:profile:manage"), validateInput(quoteCreateSchema), async c => {
+    const input = c.get("validatedInput") as QuoteCreate;
+    const userId = c.get("auth").userId ?? "";
+    const request = await getRequestForQuote(c.env.DB, input.requestId);
+    if (!request || !["open", "quoted"].includes(request.status)) return c.json({ status: 404, title: "Request not found" }, 404);
+    const id = ulid(), now = Date.now();
+    await executeQuoteBatch(c.env.DB, [
+      c.env.DB.prepare("INSERT INTO quotes(id,request_id,artisan_id,amount,description,estimated_days,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id, input.requestId, userId, input.amount, input.description ?? null, input.estimatedDays ?? null, now, now),
+      ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Quote", eventType: "Quotes.Submitted", schemaVersion: 1, partitionKey: input.requestId, payload: { quoteId: id, requestId: input.requestId, artisanId: userId, customerId: request.customer_id }, createdAt: now }),
+    ]);
+    return c.json({ id, status: "pending" }, 201);
+  });
+  app.get(base + "/request/:requestId", auth, accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(emptyInputSchema, "none"), async c => {
+    const request = await getRequestForQuote(c.env.DB, c.req.param("requestId") ?? "");
+    if (!request || request.customer_id !== c.get("auth").userId) return c.json({ status: 404, title: "Request not found" }, 404);
+    const rows = await c.env.DB.prepare("SELECT id,artisan_id,amount,currency,description,estimated_days,status,created_at FROM quotes WHERE request_id=? ORDER BY created_at").bind(request.id).all();
+    return c.json({ quotes: rows.results });
+  });
+  app.patch(base + "/:id/decision", auth, accountsAuth.requireRole(["customer"]), accountsAuth.requirePermission("customers:profile:manage"), validateInput(quoteDecisionSchema), async c => {
+    const quoteId = c.req.param("id") ?? "";
+    const quote = await c.env.DB.prepare("SELECT request_id,artisan_id,status FROM quotes WHERE id=?").bind(quoteId).first<{ request_id: string; artisan_id: string; status: string }>();
+    if (!quote) return c.json({ status: 404, title: "Quote not found" }, 404);
+    const request = await getRequestForQuote(c.env.DB, quote.request_id);
+    if (!request || request.customer_id !== c.get("auth").userId) return c.json({ status: 404, title: "Quote not found" }, 404);
+    if (quote.status !== "pending" || (request.status !== "open" && request.status !== "quoted")) throw new ConflictError("Quote is no longer pending");
+    const decision = (c.get("validatedInput") as { decision: "accepted" | "rejected" }).decision;
+    const now = Date.now();
+    const statements: D1PreparedStatement[] = [
+      c.env.DB.prepare("UPDATE quotes SET status=?,updated_at=? WHERE id=? AND status='pending'").bind(decision, now, quoteId),
+      c.env.DB.prepare("UPDATE service_requests SET status=?,updated_at=? WHERE id=?").bind(decision === "accepted" ? "accepted" : "quoted", now, request.id),
+    ];
+    if (decision === "accepted") {
+      const serviceId = ulid();
+      statements.push(createServiceOrder(c.env.DB, { id: serviceId, requestId: request.id, quoteId, customerId: request.customer_id, artisanId: quote.artisan_id, now }));
+      statements.push(...publishOutbox(c.env.DB, { id: ulid(), aggregateId: serviceId, aggregateType: "ServiceOrder", eventType: "Services.Created", schemaVersion: 1, partitionKey: quote.artisan_id, payload: { serviceId, requestId: request.id, customerId: request.customer_id, artisanId: quote.artisan_id }, createdAt: now }));
+    }
+    statements.push(...publishOutbox(c.env.DB, { id: ulid(), aggregateId: quoteId, aggregateType: "Quote", eventType: "Quotes.Decided", schemaVersion: 1, partitionKey: quote.artisan_id, payload: { quoteId, requestId: request.id, decision, customerId: request.customer_id, artisanId: quote.artisan_id }, createdAt: now }));
+    await executeQuoteBatch(c.env.DB, statements);
+    return c.body(null, 204);
+  });
+}

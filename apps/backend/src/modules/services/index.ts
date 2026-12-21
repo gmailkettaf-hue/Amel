@@ -1,1 +1,9 @@
-export {registerServiceRoutes} from "./services.routes";
+export { registerServiceRoutes } from "./services.routes";
+export async function getCompletedServiceForReview(db: D1Database, serviceId: string, customerId: string) {
+  return db.prepare("SELECT id, artisan_id, customer_id, status FROM service_orders WHERE id = ? AND customer_id = ? AND status = 'completed'")
+    .bind(serviceId, customerId).first<{ id: string; artisan_id: string; customer_id: string; status: string }>();
+}
+export async function createServiceOrder(db: D1Database, input: { id: string; requestId: string; quoteId: string; customerId: string; artisanId: string; now: number }) {
+  return db.prepare("INSERT INTO service_orders(id,request_id,quote_id,customer_id,artisan_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)")
+    .bind(input.id, input.requestId, input.quoteId, input.customerId, input.artisanId, input.now, input.now);
+}
