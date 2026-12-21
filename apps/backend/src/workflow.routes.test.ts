@@ -112,6 +112,7 @@ describe("MVP workflow routes", () => {
     await consumeOutboxNotifications(env.DB, 150);
     expect(await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).toMatchObject({ results: [] });
     expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(artisanId).all()).results).toHaveLength(1);
+    await env.DB.prepare("DELETE FROM notifications").run();
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
