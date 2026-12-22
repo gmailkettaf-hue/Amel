@@ -199,3 +199,14 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - CORE remains presentation/navigation only and must not absorb business logic or data ownership from independent applications.
 - Constitution `CONSTITUTION.md` advanced to 6.10 in the Brain branch. Commit: `5aa69f8e271e7df40e67aad86b2d0cefdb259ad5`.
 - PR #16 remains Draft/open/unmerged. The Constitution commit triggers/needs exact-head CI; do not claim validation until GitHub Actions reports completion.
+
+## 2026-12-22 — Independent frontend architecture (Constitution 6.11)
+
+- Constitution advanced to **6.11**; decision #33 establishes one independently buildable/testable/deployable/removable frontend project per Customer, Artisan, Reels, Advertising, and Admin.
+- Added `docs/decisions/ADR-007-independent-frontend-applications.md` with trade-offs, lifecycle, navigation, memory caveats, shared-package boundaries, removal semantics, CI requirements, and rollback.
+- CORE remains a separate presentation/navigation app. It opens the selected app by full-page navigation in the same browser tab; it does not load sibling app bundles or embed them through iframe/runtime federation.
+- The frontend projects remain in the existing pnpm Monorepo, not separate Git repositories by default. Each has its own package/build/test/deploy boundary. Backend Worker/D1 architecture is unchanged.
+- Removing a frontend removes its deployment and CORE entry only; backend modules/data are retained unless separately approved.
+- Inventory on `feat/amal-brain-foundation-v1`: frontend packages exist for `customer`, `artisan`, `reels`, and `admin`; CORE is on PR #15's branch; an Advertising frontend package was not found on this branch. Do not claim all target frontends are implemented.
+- No frontend packages were moved/deleted, no deployment or resource changed, and no production action occurred. This commit records the target architecture only.
+
