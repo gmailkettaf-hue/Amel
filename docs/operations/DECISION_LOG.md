@@ -57,3 +57,13 @@ Implementation boundary: BRAIN forwards the caller bearer token to configured HT
 - No LLM/model provider, model API key, AI agent framework, or paid AI service is to be integrated into AMAL v1.
 - MCP remains useful as a standard application-capability interface and does not require AI.
 - This decision is recorded in Constitution 6.9. Reconsider only if the user explicitly changes product direction.
+
+
+## 2026-12-22 — AMAL CORE single scrollable home (Constitution 6.10)
+
+- User approved one expandable Core home page instead of introducing a second home page.
+- Preserve the approved 60/40 composition at the top: advertising display area and independent application entry points.
+- Add further approved presentation sections vertically below the initial composition as product needs evolve.
+- Load sections, components, and media progressively/on demand to protect initial load and runtime performance.
+- Core remains presentation and navigation only; business rules, operations, and data remain owned by Customer, Artisan, Reels, Advertising, and Admin.
+- Constitution advanced from 6.9 to 6.10. This is a product/layout decision, not a claim that all future sections are implemented.
