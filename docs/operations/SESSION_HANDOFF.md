@@ -9,12 +9,12 @@
 - **Branch:** `docs/final-platform-reels-ads`.
 - **Last verified PR head before this handoff change:** `94a28a42af66e96243944a10a394599f573cc363` (PR #12; this handoff commit will advance the branch head).
 - **Goal:** implement persistent context and anti-drift controls so work can resume without relying on conversational memory.
-- **Completed in this session:** inspected PR #12 and the safe repair blueprint; added the AI work protocol, canonical project state ledger, decision log, and this handoff file. These are documentation controls, not an automated technical enforcement mechanism yet.
-- **Tests:** no CI or automated validation has been run for these new files at the time this handoff was authored.
+- **Completed in this session:** inspected PR #12 and the safe repair blueprint; added the AI work protocol, canonical project state ledger, decision log, and handoff file; corrected the recorded Cloudflare account identifier; added `scripts/validate-context.mjs`; and wired it into `.github/workflows/ci.yml` before architecture validation. This is a CI guard for required files/sections, not a guarantee against all model errors.
+- **Tests:** the validator is wired into CI, but no result for the current PR head has yet been verified. Do not report it as passed until the matching workflow run succeeds.
 - **Production:** no Cloudflare resources, D1 databases, Workers, Pages deployments, or production data were changed.
-- **Open work:** add automated context-file/required-section validation and wire it into CI after inspecting the existing workflow conventions; add a lightweight session-start checklist; verify links and current branch/PR metadata.
-- **Blockers:** current GitHub connector supports file-level edits; CI workflow paths and existing validation conventions must be inspected before adding automation.
-- **Next single action:** inspect the existing GitHub Actions workflows and package scripts on this branch, then add a non-invasive validator for required context files and sections.
+- **Open work:** verify the exact-head CI run; inspect and add a concise session-start checklist; review the full PR diff for consistency and any accidental content.
+- **Blockers:** CI run for the newly added context gate is pending/unverified; PR mergeability was reported false in the last metadata read and must be rechecked.
+- **Next single action:** recheck PR #12 metadata and its exact-head CI results, then fix any validator/workflow failures without touching production.
 - **Non-goals:** do not merge PR #12, deploy, migrate databases, alter secrets, provision paid services, or touch Worker `amel` as part of this context-control task.
 
 ## History
@@ -23,4 +23,4 @@
 
 - User explicitly authorized beginning implementation of the persistent context solution.
 - PR #12 was verified open/unmerged; current product direction remains Constitution v6.4.
-- Context protocol and state files were created as additive documentation; implementation status must remain labeled as such until CI validation exists.
+- Context files, a Node-based required-section validator, and a CI step were committed additively; automated execution remains unverified until a matching workflow run passes.
