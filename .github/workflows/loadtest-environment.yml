@@ -8,6 +8,7 @@ on:
       - "apps/backend/wrangler.toml"
       - "apps/backend/migrations/**"
       - "apps/backend/src/modules/accounts/repositories/**"
+      - "apps/backend/src/modules/accounts/services/**"
       - ".github/workflows/loadtest-environment.yml"
 
 permissions:
