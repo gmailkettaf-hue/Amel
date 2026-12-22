@@ -9,7 +9,6 @@ on:
       - "apps/backend/migrations/**"
       - "apps/backend/src/modules/accounts/repositories/**"
       - "apps/backend/src/modules/accounts/services/**"
-      - ".github/workflows/loadtest-environment.yml"
 
 permissions:
   contents: read
@@ -62,8 +61,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          HEALTH_STATUS="$(curl --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/amal-loadtest-health.json" -w '%{http_code}' "$BASE_URL/health")"
+          HEALTH_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-loadtest-health.json" -w '%{http_code}' "$BASE_URL/health")"
           cat "$RUNNER_TEMP/amal-loadtest-health.json"
+          if grep -q "1027" "$RUNNER_TEMP/amal-loadtest-health.json"; then
+            echo "Cloudflare Workers daily request quota is exhausted; stop here and retry after reset or plan upgrade."
+            exit 78
+          fi
           test "$HEALTH_STATUS" = "200"
           API_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-loadtest-api.json" -w '%{http_code}' "$BASE_URL/api/v1")"
           cat "$RUNNER_TEMP/amal-loadtest-api.json"
