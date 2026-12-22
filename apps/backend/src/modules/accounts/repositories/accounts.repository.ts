@@ -104,9 +104,6 @@ export class AccountsRepository {
       ...input.roles.map(role => this.db.prepare(
         "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)",
       ).bind(input.id, role, input.now)),
-      ...(input.roles.includes("artisan") ? [this.db.prepare(
-        "INSERT INTO artisan_profiles (user_id, display_name, commune, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-      ).bind(input.id, input.displayName, "غير محدد", input.now, input.now)] : []),
       this.db.prepare(
         "INSERT INTO verification_tokens (id, user_id, phone, token_hash, purpose, attempts, expires_at, created_at) VALUES (?, ?, ?, ?, 'phone_verification', 0, ?, ?)",
       ).bind(input.verification.id, input.id, input.phone, input.verification.tokenHash, input.verification.expiresAt, input.now),
