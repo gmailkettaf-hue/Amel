@@ -114,3 +114,15 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - **Concurrency rule:** free active Reel creation uses a conditional INSERT with the configured per-artisan limit in the same statement; no hard-coded unique index blocks future policy changes.
 - **Not yet implemented:** HTTP routes/auth integration, current professional-status verification, upload/scanning/processing, feed/read model, interactions, moderation workflow integration, frontend, MCP tools, and runtime tests.
 - **Verification:** GitHub file writes succeeded. Tests/typecheck/lint/build have not yet been confirmed for the new head; do not claim them as passed.
+
+
+## 11. Reels product-slice update — 2026-12-22
+
+- Branch `feat/reels-foundation-v6.6`, PR #14. Reverify the live head before continuing.
+- Added migration 0016 with Reels-owned feed/read model, engagement counters, likes/views, comments, publisher follows and reports; all new tables are registered to Reels ownership.
+- Registered HTTP endpoints for public feed/details/comments, artisan draft/library/delete, likes/views/comments/reports/follows, and admin pending-review decisions.
+- Added an independent `apps/reels` workspace shell and root `dev:reels` script. It is not a complete video client: it currently shows a clear media-unavailable placeholder because there is no upload/processing/playback provider.
+- Reels routes recheck active account status and current account role membership for artisan/admin operations. The current Artisans schema does not define professional approval/suspension, so no such state is claimed.
+- Media upload/validation/transcoding/storage/playback/deletion/retention, trusted processing transitions, full report triage/audit, MCP transport/tools, and production-ready UX remain blockers.
+- No migration was applied, no Cloudflare resources/R2/paid services were provisioned, no secrets changed, and no deployment occurred.
+- A small SQLite in-memory smoke check exercised the new table shape and interaction insert. It is not a D1 Workers integration test. GitHub returned no workflow runs or status checks for the latest head at last verification; no typecheck/lint/build pass is claimed.
