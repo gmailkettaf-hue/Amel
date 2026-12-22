@@ -68,6 +68,9 @@ jobs:
           fi
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
+          if ! pnpm --filter @amal/backend exec wrangler secret list --env staging | grep -q AUTH_PEPPER; then
+            openssl rand -base64 32 | pnpm --filter @amal/backend exec wrangler secret put AUTH_PEPPER --env staging
+          fi
           BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health" | tee "$RUNNER_TEMP/amal-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
