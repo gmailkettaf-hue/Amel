@@ -249,7 +249,7 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
   return {} as never;
  });
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
- expect(await screen.findByText("تعذر تحميل التخصص")).toBeTruthy();
+ expect((await screen.findAllByText("تعذر تحميل التخصص")).length).toBeGreaterThan(0);
 });
 
 });
