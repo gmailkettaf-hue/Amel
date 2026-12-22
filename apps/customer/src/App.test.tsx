@@ -245,11 +245,11 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
  vi.mocked(api).mockImplementation(async p=>{
   if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
-  if(String(p).includes("/api/v1/artisans?"))throw new Error("discovery unavailable");
+  if(String(p).includes("/api/v1/artisans?"))return Promise.reject("offline");
   return {} as never;
  });
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
- expect((await screen.findAllByText("discovery unavailable")).length).toBeGreaterThan(0);
+ expect(await screen.findByText("تعذر تحميل التخصص")).toBeTruthy();
 });
 
 });
