@@ -15,7 +15,7 @@ The first implementation is a separately owned backend module inside the current
 
 The module can be extracted behind a stable contract only when measured deployment, scaling, security, or operational requirements justify separate infrastructure.
 
-## MCP boundary
+## Deterministic coordination\n\nBRAIN is not an AI engine. It does not interpret natural-language goals, generate plans, or autonomously decide business actions. It discovers explicitly configured tools and invokes only the requested, validated capability. Any workflow policy remains explicit application code, while each owning application enforces its own authorization and business invariants.\n\n## MCP boundary
 
 1. Each application exposes only bounded MCP tools that call its own public services.
 2. BRAIN connects only to server endpoints configured by the deployment environment; request input cannot supply an endpoint.
@@ -23,7 +23,7 @@ The module can be extracted behind a stable contract only when measured deployme
 4. Tool names are qualified by the owning application (for example, reels.feed).
 5. BRAIN does not expose database, arbitrary HTTP, shell, filesystem, or unrestricted mutation tools.
 6. The initial implementation supports a configured Reels MCP endpoint through REELS_MCP_URL. No endpoint is configured or activated by this change.
-7. No AI model/provider is connected. Deterministic MCP discovery and invocation are implemented first; model-based planning is a separate decision requiring explicit provider, privacy, budget, and safety controls.
+7. AMAL BRAIN v1 uses no AI model, AI agent, model provider, or model API key. Coordination is deterministic application code using explicit rules and MCP contracts; AI is intentionally excluded to avoid unnecessary complexity, cost, and operational dependencies.
 
 ## Failure isolation
 
