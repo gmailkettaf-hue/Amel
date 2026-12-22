@@ -2,7 +2,7 @@
 
 **Constitution:** 6.6
 **Branch:** feat/reels-foundation-v6.6
-**Status:** Phase 0 audit and module foundation in progress. No runtime Reels feature is claimed as implemented.
+**Status:** Phase 0 baseline documented; first pure domain-policy slice implemented. Test execution remains unverified.
 
 ## Guardrails
 
