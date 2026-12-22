@@ -1,32 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Hono, type Context, type MiddlewareHandler, type Next } from "hono";
+import { Hono } from "hono";
 import { registerBrainRoutes } from "../brain.routes";
 import type { AppEnv, Env } from "../../../types";
+import { signAccessToken } from "../../accounts/services/crypto";
 
-const pass: MiddlewareHandler<AppEnv> = async (_c: Context<AppEnv>, next: Next) => next();
+const workerEnv: Env = {
+  DB: {} as D1Database,
+  APP_ENV: "test",
+  JWT_SECRET: "brain-tests-secret-with-at-least-32-characters",
+  AUTH_PEPPER: "brain-tests-pepper-with-at-least-32-characters",
+};
 
-vi.mock("../../accounts", () => ({
-  accountsAuth: {
-    requireAuth: () => pass,
-    requireRole: () => pass,
-    requirePermission: () => pass,
-  },
-}));
+async function authToken() {
+  const signed = await signAccessToken("01ARZ3NDEKTSV4RRFFQ69G5FAV", ["customer"], workerEnv.JWT_SECRET);
+  return signed.token;
+}
 
 function createApp() {
   const app = new Hono<AppEnv>();
   registerBrainRoutes(app);
   return app;
-}
-
-function env(extra: Partial<Env> = {}): Env {
-  return {
-    DB: {} as D1Database,
-    APP_ENV: "test",
-    JWT_SECRET: "test",
-    AUTH_PEPPER: "test",
-    ...extra,
-  };
 }
 
 function mockMcpFetch(toolName = "reels.feed", failureStatus?: number) {
@@ -62,18 +55,20 @@ afterEach(() => {
 
 describe("AMAL BRAIN routes", () => {
   it("returns an empty server list when no MCP endpoint is configured", async () => {
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools", {
-      headers: { Authorization: "Bearer caller-token" },
-    }, env());
+      headers: { Authorization: "Bearer " + token },
+    }, workerEnv);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ servers: [] });
   });
 
   it("discovers tools from the configured MCP server", async () => {
     vi.stubGlobal("fetch", mockMcpFetch());
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools", {
-      headers: { Authorization: "Bearer caller-token" },
-    }, env({ REELS_MCP_URL: "https://reels.example.test/mcp" }));
+      headers: { Authorization: "Bearer " + token },
+    }, { ...workerEnv, REELS_MCP_URL: "https://reels.example.test/mcp" });
     const body = await response.json() as { servers: Array<{ available: boolean; tools: Array<{ qualifiedName: string }> }> };
     expect(response.status).toBe(200);
     expect(body.servers[0].available).toBe(true);
@@ -81,49 +76,53 @@ describe("AMAL BRAIN routes", () => {
   });
 
   it("rejects calls when no MCP tool is configured", async () => {
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools/call", {
       method: "POST",
-      headers: { Authorization: "Bearer caller-token", "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ tool: "reels.feed", arguments: {} }),
-    }, env());
+    }, workerEnv);
     expect(response.status).toBe(404);
   });
 
   it("forwards an authorized call to the configured server", async () => {
     const fetcher = mockMcpFetch();
     vi.stubGlobal("fetch", fetcher);
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools/call", {
       method: "POST",
-      headers: { Authorization: "Bearer caller-token", "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ tool: "reels.feed", arguments: { limit: 3 } }),
-    }, env({ REELS_MCP_URL: "https://reels.example.test/mcp" }));
+    }, { ...workerEnv, REELS_MCP_URL: "https://reels.example.test/mcp" });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ result: { content: [{ type: "text", text: "ok" }] } });
-    expect(fetcher.mock.calls.every(call => new Headers(call[1]?.headers).get("Authorization") === "Bearer caller-token")).toBe(true);
+    expect(fetcher.mock.calls.every(call => new Headers(call[1]?.headers).get("Authorization") === "Bearer " + token)).toBe(true);
   });
 
   it("sanitizes upstream failures", async () => {
     vi.stubGlobal("fetch", mockMcpFetch("reels.feed", 503));
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools/call", {
       method: "POST",
-      headers: { Authorization: "Bearer caller-token", "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ tool: "reels.feed", arguments: {} }),
-    }, env({ REELS_MCP_URL: "https://reels.example.test/mcp" }));
+    }, { ...workerEnv, REELS_MCP_URL: "https://reels.example.test/mcp" });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "The application capability could not be reached." });
   });
 
   it("rejects invalid tool-call payloads", async () => {
+    const token = await authToken();
     const response = await createApp().request("/api/v1/brain/tools/call", {
       method: "POST",
-      headers: { Authorization: "Bearer caller-token", "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: "https://untrusted.example.test", tool: "reels.feed" }),
-    }, env());
-    expect(response.status).toBe(400);
+    }, workerEnv);
+    expect(response.status).toBe(422);
   });
 
   it("rejects requests without a bearer token", async () => {
-    const response = await createApp().request("/api/v1/brain/tools", {}, env());
+    const response = await createApp().request("/api/v1/brain/tools", {}, workerEnv);
     expect(response.status).toBe(401);
   });
 });
