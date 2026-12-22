@@ -91,4 +91,7 @@ jobs:
           fi
           pnpm deploy:prod
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env production
+          if ! pnpm --filter @amal/backend exec wrangler secret list --env production | grep -q AUTH_PEPPER; then
+            openssl rand -base64 32 | pnpm --filter @amal/backend exec wrangler secret put AUTH_PEPPER --env production
+          fi
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors https://amal-backend.wissal-algeria.workers.dev/health
