@@ -31,3 +31,11 @@ This is the durable record of approved decisions and material changes. It comple
 | D-010 | Display is a presentation-only client receiving display content from CORE; it does not own business logic or access application databases. | User clarification in the 2026-12-22 Reels architecture discussion; Constitution v6.6 | Approved direction |
 | D-011 | MCP is the approved interface for bounded cross-application capability access where required; tools must enforce identity, permissions, ownership, and invoke the owning application's services. No direct database tools. | User direction in the 2026-12-22 architecture discussion; Constitution v6.6 | Approved direction |
 | D-012 | Reels is an independent product/application domain. A non-subscribed artisan's current free publishing policy is one active free Reel at a time; distribution expiry does not delete the Reel from its owner's library. Policy details remain changeable within Reels. | User approval in the 2026-12-22 Reels discussion; Constitution v6.6 | Approved direction |
+
+
+## Implementation progress — 2026-12-22
+
+- **R-001 (implementation record):** Added Reels-owned D1 metadata table in migration 0015 and registered table ownership. D1 does not store video bytes.
+- **R-002 (implementation record):** Added repository/service primitives for draft records, owner-library reads, guarded publication transitions, and distribution updates.
+- **R-003 (safety):** The free active-Reel limit is checked by a conditional INSERT using the Reels-owned configured limit; avoid a fixed unique index that would prevent changing the policy later.
+- **Validation status:** source writes confirmed through GitHub; runtime tests, typecheck, lint, build, and migration execution are not yet verified. No production or paid resources changed.
