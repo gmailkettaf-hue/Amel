@@ -58,3 +58,6 @@
 - Moved pending-Reel queue reads into the Reels repository; routes no longer issue direct SQL for that queue.
 - Added schema tests for allowed moderation statuses. Exact-head CI evidence is still pending.
 - No migration was applied to D1; no media provider, paid resource, secret, or deployment was changed.
+
+
+Exact-head verification note: the moderation follow-up is committed at `992f3e57aee7598917806090c7d586294a935b66`; no CI run has yet been returned for this commit. Do not infer validation from the earlier successful run.
