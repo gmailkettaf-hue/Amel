@@ -4,7 +4,6 @@ const idSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 export const reelDraftSchema = z.object({
   mediaAssetId: z.string().trim().min(1).max(256),
   caption: z.string().trim().max(2200).nullable().optional(),
-  isFree: z.boolean().default(true),
 }).strict();
 export const reelsFeedQuerySchema = z.object({
   cursor: z.string().regex(/^[0-9]{1,16}:[0-9A-HJKMNP-TV-Z]{26}$/).optional(),
