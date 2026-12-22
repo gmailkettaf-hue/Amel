@@ -1,10 +1,10 @@
 export type AppEntry = {
-  id: "customer" | "artisan" | "reels" | "advertising";
+  id: "customer" | "artisan" | "reels" | "advertising" | "admin";
   title: string;
   description: string;
   href: string | null;
   mark: string;
-  tone: "green" | "gold" | "violet" | "blue";
+  tone: "green" | "gold" | "violet" | "blue" | "rose";
 };
 
 type CoreEnvironment = {
@@ -66,6 +66,12 @@ export const appEntries: AppEntry[] = [
     mark: "إ",
     tone: "blue",
   },
+  {
+    id: "admin",
+    title: "الإدارة",
+    description: "مساحة الإدارة والتحكم بالمنصة.",
+    href: appUrl(environment.VITE_ADMIN_APP_URL, "/admin/"),
+    mark: "م",
+    tone: "rose",
+  },
 ];
-
-export const adminEntryUrl = appUrl(environment.VITE_ADMIN_APP_URL, "/admin/");
