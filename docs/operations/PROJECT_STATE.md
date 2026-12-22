@@ -56,11 +56,12 @@
 - **Observability:** historical note says external log sink/alerts were not configured; verify current account state before claiming.
 - **Production status:** no current production health/deployment assertion is made by this file.
 
-## 5. Context-control implementation status\n\n- `docs/operations/AI_WORK_PROTOCOL.md`, `PROJECT_STATE.md`, `DECISION_LOG.md`, and `SESSION_HANDOFF.md` define the persistent context process.\n- `scripts/validate-context.mjs` checks required context files and mandatory sections.\n- `.github/workflows/ci.yml` invokes the validator before architecture validation.\n- **Status:** implementation committed to this PR branch; CI execution for this exact commit is not yet verified. Do not claim the gate passed until its workflow run is green.\n\n## 6. Canonical navigation
+## 5. Context-control implementation status\n\n- `docs/operations/AI_WORK_PROTOCOL.md`, `PROJECT_STATE.md`, `DECISION_LOG.md`, and `SESSION_HANDOFF.md` define the persistent context process.\n- `scripts/validate-context.mjs` checks required context files and mandatory sections, including the session-start checklist.\n- `.github/workflows/ci.yml` invokes the validator before architecture validation.\n- **Status:** implementation committed to this PR branch; CI execution for this exact commit is not yet verified. Do not claim the gate passed until its workflow run is green.\n\n## 6. Canonical navigation
 
 - Product/architecture rules: `CONSTITUTION.md`.
 - Safe repair design: `docs/architecture/safe-repair-blueprint.md`.
 - Safe repair flow: `docs/architecture/safe-repair-flow.mmd`.
+- Mandatory session start: `docs/operations/START_HERE.md`.
 - AI work rules: `docs/operations/AI_WORK_PROTOCOL.md`.
 - Decision history: `docs/operations/DECISION_LOG.md`.
 - Session continuity: `docs/operations/SESSION_HANDOFF.md`.
