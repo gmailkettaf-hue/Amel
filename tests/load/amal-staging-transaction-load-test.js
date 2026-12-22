@@ -17,6 +17,7 @@ export const options = {
     checks: ["rate>0.99"],
     transaction_duration: ["p(95)<5000"],
     transaction_failures: ["rate<0.01"],
+    completed_business_flows: ["count>0"],
   },
 };
 
@@ -39,13 +40,15 @@ function request(method, path, body, token) {
   return { response, data };
 }
 
+function abort(message) {
+  failures.add(1);
+  fail(message);
+}
+
 function expectStatus(result, expected, label) {
   const ok = result.response.status === expected;
   check(result.response, { [label + " status " + expected]: () => ok });
-  if (!ok) {
-    failures.add(1);
-    fail(label + " returned " + result.response.status + ": " + String(result.response.body).slice(0, 300));
-  }
+  if (!ok) abort(label + " returned " + result.response.status + ": " + String(result.response.body).slice(0, 300));
   return result.data;
 }
 
@@ -54,12 +57,12 @@ function createAccount(phone, displayName, role) {
     phone, password: PASSWORD, displayName, roles: [role],
   });
   const registration = expectStatus(reg, 201, role + " register");
-  if (!registration.challengeId) fail("Registration missing challengeId");
+  if (!registration.challengeId) abort("Registration missing challengeId");
   const verified = request("POST", "/api/v1/accounts/verify-otp", {
     challengeId: registration.challengeId, code: registration.debugCode || "000000",
   });
   const session = expectStatus(verified, 200, role + " verify OTP");
-  if (!session.accessToken || !session.user?.id) fail("Verification missing access token/user");
+  if (!session.accessToken || !session.user?.id) abort("Verification missing access token/user");
   return session;
 }
 
@@ -80,20 +83,21 @@ export default function () {
     categoryId: CATEGORY_ID, itemId: ITEM_ID, title: "Load-test plumbing service",
     description: "Isolated transactional load-test offering", priceType: "quote",
   }, artisan.accessToken), 201, "artisan offering");
-  if (!offering.id) fail("Offering missing id");
+  if (!offering.id) abort("Offering missing id");
 
   const createdRequest = expectStatus(request("POST", "/api/v1/requests", {
     categoryId: CATEGORY_ID, itemId: ITEM_ID, title: "Load-test repair request",
     description: "A complete isolated test request for validating the transaction lifecycle.",
     commune: "El Eulma",
   }, customer.accessToken), 201, "customer create request");
-  if (!createdRequest.id || createdRequest.status !== "open") fail("Request state invalid");
+  if (!createdRequest.id || createdRequest.status !== "open") abort("Request state invalid");
+  expectStatus(request("GET", "/api/v1/requests/me", null, artisan.accessToken), 403, "artisan cannot list customer requests");
 
   const quote = expectStatus(request("POST", "/api/v1/quotes", {
     requestId: createdRequest.id, amount: 4500,
     description: "Isolated load-test quote", estimatedDays: 2,
   }, artisan.accessToken), 201, "artisan submit quote");
-  if (!quote.id || quote.status !== "pending") fail("Quote state invalid");
+  if (!quote.id || quote.status !== "pending") abort("Quote state invalid");
 
   expectStatus(request("PATCH", "/api/v1/quotes/" + quote.id + "/decision", {
     decision: "accepted",
@@ -101,7 +105,9 @@ export default function () {
 
   const services = expectStatus(request("GET", "/api/v1/services/me", null, artisan.accessToken), 200, "artisan services list");
   const service = (services.services || []).find(x => x.request_id === createdRequest.id);
-  if (!service || service.status !== "scheduled") fail("Accepted quote did not create scheduled service");
+  if (!service || service.status !== "scheduled") abort("Accepted quote did not create scheduled service");
+  expectStatus(request("PATCH", "/api/v1/services/" + service.id + "/status", { status: "completed" }, artisan.accessToken), 403, "artisan cannot complete customer service");
+  expectStatus(request("PATCH", "/api/v1/services/" + service.id + "/status", { status: "in_progress" }, customer.accessToken), 403, "customer cannot start artisan service");
 
   expectStatus(request("PATCH", "/api/v1/services/" + service.id + "/status", {
     status: "in_progress",
@@ -113,16 +119,16 @@ export default function () {
   const conversation = expectStatus(request("POST", "/api/v1/conversations", {
     requestId: createdRequest.id,
   }, customer.accessToken), 201, "create conversation");
-  if (!conversation.id) fail("Conversation missing id");
+  if (!conversation.id) abort("Conversation missing id");
   const message = expectStatus(request("POST", "/api/v1/conversations/" + conversation.id + "/messages", {
     body: "Transactional load-test message",
   }, customer.accessToken), 201, "send message");
-  if (!message.id) fail("Message missing id");
+  if (!message.id) abort("Message missing id");
 
   const review = expectStatus(request("POST", "/api/v1/reviews", {
     serviceId: service.id, rating: 5, comment: "Isolated transactional load-test review",
   }, customer.accessToken), 201, "submit review");
-  if (!review.id) fail("Review missing id");
+  if (!review.id) abort("Review missing id");
 
   completed.add(1);
   failures.add(0);
