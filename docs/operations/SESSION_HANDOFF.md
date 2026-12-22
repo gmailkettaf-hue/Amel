@@ -114,3 +114,14 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Current tree inventory on Brain branch: `apps/customer`, `apps/artisan`, `apps/reels`, and `apps/admin` have frontends; CORE is tracked in PR #15's branch; `apps/advertising` was not present. This is an architecture target, not implementation completion.
 - No frontend code was reorganized, no migrations/resources/deployments changed, and no PR merged. Verify exact-head CI after the documentation commits.
 
+### 2026-12-22 — AMAL v1 architecture simplification (Constitution 6.12)
+
+- User approved removing AMAL BRAIN and MCP from v1; D-015 supersedes the earlier Brain/MCP decisions while preserving history.
+- PR #17 (`chore/remove-brain-mcp-v1`) is stacked on PR #14 and must be evaluated after its base is stable.
+- Exact-head CI run 51160411751 failed only at durable project context validation because this file lacked the required markers below. Typecheck and lint passed; downstream architecture, test, E2E, and build steps were skipped.
+- The approved communication model is direct in-process module APIs plus existing Events/Outbox for genuinely asynchronous work. Do not restore Brain, MCP, duplicate REST, or a new event bus.
+- No merges, deployments, D1 migration execution, secrets, paid services, or Cloudflare resource changes.
+
+Tests: Exact-head GitHub Actions must pass context validation, architecture validation, unit/integration tests, E2E, and all-workspace build before merge readiness is claimed.
+
+Next single action: rerun CI for the updated PR #17 head, inspect all results, and repair any remaining failures before considering merge.
