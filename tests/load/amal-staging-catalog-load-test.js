@@ -1,3 +1,4 @@
+/* global __ENV */
 // AMAL staging-only catalog/D1 read-load test.
 // Safety: exact staging hostname only. No write methods are used.
 import http from "k6/http";
