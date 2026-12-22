@@ -59,6 +59,14 @@ jobs:
         working-directory: apps/backend
         run: pnpm exec wrangler d1 migrations apply amal-loadtest-2026 --local --env loadtest --persist-to "$RUNNER_TEMP/amal-local-d1"
 
+      - name: Provide ephemeral secrets to local Wrangler runtime
+        working-directory: apps/backend
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          printf 'JWT_SECRET=%s\\nAUTH_PEPPER=%s\\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars
+
       - name: Start local Worker with isolated local D1
         shell: bash
         run: |
