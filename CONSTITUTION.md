@@ -187,9 +187,8 @@
 ```text
 amal-platform/
 ├── apps/
-│   ├── customer/               # Vite + React
-│   ├── artisan/                # Vite + React
-│   ├── admin/                  # Vite + React
+│   ├── app/                    # Vite + React: تطبيق موحّد للعميل والحرفي والواجهة العامة
+│   ├── admin/                  # Vite + React: إدارة منفصلة ومحميّة
 │   └── backend/                # Cloudflare Worker
 │       ├── src/
 │       │   ├── index.ts        # يسجّل auth implementation ثم يشغّل app
