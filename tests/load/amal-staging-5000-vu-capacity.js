@@ -1,3 +1,4 @@
+/* global __ENV, __ITER */
 // AMAL staging-only edge/API ingress capacity ladder.
 // Measures concurrent k6 VUs against lightweight, read-only endpoints.
 // Does NOT represent authenticated commercial transactions or D1 write capacity.
