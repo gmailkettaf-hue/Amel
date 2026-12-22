@@ -60,7 +60,7 @@ export async function verifyPassword(password: string, encoded: string, pepper: 
     const [algorithm, iterationText, saltText, hashText, extra] = encoded.split("$");
     const iterations = Number(iterationText);
     if (!["pbkdf2-sha256", PASSWORD_ALGORITHM].includes(algorithm) || extra !== undefined ||
-        !Number.isInteger(iterations) || iterations < 100_000 || iterations > 100_000 ||
+        !Number.isInteger(iterations) || iterations !== PASSWORD_ITERATIONS ||
         !saltText || !hashText) return false;
 
     const salt = decodeBase64Url(saltText);
