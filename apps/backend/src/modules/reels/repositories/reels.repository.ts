@@ -35,28 +35,18 @@ export interface CreateReelRecord {
 export class ReelsRepository {
   constructor(private readonly db: D1Database) {}
 
-  async createDraft(input: CreateReelRecord, freeActiveLimit: number, now = Date.now()): Promise<string | null> {
+  async createDraft(input: CreateReelRecord, now = Date.now()): Promise<string> {
     const id = ulid();
-    const base = `INSERT INTO reels (
-      id, publisher_type, publisher_id, created_by, media_asset_id, caption,
-      publication_state, distribution_state, is_free, is_active, created_at, updated_at
-    )`;
-    const values = [
+    await this.db.prepare(
+      `INSERT INTO reels (
+        id, publisher_type, publisher_id, created_by, media_asset_id, caption,
+        publication_state, distribution_state, is_free, is_active, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'draft', 'paused', ?, 0, ?, ?)`,
+    ).bind(
       id, input.publisherType, input.publisherId, input.createdBy,
       input.mediaAssetId, input.caption ?? null, Number(input.isFree), now, now,
-    ] as const;
-    const statement = input.publisherType === "artisan" && input.isFree
-      ? this.db.prepare(`${base}
-          SELECT ?, ?, ?, ?, ?, ?, 'draft', 'paused', ?, 1, ?, ?
-          WHERE (SELECT COUNT(*) FROM reels
-            WHERE publisher_type = 'artisan' AND publisher_id = ?
-              AND is_free = 1 AND is_active = 1) < ?`)
-          .bind(...values, input.publisherId, freeActiveLimit)
-      : this.db.prepare(`${base}
-          VALUES (?, ?, ?, ?, ?, ?, 'draft', 'paused', ?, 1, ?, ?)`)
-          .bind(...values);
-    const result = await statement.run();
-    return result.meta.changes === 1 ? id : null;
+    ).run();
+    return id;
   }
 
   getById(id: string): Promise<ReelRow | null> {
@@ -75,18 +65,28 @@ export class ReelsRepository {
     id: string,
     current: ReelPublicationState,
     next: ReelPublicationState,
+    freeActiveLimit: number,
     now = Date.now(),
   ): Promise<boolean> {
     const deleted = next === "deleted";
     const result = await this.db.prepare(
       `UPDATE reels
-       SET publication_state = ?, is_active = CASE WHEN ? = 1 THEN 0 ELSE is_active END,
+       SET publication_state = ?,
+           is_active = CASE WHEN ? = 'published' THEN 1 WHEN ? = 1 THEN 0 ELSE is_active END,
            deleted_at = CASE WHEN ? = 1 THEN ? ELSE deleted_at END,
            published_at = CASE WHEN ? = 'published' THEN ? ELSE published_at END,
            distribution_state = CASE WHEN ? = 'published' THEN 'active' ELSE distribution_state END,
            updated_at = ?
-       WHERE id = ? AND publication_state = ? AND is_active = 1`,
-    ).bind(next, Number(deleted), Number(deleted), now, next, now, next, now, id, current).run();
+       WHERE id = ? AND publication_state = ?
+         AND ( ? != 'published'
+           OR publisher_type != 'artisan'
+           OR is_free = 0
+           OR (SELECT COUNT(*) FROM reels AS active
+               WHERE active.publisher_type = 'artisan'
+                 AND active.publisher_id = reels.publisher_id
+                 AND active.is_free = 1 AND active.is_active = 1) < ? )`,
+    ).bind(next, next, Number(deleted), Number(deleted), now, next, now, next, now,
+      id, current, next, freeActiveLimit).run();
     return result.meta.changes === 1;
   }
 
