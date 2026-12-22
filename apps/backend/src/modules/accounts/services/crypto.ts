@@ -2,7 +2,8 @@ import { ulid } from "ulid";
 import type { AuthContext } from "@amal/auth";
 
 const encoder = new TextEncoder();
-const PASSWORD_ITERATIONS = 600_000;
+const PASSWORD_ITERATIONS = 100_000;
+const PASSWORD_ALGORITHM = "pbkdf2-sha256-peppered";
 const PASSWORD_HASH_BITS = 256;
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
@@ -33,31 +34,43 @@ export function constantTimeEqual(left: Uint8Array, right: Uint8Array): boolean 
   return difference === 0;
 }
 
-export async function hashPassword(password: string): Promise<string> {
+async function pepperPassword(password: string, pepper: string): Promise<Uint8Array> {
+  if (pepper.length < 32) throw new Error("AUTH_PEPPER must contain at least 32 characters");
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(password)));
+}
+
+export async function hashPassword(password: string, pepper: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const prehashed = await pepperPassword(password, pepper);
+  const material = await crypto.subtle.importKey("raw", toArrayBuffer(prehashed), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({
     name: "PBKDF2",
     salt: toArrayBuffer(salt),
     iterations: PASSWORD_ITERATIONS,
     hash: "SHA-256",
   }, material, PASSWORD_HASH_BITS);
-  return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${encodeBase64Url(salt)}$${encodeBase64Url(new Uint8Array(bits))}`;
+  return `${PASSWORD_ALGORITHM}${PASSWORD_ITERATIONS}${encodeBase64Url(salt)}${encodeBase64Url(new Uint8Array(bits))}`;
 }
 
-export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+export async function verifyPassword(password: string, encoded: string, pepper: string): Promise<boolean> {
   try {
     const [algorithm, iterationText, saltText, hashText, extra] = encoded.split("$");
     const iterations = Number(iterationText);
-    if (algorithm !== "pbkdf2-sha256" || extra !== undefined ||
-        !Number.isInteger(iterations) || iterations < 100_000 || iterations > 1_000_000 ||
+    if (!["pbkdf2-sha256", PASSWORD_ALGORITHM].includes(algorithm) || extra !== undefined ||
+        !Number.isInteger(iterations) || iterations < 100_000 || iterations > 100_000 ||
         !saltText || !hashText) return false;
 
     const salt = decodeBase64Url(saltText);
     const expected = decodeBase64Url(hashText);
     if (salt.length !== 16 || expected.length !== 32) return false;
 
-    const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const passwordMaterial = algorithm === PASSWORD_ALGORITHM
+      ? await pepperPassword(password, pepper)
+      : encoder.encode(password);
+    const material = await crypto.subtle.importKey("raw", toArrayBuffer(passwordMaterial), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits({
       name: "PBKDF2",
       salt: toArrayBuffer(salt),
@@ -156,5 +169,5 @@ export async function verifyAccessToken(
 
 export function passwordNeedsRehash(encoded: string): boolean {
   const [algorithm, iterationText] = encoded.split("$");
-  return algorithm !== "pbkdf2-sha256" || Number(iterationText) !== PASSWORD_ITERATIONS;
+  return algorithm !== PASSWORD_ALGORITHM || Number(iterationText) !== PASSWORD_ITERATIONS;
 }
