@@ -140,3 +140,11 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - Provider choice, integration, paid resources, credentials, and activation are deferred until commercial launch and require explicit approval of cost.
 - Keep Reels media contracts provider-neutral. Do not provision Stream/R2 or add provider-specific bindings/SDKs/credentials now.
 - No real upload/processing/playback is claimed until a provider is approved and activated. Test doubles must remain isolated and visibly non-production.
+
+
+## Moderation follow-up — 2026-12-22
+- Added additive migration 0017 for a Reels-owned moderation audit trail.
+- Added protected admin report queue, report status review actions, and audit retrieval.
+- Moved pending-Reel queue reads into the Reels repository; routes no longer issue direct SQL for that queue.
+- Added schema tests for allowed moderation statuses. Exact-head CI evidence is still pending.
+- No migration was applied to D1; no media provider, paid resource, secret, or deployment was changed.

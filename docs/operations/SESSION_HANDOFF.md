@@ -50,3 +50,11 @@
 - User decision: no paid media service is to be used or connected during current development; choose, connect, and activate a provider only at commercial launch after explicit cost approval.
 - Keep media contracts provider-neutral. No Stream/R2 bindings, SDKs, buckets, credentials, upload URLs, or paid resources now.
 - Do not claim real upload, processing, or playback. Test doubles must remain isolated from user-facing published content.
+
+
+## Moderation follow-up — 2026-12-22
+- Added additive migration 0017 for a Reels-owned moderation audit trail.
+- Added protected admin report queue, report status review actions, and audit retrieval.
+- Moved pending-Reel queue reads into the Reels repository; routes no longer issue direct SQL for that queue.
+- Added schema tests for allowed moderation statuses. Exact-head CI evidence is still pending.
+- No migration was applied to D1; no media provider, paid resource, secret, or deployment was changed.

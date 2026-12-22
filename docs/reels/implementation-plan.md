@@ -3,16 +3,21 @@
 ## Added in this branch
 - Reels-owned content table and configurable one-active-free-Reel policy.
 - Additive feed/read-model, likes/views, comments, publisher follows, and reporting tables.
-- HTTP API for feed, details, comments, artisan draft/library, engagement, follows, reports, and administrative review.
+- HTTP API for feed, details, comments, artisan draft/library, engagement, follows, reports, administrative publication review, report triage, and moderation audit retrieval.
 - Backend registration and explicit table ownership.
 - Current account status and current role membership checks for authenticated mutations.
+
+## Added in moderation follow-up
+- Protected admin report queue and status transitions (`pending` → `reviewing` → `resolved` / `dismissed`).
+- Reels-owned moderation audit records with actor, prior/new status, optional note, and timestamp.
+- Admin publication-review queue reads now go through the Reels repository.
 
 ## Remaining release blockers
 1. Media ADR and real upload/file validation/processing/transcoding/thumbnails/storage/playback/deletion/retention. No provider is activated here.
 2. Processing worker that moves validated assets through processing to pending_review.
 3. Independent Reels frontend with vertical playback, upload, owner library, moderation, accessibility, responsive behavior, and E2E tests.
 4. MCP server transport and tool registration; do not claim MCP support until implemented and tested.
-5. Moderation audit/event contract and end-to-end report resolution.
+5. Media-linked moderation, content scanning, and moderation evidence; report triage endpoints and append-only review audit are implemented.
 6. CI proof for D1 integration, typecheck, lint, architecture, coverage, and build.
 
 ## Release criteria
