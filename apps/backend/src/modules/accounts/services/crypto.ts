@@ -52,7 +52,7 @@ export async function hashPassword(password: string, pepper: string): Promise<st
     iterations: PASSWORD_ITERATIONS,
     hash: "SHA-256",
   }, material, PASSWORD_HASH_BITS);
-  return `${PASSWORD_ALGORITHM}${PASSWORD_ITERATIONS}${encodeBase64Url(salt)}${encodeBase64Url(new Uint8Array(bits))}`;
+  return [PASSWORD_ALGORITHM, PASSWORD_ITERATIONS, encodeBase64Url(salt), encodeBase64Url(new Uint8Array(bits))].join("$");
 }
 
 export async function verifyPassword(password: string, encoded: string, pepper: string): Promise<boolean> {
