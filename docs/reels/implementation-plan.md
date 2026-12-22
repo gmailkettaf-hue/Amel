@@ -53,6 +53,6 @@ Phase 0 is accepted only when the repository baseline is documented and the firs
 - Added additive `apps/backend/migrations/0015_reels.sql` and registered `reels` in `scripts/table-ownership.json`.
 - Added ReelsRepository draft creation, owner-library reads, guarded publication transitions, and independent distribution updates.
 - Added ReelsService to apply lifecycle policy and return a conflict when the configured free-active limit is reached.
-- The conditional INSERT checks the configured free-active limit atomically; the policy remains changeable inside Reels without changing other apps.
+- Draft creation does not consume the free publishing slot. Publication activation checks the configured free-active limit atomically in the D1 UPDATE; the policy remains changeable inside Reels without changing other apps.
 - Media bytes, upload/storage provider, HTTP routes, feed, UI, moderation workflow, and MCP server/tools remain unimplemented.
 - Test execution is pending CI for the current branch head.
