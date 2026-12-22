@@ -31,7 +31,7 @@ Implemented application capabilities (not yet exposed as HTTP routes):
 - Manage distribution state independently from publication state through repository operations.
 - Provide administration operations through explicit, audited permissions.
 
-Current product policy: a non-subscribed artisan may have one free active Reel at a time. This is a Reels-owned policy and must remain configurable/changeable without changes to other applications. Expiry of distribution does not delete the Reel from its owner's library.
+Current product policy: a non-subscribed artisan may have one free active Reel at a time. Draft creation does not consume the slot; activation on publication checks the configured limit atomically. This is a Reels-owned policy and must remain configurable/changeable without changes to other applications. Expiry of distribution does not delete the Reel from its owner's library.
 
 ## 5. Domain events
 
