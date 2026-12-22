@@ -13,3 +13,9 @@ Accounts owns identity; Artisans owns professional profiles; Admin owns administ
 
 ## Release blockers
 A media ADR, upload authorization, file validation, processing/transcoding, durable storage, playback delivery, deletion/retention, operational monitoring, independent Reels frontend, MCP transport/tools, and full CI evidence are required before production readiness. No paid provider or production resource may be activated without explicit approval.
+
+## Verification checkpoint
+The exact feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836`: typecheck, lint, architecture validation, unit/integration tests, E2E, and workspace build. This is code-slice verification only, not media or production readiness.
+
+## Remaining blockers
+A provider-neutral media contract plus approved storage/transcoding provider, upload authorization and scanning, trusted processing worker, playable delivery, retention/deletion and monitoring remain unimplemented. Report triage/audit integration, MCP transport/tools, and a complete vertical-video client remain unimplemented. No paid provider or production resource may be activated without explicit approval.
