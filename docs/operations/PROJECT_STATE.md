@@ -99,6 +99,7 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - **Verified baseline:** migrations 0001–0014 contain no Reels migration; scripts/table-ownership.json contains no Reels-owned tables.
 - **Verified baseline:** existing public contracts include Accounts identity lookup, Artisans profile/offerings lookup, and Catalog category/search. Reels must consume public contracts rather than foreign-table SQL.
 - **Added:** apps/backend/src/modules/reels/module.md defines ownership, public API status, dependencies, MCP boundary, provisional events, and test/DoD requirements.
+- **Added:** pure Reels policy service and focused tests for publication transitions, configurable free publishing, distribution eligibility, and owner-library retention. CI evidence is pending.
 - **Added:** docs/reels/implementation-plan.md records the staged Reels workstream and Phase 0 findings.
 - **Not implemented:** no Reels runtime routes, schema, migration, media pipeline, feed, UI, MCP server/tools, or deployment were added in this phase.
 - **Safety:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
