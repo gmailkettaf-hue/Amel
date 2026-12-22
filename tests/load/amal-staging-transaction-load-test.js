@@ -2,9 +2,11 @@ import http from "k6/http";
 import { check, fail, sleep } from "k6";
 import { Counter, Rate, Trend } from "k6/metrics";
 
-const BASE = __ENV.BASE_URL || "https://amal-backend-loadtest.wissal-algeria.workers.dev";
-const EXPECTED = "https://amal-backend-loadtest.wissal-algeria.workers.dev";
-if (BASE !== EXPECTED) throw new Error(`Refusing non-isolated target: ${BASE}`);
+const REMOTE_EXPECTED = "https://amal-backend-loadtest.wissal-algeria.workers.dev";
+const LOCAL_EXPECTED = "http://127.0.0.1:8787";
+const BASE = __ENV.BASE_URL || REMOTE_EXPECTED;
+const localOptIn = __ENV.ALLOW_LOCAL_TARGET === "true" && BASE === LOCAL_EXPECTED;
+if (BASE !== REMOTE_EXPECTED && !localOptIn) throw new Error(`Refusing non-isolated target: ${BASE}`);
 
 export const options = {
   stages: [
