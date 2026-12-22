@@ -20,4 +20,3 @@ export type { ReelRow, ReelPublisherType, CreateReelRecord } from "./repositorie
 
 export { registerReelsRoutes } from "./reels.routes";
 
-export { registerReelsMcpRoutes } from "./mcp.routes";
