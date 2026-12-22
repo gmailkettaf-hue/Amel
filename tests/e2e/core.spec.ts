@@ -6,8 +6,8 @@ test("Core presents the approved launcher and separate admin entry", async ({ pa
   await expect(page.getByRole("heading", { name: "إلى أين تريد الذهاب؟" })).toBeVisible();
 
   const navigation = page.getByRole("navigation", { name: "تطبيقات أمال" });
-  for (const name of ["العميل", "الحرفي", "Reels", "الإعلانات"]) {
-    await expect(navigation.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  for (const href of ["/customer/", "/artisan/", "/reels/", "/advertising/"]) {
+    await expect(navigation.locator("a").filter({ has: page.locator(`a[href="${href}"]`) })).toBeVisible();
   }
 
   await expect(page.getByRole("link", { name: /دخول الإدارة/ })).toHaveAttribute("href", "/admin/");
