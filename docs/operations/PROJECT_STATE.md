@@ -134,3 +134,9 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - Exact-head GitHub Actions run `51108254836` (run 474) passed: install, typecheck, lint, D1 backup/shell checks, context validation, architecture validation, unit/integration tests with coverage, Playwright setup, E2E, and all-workspace build.
 - Remaining product blockers: real media upload/validation/scanning/transcoding/thumbnails/storage/playback/deletion/retention and trusted processing worker; complete report triage/audit; MCP transport/tools; finished vertical video UI and accessibility/UX verification.
 - Safety: no migrations applied to D1, no R2 or paid resources provisioned, no secrets or deployments changed, no merge.
+
+## 13. Media-provider decision — Constitution 6.7
+- User explicitly decided not to use or connect any paid media provider during current development.
+- Provider choice, integration, paid resources, credentials, and activation are deferred until commercial launch and require explicit approval of cost.
+- Keep Reels media contracts provider-neutral. Do not provision Stream/R2 or add provider-specific bindings/SDKs/credentials now.
+- No real upload/processing/playback is claimed until a provider is approved and activated. Test doubles must remain isolated and visibly non-production.
