@@ -221,4 +221,29 @@ vi.mocked(api).mockRejectedValue("offline");
 render(<App/>);
 expect((await screen.findAllByText("تعذر تحميل طلباتك")).length).toBeGreaterThan(0);
 });
+
+it("loads the discovery feed and exercises category shortcuts and errors",async()=>{
+ const u=userEvent.setup();
+ const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
+ vi.mocked(api).mockImplementation(async p=>{
+  const path=String(p);
+  if(path.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
+  if(path.includes("/api/v1/artisans?"))return {artisans:[artisan]} as never;
+  return {} as never;
+ });
+ render(<App/>);
+ expect(await screen.findByText("أحمد")).toBeTruthy();
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
+ await u.click(screen.getByRole("button",{name:"كل التخصصات"}));
+ expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
+ vi.mocked(api).mockImplementation(async p=>{
+  if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
+  if(String(p).includes("/api/v1/artisans?"))throw new Error("discovery unavailable");
+  return {} as never;
+ });
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect(await screen.findByText("تعذر تحميل التخصص")).toBeTruthy();
+});
+
 });
