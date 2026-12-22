@@ -55,6 +55,9 @@ jobs:
         run: |
           pnpm --filter @amal/backend exec wrangler deploy --env loadtest
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env loadtest
+          if ! pnpm --filter @amal/backend exec wrangler secret list --env loadtest | grep -q AUTH_PEPPER; then
+            openssl rand -base64 32 | pnpm --filter @amal/backend exec wrangler secret put AUTH_PEPPER --env loadtest
+          fi
       - name: Verify isolated Worker
         shell: bash
         run: |
