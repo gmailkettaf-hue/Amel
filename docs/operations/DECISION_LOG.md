@@ -21,3 +21,13 @@ This is the durable record of approved decisions and material changes. It comple
 - A conversation suggestion is not an approved decision until the user explicitly accepts it or it is already present in the constitution/accepted ADR.
 - If a new request conflicts with an approved decision, do not silently rewrite the decision. Record the conflict and ask one focused question only if intent cannot be resolved from the user's explicit instruction.
 - Superseded decisions remain in this file with a superseded status and a link to the replacement; never erase decision history.
+
+
+## Reels and independent-application decisions — 2026-12-22
+
+| ID | Decision | Authority / evidence | Status |
+|---|---|---|---|
+| D-009 | AMAL CORE is a lightweight central connector/coordinator; Customer, Artisan, Reels, Advertising, and Admin own independent application/business domains. Independence begins with code/domain boundaries and contracts; it does not force separate databases, Workers, or microservices immediately. | User approval in the 2026-12-22 Reels architecture discussion; Constitution v6.6 | Approved direction |
+| D-010 | Display is a presentation-only client receiving display content from CORE; it does not own business logic or access application databases. | User clarification in the 2026-12-22 Reels architecture discussion; Constitution v6.6 | Approved direction |
+| D-011 | MCP is the approved interface for bounded cross-application capability access where required; tools must enforce identity, permissions, ownership, and invoke the owning application's services. No direct database tools. | User direction in the 2026-12-22 architecture discussion; Constitution v6.6 | Approved direction |
+| D-012 | Reels is an independent product/application domain. A non-subscribed artisan's current free publishing policy is one active free Reel at a time; distribution expiry does not delete the Reel from its owner's library. Policy details remain changeable within Reels. | User approval in the 2026-12-22 Reels discussion; Constitution v6.6 | Approved direction |
