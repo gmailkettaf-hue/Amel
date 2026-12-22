@@ -1,7 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
-
 :root {
-  font-family: "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
   color: #f6f4ed;
   background: #102d27;
   font-synthesis: none;
