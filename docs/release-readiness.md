@@ -1,33 +1,41 @@
 # AMAL release-readiness gate
 
-This checklist is an execution gate, not a declaration that deployment has happened. The repository keeps a local-only D1 placeholder for development. Separate remote staging and production D1 databases have now been provisioned in the connected Cloudflare account, and the environment-specific Wrangler bindings are committed. Deployment remains gated on secrets, OTP delivery, operational controls and verification.
+This checklist distinguishes the deployed backend from full product readiness. The AMAL production Worker is deployed and its live `/health` check passed. Production D1 is bound to the Worker and was not restored or data-mutated during deployment. The three React/Vite frontends are present in the repository and pass CI builds/tests, but no Cloudflare Pages projects currently exist in the connected account; public frontend hosting and custom-domain routing are therefore not complete. OTP delivery is intentionally deferred by ADR-002, so public registration/verification is not production-ready.
 
-## Required before staging
+## Staging status and remaining controls
 
 - [x] Provision remote D1 databases for staging and production in the EU jurisdiction and configure their real UUIDs in the corresponding Wrangler environments. The local development placeholder remains intentionally isolated.
 - [x] Apply all 13 repository migrations to the remote staging database, record them in `d1_migrations`, and verify the schema. The same initial schema and migration history were also applied to the new production database.
-- [ ] Configure `JWT_SECRET` as a Worker secret (at least 32 characters); never commit it or expose it through a `VITE_*` variable.
-- [ ] Set `APP_ENV=staging` and set `CORS_ALLOWED_ORIGINS` to the exact HTTPS origins of the three staging applications.
+- [x] Staging Worker deployed; health, API version and anonymous-access smoke checks passed in the staging deployment workflow.
+- [x] Staging JWT secret installed in the Worker.
+- [ ] Set `CORS_ALLOWED_ORIGINS` to exact HTTPS frontend origins after frontend hosting/origins are provisioned.
 - [ ] **Deferred by product decision (21 Dec 2026):** select and integrate a real Algerian SMS/OTP provider in a later phase. The deterministic `000000` sender remains restricted to `dev` and `test`; registration and OTP requests must fail closed in staging until delivery is configured.
 - [ ] Configure Cloudflare Edge rate-limit rules for OTP requests, OTP verification and login as specified in Constitution §5.3.
 - [ ] Configure the approved external Worker logs/error sink and verify that authorization headers, tokens, passwords and sensitive personal data are redacted.
-- [ ] Implement and rehearse the accepted D1 backup procedure from ADR-006. Confirm restore steps and retention against the actual Cloudflare account and plan.
+- [x] Encrypted staging and production backup/restore automation exists; isolated disposable-D1 restore drills passed. Continue retaining encrypted pre-deployment backup artifacts.
 - [ ] Build each frontend with the staging API origin in `VITE_API_BASE_URL` when the API is cross-origin; otherwise route `/api/*` to the Worker on the same origin.
 - [ ] Verify staging CSP and security headers against the real frontend and API origins.
 
-## Required before production
+## Production backend status
 
-- [ ] Complete staging smoke and workflow acceptance tests using real OTP delivery and non-production accounts.
-- [ ] Confirm D1 backup and restore rehearsal, access ownership and incident contacts.
-- [ ] Confirm production domains, CORS allowlist, CSP, HSTS and Edge rate limits.
-- [ ] Confirm monitoring and alert delivery.
-- [ ] Obtain the explicit production release approval required by Constitution §2 and §10, then deploy through the protected GitHub Environment.
+- [x] Production Worker `amal-backend` deployed; live `/health` returned `{"ok":true,"service":"amal-backend"}`.
+- [x] Production D1 binding configured as `amal-production`; production data was not restored or mutated by the deployment.
+- [x] Fresh encrypted pre-deployment production backup was created and uploaded by the deployment workflow.
+- [x] The production backup restore drill passed against a disposable EU D1 database; the live production database was not used as the restore target.
+- [ ] Run the expanded production API smoke checks (API version and anonymous access denial) on the next approved deployment; the original launch run verified `/health` only.
+- [ ] Provision and deploy customer, artisan and admin frontends; no Pages projects are currently present in the connected Cloudflare account.
+- [ ] Configure frontend origins, exact CORS allowlist, CSP and production domain routing after frontend hosting is selected.
+- [ ] Configure and verify Edge rate limits and an approved external logs/error sink with redaction.
+- [ ] Select and implement an Algeria-capable SMS/OTP provider under a superseding ADR-002. Registration/OTP must remain unavailable outside dev/test until then.
+- [ ] Complete real-user end-to-end acceptance, alert delivery and incident ownership before describing AMAL as a fully launched marketplace.
+
+The backend Worker launch is complete; full marketplace/product launch is not yet established.
 
 ## Deployment automation
 
 - `.github/workflows/deploy-staging.yml` listens for a successful `AMAL CI` run on `main`, checks out the exact verified commit, installs the frozen lockfile, and deploys the `staging` Wrangler environment. It then installs the staging `JWT_SECRET` as a Worker secret.
 - Staging requires GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, secret `AMAL_STAGING_JWT_SECRET`, and repository variable `AMAL_STAGING_BACKUP_VERIFIED=true` after ADR-006's independent encrypted export and restore rehearsal. If any is missing, deployment is explicitly skipped with a warning; CI success alone does not claim a deployment.
-- `.github/workflows/deploy-production.yml` is manual-only (`workflow_dispatch`) and targets the GitHub `production` Environment. It requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AMAL_PRODUCTION_JWT_SECRET`, and `AMAL_PRODUCTION_BACKUP_VERIFIED=true` after the production backup/restore checks.
+- Production deployment was executed by the `deploy-production` job gated behind a successful `restore-drill` job in `.github/workflows/production-restore-drill.yml`, targeting the GitHub `production` Environment. The separate `.github/workflows/deploy-production.yml` remains manual-only and must not be mistaken for the workflow that performed the launch.
 - Configure at least one required reviewer and prevent self-review in GitHub Settings → Environments → production before using the production workflow. The repository connection available here cannot configure GitHub Environment protection or write GitHub Actions secrets.
 - The backend build now performs Wrangler dry-run packaging for the base, staging, and production configurations, so environment-specific config errors are caught by CI.
 - SMS/OTP integration is explicitly deferred by product decision (21 Dec 2026). OTP remains intentionally unavailable outside `dev/test`. Staging and production user registration/OTP flows cannot be released until ADR-002 selects and implements a real Algerian SMS provider. No provider or credentials were invented.
@@ -39,7 +47,8 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - Both databases contain the 13 migrations currently in `apps/backend/migrations/`; `d1_migrations` records all 13 filenames.
 - `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.
 - The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.
-- No Worker was deployed as part of provisioning. The staging and production Worker deployments remain gated on secrets and release configuration.
+- The staging Worker `amal-backend-staging` and production Worker `amal-backend` have since been deployed and health-checked. The unrelated Worker `amel` remains untouched.
+- The connected Cloudflare account currently reports zero Pages projects. Frontend hosting is not configured.
 
 ## Initial D1 backup snapshot
 
@@ -47,7 +56,7 @@ This checklist is an execution gate, not a declaration that deployment has happe
 - The live-row inventory was checked in both environments: 13 migration records, 12 service categories and 24 service items; all other application tables and the FTS5 virtual table contained zero rows.
 - An environment-specific logical SQL data export was generated for each database and encrypted with AES-256-GCM. The encrypted archive and decryption helper were delivered separately; keep the encryption key stored separately from the archive.
 - The D1 export API's standard import-compatible format rejects the FTS5 virtual table, so the delivered logical export relies on replaying migrations `0001`–`0013` from the recorded source commit before importing the data rows.
-- **Restore rehearsal remains open.** Do not set `AMAL_STAGING_BACKUP_VERIFIED` or `AMAL_PRODUCTION_BACKUP_VERIFIED` to `true` until a second person has verified the encrypted files, performed a restore into a separate empty D1 database, and checked the restored row counts and application behavior.
+- The automated staging and production restore drills now restore encrypted backups into disposable D1 databases, verify integrity/foreign keys/schema and rebuild FTS5. They do not mutate the live databases. The workflows do not by themselves constitute a second-person sign-off for the original manually delivered archive.
 
 ## Implemented repository checks
 
