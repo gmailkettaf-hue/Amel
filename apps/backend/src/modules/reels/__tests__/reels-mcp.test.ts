@@ -9,7 +9,7 @@ describe("Reels MCP contract", () => {
   });
   it("exposes only bounded Reels-owned tools with strict argument schemas", () => {
     expect(reelsMcpTools.map(tool => tool.name)).toEqual([
-      "reels.feed", "reels.get", "reels.library", "reels.create_draft",
+      "reels.feed", "reels.get", "reels.library",
     ]);
     expect(reelsMcpTools.every(tool => tool.inputSchema.additionalProperties === false)).toBe(true);
     expect(reelsMcpTools.some(tool => tool.name.includes("create") || tool.name.includes("delete"))).toBe(false);
