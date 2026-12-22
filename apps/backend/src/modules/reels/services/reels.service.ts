@@ -1,6 +1,5 @@
 import { ConflictError, NotFoundError } from "@amal/errors";
 import {
-  canPublishFreeReel,
   canTransitionPublicationState,
   DEFAULT_REELS_PUBLISHING_POLICY,
   type ReelPublicationState,
@@ -12,14 +11,11 @@ export class ReelsService {
   private readonly repository: ReelsRepository;
 
   constructor(db: D1Database, private readonly policy: Readonly<ReelsPublishingPolicy> = DEFAULT_REELS_PUBLISHING_POLICY) {
-    canPublishFreeReel(0, policy);
     this.repository = new ReelsRepository(db);
   }
 
   async createDraft(input: CreateReelRecord): Promise<{ id: string }> {
-    const id = await this.repository.createDraft(input, this.policy.freeActiveReelsPerArtisan);
-    if (!id) throw new ConflictError("The artisan has reached the active free-Reel limit");
-    return { id };
+    return { id: await this.repository.createDraft(input) };
   }
 
   listOwnerLibrary(publisherType: ReelPublisherType, publisherId: string) {
@@ -30,7 +26,10 @@ export class ReelsService {
     if (!canTransitionPublicationState(current, next)) {
       throw new ConflictError(`Invalid Reel publication transition: ${current} -> ${next}`);
     }
-    if (!await this.repository.transitionPublication(id, current, next)) {
+    if (!await this.repository.transitionPublication(id, current, next, this.policy.freeActiveReelsPerArtisan)) {
+      if (next === "published") {
+        throw new ConflictError("Reel cannot be published: the active free-Reel limit may have been reached or the Reel state has changed");
+      }
       throw new NotFoundError("Reel not found or publication state has changed");
     }
   }
