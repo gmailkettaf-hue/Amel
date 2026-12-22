@@ -6,6 +6,7 @@ import { accountsAuth, getAccountById } from "../accounts";
 import { getArtisanProfile } from "../artisans";
 import type { AppEnv } from "../../types";
 import { ReelsService } from "./services/reels.service";
+import { validateInput } from "../../http";
 
 export const reelsMcpProtocolVersions = ["2025-03-26", "2025-06-18", "2025-11-25"] as const;
 const feedInput = z.object({
@@ -15,7 +16,13 @@ const feedInput = z.object({
 const idInput = z.object({ id: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
 
 type JsonRpcId = string | number | null;
-type JsonRpcRequest = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
+type JsonRpcRequest = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: unknown };
+const mcpRequestSchema = z.object({
+  jsonrpc: z.literal("2.0"),
+  id: z.union([z.string(), z.number(), z.null()]).optional(),
+  method: z.string().min(1),
+  params: z.unknown().optional(),
+}).strict();
 const service = (c: Context<AppEnv>) => new ReelsService(c.env.DB);
 const rpcError = (id: JsonRpcId, code: number, message: string) =>
   ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -73,15 +80,14 @@ async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
 }
 
 export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
-  app.post("/api/v1/mcp/reels", accountsAuth.requireAuth(), async (c) => {
+  app.post("/api/v1/mcp/reels", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]), accountsAuth.requirePermission("accounts:read:self"), validateInput(mcpRequestSchema), async (c) => {
     const account = await getAccountById(c.env.DB, c.get("auth").userId);
     if (!account || account.user.status !== "active") throw new ForbiddenError("Active account required.");
     const contentType = c.req.header("Content-Type") ?? "";
     if (!contentType.toLowerCase().includes("application/json")) return c.json(rpcError(null, -32600, "Content-Type must be application/json."), 415);
     const accept = c.req.header("Accept") ?? "";
     if (!accept.includes("application/json") || !accept.includes("text/event-stream")) return c.json(rpcError(null, -32600, "Accept must include application/json and text/event-stream."), 406);
-    const body = await c.req.json<JsonRpcRequest>().catch(() => null);
-    if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") return c.json(rpcError(null, -32600, "Invalid JSON-RPC request."), 400);
+    const body = c.get("validatedInput") as JsonRpcRequest;
     const id = typeof body.id === "string" || typeof body.id === "number" ? body.id : null;
     const hasId = body.id !== undefined;
     if (body.method !== "initialize") {
