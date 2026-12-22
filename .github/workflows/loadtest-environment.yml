@@ -1,0 +1,62 @@
+name: AMAL Isolated Load-Test Environment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/backend/wrangler.toml"
+      - "apps/backend/migrations/**"
+      - ".github/workflows/loadtest-environment.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amal-loadtest-environment
+  cancel-in-progress: false
+
+jobs:
+  provision-and-deploy:
+    name: Migrate isolated D1 and deploy load-test Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      AMAL_JWT_SECRET: ${{ secrets.AMAL_STAGING_JWT_SECRET }}
+      BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify isolated target configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          grep -q 'name = "amal-loadtest-2026"' apps/backend/wrangler.toml
+          grep -q 'database_id = "279051cc-e08b-4bc3-8107-156fa5ee103e"' apps/backend/wrangler.toml
+          grep -q 'APP_ENV = "test"' apps/backend/wrangler.toml
+          test "$BASE_URL" = "https://amal-backend-loadtest.wissal-algeria.workers.dev"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$AMAL_JWT_SECRET"
+      - name: Apply migrations to isolated D1 only
+        run: pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-loadtest-2026 --remote --env loadtest
+      - name: Deploy isolated load-test Worker and JWT secret
+        run: |
+          pnpm --filter @amal/backend exec wrangler deploy --env loadtest
+          printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env loadtest
+      - name: Verify isolated Worker
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health"
+          echo
+          curl --fail --silent --show-error "$BASE_URL/api/v1"
