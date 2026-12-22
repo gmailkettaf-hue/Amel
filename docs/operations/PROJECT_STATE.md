@@ -12,8 +12,8 @@
 - Main branch: `main`.
 - Current documentation work branch: `docs/final-platform-reels-ads`.
 - Current PR: [#12](https://github.com/gmailkettaf-hue/Amel/pull/12), open and unmerged at last verification; verify again before work.
-- Product constitution: `/CONSTITUTION.md`, v6.4 at the last inspected branch snapshot.
-- Admin remains a separate protected application.
+- Product constitution: `/CONSTITUTION.md`, v6.8 on `feat/amal-brain-foundation-v1`; verify branch/PR status before relying on it.
+- AMAL BRAIN is the MCP coordination layer; AMAL CORE is presentation/navigation only. Admin remains a separate protected application.
 - Customer and artisan are one intended user application with role-adaptive experiences; do not claim this exists until code and E2E evidence prove it.
 - Customer experience target: Instagram-inspired. Artisan experience target: Facebook-inspired. Preserve Amal branding; do not copy proprietary assets/code.
 - Reels, commercial advertising, and recruitment are core final-product scope, not optional omissions.
@@ -168,3 +168,13 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - CI run 506 (`51135291890`) was queued for exact-head verification at the time of this update. The previous MCP run failed TypeScript due to a malformed tool-array closing brace; that syntax error was fixed in `0756c6a`. Do not claim exact-head CI success until run 506 completes.
 - Remaining blockers: approved media provider and complete media pipeline (deferred by decision), real processing worker, media-linked moderation, final vertical video frontend/admin UX, and MCP official-client interoperability coverage.
 - No migration execution, paid provider, Cloudflare resource, secret, deployment, or PR merge occurred.
+
+
+## 14. AMAL BRAIN workstream — 2026-12-22
+
+- Branch: `feat/amal-brain-foundation-v1`, created from the verified Reels 6.7 head `b81156e1a3c14d23d2ed8aa1e9b6ffbf1f1ca788`.
+- Constitution updated to 6.8 to separate BRAIN (MCP coordinator) from CORE (presentation/navigation). DISPLAY remains deferred.
+- Added backend Brain module with a stateless MCP Streamable HTTP client, configured-server gateway, tool discovery and invocation routes, and focused unit tests.
+- BRAIN forwards the caller bearer token; target MCP servers retain responsibility for authorization and business rules. Endpoints must be HTTPS and are deployment-configured, never caller-controlled.
+- No endpoint is configured, no model provider/API key is connected, and no paid service or Cloudflare resource is provisioned.
+- Exact-head CI has not yet been verified. Next action: inspect/fix CI failures, then review the Brain PR before any merge or deployment.
