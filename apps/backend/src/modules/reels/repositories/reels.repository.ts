@@ -84,7 +84,7 @@ export class ReelsRepository {
     ]);if(r[0].meta.changes!==1)throw new Error("REEL_NOT_PUBLIC");return id;
   }
   async listComments(reelId:string,limit=30){
-    const r=await this.db.prepare("SELECT c.id,c.user_id,c.body,c.created_at,u.display_name FROM reel_comments c JOIN users u ON u.id=c.user_id WHERE c.reel_id=? AND c.status='visible' ORDER BY c.created_at DESC LIMIT ?").bind(reelId,limit).all();return r.results;
+    const r=await this.db.prepare("SELECT c.id,c.user_id,c.body,c.created_at FROM reel_comments c WHERE c.reel_id=? AND c.status='visible' ORDER BY c.created_at DESC LIMIT ?").bind(reelId,limit).all();return r.results;
   }
   async report(reelId:string,userId:string,reason:string,details?:string,now=Date.now()):Promise<string>{
     const id=ulid();await this.db.prepare("INSERT INTO reel_reports(id,reel_id,reporter_id,reason,details,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,reelId,userId,reason,details??null,now,now).run();return id;
