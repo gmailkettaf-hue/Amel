@@ -4,6 +4,7 @@ import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { registerCustomerRoutes } from "./modules/customers";
 import { registerArtisanRoutes } from "./modules/artisans";
+import { registerReelsRoutes } from "./modules/reels/reels.routes";
 import { registerRequestRoutes } from "./modules/requests";
 import { registerQuoteRoutes } from "./modules/quotes";
 import { registerServiceRoutes } from "./modules/services";
@@ -14,7 +15,6 @@ import { registerAdminRoutes } from "./modules/admin";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
-
 registerAuth(accountsAuth);
 export const app = new Hono<AppEnv>();
 app.use("*", securityHeaders);
@@ -26,6 +26,7 @@ registerAccountsRoutes(app);
 registerCatalogRoutes(app);
 registerCustomerRoutes(app);
 registerArtisanRoutes(app);
+registerReelsRoutes(app);
 registerRequestRoutes(app);
 registerQuoteRoutes(app);
 registerServiceRoutes(app);
@@ -33,18 +34,7 @@ registerReviewRoutes(app);
 registerMessagingRoutes(app);
 registerNotificationRoutes(app);
 registerAdminRoutes(app);
-
-export default {
-  fetch: app.fetch,
-  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    if (event.cron === "0 3 * * *") {
-      ctx.waitUntil(runCatalogSearchMaintenance(env.DB));
-      return;
-    }
-    ctx.waitUntil(Promise.all([
-      runMaintenance(env.DB),
-      runAccountsMaintenance(env.DB),
-      consumeOutboxNotifications(env.DB),
-    ]).then(() => undefined));
-  },
-};
+export default { fetch: app.fetch, async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+ if (event.cron === "0 3 * * *") { ctx.waitUntil(runCatalogSearchMaintenance(env.DB)); return; }
+ ctx.waitUntil(Promise.all([runMaintenance(env.DB),runAccountsMaintenance(env.DB),consumeOutboxNotifications(env.DB)]).then(() => undefined));
+}};
