@@ -8,6 +8,7 @@
     "dev:customer": "pnpm --filter @amal/customer dev",
     "dev:artisan": "pnpm --filter @amal/artisan dev",
     "dev:admin": "pnpm --filter @amal/admin dev",
+    "dev:reels": "pnpm --filter @amal/reels dev",
     "test": "pnpm -r --if-present --no-bail test",
     "test:backend": "pnpm --filter @amal/backend test",
     "test:e2e": "playwright test",
