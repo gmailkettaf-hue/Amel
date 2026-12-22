@@ -19,3 +19,6 @@ The exact feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed 
 
 ## Remaining blockers
 A provider-neutral media contract plus approved storage/transcoding provider, upload authorization and scanning, trusted processing worker, playable delivery, retention/deletion and monitoring remain unimplemented. Report triage/audit integration, MCP transport/tools, and a complete vertical-video client remain unimplemented. No paid provider or production resource may be activated without explicit approval.
+
+## Media-provider decision
+Constitution 6.7: no paid media provider is connected or provisioned during current development. Keep future media integration behind provider-neutral contracts; do not add Stream/R2 SDKs, bindings, credentials, buckets, or upload endpoints that imply a working media service. Provider selection and activation are deferred to commercial launch after explicit cost approval. Until then, upload/processing/playback remain unavailable; test doubles are isolated to tests and must not appear as real published media.
