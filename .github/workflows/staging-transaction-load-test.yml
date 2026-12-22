@@ -2,15 +2,6 @@ name: AMAL Isolated Transaction Load Test
 
 on:
   workflow_dispatch:
-    inputs:
-      vus:
-        description: Maximum concurrent virtual users (capped at 20 for initial transaction validation)
-        required: false
-        default: "20"
-      duration:
-        description: Transaction profile duration
-        required: false
-        default: "7m"
   push:
     branches: [main]
     paths:
@@ -26,14 +17,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Validate isolated target and inputs
+      - name: Validate isolated target
         env:
           BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
-          VUS: ${{ inputs.vus || '20' }}
-        run: |
-          set -euo pipefail
-          test "$BASE_URL" = "https://amal-backend-loadtest.wissal-algeria.workers.dev"
-          case "$VUS" in 5|10|20) ;; *) echo "VUS must be 5, 10, or 20"; exit 1 ;; esac
+        run: test "$BASE_URL" = "https://amal-backend-loadtest.wissal-algeria.workers.dev"
       - name: Install k6
         run: |
           sudo gpg -k
