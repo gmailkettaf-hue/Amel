@@ -104,3 +104,13 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - **Not implemented:** no Reels runtime routes, schema, migration, media pipeline, feed, UI, MCP server/tools, or deployment were added in this phase.
 - **Safety:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
 - **Next action:** inspect exact auth, artisan public identity, moderation, migration, frontend, and test contracts, then implement the smallest additive Reels vertical slice with tests.
+
+
+## 10. Reels workstream update — 2026-12-22
+
+- **Branch:** feat/reels-foundation-v6.6; PR #14 remains draft/open and stacked on the product-direction branch.
+- **Added after initial foundation:** additive migration `apps/backend/migrations/0015_reels.sql`; `reels` table ownership in `scripts/table-ownership.json`; `ReelsRepository` and `ReelsService`; public index exports for the service and repository types.
+- **Persistence boundary:** D1 stores metadata and an opaque media asset reference only. No media bytes, R2 binding, upload route, paid service, or Cloudflare resource was activated.
+- **Concurrency rule:** free active Reel creation uses a conditional INSERT with the configured per-artisan limit in the same statement; no hard-coded unique index blocks future policy changes.
+- **Not yet implemented:** HTTP routes/auth integration, current professional-status verification, upload/scanning/processing, feed/read model, interactions, moderation workflow integration, frontend, MCP tools, and runtime tests.
+- **Verification:** GitHub file writes succeeded. Tests/typecheck/lint/build have not yet been confirmed for the new head; do not claim them as passed.
