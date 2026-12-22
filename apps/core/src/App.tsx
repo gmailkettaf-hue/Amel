@@ -15,10 +15,17 @@ export default function App() {
           <span className="status-dot" />
           بوابتك إلى خدمات أمال
         </div>
-        <a className="admin-link" href={adminEntryUrl}>
-          <span aria-hidden="true">⌘</span>
-          دخول الإدارة
-        </a>
+        {adminEntryUrl ? (
+          <a className="admin-link" href={adminEntryUrl}>
+            <span aria-hidden="true">⌘</span>
+            دخول الإدارة
+          </a>
+        ) : (
+          <span className="admin-link" aria-disabled="true">
+            <span aria-hidden="true">⌘</span>
+            الإدارة غير متاحة حالياً
+          </span>
+        )}
       </header>
 
       <section className="home-grid" aria-label="بوابة تطبيقات أمال">
@@ -56,15 +63,27 @@ export default function App() {
           </div>
           <nav className="app-list" aria-label="تطبيقات أمال">
             {appEntries.map((entry, index) => (
-              <a className={`app-entry tone-${entry.tone}`} href={entry.href} key={entry.id}>
-                <span className="app-index">0{index + 1}</span>
-                <span className="app-mark" aria-hidden="true">{entry.mark}</span>
-                <span className="app-copy">
-                  <strong>{entry.title}</strong>
-                  <small>{entry.description}</small>
-                </span>
-                <span className="app-arrow" aria-hidden="true">↗</span>
-              </a>
+              entry.href ? (
+                <a className={`app-entry tone-${entry.tone}`} href={entry.href} key={entry.id}>
+                  <span className="app-index">0{index + 1}</span>
+                  <span className="app-mark" aria-hidden="true">{entry.mark}</span>
+                  <span className="app-copy">
+                    <strong>{entry.title}</strong>
+                    <small>{entry.description}</small>
+                  </span>
+                  <span className="app-arrow" aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <div className={`app-entry tone-${entry.tone}`} aria-disabled="true" key={entry.id}>
+                  <span className="app-index">0{index + 1}</span>
+                  <span className="app-mark" aria-hidden="true">{entry.mark}</span>
+                  <span className="app-copy">
+                    <strong>{entry.title}</strong>
+                    <small>{entry.description}</small>
+                  </span>
+                  <span className="app-arrow" aria-hidden="true">قريباً</span>
+                </div>
+              )
             ))}
           </nav>
           <div className="launcher-footer">
