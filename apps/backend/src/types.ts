@@ -6,6 +6,8 @@ export interface Env {
   JWT_SECRET: string;
   AUTH_PEPPER: string;
   CORS_ALLOWED_ORIGINS?: string;
+  /** Optional HTTPS endpoint for the separately deployed Reels MCP server. */
+  REELS_MCP_URL?: string;
 }
 
 export type AppEnv = {
