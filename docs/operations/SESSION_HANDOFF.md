@@ -26,3 +26,14 @@
 - User explicitly authorized beginning implementation of the persistent context solution.
 - PR #12 was verified open/unmerged; current product direction remains Constitution v6.4.
 - Context files, a Node-based required-section validator, a mandatory session-start checklist, and a CI step were committed additively; automated execution for the latest HEAD remains unverified until its matching workflow run passes.
+
+
+### 2026-12-22 — Reels product-slice extension
+
+- PR #14 remains draft/open on `feat/reels-foundation-v6.6`.
+- Added additive migration 0016 for feed/read model, likes/views, comments, follows and reports; registered table ownership.
+- Added backend Reels routes and registered them in the Worker composition root. Protected operations recheck active account status and current role membership.
+- Added `apps/reels` workspace shell, workspace script, TypeScript project reference and lockfile importer. The UI intentionally does not pretend to play videos: media upload, processing and delivery are still absent.
+- **Still blocking completion:** approved media ADR/provider and full media pipeline; trusted processing worker; full moderation report triage/audit; real MCP transport/tools; E2E and current CI evidence.
+- **Validation:** a small SQLite in-memory smoke check exercised the new table shape and an interaction insert. No D1 Workers suite, typecheck, lint, architecture validation or build pass is claimed; GitHub returned no current workflow runs/status checks.
+- **Safety:** no migration execution against staging/production, no Cloudflare/R2/paid resource provisioning, no secrets changes, no deployments, and no merge.
