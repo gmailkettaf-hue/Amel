@@ -121,9 +121,18 @@ describe("Quote decision transaction", () => {
       .bind(quote.id).first<{ total: number }>();
     expect(serviceOrders?.total).toBe(1);
 
-    const events = await env.DB.prepare(
-      "SELECT event_type, COUNT(*) AS total FROM _outbox WHERE aggregate_id IN (?,?) AND event_type IN ('Services.Created','Quotes.Decided') GROUP BY event_type",
-    ).bind(quote.id, request.id).all<{ event_type: string; total: number }>();
-    expect(events.results.filter(row => row.event_type === "Quotes.Decided").length).toBe(1);
+    const serviceOrder = await env.DB.prepare("SELECT id FROM service_orders WHERE quote_id=?")
+      .bind(quote.id).first<{ id: string }>();
+    expect(serviceOrder?.id).toBeTruthy();
+
+    const quoteEvent = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Quotes.Decided'",
+    ).bind(quote.id).first<{ total: number }>();
+    expect(quoteEvent?.total).toBe(1);
+
+    const serviceEvent = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Services.Created'",
+    ).bind(serviceOrder!.id).first<{ total: number }>();
+    expect(serviceEvent?.total).toBe(1);
   }, 30_000);
 });
