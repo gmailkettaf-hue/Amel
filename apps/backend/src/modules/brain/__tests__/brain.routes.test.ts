@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import { registerBrainRoutes } from "../brain.routes";
+import { installErrorHandler } from "../../../http";
 import type { AppEnv, Env } from "../../../types";
 import { signAccessToken } from "../../accounts/services/crypto";
 
@@ -18,6 +19,7 @@ async function authToken() {
 
 function createApp() {
   const app = new Hono<AppEnv>();
+  installErrorHandler(app);
   registerBrainRoutes(app);
   return app;
 }
