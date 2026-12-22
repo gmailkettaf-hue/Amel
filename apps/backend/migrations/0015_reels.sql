@@ -15,7 +15,7 @@ CREATE TABLE reels (
   distribution_state TEXT NOT NULL DEFAULT 'paused'
     CHECK (distribution_state IN ('active', 'paused', 'expired', 'suspended')),
   is_free INTEGER NOT NULL DEFAULT 1 CHECK (is_free IN (0, 1)),
-  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
   distribution_started_at INTEGER,
   distribution_ends_at INTEGER,
   published_at INTEGER,
