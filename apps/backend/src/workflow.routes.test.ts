@@ -5,7 +5,7 @@ import type { Env } from "./types";
 import { signAccessToken } from "./modules/accounts/services/crypto";
 import { consumeOutboxNotifications } from "./modules/notifications";
 
-const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum" };
+const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
 const customerId = "01ARZ3NDEKTSV4RRFFQ69G5FC1";
 const artisanId = "01ARZ3NDEKTSV4RRFFQ69G5FC2";
 const adminId = "01ARZ3NDEKTSV4RRFFQ69G5FC3";
