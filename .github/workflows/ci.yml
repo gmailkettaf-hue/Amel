@@ -54,6 +54,8 @@ jobs:
           grep -q -- '--table' "$RUNNER_TEMP/wrangler-d1-export-help.txt"
           pnpm --filter @amal/backend exec wrangler d1 execute --help > "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
           grep -q -- '--json' "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
+      - name: Validate durable project context
+        run: node scripts/validate-context.mjs
       - name: Architecture validation
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm validate:arch
