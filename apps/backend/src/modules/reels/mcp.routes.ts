@@ -85,6 +85,11 @@ export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") return c.json(rpcError(null, -32600, "Invalid JSON-RPC request."), 400);
     const id = typeof body.id === "string" || typeof body.id === "number" ? body.id : null;
     const hasId = body.id !== undefined;
+    if (body.method !== "initialize") {
+      const protocol = c.req.header("MCP-Protocol-Version");
+      if (!protocol || !(reelsMcpProtocolVersions as readonly string[]).includes(protocol)) return c.json(rpcError(id, -32600, "A supported MCP-Protocol-Version header is required after initialization."), 400);
+      c.header("MCP-Protocol-Version", protocol);
+    }
     if (body.method === "notifications/initialized" && !hasId) return c.body(null, 202);
     if (!hasId || (typeof body.id !== "string" && typeof body.id !== "number" && body.id !== null)) return c.json(rpcError(null, -32600, "A valid JSON-RPC request ID is required."), 400);
     if (body.method === "ping") return c.json(rpcResult(id, {}));
@@ -92,6 +97,7 @@ export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
       const params = body.params && typeof body.params === "object" ? body.params as Record<string, unknown> : {};
       const requested = params.protocolVersion;
       const version = typeof requested === "string" && (reelsMcpProtocolVersions as readonly string[]).includes(requested) ? requested : reelsMcpProtocolVersions[0];
+      c.header("MCP-Protocol-Version", version);
       return c.json(rpcResult(id, {
         protocolVersion: version,
         capabilities: { tools: { listChanged: false } },
