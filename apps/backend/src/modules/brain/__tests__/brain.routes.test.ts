@@ -26,26 +26,26 @@ function createApp() {
 
 function mockMcpFetch(toolName = "reels.feed", failureStatus?: number) {
   return vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body)) as { method: string };
+    const body = JSON.parse(String(init?.body)) as { id?: string | number; method: string };
     if (failureStatus) return new Response("upstream detail", { status: failureStatus });
     if (body.method === "notifications/initialized") return new Response(null, { status: 202 });
     if (body.method === "initialize") {
       return new Response(JSON.stringify({
         jsonrpc: "2.0",
-        id: 1,
+        id: body.id,
         result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "reels", version: "1" } },
       }), { headers: { "Content-Type": "application/json" } });
     }
     if (body.method === "tools/list") {
       return new Response(JSON.stringify({
         jsonrpc: "2.0",
-        id: 2,
+        id: body.id,
         result: { tools: [{ name: toolName, description: "Test tool", inputSchema: { type: "object" } }] },
       }), { headers: { "Content-Type": "application/json" } });
     }
     return new Response(JSON.stringify({
       jsonrpc: "2.0",
-      id: 3,
+      id: body.id,
       result: { content: [{ type: "text", text: "ok" }] },
     }), { headers: { "Content-Type": "application/json" } });
   });
