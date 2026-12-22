@@ -66,6 +66,7 @@ jobs:
             echo "::error::Staging deploy blocked: Cloudflare API token, account ID, and staging JWT secret are required."
             exit 1
           fi
+          pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-staging --remote --env staging
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
           if ! pnpm --filter @amal/backend exec wrangler secret list --env staging | grep -q AUTH_PEPPER; then
