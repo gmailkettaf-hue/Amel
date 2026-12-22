@@ -28,14 +28,14 @@ export class ReelsRepository {
   }
   async getFeed(cursor?:{publishedAt:number;id:string},limit=12){
     const sql=cursor
-      ?"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?"
-      :"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?";
+      ?"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?"
+      :"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?";
     const now=Date.now();
     const r=cursor?await this.db.prepare(sql).bind(cursor.publishedAt,cursor.publishedAt,cursor.id,now,limit).all():await this.db.prepare(sql).bind(now,limit).all();
     return r.results as Record<string,unknown>[];
   }
   async getPublic(id:string){
-    return this.db.prepare("SELECT f.*,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<Record<string,unknown>>();
+    return this.db.prepare("SELECT f.*,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<Record<string,unknown>>();
   }
   async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,freeActiveLimit:number,now=Date.now()):Promise<boolean>{
     const deleted=next==="deleted";
@@ -61,7 +61,7 @@ export class ReelsRepository {
   }
   async like(reelId:string,userId:string,now=Date.now()):Promise<boolean>{
     const r=await this.db.batch([
-      this.db.prepare("INSERT OR IGNORE INTO reel_interactions(reel_id,user_id,kind,created_at) SELECT ?,?,'like',? WHERE EXISTS(SELECT 1 FROM reels_feed WHERE reel_id=?)").bind(reelId,userId,now,reelId),
+      this.db.prepare("INSERT OR IGNORE INTO reel_interactions(reel_id,user_id,kind,created_at) SELECT ?,?,'like',? WHERE EXISTS(SELECT 1 FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1)").bind(reelId,userId,now,reelId),
       this.db.prepare("UPDATE reels SET like_count=like_count+1 WHERE id=? AND changes()=1").bind(reelId),
     ]);return r[0].meta.changes===1;
   }
