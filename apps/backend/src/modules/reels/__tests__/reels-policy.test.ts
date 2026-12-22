@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { reelDraftSchema } from "@amal/schemas";
 import {
   canPublishFreeReel,
   canTransitionPublicationState,
@@ -9,6 +10,10 @@ import {
 } from "../services/reels-policy.service";
 
 describe("Reels publication lifecycle policy", () => {
+  it("does not let the client choose whether a Reel is free", () => {
+    expect(reelDraftSchema.safeParse({ mediaAssetId: "asset-1", isFree: false }).success).toBe(false);
+    expect(reelDraftSchema.safeParse({ mediaAssetId: "asset-1" }).success).toBe(true);
+  });
   it("allows only the declared publication transitions", () => {
     const allowed: Array<[typeof REEL_PUBLICATION_STATES[number], typeof REEL_PUBLICATION_STATES[number]]> = [
       ["draft", "processing"],
