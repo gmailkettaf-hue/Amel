@@ -51,10 +51,10 @@ The production restore workflow is the workflow that performed the deployment: i
 
 ## Remaining before full marketplace launch
 
-- Deploy and verify the customer, artisan and admin frontends through `.github/workflows/deploy-frontends.yml`; Pages projects now exist at `amal-customer.pages.dev`, `amal-artisan.pages.dev`, and `amal-admin.pages.dev`.
-- Custom domains are not configured because this Cloudflare account currently has no zones. Exact Pages origins are now in the Worker CORS allowlist; do not use wildcard origins.
+- The three frontend builds passed, but deployment was blocked because the GitHub Actions Cloudflare API token lacks Pages deployment permission (Cloudflare API error 10000). Add `Cloudflare Pages: Edit` to the token stored as `CLOUDFLARE_API_TOKEN` in GitHub Actions, preserving Workers Scripts and D1 permissions, then rerun `.github/workflows/deploy-frontends.yml`.
+- Custom domains are not configured because this Cloudflare account currently has no zones. Exact Pages origins are committed in the Worker CORS allowlist and will become active after the pending Worker deployment; do not use wildcard origins.
 - Verify production CSP and HSTS against the actual hosted frontend/API topology.
-- Configure Cloudflare Edge rate-limit rules and a redacted external logs/error sink.
+- Configure Cloudflare Edge rate-limit rules, external log export and alert delivery. Native Worker observability and query-string redaction are enabled.
 - Select and implement an Algeria-capable SMS/OTP provider through a superseding ADR-002. Do not enable the development OTP in staging or production.
 - Run production API smoke checks for API version and anonymous denial, then authenticated workflow acceptance using safe test accounts.
 - Verify alerts, incident ownership and recovery contacts.
