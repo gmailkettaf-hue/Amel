@@ -1,6 +1,6 @@
 # Reels Module
 
-**Status:** Foundation and ownership definition; runtime implementation has not started.
+**Status:** Initial pure domain policy and lifecycle rules implemented; routes, persistence, media, feed, and UI are not implemented.
 
 ## 1. Purpose and ownership
 
@@ -16,13 +16,13 @@ Future tables, indexes, and migrations must be designed only after the media and
 
 ## 3. Public API exports
 
-**Not implemented yet.** The first implementation slice will define a small public module API for the operations actually needed by routes and other modules. Internal repositories and services must not be imported by other modules.
+**Not implemented yet.** The public module API will be added when the first route/persistence slice is introduced. The pure policy service is internal and is not a cross-module API. Internal repositories and services must not be imported by other modules.
 
 The public API must expose only stable domain operations and read models, not database access.
 
 ## 4. Commands and queries
 
-Planned capability areas (not a frozen endpoint list):
+Planned capability areas (not a frozen endpoint list; current pure policy helpers do not yet expose HTTP operations):
 
 - Create and manage the authenticated publisher's own reels.
 - Submit content for processing/review and publish after required checks.
