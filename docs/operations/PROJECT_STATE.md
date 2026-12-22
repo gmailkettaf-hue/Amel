@@ -126,3 +126,11 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - Media upload/validation/transcoding/storage/playback/deletion/retention, trusted processing transitions, full report triage/audit, MCP transport/tools, and production-ready UX remain blockers.
 - No migration was applied, no Cloudflare resources/R2/paid services were provisioned, no secrets changed, and no deployment occurred.
 - A small SQLite in-memory smoke check exercised the new table shape and interaction insert. It is not a D1 Workers integration test. GitHub returned no workflow runs or status checks for the latest head at last verification; no typecheck/lint/build pass is claimed.
+
+## 12. Reels verification update — 2026-12-22
+
+- Latest branch head: `d7a08ec31c67b23cb234f846bfdac2249f678cd1` on `feat/reels-foundation-v6.6`; PR #14 remains open, Draft, unmerged, and mergeable.
+- Correctness fixes: client cannot choose `isFree`; the free-active-slot SQL excludes Reels whose distribution has expired; comment UI now matches the API response fields.
+- Exact-head GitHub Actions run `51108254836` (run 474) passed: install, typecheck, lint, D1 backup/shell checks, context validation, architecture validation, unit/integration tests with coverage, Playwright setup, E2E, and all-workspace build.
+- Remaining product blockers: real media upload/validation/scanning/transcoding/thumbnails/storage/playback/deletion/retention and trusted processing worker; complete report triage/audit; MCP transport/tools; finished vertical video UI and accessibility/UX verification.
+- Safety: no migrations applied to D1, no R2 or paid resources provisioned, no secrets or deployments changed, no merge.
