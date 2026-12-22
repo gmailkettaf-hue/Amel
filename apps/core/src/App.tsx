@@ -1,131 +1,131 @@
 import { appEntries } from "./config/apps";
 
+const appSymbols: Record<string, string> = {
+  customer: "⌂",
+  artisan: "✳",
+  reels: "▶",
+  advertising: "◈",
+  admin: "⌘",
+};
+
 export default function App() {
+  const publicApps = appEntries.filter((entry) => entry.id !== "admin");
+  const adminApp = appEntries.find((entry) => entry.id === "admin");
+
   return (
-    <main className="core" dir="rtl">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="أمال — الصفحة الرئيسية">
-          <span className="brand-mark">أ</span>
-          <span className="brand-copy">
-            <strong>أمال</strong>
-            <small>AMAL CORE</small>
-          </span>
+    <main className="amal-home" dir="rtl">
+      <header className="site-header">
+        <a className="wordmark" href="/" aria-label="أمال، الرئيسية">
+          <span className="wordmark-symbol">أ</span>
+          <span className="wordmark-name">أمال</span>
         </a>
-        <div className="topbar-note">
-          <span className="status-dot" />
-          بوابتك الموحدة إلى تطبيقات أمال
+        <div className="header-center">
+          <span className="header-orbit" />
+          <span>منصة واحدة، مساحات متعددة</span>
         </div>
+        {adminApp?.href ? (
+          <a className="admin-link" href={adminApp.href}>
+            <span className="admin-link-icon">⌘</span>
+            <span>الإدارة</span>
+          </a>
+        ) : (
+          <span className="admin-link admin-link-disabled" aria-disabled="true">
+            <span className="admin-link-icon">⌘</span>
+            <span>الإدارة</span>
+          </span>
+        )}
       </header>
 
-      <section className="home-grid" aria-label="شاشة استقبال أمال">
-        <section className="campaign-area" aria-labelledby="campaign-title">
-          <div className="campaign-heading">
-            <span className="eyebrow">المساحة الإعلانية الرئيسية</span>
-            <span className="campaign-label">AMAL DISPLAY</span>
+      <section className="discovery-layout" aria-label="اكتشف خدمات أمال">
+        <section className="discover-apps" aria-labelledby="apps-heading">
+          <div className="section-topline">
+            <span className="section-kicker">مساحات أمال</span>
+            <span className="section-count">01 — 04</span>
+          </div>
+          <div className="apps-intro">
+            <div>
+              <h1 id="apps-heading">كل ما تبحث عنه،<br /><span>في مكانه.</span></h1>
+              <p>اختر مساحتك وابدأ رحلتك داخل أمال.</p>
+            </div>
+            <span className="intro-spark" aria-hidden="true">✳</span>
           </div>
 
-          <div className="tv-shell">
-            <div className="tv-screen">
-              <div className="screen-grid" aria-hidden="true" />
-              <div className="screen-content">
-                <div className="screen-brand">
-                  <span className="screen-brand-mark">أ</span>
-                  <span>AMAL <small>DISPLAY</small></span>
+          <nav className="app-grid" aria-label="التطبيقات المستقلة">
+            {publicApps.map((entry, index) => {
+              const content = (
+                <>
+                  <span className="app-card-top">
+                    <span className="app-card-number">0{index + 1}</span>
+                    <span className="app-card-arrow" aria-hidden="true">↗</span>
+                  </span>
+                  <span className={`app-card-icon icon-${entry.tone}`} aria-hidden="true">
+                    {appSymbols[entry.id] ?? entry.mark}
+                  </span>
+                  <span className="app-card-copy">
+                    <strong>{entry.title}</strong>
+                    <small>{entry.description}</small>
+                  </span>
+                </>
+              );
+
+              return entry.href ? (
+                <a className={`app-card card-${entry.tone}`} href={entry.href} key={entry.id}>
+                  {content}
+                </a>
+              ) : (
+                <div className={`app-card app-card-unavailable card-${entry.tone}`} aria-disabled="true" key={entry.id}>
+                  {content}
+                  <span className="coming-soon">قريباً</span>
                 </div>
-                <span className="screen-kicker">مساحة الإعلانات الممولة</span>
-                <h1 id="campaign-title">كل ما تحتاجه،<br /><em>يبدأ من أمال.</em></h1>
-                <p>
-                  مساحة مخصصة لعرض الحملات الإعلانية المعتمدة، واكتشاف الخدمات والفرص المحلية.
-                </p>
-                <div className="screen-status">
-                  <span />
-                  ستظهر الحملات النشطة هنا
-                </div>
-              </div>
-              <div className="screen-orbit orbit-one" aria-hidden="true" />
-              <div className="screen-orbit orbit-two" aria-hidden="true" />
-            </div>
-            <div className="tv-bezel-bottom">
-              <span className="tv-indicator" />
-              <span>AMAL CORE</span>
-            </div>
-            <div className="tv-stand" aria-hidden="true" />
-          </div>
-          <div className="campaign-caption">
-            <span>إعلانات ممولة</span>
-            <span className="caption-divider" />
-            <span>خدمات محلية</span>
-            <span className="caption-divider" />
-            <span>فرص حقيقية</span>
+              );
+            })}
+          </nav>
+
+          <div className="apps-footnote">
+            <span className="footnote-line" />
+            <span>كل تطبيق يعمل بشكل مستقل، وتجربتك تبدأ من هنا.</span>
           </div>
         </section>
 
-        <aside className="launcher" aria-labelledby="launcher-title">
-          <div className="launcher-heading">
-            <span className="eyebrow">تطبيقات مستقلة — مدخل واحد</span>
-            <h2 id="launcher-title">اختر وجهتك</h2>
-            <p>انتقل مباشرة إلى التطبيق الذي تحتاجه. لكل تطبيق واجهته ومسؤوليته المستقلة.</p>
+        <section className="ad-space" aria-labelledby="ad-heading">
+          <div className="ad-header">
+            <div>
+              <span className="section-kicker">مساحة العرض</span>
+              <h2 id="ad-heading">اكتشف ما حولك.</h2>
+            </div>
+            <span className="ad-label"><i /> إعلانات ممولة</span>
           </div>
-          <nav className="app-list" aria-label="تطبيقات أمال">
-            {appEntries.map((entry, index) => (
-              entry.href ? (
-                <a className={`app-entry tone-${entry.tone}`} href={entry.href} key={entry.id}>
-                  <span className="app-index">0{index + 1}</span>
-                  <span className="app-mark" aria-hidden="true">{entry.mark}</span>
-                  <span className="app-copy">
-                    <strong>{entry.title}</strong>
-                    <small>{entry.description}</small>
-                  </span>
-                  <span className="app-arrow" aria-hidden="true">↗</span>
-                </a>
-              ) : (
-                <div className={`app-entry app-entry-disabled tone-${entry.tone}`} aria-disabled="true" key={entry.id}>
-                  <span className="app-index">0{index + 1}</span>
-                  <span className="app-mark" aria-hidden="true">{entry.mark}</span>
-                  <span className="app-copy">
-                    <strong>{entry.title}</strong>
-                    <small>{entry.description}</small>
-                  </span>
-                  <span className="app-soon">قريباً</span>
-                </div>
-              )
-            ))}
-          </nav>
-          <div className="launcher-footer">
-            <span className="footer-seal">أ</span>
-            <span>أمال تجمعك بالتطبيق المناسب.</span>
+
+          <div className="ad-canvas">
+            <div className="ad-art" aria-hidden="true">
+              <div className="art-sun" />
+              <div className="art-ring art-ring-one" />
+              <div className="art-ring art-ring-two" />
+              <div className="art-tile art-tile-one" />
+              <div className="art-tile art-tile-two" />
+              <div className="art-orb" />
+              <span className="art-word">AMAL</span>
+            </div>
+            <div className="ad-copy">
+              <span className="ad-overline">مساحة مخصصة للحملات</span>
+              <h3>أفكار جديدة.<br /><em>فرص أقرب.</em></h3>
+              <p>هنا تظهر الحملات الإعلانية الممولة بعد اعتمادها.</p>
+            </div>
+            <span className="ad-corner-mark" aria-hidden="true">أ</span>
+            <span className="ad-index">01 / DISPLAY</span>
           </div>
-        </aside>
+
+          <div className="ad-bottom">
+            <span>مساحة الإعلانات في أمال</span>
+            <span className="ad-bottom-decoration"><i /><i /><i /></span>
+          </div>
+        </section>
       </section>
 
-      <section className="platform-overview" aria-labelledby="overview-title">
-        <div className="overview-intro">
-          <span className="eyebrow">منظومة أمال</span>
-          <h2 id="overview-title">منصة واحدة، وتجارب متخصصة.</h2>
-          <p>تبدأ رحلتك من Core، ثم تنتقل إلى التطبيق المستقل الذي يقدم الخدمة المطلوبة.</p>
-        </div>
-        <div className="overview-points">
-          <article className="overview-point">
-            <span className="overview-number">01</span>
-            <strong>اكتشف</strong>
-            <p>تعرّف على الخدمات والحرفيين والمحتوى.</p>
-          </article>
-          <article className="overview-point">
-            <span className="overview-number">02</span>
-            <strong>انتقل</strong>
-            <p>افتح التطبيق المتخصص مباشرة دون دمج واجهاته داخل Core.</p>
-          </article>
-          <article className="overview-point">
-            <span className="overview-number">03</span>
-            <strong>استفد</strong>
-            <p>تواصل مع الطرف الآخر مباشرة، وتبقى كل وظيفة في تطبيقها.</p>
-          </article>
-        </div>
-      </section>
-
-      <footer className="footer">
-        <span>© {new Date().getFullYear()} AMAL</span>
-        <span>AMAL CORE — العرض والربط والتنقل.</span>
+      <footer className="site-footer">
+        <span className="footer-brand"><span>أ</span> أمال</span>
+        <span>اكتشف خدمات أمال</span>
+        <span className="footer-caption">AMAL CORE · DISCOVER</span>
       </footer>
     </main>
   );
