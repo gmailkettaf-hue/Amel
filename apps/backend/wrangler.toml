@@ -46,3 +46,20 @@ migrations_dir = "migrations"
 
 [env.production.triggers]
 crons = ["*/5 * * * *", "0 3 * * *"]
+
+# Fully isolated transaction-load-test environment. Never points at staging or production D1.
+[env.loadtest]
+name = "amal-backend-loadtest"
+
+[env.loadtest.vars]
+APP_ENV = "test"
+CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-admin.pages.dev"
+
+[[env.loadtest.d1_databases]]
+binding = "DB"
+database_name = "amal-loadtest-2026"
+database_id = "279051cc-e08b-4bc3-8107-156fa5ee103e"
+migrations_dir = "migrations"
+
+[env.loadtest.triggers]
+crons = []
