@@ -72,11 +72,12 @@ jobs:
           printf 'JWT_SECRET=%s\nAUTH_PEPPER=%s\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars.loadtest
 
       - name: Start local Worker with isolated local D1
+        working-directory: apps/backend
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p "$RUNNER_TEMP/amal-local-d1"
-          nohup pnpm --filter @amal/backend exec wrangler dev --local --env loadtest --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/amal-local-d1" > "$RUNNER_TEMP/amal-local-worker.log" 2>&1 &
+          nohup pnpm exec wrangler dev --local --env loadtest --var "JWT_SECRET:$JWT_SECRET" --var "AUTH_PEPPER:$AUTH_PEPPER" --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/amal-local-d1" > "$RUNNER_TEMP/amal-local-worker.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/amal-local-worker.pid"
           for attempt in $(seq 1 45); do
             if curl --silent --fail http://127.0.0.1:8787/health > "$RUNNER_TEMP/amal-local-health.json"; then
