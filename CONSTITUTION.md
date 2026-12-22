@@ -20,7 +20,7 @@
 - **النمط المعماري:** Modular Monolith + DDD + Vertical Slices + Monorepo.
 - **Backend:** Cloudflare Workers + D1 + Queues + Cron Triggers + Hono + Zod + R2 (مؤجل).
 - **Frontend:** React 18 + Vite + TypeScript (Strict) + TanStack Query + Tailwind CSS + Shadcn/ui.
-- **التطبيقات:** 3 تطبيقات (`customer`, `artisan`, `admin`) + Backend واحد.
+- **بنية تجربة التطبيقات:** تطبيق موحّد واحد للمستخدمين يحتوي الواجهة العامة وكل وظائف المنصة (ريلز، سوق الخدمات، الطلبات، المحادثات، الإشعارات، الإعلانات، الحساب). لا تُجزّأ تجربة العميل والحرفي إلى تطبيقين منفصلين؛ يتبدّل وضع الاستخدام والصلاحيات داخل التطبيق نفسه بحسب الدور. توجد واجهة دخول/بوابة موحّدة بسيطة للتوجيه إلى مساحات العمل عند الضغط عليها فقط، بينما تبقى مساحة الإدارة منفصلة ومحميّة ولا تظهر للعامة. Backend واحد. تفاصيل مسارات البناء تُحسم بما يحقق هذه التجربة دون تكرار التطبيقات أو الواجهات.
 - **اللغة:** العربية (RTL) للواجهة، الإنجليزية للتقنية والكود.
 
 ## 2. القرارات المعمارية المغلقة
@@ -29,7 +29,7 @@
 |---|---|
 |1|Modular Monolith (لا Microservices في v1)|
 |2|Worker واحد + قاعدة D1 واحدة (binding name: `DB`)|
-|3|3 تطبيقات واجهة مستقلة: `customer`, `artisan`, `admin`|
+|3|تطبيق مستخدم موحّد بواجهة مشتركة للعميل والحرفي، مع مساحة إدارة منفصلة ومحميّة؛ لا تكرار لتطبيقَي العميل والحرفي|
 |4|حساب واحد متعدد الأدوار (Single Account Multi-Role)|
 |5|فصل منطقي للمستخدم: User / Credential / Role / Profile|
 |6|كل وحدة تملك جداولها؛ ممنوع الكتابة أو SQL المباشر عبر الوحدات|
@@ -147,7 +147,7 @@
 ### 5.4 CORS، Security Headers، والمراقبة (Observability)
 
 - **Allowed Origins (Whitelist دقيقة لكل بيئة، لا wildcard):**
-  - `dev`: `http://localhost:5173`, `http://localhost:5174`, `http://localhost:5175`
+  - `dev`: `http://localhost:5173`, `http://localhost:5174`
   - `staging`: نطاقات staging الرسمية فقط
   - `production`: نطاقات production الرسمية فقط
 - **Headers إلزامية على كل Response:**
@@ -366,7 +366,7 @@ export function getAuth(): AuthGuard {
 
 ## 11. بيئة التطوير وإصدارات Git
 
-- **أوامر `package.json`:** `dev:backend`, `dev:customer`, `dev:artisan`, `dev:admin`, `test`, `test:backend`, `test:e2e`, `lint`, `format`, `typecheck`, `validate:arch`, `build`, `deploy:staging`, `deploy:prod`.
+- **أوامر `package.json`:** `dev:backend`, `dev:app`, `dev:admin`, `test`, `test:backend`, `test:e2e`, `lint`, `format`, `typecheck`, `validate:arch`, `build`, `deploy:staging`, `deploy:prod`.
 - **الفروع:** `main` (محمي/إنتاج)، `staging`، `dev`، `feature/[module]-[desc]`، `fix/[desc]`، `chore/[desc]`.
 - **Conventional Commits إلزامي** (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
 - **تحديث `compatibility_date`:** مراجعة ربع سنوية عبر PR مستقل.
