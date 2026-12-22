@@ -25,6 +25,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # Build-time destinations: Core is the only public entry; apps remain independently deployed.
       VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
       VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
       VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
