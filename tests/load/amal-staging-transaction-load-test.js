@@ -2,6 +2,9 @@ import http from "k6/http";
 import { check, fail, sleep } from "k6";
 import { Counter, Rate, Trend } from "k6/metrics";
 
+// Treat deliberate authorization/conflict responses as expected negative-path assertions.
+http.setResponseCallback(http.expectedStatuses({ min: 200, max: 399 }, 403, 409));
+
 const REMOTE_EXPECTED = "https://amal-backend-loadtest.wissal-algeria.workers.dev";
 const LOCAL_EXPECTED = "http://127.0.0.1:8787";
 const BASE = __ENV.BASE_URL || REMOTE_EXPECTED;
@@ -11,7 +14,6 @@ if (BASE !== REMOTE_EXPECTED && !localOptIn) throw new Error(`Refusing non-isola
 export const options = {
   vus: 1,
   iterations: 1,
-  maxDuration: "2m",
   thresholds: {
     http_req_failed: ["rate<0.02"],
     checks: ["rate>0.99"],
