@@ -6,3 +6,31 @@
 .notification-list{display:flex;flex-direction:column;gap:9px}.notification-item{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid #e5eae3;border-radius:8px;padding:13px 15px}.notification-item.unread{border-inline-start:4px solid #c78b3e;background:#fbfcf8}.notification-item b{font-size:13px;color:#294c3c}.notification-item p{margin:5px 0;font-size:12px;color:#718077}.notification-item small{font-size:10px;color:#9aa39c}.notification-item .ghost{white-space:nowrap}@media(max-width:600px){.notification-item{align-items:flex-start;flex-direction:column}}
 /* Stage 6: artisan workspace controls */
 .dashboard-nav{display:flex;gap:16px;flex:1;justify-content:center}.dashboard-nav a{color:#53645c;text-decoration:none;font-size:12px}.availability-row{display:flex;align-items:center;gap:10px;margin-top:18px;color:#53645c;font-size:13px}.availability-dot{width:10px;height:10px;border-radius:50%;display:inline-block}.availability-dot.online{background:#31945c;box-shadow:0 0 0 4px #31945c20}.availability-dot.offline{background:#a3aaa4}.filter-field{max-width:360px;margin:12px 0}.price-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.offering small{color:#9a7a4c;font-size:11px}@media(max-width:760px){.dashboard-nav{display:none}.availability-row{align-items:flex-start;flex-wrap:wrap}.price-fields{grid-template-columns:1fr}}
+
+/* Artisan: professional public page and service showcase */
+.professional-cover{margin:0 0 28px;background:#fff;border:1px solid #e3e9e2;border-radius:16px;overflow:hidden;box-shadow:0 8px 28px #173f3408}
+.professional-banner{height:116px;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;background:radial-gradient(circle at 80% 0%,#376b55 0,transparent 42%),linear-gradient(120deg,#143d31,#245944 58%,#b58a4d);color:#fff;font-size:12px}
+.professional-banner-mark{display:grid;place-items:center;width:52px;height:52px;border:1px solid #ffffff70;border-radius:16px;color:#f2d9aa;font-size:35px;font-weight:900}
+.professional-identity{display:flex;align-items:center;gap:18px;padding:0 25px 18px;margin-top:-32px;position:relative}
+.professional-avatar{flex:0 0 76px;height:76px;display:grid;place-items:center;border:5px solid #fff;border-radius:50%;background:#e7eee4;color:#174b3c;font-size:39px;font-weight:900;box-shadow:0 3px 10px #183c2b18}
+.professional-copy{min-width:0;flex:1;padding-top:25px}
+.professional-copy h2{margin:5px 0;font-size:24px;color:#174b3c}
+.professional-copy p{margin:4px 0;color:#6e7d73;font-size:13px;line-height:1.7}
+.professional-copy small{color:#9a7a4c;font-size:11px}
+.professional-state{display:flex;align-items:center;gap:9px;align-self:flex-end;margin-bottom:5px;padding:9px 13px;border-radius:999px;background:#f3f7f2;color:#52645a;font-size:11px;white-space:nowrap}
+.professional-metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #edf0eb;border-bottom:1px solid #edf0eb}
+.professional-metrics>div{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-inline-start:1px solid #edf0eb}
+.professional-metrics>div:first-child{border-inline-start:0}
+.professional-metrics strong{font-size:20px;color:#174b3c}
+.professional-metrics span{font-size:11px;color:#7c8981}
+.professional-services{padding:18px 24px 22px}
+.professional-services-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.professional-services-head h3{margin:0;font-size:15px;color:#294c3c}
+.professional-services-head a{color:#a7793b;text-decoration:none;font-size:11px}
+.professional-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.professional-service{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #e8eee7;border-radius:10px;background:#fbfcfa}
+.service-mark{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#e8f0e8;color:#174b3c;font-weight:800}
+.professional-service b{font-size:12px;color:#294c3c}
+.professional-service p{margin:5px 0;font-size:11px;line-height:1.6;color:#7c8981}
+.professional-service small{font-size:10px;color:#a7793b}
+@media(max-width:760px){.professional-identity{align-items:flex-start;flex-wrap:wrap;padding:0 15px 15px;gap:10px}.professional-avatar{flex-basis:62px;height:62px;font-size:31px}.professional-copy{padding-top:25px}.professional-copy h2{font-size:20px}.professional-state{margin:0 72px 0 0}.professional-metrics>div{flex-direction:column;gap:3px;padding:10px 4px}.professional-services{padding:15px}.professional-service-grid{grid-template-columns:1fr}.professional-services-head{align-items:flex-start;flex-direction:column}}
