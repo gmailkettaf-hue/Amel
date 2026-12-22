@@ -47,15 +47,15 @@ This is the durable record of approved decisions and material changes. It comple
 |---|---|---|---|
 | D-013 | AMAL BRAIN was previously proposed as an MCP coordination layer. | Superseded by D-015; retained as historical decision | Superseded |
 
-Implementation boundary: BRAIN forwards the caller bearer token to configured HTTPS MCP endpoints. It never accepts an endpoint from request input, accesses application tables, or bypasses the owning server's authorization. Reels endpoint configuration remains unset until explicitly configured in a later environment step.
+Historical implementation note (superseded by D-015): the former Brain prototype forwarded caller bearer tokens to configured HTTPS MCP endpoints; no endpoint was configured or activated.
 
 
-## 2026-12-22 — AMAL BRAIN without AI (Constitution 6.9)
+## Historical — AMAL BRAIN without AI (Constitution 6.9; superseded by D-015)
 
 - User decision: AMAL does not need AI models or AI agents in the current platform architecture; adding them would create unnecessary complexity.
-- BRAIN remains deterministic application code: explicit coordination rules, bounded MCP tool discovery/invocation, and ownership/authentication checks performed by each application.
+- Historical design: BRAIN was deterministic application code with bounded MCP tool discovery/invocation and authorization enforced by the owning application. This design is not part of AMAL v1 after D-015.
 - No LLM/model provider, model API key, AI agent framework, or paid AI service is to be integrated into AMAL v1.
-- MCP remains useful as a standard application-capability interface and does not require AI.
+- MCP was considered independently of AI, but was removed from AMAL v1 by D-015 because it was unnecessary for the current Modular Monolith.
 - This decision is recorded in Constitution 6.9. Reconsider only if the user explicitly changes product direction.
 
 
