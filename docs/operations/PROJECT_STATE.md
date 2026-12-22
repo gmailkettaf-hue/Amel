@@ -189,3 +189,13 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Exact-head CI for Brain head `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e` is queued as run `51153277762`; do not claim it passed until completed.
 - No MCP endpoint is configured; no app-to-app live MCP integration is active. No paid service, production resource, secret, migration, or deployment was changed.
 - PR #12 and PR #13 remain open documentation/product-direction dependencies; do not merge or retarget stacked PRs without reviewing their current base/head state.
+
+
+## 2026-12-22 — Core home-page direction (Constitution 6.10)
+
+- User approved a single vertically scrollable AMAL CORE home page; do not introduce a second home page.
+- The first viewport retains the approved 60% advertising / 40% application-entry composition.
+- Future presentation sections may be appended below it, with progressive/on-demand loading and separated components.
+- CORE remains presentation/navigation only and must not absorb business logic or data ownership from independent applications.
+- Constitution `CONSTITUTION.md` advanced to 6.10 in the Brain branch. Commit: `5aa69f8e271e7df40e67aad86b2d0cefdb259ad5`.
+- PR #16 remains Draft/open/unmerged. The Constitution commit triggers/needs exact-head CI; do not claim validation until GitHub Actions reports completion.
