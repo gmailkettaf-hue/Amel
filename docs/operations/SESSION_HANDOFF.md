@@ -6,6 +6,16 @@
 
 - **Recorded:** 2026-12-22.
 - **Repository:** gmailkettaf-hue/Amel.
+- **Branch:** chore/remove-brain-mcp-v1 (cleanup branch; verify live HEAD).
+- **Goal:** remove AMAL BRAIN and MCP from AMAL v1; retain modular-monolith public API boundaries and asynchronous Events/Outbox only where needed.
+- **Constitution:** 6.12; decision D-015 supersedes D-011 and D-013.
+- **Changes made:** deleted Brain module/routes/client/tests, Reels MCP endpoint/tests, removed MCP registration and REELS_MCP_URL; updated Reels documentation and decision/state records.
+- **Retained:** Reels business routes/services/repositories, migrations and ownership, independent frontends, AMAL CORE design, and existing Outbox/event infrastructure.
+- **Validation:** cleanup-branch CI must complete before claiming tests/build pass. Prior PR #16 CI success is only evidence for the pre-removal head.
+- **Safety:** no merge, deployment, D1 migration execution, paid resource, secret, or Cloudflare resource change.
+
+- **Recorded:** 2026-12-22.
+- **Repository:** gmailkettaf-hue/Amel.
 - **Branch:** feat/amal-brain-foundation-v1.
 - **Current branch HEAD:** `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`; exact-head CI run `51153277762` is queued and must be checked before claiming verification.
 - **Base:** branch created from PR #12 head f5d2d33d1e6b3a7a6b5e86a33392e23a47c1b407; this is stacked on the open PR #12 branch docs/final-platform-reels-ads. Do not merge into main or assume PR #12 is merged.
