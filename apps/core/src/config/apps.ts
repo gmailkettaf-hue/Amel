@@ -2,12 +2,13 @@ export type AppEntry = {
   id: "customer" | "artisan" | "reels" | "advertising";
   title: string;
   description: string;
-  href: string;
+  href: string | null;
   mark: string;
   tone: "green" | "gold" | "violet" | "blue";
 };
 
 type CoreEnvironment = {
+  DEV?: boolean;
   VITE_CUSTOMER_APP_URL?: string;
   VITE_ARTISAN_APP_URL?: string;
   VITE_REELS_APP_URL?: string;
@@ -17,20 +18,21 @@ type CoreEnvironment = {
 
 const environment = import.meta.env as ImportMetaEnv & CoreEnvironment;
 
-function appUrl(value: string | undefined, fallback: string): string {
+function appUrl(value: string | undefined, fallback: string): string | null {
   const candidate = value?.trim();
-  if (!candidate) return fallback;
-  if (candidate.startsWith("/") && !candidate.startsWith("//")) return candidate;
-  try {
-    const parsed = new URL(candidate);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") return candidate;
-  } catch {
-    // Invalid deployment URL: use the documented relative fallback.
+  if (candidate?.startsWith("/") && !candidate.startsWith("//")) return candidate;
+  if (candidate) {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") return candidate;
+    } catch {
+      // Invalid deployment URL: treat the destination as unavailable.
+    }
   }
-  return fallback;
+  return environment.DEV ? fallback : null;
 }
 
-/** Navigation only: each destination remains an independently deployed application. */
+/** Core links only to explicitly configured, independently deployed applications. */
 export const appEntries: AppEntry[] = [
   {
     id: "customer",
