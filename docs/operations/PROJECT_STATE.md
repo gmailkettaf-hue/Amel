@@ -148,3 +148,10 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - Moved pending-Reel queue reads into the Reels repository; routes no longer issue direct SQL for that queue.
 - Added schema tests for allowed moderation statuses. Exact-head CI evidence is still pending.
 - No migration was applied to D1; no media provider, paid resource, secret, or deployment was changed.
+
+
+## MCP follow-up — 2026-12-22
+- Implemented stateless MCP JSON-RPC HTTP transport and a narrow Reels tool catalog.
+- Added feed, public detail, owner library, and metadata-only draft tools, with server-side input validation and active artisan checks for owner operations.
+- Added contract tests for supported protocol versions and tool exposure.
+- Exact-head CI is required before treating this commit as verified.

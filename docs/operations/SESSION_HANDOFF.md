@@ -61,3 +61,10 @@
 
 
 Exact-head verification note: the moderation follow-up is committed at `992f3e57aee7598917806090c7d586294a935b66`; no CI run has yet been returned for this commit. Do not infer validation from the earlier successful run.
+
+
+## MCP follow-up — 2026-12-22
+- Implemented stateless MCP JSON-RPC HTTP transport and a narrow Reels tool catalog.
+- Added feed, public detail, owner library, and metadata-only draft tools, with server-side input validation and active artisan checks for owner operations.
+- Added contract tests for supported protocol versions and tool exposure.
+- Exact-head CI is required before treating this commit as verified.

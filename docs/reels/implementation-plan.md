@@ -32,3 +32,11 @@ Not production-ready until blockers are closed and verified. Migrations remain a
 - Reels media contracts must remain provider-neutral. Do not add provider-specific Stream/R2 bindings, SDKs, credentials, buckets, or upload URLs now.
 - Provider selection, connection, paid resources, and activation are deferred until commercial launch and require an explicit cost approval.
 - Until then, the app must clearly represent media upload/playback as unavailable. Tests may use isolated test doubles only; never expose test media as published playable content.
+
+
+## MCP implementation follow-up
+- Added stateless JSON-RPC Streamable HTTP endpoint at `/api/v1/mcp/reels` with initialize, ping, tools/list, tools/call, and initialized notification handling.
+- Exposed Reels-owned feed/detail tools and authenticated artisan library/draft tools. Every operation calls Reels services; no database access is exposed to MCP clients.
+- Draft tool explicitly reports that it stores metadata only and does not upload or publish media.
+- Endpoint requires an Accounts bearer token; artisan tools recheck current active account, role and artisan profile.
+- No MCP SDK dependency, paid media provider, storage binding, or deployment was added.
