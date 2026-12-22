@@ -19,7 +19,15 @@ const environment = import.meta.env as ImportMetaEnv & CoreEnvironment;
 
 function appUrl(value: string | undefined, fallback: string): string {
   const candidate = value?.trim();
-  return candidate || fallback;
+  if (!candidate) return fallback;
+  if (candidate.startsWith("/") && !candidate.startsWith("//")) return candidate;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return candidate;
+  } catch {
+    // Invalid deployment URL: use the documented relative fallback.
+  }
+  return fallback;
 }
 
 /** Navigation only: each destination remains an independently deployed application. */
