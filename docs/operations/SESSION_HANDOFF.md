@@ -104,3 +104,15 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Use progressive/on-demand loading and component separation; do not load heavy media or all future sections at initial startup.
 - CORE remains presentation/navigation only. Specialized operations and business logic stay in their owning independent apps.
 - Constitution updated to v6.10 in commit `5aa69f8e271e7df40e67aad86b2d0cefdb259ad5`. Exact-head CI must be checked before reporting validation.
+
+### 2026-12-22 — Independent frontend projects (Constitution 6.11)
+
+- User requested deeper architecture research and accepted the recommendation: each of Customer, Artisan, Reels, Advertising, and Admin owns a separate frontend project/package that can be built, tested, deployed, disabled, and removed independently.
+- Constitution advanced to 6.11; decision #33 added. ADR: `docs/decisions/ADR-007-independent-frontend-applications.md`.
+- Keep the existing pnpm Monorepo; do not create separate Git repositories by default. Each frontend gets its own source, package manifest, build/test config, deploy output, URL, and CI/deploy boundary.
+- CORE remains a lightweight separate entry/presentation app. Selecting an app performs full-page navigation in the same tab. Do not embed app runtimes via iframe/Module Federation or import source from sibling frontends. This unloads the previous document/JS heap for reclamation, but browser caches/service workers may remain.
+- Shared UI/design packages are optional build-time dependencies only; do not share business logic or runtime state. Backend authorization remains authoritative.
+- Removing a frontend does not remove its backend module, data, migrations, or API. Those require a separate reviewed decision.
+- Current tree inventory on Brain branch: `apps/customer`, `apps/artisan`, `apps/reels`, and `apps/admin` have frontends; CORE is tracked in PR #15's branch; `apps/advertising` was not present. This is an architecture target, not implementation completion.
+- No frontend code was reorganized, no migrations/resources/deployments changed, and no PR merged. Verify exact-head CI after the documentation commits.
+
