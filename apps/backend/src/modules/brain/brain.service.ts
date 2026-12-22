@@ -1,4 +1,4 @@
-import { McpHttpClient, qualifyToolName, type McpToolDescriptor } from "./mcp-client";
+import { McpHttpClient, McpTransportError, qualifyToolName, type McpToolDescriptor } from "./mcp-client";
 
 export type BrainMcpServerConfig = {
   name: string;
@@ -66,10 +66,14 @@ export class BrainMcpGateway {
   ): Promise<unknown> {
     const catalog = await this.listTools(accessToken);
     for (const serverStatus of catalog) {
+      if (!qualifiedName.startsWith(serverStatus.name + ".")) continue;
+      if (!serverStatus.available) {
+        throw new McpTransportError("Configured MCP server is unavailable.");
+      }
       const tool = serverStatus.tools.find(item => item.qualifiedName === qualifiedName);
       if (!tool) continue;
       const server = this.servers.find(item => item.name === serverStatus.name);
-      if (!server || !serverStatus.available) break;
+      if (!server) break;
       return server.client.callTool(accessToken, tool.name, args);
     }
     throw new BrainToolNotFoundError(qualifiedName);
