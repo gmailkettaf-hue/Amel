@@ -4,7 +4,7 @@ import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts/services/crypto";
 
-const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum" };
+const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
 const userId = "01ARZ3NDEKTSV4RRFFQ69G5FC2";
 
 describe("Artisans routes", () => {
