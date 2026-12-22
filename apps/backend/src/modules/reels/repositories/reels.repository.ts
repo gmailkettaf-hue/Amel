@@ -44,8 +44,8 @@ export class ReelsRepository {
         deleted_at=CASE WHEN ?=1 THEN ? ELSE deleted_at END,published_at=CASE WHEN ?='published' THEN ? ELSE published_at END,
         distribution_state=CASE WHEN ?='published' THEN 'active' ELSE distribution_state END,updated_at=?
         WHERE id=? AND publication_state=? AND (?!='published' OR publisher_type!='artisan' OR is_free=0 OR
-        (SELECT COUNT(*) FROM reels active WHERE active.publisher_type='artisan' AND active.publisher_id=reels.publisher_id AND active.is_free=1 AND active.is_active=1) < ?)`)
-        .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,freeActiveLimit),
+        (SELECT COUNT(*) FROM reels active WHERE active.publisher_type='artisan' AND active.publisher_id=reels.publisher_id AND active.is_free=1 AND active.is_active=1 AND active.distribution_state='active' AND (active.distribution_ends_at IS NULL OR active.distribution_ends_at>?) ) < ?)`)
+        .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,now,freeActiveLimit),
       this.db.prepare(`INSERT OR REPLACE INTO reels_feed(reel_id,publisher_type,publisher_id,media_asset_id,caption,published_at,distribution_ends_at,created_at)
         SELECT id,publisher_type,publisher_id,media_asset_id,caption,COALESCE(published_at,?),distribution_ends_at,created_at
         FROM reels WHERE id=? AND ?='published' AND publication_state='published'`).bind(now,id,next),
