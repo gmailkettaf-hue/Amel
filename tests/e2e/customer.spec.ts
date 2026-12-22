@@ -14,6 +14,10 @@ test("customer can search and see artisan results by category and commune", asyn
   await page.route("**/api/v1/catalog/categories", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ categories: [{ id: "cat-1", nameAr: "كهرباء", nameFr: "Electricité" }] }) }));
   await page.route("**/api/v1/artisans?*", async route => {
     const url = new URL(route.request().url());
+    if (url.searchParams.get("limit") === "12") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ artisans: [] }) });
+      return;
+    }
     expect(url.searchParams.get("categoryId")).toBe("cat-1");
     expect(url.searchParams.get("commune")).toBe("العلمة");
     await route.fulfill({
@@ -38,7 +42,7 @@ test("customer can search and see artisan results by category and commune", asyn
   await page.goto("/");
   await page.getByLabel("الخدمة أو اسم الحرفي").fill("كهرباء");
   await page.getByLabel("البلدية").fill("العلمة");
-  await page.getByLabel("التخصص").selectOption("cat-1");
+  await page.locator("form.searchbar").getByLabel("التخصص").selectOption("cat-1");
   await page.getByRole("button", { name: "بحث" }).click();
   await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
   await expect(page.getByText("تركيب وصيانة الكهرباء")).toBeVisible();
