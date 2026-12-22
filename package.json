@@ -18,7 +18,8 @@
     "validate:arch": "tsx scripts/validate-architecture.ts",
     "build": "pnpm -r --if-present build",
     "deploy:staging": "pnpm --filter @amal/backend exec wrangler deploy --env staging",
-    "deploy:prod": "pnpm --filter @amal/backend exec wrangler deploy --env production"
+    "deploy:prod": "pnpm --filter @amal/backend exec wrangler deploy --env production",
+    "dev:reels": "pnpm --filter @amal/reels dev"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.6.4",
