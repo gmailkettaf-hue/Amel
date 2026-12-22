@@ -52,8 +52,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "AUTH_PEPPER=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          AUTH_PEPPER="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          echo "::add-mask::$AUTH_PEPPER"
+          echo "JWT_SECRET=$JWT_SECRET" >> "$GITHUB_ENV"
+          echo "AUTH_PEPPER=$AUTH_PEPPER" >> "$GITHUB_ENV"
 
       - name: Apply migrations to ephemeral local D1
         working-directory: apps/backend
@@ -65,7 +69,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          printf 'JWT_SECRET=%s\nAUTH_PEPPER=%s\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars
+          printf 'JWT_SECRET=%s\nAUTH_PEPPER=%s\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars.loadtest
 
       - name: Start local Worker with isolated local D1
         shell: bash
