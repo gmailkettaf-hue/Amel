@@ -7,6 +7,7 @@ on:
     paths:
       - "apps/backend/wrangler.toml"
       - "apps/backend/migrations/**"
+      - "apps/backend/src/modules/accounts/repositories/**"
       - ".github/workflows/loadtest-environment.yml"
 
 permissions:
