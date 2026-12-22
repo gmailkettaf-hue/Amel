@@ -15,18 +15,9 @@ export class ReelsService {
   }
 
   async createDraft(input: CreateReelRecord): Promise<{ id: string }> {
-    if (input.publisherType === "artisan" && input.isFree && this.policy.freeActiveReelsPerArtisan === 0) {
-      throw new ConflictError("The current Reels publishing policy does not allow free publishing");
-    }
-    try {
-      return { id: await this.repository.createDraft(input) };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (/idx_reels_one_active_free_per_artisan|UNIQUE constraint failed: reels.publisher_id/i.test(message)) {
-        throw new ConflictError("The artisan already has an active free Reel");
-      }
-      throw error;
-    }
+    const id = await this.repository.createDraft(input, this.policy.freeActiveReelsPerArtisan);
+    if (!id) throw new ConflictError("The artisan has reached the active free-Reel limit");
+    return { id };
   }
 
   listOwnerLibrary(publisherType: ReelPublisherType, publisherId: string) {
