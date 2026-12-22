@@ -12,18 +12,26 @@ import {
 } from "../services/crypto";
 
 describe("Accounts cryptography", () => {
-  it("hashes passwords with a salted, versioned PBKDF2 format", async () => {
-    const encoded = await hashPassword("correct-horse-battery");
-    expect(encoded).toMatch(/^pbkdf2-sha256\$600000\$/);
-    expect(await verifyPassword("correct-horse-battery", encoded)).toBe(true);
-    expect(await verifyPassword("wrong-password-value", encoded)).toBe(false);
-    expect(await verifyPassword("anything", "plain-text-password")).toBe(false);
+  const pepper = "unit-test-auth-pepper-with-at-least-32-characters";
+
+  it("hashes passwords with a peppered, salted PBKDF2 format supported by Workers", async () => {
+    const encoded = await hashPassword("correct-horse-battery", pepper);
+    expect(encoded).toMatch(/^pbkdf2-sha256-peppered\$100000\$/);
+    expect(await verifyPassword("correct-horse-battery", encoded, pepper)).toBe(true);
+    expect(await verifyPassword("correct-horse-battery", encoded, "different-auth-pepper-with-32-characters")).toBe(false);
+    expect(await verifyPassword("wrong-password-value", encoded, pepper)).toBe(false);
+    expect(await verifyPassword("anything", "plain-text-password", pepper)).toBe(false);
   }, 15_000);
 
-  it("detects legacy password hashes that need upgrading", () => {
-    expect(passwordNeedsRehash("pbkdf2-sha256$600000$abc$def")).toBe(false);
+  it("requires rehashing legacy or unsupported password formats", () => {
+    expect(passwordNeedsRehash("pbkdf2-sha256$600000$abc$def")).toBe(true);
     expect(passwordNeedsRehash("pbkdf2-sha256$100000$abc$def")).toBe(true);
+    expect(passwordNeedsRehash("pbkdf2-sha256-peppered$100000$abc$def")).toBe(false);
     expect(passwordNeedsRehash("unknown$600000$abc$def")).toBe(true);
+  });
+
+  it("rejects PBKDF2 parameters above the Cloudflare Workers ceiling", async () => {
+    expect(await verifyPassword("password", "pbkdf2-sha256$600000$abc$def", pepper)).toBe(false);
   });
 
   it("creates opaque refresh tokens and stores only their digest", async () => {
