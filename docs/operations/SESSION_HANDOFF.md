@@ -95,3 +95,12 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - MCP client rejects HTTP redirects and fails closed when a JSON-RPC response ID does not match its request. Focused tests were added.
 - PR #14 and #15 descriptions were refreshed with exact-head CI evidence. PR #16 description records the latest transport hardening and no-AI decision.
 - Latest Brain branch head: `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`; exact-head CI run `51153277762` is queued. No merge, deployment, paid service, migration, secret, or production resource change.
+
+
+### 2026-12-22 — Single scrollable AMAL CORE home (Constitution 6.10)
+
+- User approved one vertically scrollable Core home page instead of a second home page.
+- Keep the approved 60/40 first-screen composition; add future presentation sections below it as needed.
+- Use progressive/on-demand loading and component separation; do not load heavy media or all future sections at initial startup.
+- CORE remains presentation/navigation only. Specialized operations and business logic stay in their owning independent apps.
+- Constitution updated to v6.10 in commit `5aa69f8e271e7df40e67aad86b2d0cefdb259ad5`. Exact-head CI must be checked before reporting validation.
