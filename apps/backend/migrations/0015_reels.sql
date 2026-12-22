@@ -27,12 +27,6 @@ CREATE TABLE reels (
       OR (publication_state != 'deleted' AND deleted_at IS NULL))
 );
 
--- Enforce the free active-Reel limit atomically at the database boundary.
--- The partial unique index prevents concurrent requests from claiming the same slot.
-CREATE UNIQUE INDEX idx_reels_one_active_free_per_artisan
-  ON reels(publisher_id)
-  WHERE publisher_type = 'artisan' AND is_free = 1 AND is_active = 1;
-
 CREATE INDEX idx_reels_owner_library
   ON reels(publisher_type, publisher_id, created_at DESC);
 
