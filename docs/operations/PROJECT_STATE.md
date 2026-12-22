@@ -177,4 +177,4 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Added backend Brain module with a stateless MCP Streamable HTTP client, configured-server gateway, tool discovery and invocation routes, and focused unit tests.
 - BRAIN forwards the caller bearer token; target MCP servers retain responsibility for authorization and business rules. Endpoints must be HTTPS and are deployment-configured, never caller-controlled.
 - No endpoint is configured, no model provider/API key is connected, and no paid service or Cloudflare resource is provisioned.
-- Exact-head CI has not yet been verified. Next action: inspect/fix CI failures, then review the Brain PR before any merge or deployment.
+- Exact-head GitHub Actions run 51142483211 passed on 700fa56e7bbf448f9ad50f77bfb99b83c588252d: typecheck, lint, backup/shell checks, context validation, architecture validation, unit/integration tests with coverage, E2E, and all-workspace build. PR #16 remains Draft/open/unmerged; no deployment or endpoint configuration.
