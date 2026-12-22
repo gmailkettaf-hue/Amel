@@ -10,6 +10,7 @@
     { "path": "./apps/backend" },
     { "path": "./apps/customer" },
     { "path": "./apps/artisan" },
-    { "path": "./apps/admin" }
+    { "path": "./apps/admin" },
+    { "path": "./apps/reels" }
   ]
 }
