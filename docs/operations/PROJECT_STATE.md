@@ -1,0 +1,91 @@
+# AMAL — Canonical Project State
+
+**Purpose:** Durable navigation index and verified-state ledger for every AI-assisted session.
+**Last reviewed:** 2026-12-22
+**State type:** Snapshot; re-verify all live/runtime facts before acting.
+
+> This file prevents context loss; it is not a substitute for inspecting code, GitHub, Cloudflare, or test results. If a fact is stale or conflicts with live evidence, update it with a dated note.
+
+## 1. Identity and invariants
+
+- Repository: `gmailkettaf-hue/Amel`.
+- Main branch: `main`.
+- Current documentation work branch: `docs/final-platform-reels-ads`.
+- Current PR: [#12](https://github.com/gmailkettaf-hue/Amel/pull/12), open and unmerged at last verification; verify again before work.
+- Product constitution: `/CONSTITUTION.md`, v6.4 at the last inspected branch snapshot.
+- Admin remains a separate protected application.
+- Customer and artisan are one intended user application with role-adaptive experiences; do not claim this exists until code and E2E evidence prove it.
+- Customer experience target: Instagram-inspired. Artisan experience target: Facebook-inspired. Preserve Amal branding; do not copy proprietary assets/code.
+- Reels, commercial advertising, and recruitment are core final-product scope, not optional omissions.
+- No production writes/deployments, destructive schema changes, paid provisioning, or secret rotation without the applicable explicit authorization and release gates.
+- Never touch the unrelated Cloudflare Worker `amel`.
+
+## 2. Repository and environment map (verify before use)
+
+| Resource | Known identifier | Safety |
+|---|---|---|
+| Cloudflare account | `3e3f3fe47b727d1c3c050f6496671be756ad9373` | Verify from provider; identifier recorded in prior session context |
+| D1 staging | `amal-staging` / `b6870cc2-4bb6-407e-a38b-01bd36b8ee3d` | Staging only |
+| D1 production | `amal-production` / `3393dfa5-40e4-4fed-8e8c-54deeeff8472` | Never use for tests |
+| D1 isolated load test | `amal-loadtest-2026` / `279051cc-e08b-4bc3-8107-156fa5ee103e` | Isolated tests only |
+| Worker staging | `amal-backend-staging` | Verify exact environment and version |
+| Worker production | `amal-backend` | Production change requires release gates |
+| Unrelated Worker | `amel` | **Do not touch** |
+| Pages customer | `amal-customer.pages.dev` | Existing deployment/rollback target |
+| Pages artisan | `amal-artisan.pages.dev` | Existing deployment/rollback target |
+| Pages admin | `amal-admin.pages.dev` | Separate protected admin app |
+
+**Correction note:** The Cloudflare account ID above must be rechecked against the Cloudflare account before any action; if it does not match, stop. Historical deployment IDs and Worker versions are intentionally not repeated here as current status because they may be stale.
+
+## 3. Verified repository/product observations at last inspection
+
+- PR #12 metadata was read on 2026-12-22: open, not merged, mergeable; head branch `docs/final-platform-reels-ads`; head SHA `94a28a42af66e96243944a10a394599f573cc363`; base `main` at `7a61dad836d7cbe679d11d49d5838fed92f06d1a`. Recheck before relying on these values.
+- PR #12 changed files at that inspection: `CONSTITUTION.md`, `docs/architecture/safe-repair-blueprint.md`, `docs/architecture/safe-repair-flow.mmd`.
+- `docs/architecture/safe-repair-blueprint.md` is explicitly a design/plan, not an implementation or release approval.
+- Blueprint observations: separate customer/artisan/admin React/Vite apps; Hono modular Worker; D1 environments; Cron-inline outbox model in ADR-003; media upload/R2 strategy deferred in ADR-005; production OTP provider remains a release blocker under ADR-002.
+- Blueprint requires additive migrations, disposable restore rehearsal, exact-SHA promotion, fail-closed authorization, and reversible frontend/Worker rollout.
+- A prior CI run `50968586337` was reported successful with TypeScript/lint/architecture, backend 55 tests, frontend 49 tests, E2E 8 tests and builds. This is historical evidence only; do not present it as current branch CI.
+- Prior staging read-only load tests are historical and do not prove transactional capacity or production capacity.
+
+## 4. Current blockers / explicit unknowns
+
+- **OTP:** No production OTP provider integration was evidenced in the inspected blueprint. Keep public self-service registration closed until an Algeria-capable provider and abuse controls are implemented and verified.
+- **Unified frontend:** product decision is approved; actual one-app convergence remains unverified.
+- **Media/Reels:** storage, upload, transcoding, moderation and deletion architecture needs an approved ADR before implementation.
+- **Backups:** a design/previous drills do not prove recoverability for a new release SHA; verify exact-SHA backup and disposable restore evidence.
+- **Observability:** historical note says external log sink/alerts were not configured; verify current account state before claiming.
+- **Production status:** no current production health/deployment assertion is made by this file.
+
+## 5. Canonical navigation
+
+- Product/architecture rules: `CONSTITUTION.md`.
+- Safe repair design: `docs/architecture/safe-repair-blueprint.md`.
+- Safe repair flow: `docs/architecture/safe-repair-flow.mmd`.
+- AI work rules: `docs/operations/AI_WORK_PROTOCOL.md`.
+- Decision history: `docs/operations/DECISION_LOG.md`.
+- Session continuity: `docs/operations/SESSION_HANDOFF.md`.
+
+## 6. Workstream order
+
+1. W0 read-only freeze/baseline and evidence capture.
+2. W1 environment, UUID, commit and deployment safety.
+3. W2 migration compatibility, backup restore and recovery proof.
+4. W3 backend correctness, authorization and idempotency.
+5. W4 scheduled jobs, outbox, retention and event replay.
+6. W5 OTP/account lifecycle; no public registration until provider gate passes.
+7. W6 unified user shell and customer/artisan UX parity; preserve rollback apps.
+8. W7 media/Reels, commercial ads, jobs as separate governed domains.
+9. W8 observability, realistic transactional performance and operational readiness.
+
+Do not parallelize dependent workstreams. Reorder only with documented dependency evidence.
+
+## 7. State update rule
+
+Update this ledger whenever a material fact changes. Include:
+- date/time;
+- source (path, PR, commit, workflow run, provider response);
+- old state → new state;
+- verification label;
+- next required verification.
+
+Never overwrite uncertainty with an assumption. Keep historical evidence clearly labeled historical.
