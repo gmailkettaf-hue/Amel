@@ -6,16 +6,16 @@
 
 - **Recorded:** 2026-12-22.
 - **Repository:** gmailkettaf-hue/Amel.
-- **Branch:** feat/reels-foundation-v6.6.
-- **Current branch HEAD:** advanced by the Reels persistence commits made after the earlier c87ad4d baseline; refresh the branch ref before continuing.
+- **Branch:** feat/amal-brain-foundation-v1.
+- **Current branch HEAD:** `ac3c762bc14a668495bd6840712d5b10c7d6b993` at the last Brain documentation update; refresh the branch ref before continuing.
 - **Base:** branch created from PR #12 head f5d2d33d1e6b3a7a6b5e86a33392e23a47c1b407; this is stacked on the open PR #12 branch docs/final-platform-reels-ads. Do not merge into main or assume PR #12 is merged.
-- **Goal:** establish the independent Reels domain and begin work without duplicating existing platform capabilities.
-- **Completed:** Constitution v6.6 and 12-step Reels plan; module ownership documentation; policy service and tests; additive migration 0015_reels.sql; table ownership entry; ReelsRepository for draft creation, owner-library listing, guarded lifecycle transition, and independent distribution update; ReelsService for policy enforcement.
+- **Goal:** establish AMAL BRAIN as the MCP coordination layer, distinct from the AMAL CORE presentation/navigation interface.
+- **Completed:** Constitution 6.8; Brain module ownership documentation; stateless MCP HTTP client; configured-server gateway; authenticated tool discovery/invocation routes; unit tests for handshake, bearer forwarding, endpoint validation, unknown tools, and unavailable servers.
 - **Verified baseline:** backend registers 11 existing modules and no Reels routes; migrations 0001–0014 contain no Reels migration; table-ownership.json has no Reels entries. Existing public APIs include Accounts identity lookup, Artisans profile/offerings, and Catalog category/search.
-- **Tests:** focused policy tests were added. GitHub Actions returned no check-runs for the current branch at verification time. A local clone/test attempt was blocked because the runtime could not resolve github.com; no test pass is claimed.
+- **Tests:** Brain tests are committed but exact-head GitHub Actions validation is pending; no test pass is claimed yet.
 - **Production:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
-- **Open work:** HTTP routes/auth integration and professional-status checks, media ADR/provider and processing, feed/read model, interactions/moderation, independent UI, MCP tools, and complete test execution remain. Media architecture requires an ADR before provider activation. Current frontends are customer/artisan/admin; Core/Display/Reels/Advertising app workspaces are not present in the inspected tree.
-- **Next single action:** add authenticated Reels HTTP routes only after confirming current professional-status authorization and admin moderation contracts; then add integration tests for ownership and concurrent free-slot creation.
+- **Open work:** exact-head CI; configure a real Reels MCP URL only in an approved environment; expand capability registration for other applications after their MCP contracts exist; model-based planning remains a separate decision. Media architecture requires an ADR before provider activation. Current frontends are customer/artisan/admin; Core/Display/Reels/Advertising app workspaces are not present in the inspected tree.
+- **Next single action:** inspect exact-head CI and repair every Brain-specific failure before opening/reviewing its draft PR.
 - **Non-goals:** do not merge PR #12 or this branch, deploy, change databases, provision paid services, alter secrets, or touch Worker amel without explicit authorization.
 
 
@@ -78,3 +78,12 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Initial MCP endpoint and read-only tools are implemented and registered in the Worker composition root. Bearer authentication, active-account checks, protocol-version negotiation, and request content negotiation are enforced.
 - Run 502 failed at TypeScript on an extra opening brace in the MCP tool catalog; fixed in commit `0756c6a`. Run 506 (`51135291890`) is queued for exact-head CI verification. Wait for it; inspect and fix any remaining failures before proceeding.
 - Reels media remains intentionally unavailable until a provider is approved at commercial launch. Migration 0017 remains unapplied. No paid services, production resources, secrets, deployments, or merges were touched.
+
+
+### AMAL BRAIN handoff — 2026-12-22
+
+- New branch `feat/amal-brain-foundation-v1`, based on Reels branch head `b81156e1a3c14d23d2ed8aa1e9b6ffbf1f1ca788`.
+- Constitution is now 6.8 on this branch. CORE is the UI/launcher; BRAIN is the MCP coordination layer; DISPLAY remains deferred.
+- Brain endpoints: `GET /api/v1/brain/tools`, `POST /api/v1/brain/tools/call`. Optional `REELS_MCP_URL` is not configured by this change.
+- No model provider, paid API, deployment, secret, database migration, or Cloudflare resource was changed.
+- CI must validate the exact latest commit before any completion claim.
