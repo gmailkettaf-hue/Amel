@@ -39,12 +39,12 @@
 
 ## 3. Verified repository/product observations at last inspection
 
-- PR #12 metadata was read on 2026-12-22: open, not merged, mergeable; head branch `docs/final-platform-reels-ads`; head SHA `94a28a42af66e96243944a10a394599f573cc363`; base `main` at `7a61dad836d7cbe679d11d49d5838fed92f06d1a`. Recheck before relying on these values.
-- PR #12 changed files at that inspection: `CONSTITUTION.md`, `docs/architecture/safe-repair-blueprint.md`, `docs/architecture/safe-repair-flow.mmd`.
+- PR #12 metadata was read on 2026-12-22: open, not merged, mergeable; head branch `docs/final-platform-reels-ads`; head SHA `5f76cebb485a413cbc322975547cbee0015eea8d`; base `main` at `7a61dad836d7cbe679d11d49d5838fed92f06d1a`. Recheck before relying on these values.
+- PR #12 initially changed `CONSTITUTION.md` and the safe-repair design files; context-control files and CI validation were added afterward. Recheck the live changed-file list before review.
 - `docs/architecture/safe-repair-blueprint.md` is explicitly a design/plan, not an implementation or release approval.
 - Blueprint observations: separate customer/artisan/admin React/Vite apps; Hono modular Worker; D1 environments; Cron-inline outbox model in ADR-003; media upload/R2 strategy deferred in ADR-005; production OTP provider remains a release blocker under ADR-002.
 - Blueprint requires additive migrations, disposable restore rehearsal, exact-SHA promotion, fail-closed authorization, and reversible frontend/Worker rollout.
-- A prior CI run `50968586337` was reported successful with TypeScript/lint/architecture, backend 55 tests, frontend 49 tests, E2E 8 tests and builds. This is historical evidence only; do not present it as current branch CI.
+- A prior CI run `50968586337` on an earlier code state was reported successful with TypeScript/lint/architecture, backend 55 tests, frontend 49 tests, E2E 8 tests and builds. This is historical evidence only; do not present it as current branch CI.
 - Prior staging read-only load tests are historical and do not prove transactional capacity or production capacity.
 
 ## 4. Current blockers / explicit unknowns
@@ -56,7 +56,7 @@
 - **Observability:** historical note says external log sink/alerts were not configured; verify current account state before claiming.
 - **Production status:** no current production health/deployment assertion is made by this file.
 
-## 5. Canonical navigation
+## 5. Context-control implementation status\n\n- `docs/operations/AI_WORK_PROTOCOL.md`, `PROJECT_STATE.md`, `DECISION_LOG.md`, and `SESSION_HANDOFF.md` define the persistent context process.\n- `scripts/validate-context.mjs` checks required context files and mandatory sections.\n- `.github/workflows/ci.yml` invokes the validator before architecture validation.\n- **Status:** implementation committed to this PR branch; CI execution for this exact commit is not yet verified. Do not claim the gate passed until its workflow run is green.\n\n## 6. Canonical navigation
 
 - Product/architecture rules: `CONSTITUTION.md`.
 - Safe repair design: `docs/architecture/safe-repair-blueprint.md`.
@@ -65,7 +65,7 @@
 - Decision history: `docs/operations/DECISION_LOG.md`.
 - Session continuity: `docs/operations/SESSION_HANDOFF.md`.
 
-## 6. Workstream order
+## 7. Workstream order
 
 1. W0 read-only freeze/baseline and evidence capture.
 2. W1 environment, UUID, commit and deployment safety.
@@ -79,7 +79,7 @@
 
 Do not parallelize dependent workstreams. Reorder only with documented dependency evidence.
 
-## 7. State update rule
+## 8. State update rule
 
 Update this ledger whenever a material fact changes. Include:
 - date/time;
