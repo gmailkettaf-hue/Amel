@@ -57,3 +57,4 @@ CREATE TABLE reel_reports (
   UNIQUE(reel_id,reporter_id,status)
 );
 CREATE INDEX idx_reel_reports_review ON reel_reports(status,created_at DESC);
+CREATE UNIQUE INDEX idx_reel_reports_active_unique ON reel_reports(reel_id,reporter_id) WHERE status IN ('pending','reviewing');
