@@ -65,6 +65,9 @@ Exact-head verification note: the moderation follow-up is committed at `992f3e57
 
 ## MCP follow-up — 2026-12-22
 - Implemented stateless MCP JSON-RPC HTTP transport and a narrow Reels tool catalog.
-- Added feed, public detail, owner library, and metadata-only draft tools, with server-side input validation and active artisan checks for owner operations.
+- Added feed, public detail, owner library, and read-only tools, with server-side input validation and active artisan checks for owner operations.
 - Added contract tests for supported protocol versions and tool exposure.
 - Exact-head CI is required before treating this commit as verified.
+
+
+MCP safety refinement: the initial MCP tool set is read-only (feed, public detail, and authenticated artisan library). Draft creation was deliberately withheld because the existing draft mutation does not yet have a proven idempotency contract. The endpoint validates JSON content negotiation and JSON-RPC request IDs; no MCP write operation is exposed.

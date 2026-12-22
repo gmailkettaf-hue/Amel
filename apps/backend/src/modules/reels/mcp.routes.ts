@@ -13,10 +13,6 @@ const feedInput = z.object({
   limit: z.number().int().min(1).max(30).default(12),
 }).strict();
 const idInput = z.object({ id: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
-const draftInput = z.object({
-  mediaAssetId: z.string().trim().min(1).max(256),
-  caption: z.string().trim().max(2200).nullable().optional(),
-}).strict();
 
 type JsonRpcId = string | number | null;
 type JsonRpcRequest = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
@@ -48,10 +44,6 @@ export const reelsMcpTools = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
-    name: "reels.create_draft",
-    description: "Create Reel metadata as a draft. This does not upload, process, or publish video media.",
-    inputSchema: { type: "object", properties: { mediaAssetId: { type: "string", minLength: 1, maxLength: 256 }, caption: { type: ["string", "null"], maxLength: 2200 } }, required: ["mediaAssetId"], additionalProperties: false },
-  },
 ] as const;
 
 async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
@@ -72,22 +64,11 @@ async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
     const reel = await service(c).getPublic(parsed.data.id);
     return reel ? toolResult({ reel }) : toolError("Reel not found.");
   }
-  if (name === "reels.library" || name === "reels.create_draft") {
+  if (name === "reels.library") {
     const account = await getAccountById(c.env.DB, c.get("auth").userId);
     if (!account || account.user.status !== "active" || !account.roles.includes("artisan")) return toolError("An active artisan account is required.");
     if (!await getArtisanProfile(c.env.DB, account.user.id)) return toolError("An artisan profile is required.");
-    if (name === "reels.library") return toolResult({ items: await service(c).listOwnerLibrary("artisan", account.user.id) });
-    const parsed = draftInput.safeParse(rawArgs);
-    if (!parsed.success) return toolError("Invalid draft arguments.");
-    const created = await service(c).createDraft({
-      publisherType: "artisan",
-      publisherId: account.user.id,
-      createdBy: account.user.id,
-      mediaAssetId: parsed.data.mediaAssetId,
-      caption: parsed.data.caption,
-      isFree: true,
-    });
-    return toolResult({ ...created, publicationState: "draft", mediaUploadAvailable: false });
+    return toolResult({ items: await service(c).listOwnerLibrary("artisan", account.user.id) });
   }
   return toolError("Unknown Reels tool.");
 }
@@ -96,11 +77,16 @@ export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
   app.post("/api/v1/mcp/reels", accountsAuth.requireAuth(), async (c) => {
     const account = await getAccountById(c.env.DB, c.get("auth").userId);
     if (!account || account.user.status !== "active") throw new ForbiddenError("Active account required.");
+    const contentType = c.req.header("Content-Type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) return c.json(rpcError(null, -32600, "Content-Type must be application/json."), 415);
+    const accept = c.req.header("Accept") ?? "";
+    if (!accept.includes("application/json") || !accept.includes("text/event-stream")) return c.json(rpcError(null, -32600, "Accept must include application/json and text/event-stream."), 406);
     const body = await c.req.json<JsonRpcRequest>().catch(() => null);
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") return c.json(rpcError(null, -32600, "Invalid JSON-RPC request."), 400);
     const id = typeof body.id === "string" || typeof body.id === "number" ? body.id : null;
     const hasId = body.id !== undefined;
     if (body.method === "notifications/initialized" && !hasId) return c.body(null, 202);
+    if (!hasId || (typeof body.id !== "string" && typeof body.id !== "number" && body.id !== null)) return c.json(rpcError(null, -32600, "A valid JSON-RPC request ID is required."), 400);
     if (body.method === "ping") return c.json(rpcResult(id, {}));
     if (body.method === "initialize") {
       const params = body.params && typeof body.params === "object" ? body.params as Record<string, unknown> : {};
@@ -110,7 +96,7 @@ export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
         protocolVersion: version,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "amal-reels", version: "1.0.0" },
-        instructions: "Reels tools are scoped to Reels services. Draft creation stores metadata only; media upload and playback are not enabled.",
+        instructions: "Reels tools are read-only and scoped to Reels services. Media upload, processing, and playback are not enabled.",
       }));
     }
     if (body.method === "tools/list") return c.json(rpcResult(id, { tools: reelsMcpTools }));

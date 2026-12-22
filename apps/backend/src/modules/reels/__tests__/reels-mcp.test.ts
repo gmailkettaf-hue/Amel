@@ -12,6 +12,6 @@ describe("Reels MCP contract", () => {
       "reels.feed", "reels.get", "reels.library", "reels.create_draft",
     ]);
     expect(reelsMcpTools.every(tool => tool.inputSchema.additionalProperties === false)).toBe(true);
-    expect(reelsMcpTools.find(tool => tool.name === "reels.create_draft")?.description).toContain("does not upload");
+    expect(reelsMcpTools.some(tool => tool.name.includes("create") || tool.name.includes("delete"))).toBe(false);
   });
 });
