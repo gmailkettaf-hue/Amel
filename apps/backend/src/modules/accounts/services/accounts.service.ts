@@ -77,8 +77,8 @@ export class AccountsService {
   }
 
   private assertTokenConfiguration(): void {
-    if (!this.env.JWT_SECRET || this.env.JWT_SECRET.length < 32) {
-      throw new ServiceUnavailableError("JWT_SECRET must be configured with at least 32 characters");
+    if (!this.env.JWT_SECRET || this.env.JWT_SECRET.length < 32 || !this.env.AUTH_PEPPER || this.env.AUTH_PEPPER.length < 32) {
+      throw new ServiceUnavailableError("JWT_SECRET and AUTH_PEPPER must each be configured with at least 32 characters");
     }
   }
 
@@ -185,7 +185,7 @@ export class AccountsService {
     await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
     const userId = ulid();
     const challengeId = ulid();
-    const passwordHash = await hashPassword(input.password);
+    const passwordHash = await hashPassword(input.password, this.env.AUTH_PEPPER);
     const expiresAt = now + OTP_TTL_MS;
 
     try {
@@ -282,7 +282,7 @@ export class AccountsService {
     const user = await this.repository.findUserByPhone(phone);
     const credential = user ? await this.repository.getCredential(user.id) : null;
     if (!user || !credential || user.status !== "active" ||
-        !(await verifyPassword(input.password, credential.password_hash))) {
+        !(await verifyPassword(input.password, credential.password_hash, this.env.AUTH_PEPPER))) {
       throw new UnauthorizedError("Invalid phone number or password");
     }
     if (passwordNeedsRehash(credential.password_hash)) {
