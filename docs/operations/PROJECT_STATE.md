@@ -90,3 +90,16 @@ Update this ledger whenever a material fact changes. Include:
 - next required verification.
 
 Never overwrite uncertainty with an assumption. Keep historical evidence clearly labeled historical.
+
+
+## 9. Reels workstream — 2026-12-22
+
+- **Constitution:** v6.6 on branch feat/reels-foundation-v6.6. This branch is based on the PR #12 product-direction branch and must remain stacked until its base is integrated or the PR base is deliberately retargeted.
+- **Verified baseline:** the inspected backend registers Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, and Admin; no Reels module is registered.
+- **Verified baseline:** migrations 0001–0014 contain no Reels migration; scripts/table-ownership.json contains no Reels-owned tables.
+- **Verified baseline:** existing public contracts include Accounts identity lookup, Artisans profile/offerings lookup, and Catalog category/search. Reels must consume public contracts rather than foreign-table SQL.
+- **Added:** apps/backend/src/modules/reels/module.md defines ownership, public API status, dependencies, MCP boundary, provisional events, and test/DoD requirements.
+- **Added:** docs/reels/implementation-plan.md records the staged Reels workstream and Phase 0 findings.
+- **Not implemented:** no Reels runtime routes, schema, migration, media pipeline, feed, UI, MCP server/tools, or deployment were added in this phase.
+- **Safety:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
+- **Next action:** inspect exact auth, artisan public identity, moderation, migration, frontend, and test contracts, then implement the smallest additive Reels vertical slice with tests.
