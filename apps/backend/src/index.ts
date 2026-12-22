@@ -4,7 +4,7 @@ import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { registerCustomerRoutes } from "./modules/customers";
 import { registerArtisanRoutes } from "./modules/artisans";
-import { registerReelsRoutes } from "./modules/reels";
+import { registerReelsMcpRoutes, registerReelsRoutes } from "./modules/reels";
 import { registerRequestRoutes } from "./modules/requests";
 import { registerQuoteRoutes } from "./modules/quotes";
 import { registerServiceRoutes } from "./modules/services";
@@ -27,6 +27,7 @@ registerCatalogRoutes(app);
 registerCustomerRoutes(app);
 registerArtisanRoutes(app);
 registerReelsRoutes(app);
+registerReelsMcpRoutes(app);
 registerRequestRoutes(app);
 registerQuoteRoutes(app);
 registerServiceRoutes(app);

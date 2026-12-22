@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { ForbiddenError } from "@amal/errors";
-import { getAccountById } from "../accounts";
+import { accountsAuth, getAccountById } from "../accounts";
+
 import { getArtisanProfile } from "../artisans";
 import type { AppEnv } from "../../types";
 import { ReelsService } from "./services/reels.service";
@@ -92,11 +92,7 @@ async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
 }
 
 export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
-  app.post("/api/v1/mcp/reels", async (c, next) => {
-    const authorization = c.req.header("Authorization");
-    if (!authorization?.startsWith("Bearer ")) return c.json(rpcError(null, -32001, "Bearer access token is required."), 401);
-    await next();
-  }, async (c) => {
+  app.post("/api/v1/mcp/reels", accountsAuth.requireAuth(), async (c) => {
     const body = await c.req.json<JsonRpcRequest>().catch(() => null);
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") return c.json(rpcError(null, -32600, "Invalid JSON-RPC request."), 400);
     const id = typeof body.id === "string" || typeof body.id === "number" ? body.id : null;
