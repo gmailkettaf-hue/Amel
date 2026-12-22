@@ -1,6 +1,6 @@
 # AMAL deployment and recovery runbook
 
-This runbook records the remaining operator actions. It does not authorize a production release.
+This runbook records operational controls remaining after the backend launch. The production Worker is live; this document does not declare the full marketplace/frontend launch complete.
 
 ## GitHub Actions configuration
 
@@ -43,13 +43,20 @@ After the repository secret/variables and restore gate are ready:
 4. Verify D1 binding points to `amal-staging`, expected APP_ENV is `staging`, and scheduled triggers are present.
 5. Run API integration/smoke checks with non-production data. Registration/OTP remains blocked until ADR-002's Algerian SMS provider is implemented; the deterministic development OTP must not be enabled in staging.
 
-## Production release
+## Production backend already deployed
 
-Production is manual-only and requires the GitHub production Environment approval. Before dispatch:
-- staging acceptance is complete;
-- production restore drill is independently signed off;
-- production domain, CORS, CSP, HSTS, rate limits and monitoring are configured;
-- the SMS provider decision and implementation are complete for public user registration;
-- an authorized reviewer approves the release.
+The production Worker `amal-backend` is deployed at `https://amal-backend.wissal-algeria.workers.dev`. The deployment workflow created a fresh encrypted pre-deployment backup, deployed the Worker, installed the production JWT secret and passed the live `/health` check. The production D1 database was not restored or data-mutated by that launch. The independent Worker `amel` was not modified.
 
-After deployment, confirm `https://amal-backend.wissal-algeria.workers.dev/health` and perform post-release smoke checks. Never use the placeholder Worker `amel` as the AMAL production service.
+The production restore workflow is the workflow that performed the deployment: its `deploy-production` job depends on a successful disposable-D1 `restore-drill` and uses the GitHub `production` Environment. The separate `deploy-production.yml` workflow is manual-only and is not the historical launch record.
+
+## Remaining before full marketplace launch
+
+- Create and deploy the customer, artisan and admin frontends. The connected Cloudflare account currently has no Pages projects.
+- Establish final frontend domains and set `CORS_ALLOWED_ORIGINS` to exact origins; do not use wildcard origins.
+- Verify production CSP and HSTS against the actual hosted frontend/API topology.
+- Configure Cloudflare Edge rate-limit rules and a redacted external logs/error sink.
+- Select and implement an Algeria-capable SMS/OTP provider through a superseding ADR-002. Do not enable the development OTP in staging or production.
+- Run production API smoke checks for API version and anonymous denial, then authenticated workflow acceptance using safe test accounts.
+- Verify alerts, incident ownership and recovery contacts.
+
+Never use the unrelated Worker `amel` as the AMAL production service.
