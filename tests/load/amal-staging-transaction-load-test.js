@@ -99,9 +99,21 @@ export default function () {
   }, artisan.accessToken), 201, "artisan submit quote");
   if (!quote.id || quote.status !== "pending") abort("Quote state invalid");
 
-  expectStatus(request("PATCH", "/api/v1/quotes/" + quote.id + "/decision", {
-    decision: "accepted",
-  }, customer.accessToken), 204, "customer accept quote");
+  expectStatus(request("POST", "/api/v1/quotes", {
+    requestId: createdRequest.id, amount: 4500,
+    description: "Duplicate quote must be rejected", estimatedDays: 2,
+  }, artisan.accessToken), 409, "duplicate artisan quote");
+
+  const decisionParams = { headers: { "Content-Type": "application/json", Authorization: "Bearer " + customer.accessToken } };
+  const decisions = http.batch([
+    { method: "PATCH", url: BASE + "/api/v1/quotes/" + quote.id + "/decision", body: JSON.stringify({ decision: "accepted" }), params: decisionParams },
+    { method: "PATCH", url: BASE + "/api/v1/quotes/" + quote.id + "/decision", body: JSON.stringify({ decision: "accepted" }), params: decisionParams },
+  ]);
+  const decisionStatuses = decisions.map(response => response.status).sort((a, b) => a - b);
+  const singleWinner = decisionStatuses[0] === 204 && decisionStatuses[1] === 409;
+  check(decisions, { "concurrent quote acceptance has exactly one winner": () => singleWinner });
+  if (!singleWinner) abort("Concurrent quote acceptance returned statuses " + decisionStatuses.join(","));
+
 
   const services = expectStatus(request("GET", "/api/v1/services/me", null, artisan.accessToken), 200, "artisan services list");
   const service = (services.services || []).find(x => x.request_id === createdRequest.id);
