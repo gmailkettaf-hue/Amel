@@ -7,15 +7,15 @@
 - **Recorded:** 2026-12-22.
 - **Repository:** gmailkettaf-hue/Amel.
 - **Branch:** feat/amal-brain-foundation-v1.
-- **Current branch HEAD:** `ac3c762bc14a668495bd6840712d5b10c7d6b993` at the last Brain documentation update; refresh the branch ref before continuing.
+- **Current branch HEAD:** `700fa56e7bbf448f9ad50f77bfb99b83c588252d` at the last exact-head CI pass; refresh the branch ref before continuing.
 - **Base:** branch created from PR #12 head f5d2d33d1e6b3a7a6b5e86a33392e23a47c1b407; this is stacked on the open PR #12 branch docs/final-platform-reels-ads. Do not merge into main or assume PR #12 is merged.
 - **Goal:** establish AMAL BRAIN as the MCP coordination layer, distinct from the AMAL CORE presentation/navigation interface.
 - **Completed:** Constitution 6.8; Brain module ownership documentation; stateless MCP HTTP client; configured-server gateway; authenticated tool discovery/invocation routes; unit tests for handshake, bearer forwarding, endpoint validation, unknown tools, and unavailable servers.
 - **Verified baseline:** backend registers 11 existing modules and no Reels routes; migrations 0001–0014 contain no Reels migration; table-ownership.json has no Reels entries. Existing public APIs include Accounts identity lookup, Artisans profile/offerings, and Catalog category/search.
-- **Tests:** Brain tests are committed but exact-head GitHub Actions validation is pending; no test pass is claimed yet.
+- **Tests:** exact-head GitHub Actions run `51142483211` passed: typecheck, lint, architecture validation, unit/integration tests with coverage, Playwright E2E, and all-workspace build.
 - **Production:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
 - **Open work:** exact-head CI; configure a real Reels MCP URL only in an approved environment; expand capability registration for other applications after their MCP contracts exist; model-based planning remains a separate decision. Media architecture requires an ADR before provider activation. Current frontends are customer/artisan/admin; Core/Display/Reels/Advertising app workspaces are not present in the inspected tree.
-- **Next single action:** inspect exact-head CI and repair every Brain-specific failure before opening/reviewing its draft PR.
+- **Next single action:** review PR #16's Brain contracts and remaining release integration requirements; keep it Draft until explicitly approved for merge.
 - **Non-goals:** do not merge PR #12 or this branch, deploy, change databases, provision paid services, alter secrets, or touch Worker amel without explicit authorization.
 
 
@@ -82,8 +82,8 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 
 ### AMAL BRAIN handoff — 2026-12-22
 
-- New branch `feat/amal-brain-foundation-v1`, based on Reels branch head `b81156e1a3c14d23d2ed8aa1e9b6ffbf1f1ca788`.
+- New branch `feat/amal-brain-foundation-v1`, latest verified code head `700fa56e7bbf448f9ad50f77bfb99b83c588252d`, based on Reels branch head `b81156e1a3c14d23d2ed8aa1e9b6ffbf1f1ca788`.
 - Constitution is now 6.8 on this branch. CORE is the UI/launcher; BRAIN is the MCP coordination layer; DISPLAY remains deferred.
 - Brain endpoints: `GET /api/v1/brain/tools`, `POST /api/v1/brain/tools/call`. Optional `REELS_MCP_URL` is not configured by this change.
 - No model provider, paid API, deployment, secret, database migration, or Cloudflare resource was changed.
-- CI must validate the exact latest commit before any completion claim.
+- Exact-head CI run `51142483211` passed on the recorded commit; re-run CI for any subsequent code change.
