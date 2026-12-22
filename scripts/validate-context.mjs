@@ -7,6 +7,7 @@ const required = [
   ["docs/operations/PROJECT_STATE.md", ["Identity and invariants", "Current blockers", "Workstream order", "State update rule"]],
   ["docs/operations/DECISION_LOG.md", ["Approved product decisions", "Change-control rules"]],
   ["docs/operations/SESSION_HANDOFF.md", ["Current handoff", "Goal:", "Tests:", "Next single action:"]],
+  ["docs/operations/START_HERE.md", ["Mandatory start sequence", "Hard stop conditions", "End-of-session"]],
   ["docs/architecture/safe-repair-blueprint.md", ["Safety invariants", "Stop / rollback triggers"]]
 ];
 
