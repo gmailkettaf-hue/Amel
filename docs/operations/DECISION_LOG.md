@@ -29,7 +29,7 @@ This is the durable record of approved decisions and material changes. It comple
 |---|---|---|---|
 | D-009 | AMAL CORE is a lightweight central connector/coordinator; Customer, Artisan, Reels, Advertising, and Admin own independent application/business domains. Independence begins with code/domain boundaries and contracts; it does not force separate databases, Workers, or microservices immediately. | User approval in the 2026-12-22 Reels architecture discussion; Constitution v6.6 | Approved direction |
 | D-010 | Display is a presentation-only client receiving display content from CORE; it does not own business logic or access application databases. | User clarification in the 2026-12-22 Reels architecture discussion; Constitution v6.6 | Approved direction |
-| D-011 | MCP is the approved interface for bounded cross-application capability access where required; tools must enforce identity, permissions, ownership, and invoke the owning application's services. No direct database tools. | User direction in the 2026-12-22 architecture discussion; Constitution v6.6 | Approved direction |
+| D-011 | MCP was previously selected for bounded cross-application capability access. | Superseded by D-015; retained as historical decision | Superseded |
 | D-012 | Reels is an independent product/application domain. A non-subscribed artisan's current free publishing policy is one active free Reel at a time; distribution expiry does not delete the Reel from its owner's library. Policy details remain changeable within Reels. | User approval in the 2026-12-22 Reels discussion; Constitution v6.6 | Approved direction |
 
 
@@ -45,7 +45,7 @@ This is the durable record of approved decisions and material changes. It comple
 
 | ID | Decision | Authority / evidence | Status |
 |---|---|---|---|
-| D-013 | Separate AMAL BRAIN as the MCP coordination layer from AMAL CORE, which remains presentation/navigation only. BRAIN starts as a separately owned module inside the existing Worker; application modules retain data, authorization, and business logic. No paid model provider is connected. | User instruction to proceed with AMAL BRAIN; Constitution 6.8 and docs/brain/architecture.md | Implemented foundation; exact-head CI passed on 700fa56e7bbf448f9ad50f77bfb99b83c588252d (run 51142483211) |
+| D-013 | AMAL BRAIN was previously proposed as an MCP coordination layer. | Superseded by D-015; retained as historical decision | Superseded |
 
 Implementation boundary: BRAIN forwards the caller bearer token to configured HTTPS MCP endpoints. It never accepts an endpoint from request input, accesses application tables, or bypasses the owning server's authorization. Reels endpoint configuration remains unset until explicitly configured in a later environment step.
 
@@ -80,3 +80,14 @@ Implementation boundary: BRAIN forwards the caller bearer token to configured HT
 - Full navigation unloads the previous document and permits its JS heap to be reclaimed; it does not guarantee immediate release of browser caches or service-worker resources.
 - Implementation inventory at decision time: `apps/customer`, `apps/artisan`, `apps/reels`, and `apps/admin` have frontend packages; CORE is maintained on its own PR branch; no `apps/advertising` frontend package was found on the Brain branch. This is a target architecture decision, not a claim that all five interfaces already exist.
 
+
+## 2026-12-22 — Remove AMAL BRAIN and MCP (Constitution 6.12)
+
+| ID | Decision | Authority / evidence | Status |
+|---|---|---|---|
+| D-015 | AMAL v1 has no AMAL BRAIN layer and no MCP transport/endpoints. Inside the current Modular Monolith, modules communicate through their existing public TypeScript APIs and direct in-process calls. Existing Events/Outbox are used only for genuinely asynchronous workflows. Do not add a central coordinator, duplicate REST layer, or event bus solely to connect modules. Reconsider a remote protocol or infrastructure boundary only when independently deployed services or a measured operational requirement make it necessary. | User explicitly approved removal of unnecessary Brain/MCP complexity on 2026-12-22; Constitution 6.12 | Approved |
+
+- Implementation removes the Brain module, its authenticated routes/client/tests, the Reels MCP endpoint/tests, and the unused REELS_MCP_URL binding.
+- Reels business services, HTTP API, data ownership, migrations, and frontend remain intact.
+- No database migrations were reverted or applied; no deployment, secret, paid service, or Cloudflare resource was changed.
+- Existing D-011 and D-013 are superseded, not erased, to preserve decision history.
