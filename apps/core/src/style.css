@@ -13,7 +13,7 @@
 html { min-width: 320px; background: var(--green); scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 a { color: inherit; }
-.core { min-height: 100vh; padding: 0 4.5vw; display: flex; flex-direction: column; overflow: hidden; }
+.core { min-height: 100vh; padding: 0 4.5vw; display: flex; flex-direction: column; }
 .topbar { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #ffffff1a; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #d7a65a88; border-radius: 13px; color: var(--gold); font-size: 29px; font-weight: 700; }
