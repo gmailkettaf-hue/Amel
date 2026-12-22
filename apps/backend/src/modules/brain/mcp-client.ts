@@ -77,6 +77,7 @@ export class McpHttpClient {
       response = await this.fetcher(this.endpoint.toString(), {
         method: "POST",
         headers,
+        redirect: "error",
         body: JSON.stringify({
           jsonrpc: "2.0",
           ...(id === undefined ? {} : { id }),
@@ -99,6 +100,7 @@ export class McpHttpClient {
     }
     const parsed = rpcResponseSchema.safeParse(raw);
     if (!parsed.success) throw new McpTransportError("MCP server returned an invalid JSON-RPC response.");
+    if (parsed.data.id !== id) throw new McpTransportError("MCP server returned a mismatched JSON-RPC response ID.");
     if (parsed.data.error) throw new McpTransportError(parsed.data.error.message);
     return parsed.data.result as T | undefined;
   }
