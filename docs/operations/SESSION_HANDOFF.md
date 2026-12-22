@@ -1,33 +1,21 @@
 # AMAL — Session Handoff
 
-> This file is the restart point for the next AI session. Verify the repository HEAD and refresh live facts before continuing. Replace the current handoff after each meaningful work session; preserve prior entries under History.
+> Restart point for the next AI session. Verify repository HEAD and refresh live facts before continuing.
 
 ## Current handoff
 
 - **Recorded:** 2026-12-22.
 - **Repository:** gmailkettaf-hue/Amel.
-- **Branch:** chore/remove-brain-mcp-v1 (cleanup branch; verify live HEAD).
-- **Goal:** remove AMAL BRAIN and MCP from AMAL v1; retain modular-monolith public API boundaries and asynchronous Events/Outbox only where needed.
-- **Constitution:** 6.12; decision D-015 supersedes D-011 and D-013.
-- **Changes made:** deleted Brain module/routes/client/tests, Reels MCP endpoint/tests, removed MCP registration and REELS_MCP_URL; updated Reels documentation and decision/state records.
-- **Retained:** Reels business routes/services/repositories, migrations and ownership, independent frontends, AMAL CORE design, and existing Outbox/event infrastructure.
-- **Validation:** cleanup-branch CI must complete before claiming tests/build pass. Prior PR #16 CI success is only evidence for the pre-removal head.
-- **Safety:** no merge, deployment, D1 migration execution, paid resource, secret, or Cloudflare resource change.
-
-- **Recorded:** 2026-12-22.
-- **Repository:** gmailkettaf-hue/Amel.
-- **Branch:** feat/amal-brain-foundation-v1.
-- **Current branch HEAD:** `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`; exact-head CI run `51153277762` is queued and must be checked before claiming verification.
-- **Base:** branch created from PR #12 head f5d2d33d1e6b3a7a6b5e86a33392e23a47c1b407; this is stacked on the open PR #12 branch docs/final-platform-reels-ads. Do not merge into main or assume PR #12 is merged.
-- **Goal:** establish AMAL BRAIN as the MCP coordination layer, distinct from the AMAL CORE presentation/navigation interface.
-- **Completed:** Constitution 6.9; Brain module ownership documentation; stateless MCP HTTP client; configured-server gateway; authenticated tool discovery/invocation routes; redirect rejection and JSON-RPC response-ID validation with tests.
-- **Verified baseline:** backend registers 11 existing modules and no Reels routes; migrations 0001–0014 contain no Reels migration; table-ownership.json has no Reels entries. Existing public APIs include Accounts identity lookup, Artisans profile/offerings, and Catalog category/search.
-- **Tests:** previous exact-head run `51142927944` passed on `d4c8ff90385aab8da49525587f22827356f220d4`. The latest head `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e` has run `51153277762` queued; wait for its result.
-- **Production:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
-- **Open work:** confirm exact-head CI; integrate Reels MCP only after an approved environment endpoint is configured; add bounded MCP capability servers for other apps after their contracts are implemented. AI is explicitly out of AMAL v1 (Constitution 6.9). Media upload/processing/playback remains unavailable until the commercial provider decision. Display remains deferred.
-- **Next single action:** confirm run `51153277762` for the latest Brain head, then continue implementing and testing application-owned MCP contracts; keep PR #16 Draft until explicitly approved for merge.
-- **Non-goals:** do not merge PR #12 or this branch, deploy, change databases, provision paid services, alter secrets, or touch Worker amel without explicit authorization.
-
+- **Branch:** chore/remove-brain-mcp-v1.
+- **Base:** feat/reels-foundation-v6.6 (PR #14 branch). This cleanup PR is stacked on the Reels work; merge order and base must be rechecked before merge.
+- **Goal:** remove AMAL BRAIN and MCP from AMAL v1 while preserving the modular-monolith boundaries and existing Reels product work.
+- **Constitution:** v6.12. Decision D-015 supersedes D-011 and D-013; historical decisions remain documented.
+- **Removed:** Brain module/routes/client/tests, Reels MCP endpoint/tests, MCP route registration, and Brain-specific environment binding on the superseded Brain branch.
+- **Retained:** Reels business HTTP API, services, repositories, migrations, table ownership, frontend, CORE presentation/navigation rules, and ADR-007 independent frontend architecture.
+- **Communication model:** direct in-process calls through module public TypeScript APIs; existing Events/Outbox for genuinely asynchronous workflows. No central coordinator, MCP, duplicate REST layer, or new event bus.
+- **Validation:** exact-head CI for this cleanup branch is pending. Do not use the earlier successful PR #16 CI as evidence for this changed head.
+- **Safety:** no PR merge, production deployment, D1 migration execution, secret change, paid service, or Cloudflare resource change.
+- **Next action:** inspect PR #17 and its exact-head CI, fix any failures, then keep it Draft until reviewed. PR #16 is superseded and should remain closed.
 
 ## History
 
