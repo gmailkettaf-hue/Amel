@@ -13,7 +13,8 @@ beforeEach(()=>{failPath="";failWithError=false;vi.mocked(restoreSession).mockRe
 afterEach(()=>cleanup());
 describe("customer DOM",()=>{
 it("renders discovery, request and account areas",async()=>{render(<App/>);expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();expect(screen.getByRole("heading",{name:"اشرح لنا ما تحتاجه"})).toBeTruthy();});
-it("searches with text, commune and category and displays results",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never:{artisans:[{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null},{user_id:"a2",display_name:"سليم",bio:null,commune:"العلمة",years_experience:2,offering_id:"o2",title:"دهان",description:null,price_min:1500,price_max:3000}]} as never);render(<App/>);await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");await u.selectOptions(screen.getByLabelText("التخصص"),"cat1");await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("أحمد")).toBeTruthy();expect(screen.getByText("السعر بالاتفاق")).toBeTruthy();});
+it("searches with text, commune and category and displays results",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never:{artisans:[{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null},{user_id:"a2",display_name:"سليم",bio:null,commune:"العلمة",years_experience:2,offering_id:"o2",title:"دهان",description:null,price_min:1500,price_max:3000}]} as never);render(<App/>);await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");await u.selectOptions(screen.getByLabelText("التخصص"),"cat1");await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("أحمد")).toBeTruthy();
+ expect(await screen.findByText("حرفي مسجل على منصة أمال")).toBeTruthy();expect(screen.getByText("السعر بالاتفاق")).toBeTruthy();});
 it("shows no-result and search-error states",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{artisans:[]} as never);render(<App/>);await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();});
 it("registers and verifies a new customer",async()=>{const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);await u.click(screen.getByRole("button",{name:"حساب جديد"}));await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون تجريبي");await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));expect(await screen.findByText("رمز التجربة: 000000")).toBeTruthy();await u.type(screen.getByLabelText("رمز التحقق"),"000000");await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();});
 it("rejects a wrong role and handles login failure",async()=>{const u=userEvent.setup();vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["artisan"]}});render(<App/>);await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));expect((await screen.findAllByText("هذا الحساب ليس حساب زبون.")).length).toBeGreaterThan(0);expect(logout).toHaveBeenCalled();});
@@ -221,4 +222,37 @@ vi.mocked(api).mockRejectedValue("offline");
 render(<App/>);
 expect((await screen.findAllByText("تعذر تحميل طلباتك")).length).toBeGreaterThan(0);
 });
+
+it("loads the discovery feed and exercises category shortcuts and errors",async()=>{
+ const u=userEvent.setup();
+ const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
+ const artisanWithoutDescription={...artisan,user_id:"a2",display_name:"علي",offering_id:"o2",description:null};
+ vi.mocked(api).mockImplementation(async p=>{
+  const path=String(p);
+  if(path.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
+  if(path.includes("/api/v1/artisans?"))return {artisans:[artisan,artisanWithoutDescription]} as never;
+  return {} as never;
+ });
+ render(<App/>);
+ expect(await screen.findByText("أحمد")).toBeTruthy();
+ await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");
+ await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
+ await u.clear(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}));
+ await u.clear(screen.getByRole("textbox",{name:"البلدية"}));
+ await u.click(screen.getByRole("button",{name:"كل التخصصات"}));
+ expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
+ vi.mocked(api).mockImplementation(async p=>{
+  if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
+  if(String(p).includes("/api/v1/artisans?"))return Promise.reject("offline");
+  return {} as never;
+ });
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect((await screen.findAllByText("تعذر تحميل التخصص")).length).toBeGreaterThan(0);
+ vi.mocked(api).mockRejectedValue(new Error("category unavailable"));
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect((await screen.findAllByText("category unavailable")).length).toBeGreaterThan(0);
+});
+
 });
