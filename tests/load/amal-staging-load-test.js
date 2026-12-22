@@ -1,3 +1,4 @@
+/* global __ENV */
 // AMAL staging-only load test. Never target production.
 import http from "k6/http";
 import { check, sleep } from "k6";
