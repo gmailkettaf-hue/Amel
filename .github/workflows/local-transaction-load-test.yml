@@ -55,13 +55,6 @@ jobs:
           echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           echo "AUTH_PEPPER=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-      - name: Provide ephemeral secrets to local Worker
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          printf 'JWT_SECRET="%s"\\nAUTH_PEPPER="%s"\\n' "$JWT_SECRET" "$AUTH_PEPPER" > apps/backend/.dev.vars.loadtest
-          chmod 600 apps/backend/.dev.vars.loadtest
-
       - name: Apply migrations to ephemeral local D1
         working-directory: apps/backend
         run: pnpm exec wrangler d1 migrations apply amal-loadtest-2026 --local --env loadtest --persist-to "$RUNNER_TEMP/amal-local-d1"
@@ -72,7 +65,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          printf 'JWT_SECRET=%s\\nAUTH_PEPPER=%s\\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars
+          printf 'JWT_SECRET=%s\nAUTH_PEPPER=%s\n' "$JWT_SECRET" "$AUTH_PEPPER" > .dev.vars
 
       - name: Start local Worker with isolated local D1
         shell: bash
@@ -117,4 +110,4 @@ jobs:
           if [ -f "$RUNNER_TEMP/amal-local-worker.pid" ]; then
             kill "$(cat "$RUNNER_TEMP/amal-local-worker.pid")" 2>/dev/null || true
           fi
-          rm -f apps/backend/.dev.vars.loadtest
+          rm -f apps/backend/.dev.vars apps/backend/.dev.vars.loadtest
