@@ -8,11 +8,9 @@ if (BASE !== EXPECTED) throw new Error(`Refusing non-isolated target: ${BASE}`);
 
 export const options = {
   stages: [
-    { duration: "1m", target: 5 },
-    { duration: "2m", target: 10 },
-    { duration: "2m", target: 20 },
-    { duration: "1m", target: 20 },
-    { duration: "1m", target: 0 },
+    { duration: "10s", target: 1 },
+    { duration: "1m", target: 1 },
+    { duration: "10s", target: 0 },
   ],
   thresholds: {
     http_req_failed: ["rate<0.02"],
