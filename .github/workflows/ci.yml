@@ -2,7 +2,7 @@ name: AMAL CI
 
 on:
   push:
-    branches: [main, dev, staging, feat/reels-foundation-v6.6, feat/amal-brain-foundation-v1]
+    branches: [main, dev, staging, feat/reels-foundation-v6.6]
   pull_request:
     branches: [main, dev, staging, docs/final-platform-reels-ads, feat/reels-foundation-v6.6]
 
