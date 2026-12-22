@@ -2,7 +2,7 @@
 
 **Constitution:** 6.6
 **Branch:** feat/reels-foundation-v6.6
-**Status:** Phase 0 baseline documented; first pure domain-policy slice implemented. Test execution remains unverified.
+**Status:** Phase 0 baseline documented; first domain-policy and persistence slice implemented. Test execution remains unverified.
 
 ## Guardrails
 
@@ -32,9 +32,9 @@
 ## Phase 0 findings
 
 - Backend currently registers Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, and Admin.
-- The inspected branch contains migrations 0001 through 0014; none is a Reels migration.
-- apps/backend/src/index.ts does not register Reels routes or maintenance.
-- scripts/table-ownership.json has no Reels-owned table entries.
+- Baseline contained migrations 0001 through 0014; additive migration 0015_reels.sql now creates the Reels-owned `reels` table.
+- apps/backend/src/index.ts still does not register Reels routes or maintenance; no HTTP surface is exposed yet.
+- scripts/table-ownership.json now assigns `reels` to the Reels module.
 - Existing public contracts include Accounts identity lookup, Artisans profile/offerings lookup, and Catalog category/search functions.
 - Media upload/processing/storage is not implemented as a Reels subsystem in the inspected code. The constitution requires a separate media ADR before paid activation.
 - Current frontends in the inspected repository are apps/customer, apps/artisan, and apps/admin; Core, Display, Reels, and Advertising application workspaces are not present in that tree. Their introduction must be incremental and must not be represented as already implemented.
@@ -43,12 +43,16 @@
 
 Phase 0 is accepted only when the repository baseline is documented and the first implementation can reuse existing public contracts without crossing ownership boundaries. No production deployment or paid resource is part of this phase.
 
-## Phase 1 progress — pure domain policy
+## Phase 1 progress — domain policy and persistence
 
 - Added apps/backend/src/modules/reels/services/reels-policy.service.ts.
 - Added apps/backend/src/modules/reels/__tests__/reels-policy.test.ts.
 - Implemented configurable free-active-Reel policy with default limit 1.
 - Implemented publication transition validation and separate distribution eligibility.
 - Encoded the rule that distribution expiry does not remove a non-deleted Reel from its owner's library.
-- No DB schema, migration, upload/storage integration, routes, feed, UI, or MCP server/tools were added.
+- Added additive `apps/backend/migrations/0015_reels.sql` and registered `reels` in `scripts/table-ownership.json`.
+- Added ReelsRepository draft creation, owner-library reads, guarded publication transitions, and independent distribution updates.
+- Added ReelsService to apply lifecycle policy and return a conflict when the configured free-active limit is reached.
+- The conditional INSERT checks the configured free-active limit atomically; the policy remains changeable inside Reels without changing other apps.
+- Media bytes, upload/storage provider, HTTP routes, feed, UI, moderation workflow, and MCP server/tools remain unimplemented.
 - Test execution is pending CI for the current branch head.
