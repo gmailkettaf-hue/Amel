@@ -42,3 +42,13 @@
 ## Current acceptance gate
 
 Phase 0 is accepted only when the repository baseline is documented and the first implementation can reuse existing public contracts without crossing ownership boundaries. No production deployment or paid resource is part of this phase.
+
+## Phase 1 progress — pure domain policy
+
+- Added apps/backend/src/modules/reels/services/reels-policy.service.ts.
+- Added apps/backend/src/modules/reels/__tests__/reels-policy.test.ts.
+- Implemented configurable free-active-Reel policy with default limit 1.
+- Implemented publication transition validation and separate distribution eligibility.
+- Encoded the rule that distribution expiry does not remove a non-deleted Reel from its owner's library.
+- No DB schema, migration, upload/storage integration, routes, feed, UI, or MCP server/tools were added.
+- Test execution is pending CI for the current branch head.
