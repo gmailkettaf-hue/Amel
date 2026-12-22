@@ -2,10 +2,10 @@ name: AMAL Isolated Transaction Load Test
 
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["AMAL Isolated Load-Test Environment"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "tests/load/amal-staging-transaction-load-test.js"
 
 permissions:
   contents: read
@@ -16,10 +16,13 @@ concurrency:
 
 jobs:
   transaction-load:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Validate isolated target
         env:
           BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
