@@ -12,7 +12,7 @@
 - Main branch: `main`.
 - Current documentation work branch: `docs/final-platform-reels-ads`.
 - Current PR: [#12](https://github.com/gmailkettaf-hue/Amel/pull/12), open and unmerged at last verification; verify again before work.
-- Product constitution: `/CONSTITUTION.md`, v6.8 on `feat/amal-brain-foundation-v1`; verify branch/PR status before relying on it.
+- Product constitution: `/CONSTITUTION.md`, v6.9 on `feat/amal-brain-foundation-v1`; verify branch/PR status before relying on it.
 - AMAL BRAIN is the MCP coordination layer; AMAL CORE is presentation/navigation only. Admin remains a separate protected application.
 - Customer and artisan are one intended user application with role-adaptive experiences; do not claim this exists until code and E2E evidence prove it.
 - Customer experience target: Instagram-inspired. Artisan experience target: Facebook-inspired. Preserve Amal branding; do not copy proprietary assets/code.
@@ -178,3 +178,14 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - BRAIN forwards the caller bearer token; target MCP servers retain responsibility for authorization and business rules. Endpoints must be HTTPS and are deployment-configured, never caller-controlled.
 - No endpoint is configured, no model provider/API key is connected, and no paid service or Cloudflare resource is provisioned.
 - Exact-head GitHub Actions run 51142483211 passed on 700fa56e7bbf448f9ad50f77bfb99b83c588252d: typecheck, lint, backup/shell checks, context validation, architecture validation, unit/integration tests with coverage, E2E, and all-workspace build. PR #16 remains Draft/open/unmerged; no deployment or endpoint configuration.
+
+
+## 2026-12-22 — Current implementation checkpoint (supersedes older snapshots above)
+
+- Re-verified open Draft PRs: #14 Reels (head `0668f773d2a14a5e0fd64df119bd200c15215db2`), #15 Core (head `b0598b99ddede86cf0290bdce8a5983db91785d9`), and #16 Brain (latest head `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`). None is merged.
+- PR #14 exact-head CI run `51141597379` passed on its recorded head; Reels remains blocked from production by the deliberately deferred media pipeline and final vertical-video UX.
+- PR #15 exact-head CI run `51138750567` passed on its recorded head; the approved 60/40 launcher remains presentation/navigation-only. Final landing-page journey is intentionally undecided.
+- PR #16 adds MCP redirect rejection and JSON-RPC response-ID matching with tests. Constitution advanced to v6.9: AMAL v1 uses no AI model, AI agent, model provider, or model API key. BRAIN is deterministic application code and MCP coordination only.
+- Exact-head CI for Brain head `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e` is queued as run `51153277762`; do not claim it passed until completed.
+- No MCP endpoint is configured; no app-to-app live MCP integration is active. No paid service, production resource, secret, migration, or deployment was changed.
+- PR #12 and PR #13 remain open documentation/product-direction dependencies; do not merge or retarget stacked PRs without reviewing their current base/head state.
