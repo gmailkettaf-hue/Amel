@@ -1,0 +1,59 @@
+name: AMAL Isolated Transaction Load Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      vus:
+        description: Maximum concurrent virtual users (capped at 20 for initial transaction validation)
+        required: false
+        default: "20"
+      duration:
+        description: Transaction profile duration
+        required: false
+        default: "7m"
+  push:
+    branches: [main]
+    paths:
+      - "tests/load/amal-staging-transaction-load-test.js"
+      - ".github/workflows/staging-transaction-load-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  transaction-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate isolated target and inputs
+        env:
+          BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
+          VUS: ${{ inputs.vus || '20' }}
+        run: |
+          set -euo pipefail
+          test "$BASE_URL" = "https://amal-backend-loadtest.wissal-algeria.workers.dev"
+          case "$VUS" in 5|10|20) ;; *) echo "VUS must be 5, 10, or 20"; exit 1 ;; esac
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates gnupg
+          curl -fsSL https://dl.k6.io/key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install -y k6
+      - name: Run complete customer-artisan transaction lifecycle
+        env:
+          BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
+        run: |
+          set -euo pipefail
+          k6 run --summary-export=amal-transaction-summary.json tests/load/amal-staging-transaction-load-test.js
+      - name: Upload transaction test summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amal-isolated-transaction-summary-${{ github.run_id }}
+          path: amal-transaction-summary.json
+          if-no-files-found: warn
+          retention-days: 30
