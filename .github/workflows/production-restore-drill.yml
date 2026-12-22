@@ -198,6 +198,7 @@ jobs:
       - name: Deploy production Worker and JWT secret
         run: |
           set -Eeuo pipefail
+          pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-production --remote --env production
           pnpm deploy:prod
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env production
           if ! pnpm --filter @amal/backend exec wrangler secret list --env production | grep -q AUTH_PEPPER; then
