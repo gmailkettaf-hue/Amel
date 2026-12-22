@@ -286,7 +286,7 @@ export class AccountsService {
       throw new UnauthorizedError("Invalid phone number or password");
     }
     if (passwordNeedsRehash(credential.password_hash)) {
-      await this.repository.updatePasswordHash(user.id, await hashPassword(input.password), now);
+      await this.repository.updatePasswordHash(user.id, await hashPassword(input.password, this.env.AUTH_PEPPER), now);
     }
 
     const roles = await this.repository.getRoles(user.id);
