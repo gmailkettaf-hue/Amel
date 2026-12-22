@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: amal-isolated-transaction-load-test
+  cancel-in-progress: true
+
 jobs:
   transaction-load:
     runs-on: ubuntu-latest
