@@ -51,8 +51,8 @@ The production restore workflow is the workflow that performed the deployment: i
 
 ## Remaining before full marketplace launch
 
-- Create and deploy the customer, artisan and admin frontends. The connected Cloudflare account currently has no Pages projects.
-- Establish final frontend domains and set `CORS_ALLOWED_ORIGINS` to exact origins; do not use wildcard origins.
+- Deploy and verify the customer, artisan and admin frontends through `.github/workflows/deploy-frontends.yml`; Pages projects now exist at `amal-customer.pages.dev`, `amal-artisan.pages.dev`, and `amal-admin.pages.dev`.
+- Custom domains are not configured because this Cloudflare account currently has no zones. Exact Pages origins are now in the Worker CORS allowlist; do not use wildcard origins.
 - Verify production CSP and HSTS against the actual hosted frontend/API topology.
 - Configure Cloudflare Edge rate-limit rules and a redacted external logs/error sink.
 - Select and implement an Algeria-capable SMS/OTP provider through a superseding ADR-002. Do not enable the development OTP in staging or production.
