@@ -43,7 +43,6 @@ export const reelsMcpTools = [
     description: "List the authenticated artisan's own Reels library.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
-  {
 ] as const;
 
 async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
