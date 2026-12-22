@@ -109,8 +109,8 @@ describe("AMAL BRAIN routes", () => {
       headers: { Authorization: "Bearer caller-token", "Content-Type": "application/json" },
       body: JSON.stringify({ tool: "reels.feed", arguments: {} }),
     }, env({ REELS_MCP_URL: "https://reels.example.test/mcp" }));
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: "Requested MCP tool is unavailable." });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "The application capability could not be reached." });
   });
 
   it("rejects invalid tool-call payloads", async () => {
