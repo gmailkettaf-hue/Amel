@@ -16,7 +16,7 @@ Future tables, indexes, and migrations must be designed only after the media and
 
 ## 3. Public API exports
 
-**Not implemented yet.** The public module API will be added when the first route/persistence slice is introduced. The pure policy service is internal and is not a cross-module API. Internal repositories and services must not be imported by other modules.
+**Current exports:** the initial public index exports publication/distribution state types, the configurable publishing policy, transition validation, distribution eligibility, and owner-library retention helpers. This is a small pure domain contract; routes and persistence are not implemented. Internal repositories and services must not be imported by other modules.
 
 The public API must expose only stable domain operations and read models, not database access.
 
