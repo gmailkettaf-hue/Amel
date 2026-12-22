@@ -13,3 +13,7 @@ export type {
   ReelPublicationState,
   ReelsPublishingPolicy,
 } from "./services/reels-policy.service";
+
+export { ReelsService } from "./services/reels.service";
+export { ReelsRepository } from "./repositories/reels.repository";
+export type { ReelRow, ReelPublisherType, CreateReelRecord } from "./repositories/reels.repository";
