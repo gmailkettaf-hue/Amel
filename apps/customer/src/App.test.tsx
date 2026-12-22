@@ -233,8 +233,12 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  });
  render(<App/>);
  expect(await screen.findByText("أحمد")).toBeTruthy();
+ await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");
+ await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
+ await u.clear(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}));
+ await u.clear(screen.getByRole("textbox",{name:"البلدية"}));
  await u.click(screen.getByRole("button",{name:"كل التخصصات"}));
  expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
  vi.mocked(api).mockImplementation(async p=>{
