@@ -16,7 +16,7 @@
 1. Media ADR and real upload/file validation/processing/transcoding/thumbnails/storage/playback/deletion/retention. No provider is activated here.
 2. Processing worker that moves validated assets through processing to pending_review.
 3. Independent Reels frontend with vertical playback, upload, owner library, moderation, accessibility, responsive behavior, and E2E tests.
-4. MCP server transport and tool registration; do not claim MCP support until implemented and tested.
+4. MCP interoperability testing against official clients, broader protocol edge cases, and any future mutation-tool idempotency contracts.
 5. Media-linked moderation, content scanning, and moderation evidence; report triage endpoints and append-only review audit are implemented.
 6. CI proof for D1 integration, typecheck, lint, architecture, coverage, and build.
 
@@ -25,7 +25,7 @@ Not production-ready until blockers are closed and verified. Migrations remain a
 
 ## Verification checkpoint
 - Exact-head CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
-- CI validates the current slice only; it does not close the media, MCP, moderation, or UX blockers below.
+- CI validates the current slice only; it does not close the media, MCP interoperability, or UX blockers below.
 
 ## Media-provider decision (Constitution 6.7)
 - No paid video provider is used, connected, provisioned, or configured during current development.

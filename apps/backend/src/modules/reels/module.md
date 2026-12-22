@@ -1,6 +1,6 @@
 # Reels Module
 
-**Status:** Reels-owned schema, publication policy, repository, service, and authenticated HTTP API are implemented in the feature branch. Media upload/transcoding/storage, playback delivery, automated processing, standalone frontend, and MCP transport remain release blockers.
+**Status:** Reels-owned schema, publication policy, repository, service, and authenticated HTTP API are implemented in the feature branch. Media upload/transcoding/storage, playback delivery, automated processing, and completion of the standalone frontend remain release blockers. Initial MCP transport and read-only tools are implemented; protocol interoperability testing remains.
 
 ## Ownership
 Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, and `reel_reports`, and `reel_moderation_audit`. Migration 0015 establishes content lifecycle; 0016 adds feed and engagement. `media_asset_id` is an opaque reference only; no provider is provisioned.
@@ -12,7 +12,7 @@ Routes are registered by the backend composition root. The API supports feed and
 Accounts owns identity; Artisans owns professional profiles; Admin owns administrative authorization. Reels does not write other modules’ tables or own requests, quotes, services, messaging, or payments. The current Artisans schema has no professional approval/suspension state, so this implementation does not claim such a check. A stateless Streamable-HTTP-compatible MCP endpoint is registered at `/api/v1/mcp/reels`; it requires an Accounts bearer token and exposes a narrow tool set that calls Reels services.
 
 ## Release blockers
-A media ADR, upload authorization, file validation, processing/transcoding, durable storage, playback delivery, deletion/retention, operational monitoring, independent Reels frontend, media pipeline and full CI evidence are required before production readiness. MCP transport and the initial scoped tools are implemented. No paid provider or production resource may be activated without explicit approval.
+A media ADR, upload authorization, file validation, processing/transcoding, durable storage, playback delivery, deletion/retention, operational monitoring, independent Reels frontend, media pipeline and full CI evidence are required before production readiness. Initial MCP transport and read-only scoped tools are implemented; interoperability testing against official MCP clients remains. No paid provider or production resource may be activated without explicit approval.
 
 ## Verification checkpoint
 The exact feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836`: typecheck, lint, architecture validation, unit/integration tests, E2E, and workspace build. This is code-slice verification only, not media or production readiness.

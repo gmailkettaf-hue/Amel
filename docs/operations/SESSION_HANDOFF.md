@@ -71,3 +71,10 @@ Exact-head verification note: the moderation follow-up is committed at `992f3e57
 
 
 MCP safety refinement: the initial MCP tool set is read-only (feed, public detail, and authenticated artisan library). Draft creation was deliberately withheld because the existing draft mutation does not yet have a proven idempotency contract. The endpoint validates JSON content negotiation and JSON-RPC request IDs; no MCP write operation is exposed.
+
+
+### Latest Reels handoff — 2026-12-22
+- Latest implementation commit: `0756c6aa35e0f59515a799834f1cf05f15d488a5`.
+- Initial MCP endpoint and read-only tools are implemented and registered in the Worker composition root. Bearer authentication, active-account checks, protocol-version negotiation, and request content negotiation are enforced.
+- Run 502 failed at TypeScript on an extra opening brace in the MCP tool catalog; fixed in commit `0756c6a`. Run 506 (`51135291890`) is queued for exact-head CI verification. Wait for it; inspect and fix any remaining failures before proceeding.
+- Reels media remains intentionally unavailable until a provider is approved at commercial launch. Migration 0017 remains unapplied. No paid services, production resources, secrets, deployments, or merges were touched.

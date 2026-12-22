@@ -158,3 +158,13 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 
 
 MCP safety refinement: the initial MCP tool set is read-only (feed, public detail, and authenticated artisan library). Draft creation was deliberately withheld because the existing draft mutation does not yet have a proven idempotency contract. The endpoint validates JSON content negotiation and JSON-RPC request IDs; no MCP write operation is exposed.
+
+
+## Latest Reels status — 2026-12-22
+- Latest implementation commit: `0756c6aa35e0f59515a799834f1cf05f15d488a5` on `feat/reels-foundation-v6.6`; PR #14 remains Draft/open/unmerged.
+- Moderation report queue and audit trail are implemented; migration 0017 is additive and remains unapplied.
+- Initial stateless MCP JSON-RPC HTTP endpoint is implemented at `/api/v1/mcp/reels`, with bearer authentication, active-account checks, protocol-version negotiation, JSON content negotiation, and read-only feed/detail/artisan-library tools.
+- Mutation tools are intentionally withheld until an idempotency contract exists. No database access is exposed through MCP.
+- CI run 506 (`51135291890`) was queued for exact-head verification at the time of this update. The previous MCP run failed TypeScript due to a malformed tool-array closing brace; that syntax error was fixed in `0756c6a`. Do not claim exact-head CI success until run 506 completes.
+- Remaining blockers: approved media provider and complete media pipeline (deferred by decision), real processing worker, media-linked moderation, final vertical video frontend/admin UX, and MCP official-client interoperability coverage.
+- No migration execution, paid provider, Cloudflare resource, secret, deployment, or PR merge occurred.
