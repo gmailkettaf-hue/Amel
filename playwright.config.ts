@@ -11,6 +11,7 @@ export default defineConfig({
     { name: "customer", testMatch: "**/customer.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4173" } },
     { name: "artisan", testMatch: "**/artisan.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4174" } },
     { name: "admin", testMatch: "**/admin.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4175" } },
+    { name: "core", testMatch: "**/core.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4176" } },
   ],
   webServer: [
     {
@@ -28,6 +29,12 @@ export default defineConfig({
     {
       command: "pnpm --filter @amal/admin exec vite --host 127.0.0.1 --port 4175 --strictPort",
       url: "http://127.0.0.1:4175",
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: "pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
+      url: "http://127.0.0.1:4176",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
