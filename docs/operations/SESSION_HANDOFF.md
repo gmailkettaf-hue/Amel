@@ -7,15 +7,15 @@
 - **Recorded:** 2026-12-22.
 - **Repository:** gmailkettaf-hue/Amel.
 - **Branch:** feat/amal-brain-foundation-v1.
-- **Current branch HEAD:** `700fa56e7bbf448f9ad50f77bfb99b83c588252d` at the last exact-head CI pass; refresh the branch ref before continuing.
+- **Current branch HEAD:** `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`; exact-head CI run `51153277762` is queued and must be checked before claiming verification.
 - **Base:** branch created from PR #12 head f5d2d33d1e6b3a7a6b5e86a33392e23a47c1b407; this is stacked on the open PR #12 branch docs/final-platform-reels-ads. Do not merge into main or assume PR #12 is merged.
 - **Goal:** establish AMAL BRAIN as the MCP coordination layer, distinct from the AMAL CORE presentation/navigation interface.
-- **Completed:** Constitution 6.8; Brain module ownership documentation; stateless MCP HTTP client; configured-server gateway; authenticated tool discovery/invocation routes; unit tests for handshake, bearer forwarding, endpoint validation, unknown tools, and unavailable servers.
+- **Completed:** Constitution 6.9; Brain module ownership documentation; stateless MCP HTTP client; configured-server gateway; authenticated tool discovery/invocation routes; redirect rejection and JSON-RPC response-ID validation with tests.
 - **Verified baseline:** backend registers 11 existing modules and no Reels routes; migrations 0001–0014 contain no Reels migration; table-ownership.json has no Reels entries. Existing public APIs include Accounts identity lookup, Artisans profile/offerings, and Catalog category/search.
-- **Tests:** exact-head GitHub Actions run `51142483211` passed: typecheck, lint, architecture validation, unit/integration tests with coverage, Playwright E2E, and all-workspace build.
+- **Tests:** previous exact-head run `51142927944` passed on `d4c8ff90385aab8da49525587f22827356f220d4`. The latest head `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e` has run `51153277762` queued; wait for its result.
 - **Production:** no database, Cloudflare resource, secret, paid service, or production deployment was changed.
-- **Open work:** exact-head CI; configure a real Reels MCP URL only in an approved environment; expand capability registration for other applications after their MCP contracts exist; model-based planning remains a separate decision. Media architecture requires an ADR before provider activation. Current frontends are customer/artisan/admin; Core/Display/Reels/Advertising app workspaces are not present in the inspected tree.
-- **Next single action:** review PR #16's Brain contracts and remaining release integration requirements; keep it Draft until explicitly approved for merge.
+- **Open work:** confirm exact-head CI; integrate Reels MCP only after an approved environment endpoint is configured; add bounded MCP capability servers for other apps after their contracts are implemented. AI is explicitly out of AMAL v1 (Constitution 6.9). Media upload/processing/playback remains unavailable until the commercial provider decision. Display remains deferred.
+- **Next single action:** confirm run `51153277762` for the latest Brain head, then continue implementing and testing application-owned MCP contracts; keep PR #16 Draft until explicitly approved for merge.
 - **Non-goals:** do not merge PR #12 or this branch, deploy, change databases, provision paid services, alter secrets, or touch Worker amel without explicit authorization.
 
 
@@ -87,3 +87,11 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Brain endpoints: `GET /api/v1/brain/tools`, `POST /api/v1/brain/tools/call`. Optional `REELS_MCP_URL` is not configured by this change.
 - No model provider, paid API, deployment, secret, database migration, or Cloudflare resource was changed.
 - Exact-head CI run `51142483211` passed on the recorded commit; re-run CI for any subsequent code change.
+
+
+### 2026-12-22 — Deterministic Brain and MCP transport hardening
+
+- User explicitly rejected AI integration as unnecessary complexity. Constitution is now v6.9: no AI models, AI agents, model providers, or model API keys in AMAL v1.
+- MCP client rejects HTTP redirects and fails closed when a JSON-RPC response ID does not match its request. Focused tests were added.
+- PR #14 and #15 descriptions were refreshed with exact-head CI evidence. PR #16 description records the latest transport hardening and no-AI decision.
+- Latest Brain branch head: `d83c89f6ed12bdb2ea737cd541b7c3b33c43205e`; exact-head CI run `51153277762` is queued. No merge, deployment, paid service, migration, secret, or production resource change.
