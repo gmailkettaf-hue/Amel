@@ -45,6 +45,6 @@ This is the durable record of approved decisions and material changes. It comple
 
 | ID | Decision | Authority / evidence | Status |
 |---|---|---|---|
-| D-013 | Separate AMAL BRAIN as the MCP coordination layer from AMAL CORE, which remains presentation/navigation only. BRAIN starts as a separately owned module inside the existing Worker; application modules retain data, authorization, and business logic. No paid model provider is connected. | User instruction to proceed with AMAL BRAIN; Constitution 6.8 and docs/brain/architecture.md | Implemented foundation; exact-head CI pending |
+| D-013 | Separate AMAL BRAIN as the MCP coordination layer from AMAL CORE, which remains presentation/navigation only. BRAIN starts as a separately owned module inside the existing Worker; application modules retain data, authorization, and business logic. No paid model provider is connected. | User instruction to proceed with AMAL BRAIN; Constitution 6.8 and docs/brain/architecture.md | Implemented foundation; exact-head CI passed on 700fa56e7bbf448f9ad50f77bfb99b83c588252d (run 51142483211) |
 
 Implementation boundary: BRAIN forwards the caller bearer token to configured HTTPS MCP endpoints. It never accepts an endpoint from request input, accesses application tables, or bypasses the owning server's authorization. Reels endpoint configuration remains unset until explicitly configured in a later environment step.
