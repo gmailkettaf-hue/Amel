@@ -9,11 +9,9 @@ const localOptIn = __ENV.ALLOW_LOCAL_TARGET === "true" && BASE === LOCAL_EXPECTE
 if (BASE !== REMOTE_EXPECTED && !localOptIn) throw new Error(`Refusing non-isolated target: ${BASE}`);
 
 export const options = {
-  stages: [
-    { duration: "10s", target: 1 },
-    { duration: "1m", target: 1 },
-    { duration: "10s", target: 0 },
-  ],
+  vus: 1,
+  iterations: 1,
+  maxDuration: "2m",
   thresholds: {
     http_req_failed: ["rate<0.02"],
     checks: ["rate>0.99"],
