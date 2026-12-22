@@ -7,5 +7,6 @@
   "service_requests":"requests","request_artisans":"requests","quotes":"quotes","service_orders":"services","reviews":"reviews",
   "conversations":"messaging","messages":"messaging","conversation_mutes":"messaging",
   "notifications":"notifications","notification_consumer_state":"notifications",
-  "admin_actions_log":"admin","moderation_queue":"admin","feature_flags":"admin"
+  "admin_actions_log":"admin","moderation_queue":"admin","feature_flags":"admin",
+  "reels":"reels"
 }
