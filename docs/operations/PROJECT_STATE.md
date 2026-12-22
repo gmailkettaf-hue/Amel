@@ -24,7 +24,7 @@
 
 | Resource | Known identifier | Safety |
 |---|---|---|
-| Cloudflare account | `3e3f3fe47b727d1c3c050f6496671be756ad9373` | Verify from provider; identifier recorded in prior session context |
+| Cloudflare account | `3e3f3fe47b0837f5da6be119ea53b3a2` | Verify from provider; identifier recorded in prior session context |
 | D1 staging | `amal-staging` / `b6870cc2-4bb6-407e-a38b-01bd36b8ee3d` | Staging only |
 | D1 production | `amal-production` / `3393dfa5-40e4-4fed-8e8c-54deeeff8472` | Never use for tests |
 | D1 isolated load test | `amal-loadtest-2026` / `279051cc-e08b-4bc3-8107-156fa5ee103e` | Isolated tests only |
