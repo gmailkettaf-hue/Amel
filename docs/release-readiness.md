@@ -23,8 +23,8 @@ This checklist distinguishes the deployed backend from full product readiness. T
 - [x] Fresh encrypted pre-deployment production backup was created and uploaded by the deployment workflow.
 - [x] The production backup restore drill passed against a disposable EU D1 database; the live production database was not used as the restore target.
 - [ ] Run the expanded production API smoke checks (API version and anonymous access denial) on the next approved deployment; the original launch run verified `/health` only.
-- [ ] Provision and deploy customer, artisan and admin frontends; no Pages projects are currently present in the connected Cloudflare account.
-- [ ] Configure frontend origins, exact CORS allowlist, CSP and production domain routing after frontend hosting is selected.
+- [x] Created Cloudflare Pages projects for customer, artisan and admin: `amal-customer.pages.dev`, `amal-artisan.pages.dev`, and `amal-admin.pages.dev`. Deployment is automated by `.github/workflows/deploy-frontends.yml`; verify its first run before treating public frontend release as complete.
+- [x] Added exact Pages production origins to the staging and production Worker CORS allowlists; custom domains remain unconfigured because the connected Cloudflare account has no zones.
 - [ ] Configure and verify Edge rate limits and an approved external logs/error sink with redaction.
 - [ ] Select and implement an Algeria-capable SMS/OTP provider under a superseding ADR-002. Registration/OTP must remain unavailable outside dev/test until then.
 - [ ] Complete real-user end-to-end acceptance, alert delivery and incident ownership before describing AMAL as a fully launched marketplace.
