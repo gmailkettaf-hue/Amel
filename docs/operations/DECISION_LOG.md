@@ -67,3 +67,16 @@ Implementation boundary: BRAIN forwards the caller bearer token to configured HT
 - Load sections, components, and media progressively/on demand to protect initial load and runtime performance.
 - Core remains presentation and navigation only; business rules, operations, and data remain owned by Customer, Artisan, Reels, Advertising, and Admin.
 - Constitution advanced from 6.9 to 6.10. This is a product/layout decision, not a claim that all future sections are implemented.
+
+## 2026-12-22 — Independent frontend applications (Constitution 6.11)
+
+| ID | Decision | Authority / evidence | Status |
+|---|---|---|---|
+| D-014 | Customer, Artisan, Reels, Advertising, and Admin each own an independently buildable, testable, deployable, disableable, and removable frontend project inside the existing Monorepo. CORE navigates by full-page navigation in the same tab; it does not compose sibling app runtimes. Removing a frontend does not delete its backend domain or data. | User requested deeper research and approved the recommendation; Constitution 6.11; ADR-007 | Approved |
+
+- Keep Git Monorepo; separate app packages and pipelines, not separate repositories by default.
+- No iframe, Module Federation, shared frontend runtime, or cross-app source imports in v1.
+- Shared design/tooling packages may be used at build time only when narrow and versioned; no shared business state.
+- Full navigation unloads the previous document and permits its JS heap to be reclaimed; it does not guarantee immediate release of browser caches or service-worker resources.
+- Implementation inventory at decision time: `apps/customer`, `apps/artisan`, `apps/reels`, and `apps/admin` have frontend packages; CORE is maintained on its own PR branch; no `apps/advertising` frontend package was found on the Brain branch. This is a target architecture decision, not a claim that all five interfaces already exist.
+
