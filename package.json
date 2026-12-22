@@ -5,6 +5,7 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev:backend": "pnpm --filter @amal/backend dev",
+    "dev:core": "pnpm --filter @amal/core dev",
     "dev:customer": "pnpm --filter @amal/customer dev",
     "dev:artisan": "pnpm --filter @amal/artisan dev",
     "dev:admin": "pnpm --filter @amal/admin dev",

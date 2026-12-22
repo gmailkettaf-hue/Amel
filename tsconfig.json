@@ -8,6 +8,7 @@
     { "path": "./shared/schemas" },
     { "path": "./shared/ui" },
     { "path": "./apps/backend" },
+    { "path": "./apps/core" },
     { "path": "./apps/customer" },
     { "path": "./apps/artisan" },
     { "path": "./apps/admin" }

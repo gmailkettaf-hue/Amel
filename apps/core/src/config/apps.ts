@@ -1,0 +1,61 @@
+export type AppEntry = {
+  id: "customer" | "artisan" | "reels" | "advertising";
+  title: string;
+  description: string;
+  href: string;
+  mark: string;
+  tone: "green" | "gold" | "violet" | "blue";
+};
+
+type CoreEnvironment = {
+  VITE_CUSTOMER_APP_URL?: string;
+  VITE_ARTISAN_APP_URL?: string;
+  VITE_REELS_APP_URL?: string;
+  VITE_ADVERTISING_APP_URL?: string;
+  VITE_ADMIN_APP_URL?: string;
+};
+
+const environment = import.meta.env as ImportMetaEnv & CoreEnvironment;
+
+function appUrl(value: string | undefined, fallback: string): string {
+  const candidate = value?.trim();
+  return candidate || fallback;
+}
+
+/** Navigation only: each destination remains an independently deployed application. */
+export const appEntries: AppEntry[] = [
+  {
+    id: "customer",
+    title: "العميل",
+    description: "اكتشف الخدمات والحرفيين وتابع طلباتك.",
+    href: appUrl(environment.VITE_CUSTOMER_APP_URL, "/customer/"),
+    mark: "ع",
+    tone: "green",
+  },
+  {
+    id: "artisan",
+    title: "الحرفي",
+    description: "أدر نشاطك وخدماتك واستقبل طلبات العملاء.",
+    href: appUrl(environment.VITE_ARTISAN_APP_URL, "/artisan/"),
+    mark: "ح",
+    tone: "gold",
+  },
+  {
+    id: "reels",
+    title: "Reels",
+    description: "شاهد الأعمال بالفيديو واكتشف مهارات جديدة.",
+    href: appUrl(environment.VITE_REELS_APP_URL, "/reels/"),
+    mark: "▶",
+    tone: "violet",
+  },
+  {
+    id: "advertising",
+    title: "الإعلانات",
+    description: "مساحة مستقلة لإدارة الحملات الإعلانية.",
+    href: appUrl(environment.VITE_ADVERTISING_APP_URL, "/advertising/"),
+    mark: "إ",
+    tone: "blue",
+  },
+];
+
+export const adminEntryUrl = appUrl(environment.VITE_ADMIN_APP_URL, "/admin/");
