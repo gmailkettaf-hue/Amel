@@ -250,6 +250,9 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  });
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect((await screen.findAllByText("تعذر تحميل التخصص")).length).toBeGreaterThan(0);
+ vi.mocked(api).mockRejectedValue(new Error("category unavailable"));
+ await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect((await screen.findAllByText("category unavailable")).length).toBeGreaterThan(0);
 });
 
 });
