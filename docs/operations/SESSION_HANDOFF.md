@@ -37,3 +37,11 @@
 - **Still blocking completion:** approved media ADR/provider and full media pipeline; trusted processing worker; full moderation report triage/audit; real MCP transport/tools; E2E and current CI evidence.
 - **Validation:** a small SQLite in-memory smoke check exercised the new table shape and an interaction insert. No D1 Workers suite, typecheck, lint, architecture validation or build pass is claimed; GitHub returned no current workflow runs/status checks.
 - **Safety:** no migration execution against staging/production, no Cloudflare/R2/paid resource provisioning, no secrets changes, no deployments, and no merge.
+
+### 2026-12-22 — Reels correctness and CI verification
+
+- Current verified head at this checkpoint: `d7a08ec31c67b23cb234f846bfdac2249f678cd1`; PR #14 remains Draft/open and unmerged.
+- Client-controlled `isFree` was removed from the draft schema; the server determines free classification. The free-active-slot count now ignores expired distributions. Reels comment UI was aligned with the API response.
+- CI run `51108254836` (run 474) passed the complete configured pipeline: typecheck, lint, backup/shell checks, context validator, architecture validator, unit/integration tests with coverage, Playwright browser setup, E2E, and all-workspace build.
+- Do not infer production readiness from CI. Media pipeline and provider approval, trusted processing lifecycle, complete report triage/audit, MCP transport/tools, and a real vertical video client remain unfinished.
+- No D1 migration was executed; no R2/paid resource, secret, production Worker, or deployment was touched. PR #14 remains Draft pending those release gates.
