@@ -12,8 +12,8 @@
 - Main branch: `main`.
 - Current documentation work branch: `docs/final-platform-reels-ads`.
 - Current PR: [#12](https://github.com/gmailkettaf-hue/Amel/pull/12), open and unmerged at last verification; verify again before work.
-- Product constitution: `/CONSTITUTION.md`, v6.9 on `feat/amal-brain-foundation-v1`; verify branch/PR status before relying on it.
-- AMAL BRAIN is the MCP coordination layer; AMAL CORE is presentation/navigation only. Admin remains a separate protected application.
+- Product constitution: `/CONSTITUTION.md`, v6.12 on `chore/remove-brain-mcp-v1`; verify branch/PR status before relying on it.
+- AMAL CORE is presentation/navigation only; no AMAL BRAIN or MCP layer exists in AMAL v1. Backend modules communicate through public TypeScript APIs and direct in-process calls; existing Events/Outbox serve asynchronous workflows only. Admin remains a separate protected application.
 - Customer and artisan are one intended user application with role-adaptive experiences; do not claim this exists until code and E2E evidence prove it.
 - Customer experience target: Instagram-inspired. Artisan experience target: Facebook-inspired. Preserve Amal branding; do not copy proprietary assets/code.
 - Reels, commercial advertising, and recruitment are core final-product scope, not optional omissions.
@@ -210,3 +210,12 @@ MCP safety refinement: the initial MCP tool set is read-only (feed, public detai
 - Inventory on `feat/amal-brain-foundation-v1`: frontend packages exist for `customer`, `artisan`, `reels`, and `admin`; CORE is on PR #15's branch; an Advertising frontend package was not found on this branch. Do not claim all target frontends are implemented.
 - No frontend packages were moved/deleted, no deployment or resource changed, and no production action occurred. This commit records the target architecture only.
 
+
+## 2026-12-22 — Remove Brain and MCP (Constitution 6.12)
+
+- User approved removing AMAL BRAIN and MCP because they add a coordination/protocol layer without a current need in the Modular Monolith.
+- New branch: chore/remove-brain-mcp-v1, created from PR #16 head c0c22f61aed7b8b6b2af3f1940c79cb4f8a011b4 so the approved independent-frontend decision and existing Reels/Core work remain in history.
+- Constitution advanced from 6.11 to 6.12. Decision D-015 supersedes historical D-011 (MCP) and D-013 (Brain); neither historical entry was erased.
+- Removed Brain routes/client/module/tests and Reels MCP route/tests. Removed registration and REELS_MCP_URL binding. Reels business API, service/repository, data, migrations, and frontend are retained.
+- Updated Reels module and implementation documentation to remove MCP as a release requirement.
+- CI verification for the cleanup branch is pending. No merge, production deployment, migration execution, secret change, paid service, or Cloudflare resource change occurred.
