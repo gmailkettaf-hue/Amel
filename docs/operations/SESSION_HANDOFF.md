@@ -45,3 +45,8 @@
 - CI run `51108254836` (run 474) passed the complete configured pipeline: typecheck, lint, backup/shell checks, context validator, architecture validator, unit/integration tests with coverage, Playwright browser setup, E2E, and all-workspace build.
 - Do not infer production readiness from CI. Media pipeline and provider approval, trusted processing lifecycle, complete report triage/audit, MCP transport/tools, and a real vertical video client remain unfinished.
 - No D1 migration was executed; no R2/paid resource, secret, production Worker, or deployment was touched. PR #14 remains Draft pending those release gates.
+
+### 2026-12-22 — Reels media provider decision (Constitution 6.7)
+- User decision: no paid media service is to be used or connected during current development; choose, connect, and activate a provider only at commercial launch after explicit cost approval.
+- Keep media contracts provider-neutral. No Stream/R2 bindings, SDKs, buckets, credentials, upload URLs, or paid resources now.
+- Do not claim real upload, processing, or playback. Test doubles must remain isolated from user-facing published content.
