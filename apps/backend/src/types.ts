@@ -4,6 +4,7 @@ export interface Env {
   DB: D1Database;
   APP_ENV: "dev" | "test" | "staging" | "production";
   JWT_SECRET: string;
+  AUTH_PEPPER: string;
   CORS_ALLOWED_ORIGINS?: string;
 }
 
