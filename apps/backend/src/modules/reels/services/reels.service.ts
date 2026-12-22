@@ -1,5 +1,6 @@
 import { ConflictError, NotFoundError } from "@amal/errors";
 import {
+  canPublishFreeReel,
   canTransitionPublicationState,
   DEFAULT_REELS_PUBLISHING_POLICY,
   type ReelPublicationState,
@@ -11,6 +12,7 @@ export class ReelsService {
   private readonly repository: ReelsRepository;
 
   constructor(db: D1Database, private readonly policy: Readonly<ReelsPublishingPolicy> = DEFAULT_REELS_PUBLISHING_POLICY) {
+    canPublishFreeReel(0, policy);
     this.repository = new ReelsRepository(db);
   }
 
