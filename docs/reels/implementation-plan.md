@@ -17,3 +17,7 @@
 
 ## Release criteria
 Not production-ready until blockers are closed and verified. Migrations remain additive and must be tested in isolated D1. No paid service or production change without explicit approval.
+
+## Verification checkpoint
+- Exact-head CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
+- CI validates the current slice only; it does not close the media, MCP, moderation, or UX blockers below.
