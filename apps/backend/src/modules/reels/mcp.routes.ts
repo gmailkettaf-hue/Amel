@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { ForbiddenError } from "@amal/errors";
 import { accountsAuth, getAccountById } from "../accounts";
 
 import { getArtisanProfile } from "../artisans";
@@ -93,6 +94,8 @@ async function callTool(c: Context<AppEnv>, name: string, rawArgs: unknown) {
 
 export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
   app.post("/api/v1/mcp/reels", accountsAuth.requireAuth(), async (c) => {
+    const account = await getAccountById(c.env.DB, c.get("auth").userId);
+    if (!account || account.user.status !== "active") throw new ForbiddenError("Active account required.");
     const body = await c.req.json<JsonRpcRequest>().catch(() => null);
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") return c.json(rpcError(null, -32600, "Invalid JSON-RPC request."), 400);
     const id = typeof body.id === "string" || typeof body.id === "number" ? body.id : null;
@@ -114,9 +117,14 @@ export function registerReelsMcpRoutes(app: Hono<AppEnv>) {
     if (body.method === "tools/call") {
       const params = body.params && typeof body.params === "object" ? body.params as Record<string, unknown> : {};
       if (typeof params.name !== "string") return c.json(rpcError(id, -32602, "Tool name is required."));
-      const result = await callTool(c, params.name, params.arguments ?? {});
-      return c.json(rpcResult(id, result));
+      try {
+        const result = await callTool(c, params.name, params.arguments ?? {});
+        return c.json(rpcResult(id, result));
+      } catch {
+        return c.json(rpcResult(id, toolError("Tool execution failed.")));
+      }
     }
     return c.json(rpcError(id, -32601, "Method not found."));
   });
+  app.get("/api/v1/mcp/reels", c => c.body(null, 405, { Allow: "POST" }));
 }
