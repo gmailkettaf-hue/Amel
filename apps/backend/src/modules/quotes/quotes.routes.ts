@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { ConflictError } from "@amal/errors";
-import { publishOutboxIfChanged } from "@amal/events";
+import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import { emptyInputSchema, quoteCreateSchema, quoteDecisionSchema, type QuoteCreate } from "@amal/schemas";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
