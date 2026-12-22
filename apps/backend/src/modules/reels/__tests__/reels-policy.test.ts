@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reelDraftSchema } from "@amal/schemas";
+import { reelDraftSchema, reelReportReviewSchema } from "@amal/schemas";
 import {
   canPublishFreeReel,
   canTransitionPublicationState,
@@ -14,6 +14,13 @@ describe("Reels publication lifecycle policy", () => {
     expect(reelDraftSchema.safeParse({ mediaAssetId: "asset-1", isFree: false }).success).toBe(false);
     expect(reelDraftSchema.safeParse({ mediaAssetId: "asset-1" }).success).toBe(true);
   });
+  it("validates report moderation decisions and rejects arbitrary states", () => {
+    expect(reelReportReviewSchema.safeParse({ status: "reviewing" }).success).toBe(true);
+    expect(reelReportReviewSchema.safeParse({ status: "resolved", note: "Reviewed" }).success).toBe(true);
+    expect(reelReportReviewSchema.safeParse({ status: "pending" }).success).toBe(false);
+    expect(reelReportReviewSchema.safeParse({ status: "deleted" }).success).toBe(false);
+  });
+
   it("allows only the declared publication transitions", () => {
     const allowed: Array<[typeof REEL_PUBLICATION_STATES[number], typeof REEL_PUBLICATION_STATES[number]]> = [
       ["draft", "processing"],

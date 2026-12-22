@@ -19,8 +19,13 @@ export const reelReviewSchema = z.object({
   decision: z.enum(["approve","reject"]),
   reason: z.string().trim().max(1000).optional(),
 }).strict();
+export const reelReportReviewSchema = z.object({
+  status: z.enum(["reviewing","resolved","dismissed"]),
+  note: z.string().trim().max(1000).optional(),
+}).strict();
 export type ReelDraftInput = z.infer<typeof reelDraftSchema>;
 export type ReelsFeedQuery = z.infer<typeof reelsFeedQuerySchema>;
 export type ReelCommentInput = z.infer<typeof reelCommentSchema>;
 export type ReelReportInput = z.infer<typeof reelReportSchema>;
 export type ReelReviewInput = z.infer<typeof reelReviewSchema>;
+export type ReelReportReviewInput = z.infer<typeof reelReportReviewSchema>;

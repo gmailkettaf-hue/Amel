@@ -17,6 +17,10 @@ export class ReelsService {
   addComment(id:string,userId:string,body:string){return this.repository.addComment(id,userId,body);}
   listComments(id:string,limit=30){return this.repository.listComments(id,limit);}
   report(id:string,userId:string,reason:string,details?:string){return this.repository.report(id,userId,reason,details);}
+  listPendingReview(limit=100){return this.repository.listPendingReview(limit);}
+  listOpenReports(limit=100){return this.repository.listOpenReports(limit);}
+  reviewReport(id:string,actorId:string,status:"reviewing"|"resolved"|"dismissed",note?:string){return this.repository.reviewReport(id,actorId,status,note);}
+  listModerationAudit(limit=100){return this.repository.listModerationAudit(limit);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
   unfollow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.unfollow(userId,type,publisherId);}
   async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState){

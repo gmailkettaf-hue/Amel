@@ -1,6 +1,6 @@
 import {Hono,type Context} from "hono";
 import {BadRequestError,ConflictError,ForbiddenError,NotFoundError,ValidationError} from "@amal/errors";
-import {emptyInputSchema,reelCommentSchema,reelDraftSchema,reelReportSchema,reelsFeedQuerySchema,reelReviewSchema,type ReelCommentInput,type ReelDraftInput,type ReelReportInput,type ReelReviewInput,type ReelsFeedQuery} from "@amal/schemas";
+import {emptyInputSchema,reelCommentSchema,reelDraftSchema,reelReportSchema,reelsFeedQuerySchema,reelReviewSchema,reelReportReviewSchema,type ReelCommentInput,type ReelDraftInput,type ReelReportInput,type ReelReviewInput,type ReelReportReviewInput,type ReelsFeedQuery} from "@amal/schemas";
 import {validateInput} from "../../http";
 import type {AppEnv} from "../../types";
 import {accountsAuth,getAccountById} from "../accounts";
@@ -61,11 +61,22 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   return c.json({following:false,changed:await service(c).unfollow(c.get("auth").userId,type,id)});
  });
  app.get("/api/v1/admin/reels/pending",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
-  await activeAccount(c,"admin");const r=await c.env.DB.prepare("SELECT * FROM reels WHERE publication_state='pending_review' ORDER BY created_at LIMIT 100").all();return c.json({items:r.results});
+  await activeAccount(c,"admin");return c.json({items:await service(c).listPendingReview()});
  });
  app.patch("/api/v1/admin/reels/:id/review",auth,admin,moderate,validateInput(reelReviewSchema),async c=>{
   await activeAccount(c,"admin");const id=reelId(c),r=await service(c).getById(id);if(!r||r.publication_state!=="pending_review")throw new NotFoundError("Pending Reel not found");
   const v=c.get("validatedInput") as ReelReviewInput;await service(c).transitionPublication(id,"pending_review",v.decision==="approve"?"published":"rejected");
   return c.json({id,state:v.decision==="approve"?"published":"rejected"});
+ });
+ app.get("/api/v1/admin/reels/reports",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c,"admin");return c.json({items:await service(c).listOpenReports()});
+ });
+ app.patch("/api/v1/admin/reels/reports/:id/review",auth,admin,moderate,validateInput(reelReportReviewSchema),async c=>{
+  const a=await activeAccount(c,"admin"),id=reelId(c),v=c.get("validatedInput") as ReelReportReviewInput;
+  if(!await service(c).reviewReport(id,a.user.id,v.status,v.note))throw new ConflictError("Report is missing, already closed, or was updated concurrently");
+  return c.json({id,status:v.status});
+ });
+ app.get("/api/v1/admin/reels/moderation-audit",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c,"admin");return c.json({items:await service(c).listModerationAudit()});
  });
 }
