@@ -1,6 +1,6 @@
 # Reels Module
 
-**Status:** Initial pure domain policy and lifecycle rules implemented; routes, persistence, media, feed, and UI are not implemented.
+**Status:** Pure domain policy, additive Reels-owned D1 schema, repository primitives, and application service are implemented. HTTP routes, media pipeline, feed, UI, and MCP server/tools are not implemented.
 
 ## 1. Purpose and ownership
 
@@ -10,26 +10,25 @@ Reels is an independent product/application domain. Its internal rules may evolv
 
 ## 2. Owned database tables
 
-**Current state:** No Reels-owned tables or migrations exist in the inspected repository baseline.
-
-Future tables, indexes, and migrations must be designed only after the media and lifecycle contracts are reviewed. Reels must not write to tables owned by Accounts, Artisans, Catalog, Requests, Quotes, Messaging, Reviews, Advertising, or Admin.
+**Current state:** `reels` is owned by Reels and introduced additively in `apps/backend/migrations/0015_reels.sql`. It stores publisher attribution, an opaque media asset reference, caption, publication state, distribution state, free/paid marker, active flag, and timestamps. Video bytes are not stored in D1. No media provider is provisioned. Reels must not write to tables owned by Accounts, Artisans, Catalog, Requests, Quotes, Messaging, Reviews, Advertising, or Admin.
 
 ## 3. Public API exports
 
-**Current exports:** the initial public index exports publication/distribution state types, the configurable publishing policy, transition validation, distribution eligibility, and owner-library retention helpers. This is a small pure domain contract; routes and persistence are not implemented. Internal repositories and services must not be imported by other modules.
+**Current exports:** policy types/helpers and `ReelsService` are exported through the module index. Repository primitives remain implementation details; the export is temporary for internal composition and must not be treated as a database API for other modules.
 
 The public API must expose only stable domain operations and read models, not database access.
 
 ## 4. Commands and queries
 
-Planned capability areas (not a frozen endpoint list; current pure policy helpers do not yet expose HTTP operations):
+Implemented application capabilities (not yet exposed as HTTP routes):
 
-- Create and manage the authenticated publisher's own reels.
-- Submit content for processing/review and publish after required checks.
+- Create draft records using an opaque media asset reference.
+- Read the owner's library through the Reels repository.
+- Transition publication state with optimistic current-state matching.
 - Read a single role-adaptive feed.
 - Read a single public reel and publisher summaries.
 - Record supported interactions and content reports.
-- Manage distribution state independently from publication state.
+- Manage distribution state independently from publication state through repository operations.
 - Provide administration operations through explicit, audited permissions.
 
 Current product policy: a non-subscribed artisan may have one free active Reel at a time. This is a Reels-owned policy and must remain configurable/changeable without changes to other applications. Expiry of distribution does not delete the Reel from its owner's library.
@@ -59,12 +58,12 @@ Event names and payload schemas are provisional until the event contract is impl
 - **AMAL CORE / Display:** presentation and navigation only; CORE does not own Reels business logic and Display receives presentation data only.
 - **MCP:** expose narrowly scoped tools/resources for cross-application AI capability access where needed. MCP calls must enter through the owning application's service/policy boundary; no direct database access. MCP is not required for internal Reels execution.
 
-No direct imports from another module's internal files and no SQL against another module's tables.
+No direct imports from another module's internal files and no SQL against another module's tables. The new migration owns only the `reels` table.
 
 ## 7. Test plan and Definition of Done
 
 - Publisher identity, ownership, role/capability, and current-status authorization.
-- Concurrent attempts to exceed the active free Reel policy.
+- Concurrent attempts to exceed the active free Reel policy; the current repository uses a conditional insert that checks the configured limit in the same D1 statement.
 - Publication lifecycle and invalid transitions.
 - Distribution expiry is independent from publication and owner-library retention.
 - Feed visibility, filtering, ranking determinism, and read-model isolation.
