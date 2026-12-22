@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, existsSync } from "node:fs";
+import { stderr, stdout, exit } from "node:process";
 
 const required = [
   ["CONSTITUTION.md", ["الإصدار", "نطاق المنتج النهائي"]],
@@ -26,8 +27,8 @@ for (const [file, markers] of required) {
   }
 }
 if (failures.length) {
-  console.error("AMAL context validation failed:");
-  for (const failure of failures) console.error(` - ${failure}`);
-  process.exit(1);
+  stderr.write("AMAL context validation failed:\\n");
+  for (const failure of failures) stderr.write(` - ${failure}\\n`);
+  exit(1);
 }
-console.log(`AMAL context validation passed: ${required.length} canonical files and required sections verified.`);
+stdout.write(`AMAL context validation passed: ${required.length} canonical files and required sections verified.\\n`);
