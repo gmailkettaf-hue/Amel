@@ -8,6 +8,7 @@ const workerEnv: Env = {
   DB: env.DB,
   APP_ENV: "test",
   JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum",
+  AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum",
 };
 const secret = workerEnv.JWT_SECRET;
 const plumbingId = "01ARZ3NDEKTSV4RRFFQ69G5F01";
