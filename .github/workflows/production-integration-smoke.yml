@@ -1,6 +1,10 @@
 name: AMAL Production Integration Smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/production-integration-smoke.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 * * * *"
