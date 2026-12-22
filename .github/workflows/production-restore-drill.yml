@@ -143,6 +143,8 @@ jobs:
 
   deploy-production:
     needs: restore-drill
+    # Hold production deployment until the Workers password-hashing fix passes isolated transaction validation.
+    if: ${{ github.event_name == 'workflow_dispatch' && needs.restore-drill.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
