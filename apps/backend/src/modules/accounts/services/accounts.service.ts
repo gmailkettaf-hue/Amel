@@ -173,6 +173,7 @@ export class AccountsService {
   }
 
   async register(input: RegisterInput, meta: RequestMeta) {
+    this.assertTokenConfiguration();
     if (!this.otpSender.available) {
       throw new ServiceUnavailableError("Production OTP delivery is not configured");
     }
