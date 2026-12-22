@@ -21,3 +21,9 @@ Not production-ready until blockers are closed and verified. Migrations remain a
 ## Verification checkpoint
 - Exact-head CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
 - CI validates the current slice only; it does not close the media, MCP, moderation, or UX blockers below.
+
+## Media-provider decision (Constitution 6.7)
+- No paid video provider is used, connected, provisioned, or configured during current development.
+- Reels media contracts must remain provider-neutral. Do not add provider-specific Stream/R2 bindings, SDKs, credentials, buckets, or upload URLs now.
+- Provider selection, connection, paid resources, and activation are deferred until commercial launch and require an explicit cost approval.
+- Until then, the app must clearly represent media upload/playback as unavailable. Tests may use isolated test doubles only; never expose test media as published playable content.
