@@ -1,131 +1,98 @@
 # AMAL — Canonical Project State
 
-**Purpose:** Durable navigation index and verified-state ledger for every AI-assisted session.
-**Last reviewed:** 2026-12-22
-**State type:** Snapshot; re-verify all live/runtime facts before acting.
+**Last reconciled:** 2026-12-23  
+**Repository:** `gmailkettaf-hue/Amel`  
+**Default branch:** `main`  
+**Authority:** live source and environment evidence first; Constitution v6.14 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
 
-> This file prevents context loss; it is not a substitute for inspecting code, GitHub, Cloudflare, or test results. If a fact is stale or conflicts with live evidence, update it with a dated note.
+## 1. Product and architecture decisions
 
-## 1. Identity and invariants
+- AMAL is a service and artisan marketplace initially targeting Sétif, Algeria.
+- Backend: one codebase/Worker application using Modular Monolith + DDD + vertical slices. Each environment has its own D1 database binding named `DB`; dev, staging, production and loadtest databases are isolated. "One Worker" does not mean one shared database across environments.
+- Frontend: six independent packages in the monorepo: Core, Customer, Artisan, Reels, Advertising and Admin. Core is presentation/navigation only; apps can also be reached directly. App independence does not require separate Git repositories, Workers or databases.
+- Customer and Artisan are separate frontend/product experiences, with shared account/auth contracts. Do not revive the stale "one role-adaptive frontend" note from the 2026-12-22 snapshot.
+- Core's approved home is one vertically scrollable page, initially 60% advertising display and 40% application entry points. It does not own business logic.
+- Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
+- Reels is an independent product/application. Reels public viewing does not require login. Media storage/transcoding provider and paid services remain deferred pending a separate decision and explicit cost approval.
+- Commercial Advertising and Jobs & Recruitment are distinct product domains. Backend Jobs & Recruitment is planned, not implemented in the current module inventory.
+- No AMAL BRAIN or MCP coordination layer is part of AMAL v1 (Decision D-015); internal modules use public TypeScript APIs and Outbox only for asynchronous work.
+- No production deployment, destructive migration, paid provisioning, secret rotation or production D1 write without the applicable explicit approval and release gates. Never touch the unrelated Worker named `amel`.
 
-- Repository: `gmailkettaf-hue/Amel`.
-- Main branch: `main`.
-- Current documentation work branch: `docs/final-platform-reels-ads`.
-- Current PR: [#12](https://github.com/gmailkettaf-hue/Amel/pull/12), open and unmerged at last verification; verify again before work.
-- Product constitution: `/CONSTITUTION.md`, v6.4 at the last inspected branch snapshot.
-- Admin remains a separate protected application.
-- Customer and artisan are one intended user application with role-adaptive experiences; do not claim this exists until code and E2E evidence prove it.
-- Customer experience target: Instagram-inspired. Artisan experience target: Facebook-inspired. Preserve Amal branding; do not copy proprietary assets/code.
-- Reels, commercial advertising, and recruitment are core final-product scope, not optional omissions.
-- No production writes/deployments, destructive schema changes, paid provisioning, or secret rotation without the applicable explicit authorization and release gates.
-- Never touch the unrelated Cloudflare Worker `amel`.
+## 2. Verified repository inventory (source-tree inspection, 2026-12-23)
 
-## 2. Repository and environment map (verify before use)
+### Frontend packages
 
-| Resource | Known identifier | Safety |
-|---|---|---|
-| Cloudflare account | `3e3f3fe47b0837f5da6be119ea53b3a2` | Verify from provider; identifier recorded in prior session context |
-| D1 staging | `amal-staging` / `b6870cc2-4bb6-407e-a38b-01bd36b8ee3d` | Staging only |
-| D1 production | `amal-production` / `3393dfa5-40e4-4fed-8e8c-54deeeff8472` | Never use for tests |
-| D1 isolated load test | `amal-loadtest-2026` / `279051cc-e08b-4bc3-8107-156fa5ee103e` | Isolated tests only |
-| Worker staging | `amal-backend-staging` | Verify exact environment and version |
-| Worker production | `amal-backend` | Production change requires release gates |
-| Unrelated Worker | `amel` | **Do not touch** |
-| Pages customer | `amal-customer.pages.dev` | Existing deployment/rollback target |
-| Pages artisan | `amal-artisan.pages.dev` | Existing deployment/rollback target |
-| Pages admin | `amal-admin.pages.dev` | Separate protected admin app |
+| App | Package | Dev script | App-level Vitest script | PWA manifest/SW verified |
+|---|---|---:|---:|---:|
+| Core | `@amal/core` | yes | no | yes |
+| Customer | `@amal/customer` | yes | yes | not found |
+| Artisan | `@amal/artisan` | yes | yes | not found |
+| Reels | `@amal/reels` | yes | no | not found |
+| Advertising | `@amal/advertising` | yes | no | not found |
+| Admin | `@amal/admin` | yes | yes | not found |
 
-**Correction note:** The Cloudflare account ID above must be rechecked against the Cloudflare account before any action; if it does not match, stop. Historical deployment IDs and Worker versions are intentionally not repeated here as current status because they may be stale.
+All six packages have independent build/typecheck scripts. Grouped deployment workflows can publish separate Pages projects; a grouped workflow is not the same thing as a single combined frontend.
 
-## 3. Verified repository/product observations at last inspection
+### Backend modules
 
-- PR #12 metadata was read on 2026-12-22: open, not merged, mergeable; head branch `docs/final-platform-reels-ads`; head SHA `5f76cebb485a413cbc322975547cbee0015eea8d`; base `main` at `7a61dad836d7cbe679d11d49d5838fed92f06d1a`. Recheck before relying on these values.
-- PR #12 initially changed `CONSTITUTION.md` and the safe-repair design files; context-control files and CI validation were added afterward. Recheck the live changed-file list before review.
-- `docs/architecture/safe-repair-blueprint.md` is explicitly a design/plan, not an implementation or release approval.
-- Blueprint observations: separate customer/artisan/admin React/Vite apps; Hono modular Worker; D1 environments; Cron-inline outbox model in ADR-003; media upload/R2 strategy deferred in ADR-005; production OTP provider remains a release blocker under ADR-002.
-- Blueprint requires additive migrations, disposable restore rehearsal, exact-SHA promotion, fail-closed authorization, and reversible frontend/Worker rollout.
-- A prior CI run `50968586337` on an earlier code state was reported successful with TypeScript/lint/architecture, backend 55 tests, frontend 49 tests, E2E 8 tests and builds. This is historical evidence only; do not present it as current branch CI.
-- Prior staging read-only load tests are historical and do not prove transactional capacity or production capacity.
+Thirteen implemented module directories were found, each with `module.md` and public `index.ts`:
+Accounts, Admin, Advertising, Artisans, Catalog, Customers, Messaging, Notifications, Quotes, Reels, Requests, Reviews and Services.
 
-## 4. Current blockers / explicit unknowns
+Constitution §4.1 defines fourteen target domains. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
 
-- **OTP:** No production OTP provider integration was evidenced in the inspected blueprint. Keep public self-service registration closed until an Algeria-capable provider and abuse controls are implemented and verified.
-- **Unified frontend:** product decision is approved; actual one-app convergence remains unverified.
-- **Media/Reels:** storage, upload, transcoding, moderation and deletion architecture needs an approved ADR before implementation.
-- **Backups:** a design/previous drills do not prove recoverability for a new release SHA; verify exact-SHA backup and disposable restore evidence.
-- **Observability:** historical note says external log sink/alerts were not configured; verify current account state before claiming.
-- **Production status:** no current production health/deployment assertion is made by this file.
+### Workflows and URLs
 
-## 5. Context-control implementation status\n\n- `docs/operations/AI_WORK_PROTOCOL.md`, `PROJECT_STATE.md`, `DECISION_LOG.md`, and `SESSION_HANDOFF.md` define the persistent context process.\n- `scripts/validate-context.mjs` checks required context files and mandatory sections, including the session-start checklist.\n- `.github/workflows/ci.yml` invokes the validator before architecture validation.\n- **Status:** implementation committed to this PR branch. Run `51031960774` failed at lint due to undeclared Node globals in the validator; fixed in `efc876b63a6380f5e5d02fa975e73cc58b4f647a`. Exact-head CI run `51033696944` completed successfully on `078e8e76b13ba0debdd66ba17cf7779bef26ead2`: typecheck, lint, backup/shell validation, context validation, architecture validation, unit/integration tests, E2E and builds all passed. This is PR CI only, not deployment evidence.\n\n## 6. Canonical navigation
+- Core Pages deployment: `.github/workflows/deploy-frontends.yml`.
+- Customer + Artisan Pages deployment: `.github/workflows/deploy-customer-artisan.yml`.
+- Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
+- Advertising + Admin Pages deployment: `.github/workflows/deploy-advertising-admin.yml`.
+- Each deployment targets a distinct Pages project; the two paired workflows share a pipeline but deploy independent outputs.
+- Current expected Pages origins: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, `amal-admin.pages.dev`. These names are configuration targets, not proof of current health or latest deployment.
+- Backend CORS source was corrected to include all five app origins (Customer, Artisan, Reels, Advertising, Admin) for staging, production and loadtest in `apps/backend/wrangler.toml`. This source change is **not proof of remote Worker deployment**; production/staging behavior must be verified after an authorized deploy.
 
-- Product/architecture rules: `CONSTITUTION.md`.
-- Safe repair design: `docs/architecture/safe-repair-blueprint.md`.
-- Safe repair flow: `docs/architecture/safe-repair-flow.mmd`.
-- Mandatory session start: `docs/operations/START_HERE.md`.
-- AI work rules: `docs/operations/AI_WORK_PROTOCOL.md`.
+## 3. Important verified gaps and contradictions
+
+1. **PWA update parity:** Constitution §3.4 and ADR-009 require safe silent updates for every installable app. Source inspection found a manifest and service worker only in Core. The other five apps do not yet have verified equivalent implementation. The current Core service worker uses a fixed cache name and calls `skipWaiting`; it does not yet meet the full versioned-cache, safe activation and rollback contract. Status: **NOT COMPLETE; release/product requirement remains open**.
+2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
+3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
+4. **CORS deployment:** Advertising was missing from configured remote allowlists. The repository config now includes it, but runtime CORS is not verified until staging and production Worker deployment and preflight checks are completed.
+5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
+6. **Operational release gates:** OTP production delivery remains blocked pending an Algeria-capable provider, abuse controls and a superseding ADR. Media provider/paid processing is deferred. Rate limits, external alert delivery and real-user acceptance require current provider evidence; do not infer completion from old notes.
+
+## 4. Canonical references
+
+- Product/architecture authority: `CONSTITUTION.md` (v6.14).
+- Independent frontend decision: `docs/decisions/ADR-007-independent-frontend-applications.md`.
+- Silent update decision and open acceptance criteria: `docs/decisions/ADR-009-pwa-silent-updates.md`.
+- OTP provider gate: `docs/decisions/ADR-002-otp-provider.md`.
+- Maintainability gap register: `docs/maintainability-hardening.md`.
+- Frontend developer guide: `docs/frontend-development.md`.
+- Local setup: `docs/development.md`.
+- AI work protocol: `docs/operations/AI_WORK_PROTOCOL.md`.
+- Session start: `docs/operations/START_HERE.md`.
 - Decision history: `docs/operations/DECISION_LOG.md`.
-- Session continuity: `docs/operations/SESSION_HANDOFF.md`.
+- Current restart point: `docs/operations/SESSION_HANDOFF.md`.
 
-## 7. Workstream order
+## 5. Status vocabulary
 
-1. W0 read-only freeze/baseline and evidence capture.
-2. W1 environment, UUID, commit and deployment safety.
-3. W2 migration compatibility, backup restore and recovery proof.
-4. W3 backend correctness, authorization and idempotency.
-5. W4 scheduled jobs, outbox, retention and event replay.
-6. W5 OTP/account lifecycle; no public registration until provider gate passes.
-7. W6 unified user shell and customer/artisan UX parity; preserve rollback apps.
-8. W7 media/Reels, commercial ads, jobs as separate governed domains.
-9. W8 observability, realistic transactional performance and operational readiness.
+- **VERIFIED:** current source, test, workflow or provider output directly supports the claim.
+- **IMPLEMENTED / NOT VERIFIED:** source exists but required runtime/test evidence is missing.
+- **PLANNED:** approved target not implemented.
+- **BLOCKED:** a named prerequisite prevents safe progress.
+- **UNKNOWN:** evidence is unavailable or stale.
 
-Do not parallelize dependent workstreams. Reorder only with documented dependency evidence.
+## 6. Next execution order
 
-## 8. State update rule
+1. Run CI on the exact latest `main` SHA and fix any failures.
+2. Implement and test the shared safe PWA update lifecycle, then enable it in each of the six apps with per-app manifests and update/rollback tests. Do not reuse Core's current service worker unchanged.
+3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
+4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
+5. Deploy the corrected CORS configuration only through the approved staging → verification → production release gates; verify preflight from all five app origins.
+6. Reconcile observability, edge rate limits, OTP and media-provider release gates using current evidence.
 
-Update this ledger whenever a material fact changes. Include:
-- date/time;
-- source (path, PR, commit, workflow run, provider response);
-- old state → new state;
-- verification label;
-- next required verification.
+## 7. Safety and non-goals
 
-Never overwrite uncertainty with an assumption. Keep historical evidence clearly labeled historical.
-
-
-## Verified update — 2026-12-23 (Reels public frontend)
-
-- **Repository:** `gmailkettaf-hue/Amel`, main now at `e4f004af611fef6bd5b586a359a80b7429a15bc5` after the Reels frontend merge and this state-ledger update.
-- **Merged change:** PR #27 `feat(reels): public discovery experience` merged successfully at `dca1e8f030e88384d9d04645d9e61a694f160b18`.
-- **Production frontend:** Cloudflare Pages project `amal-reels`; deployment workflow run `51274184072` completed successfully, including HTTP verification of `https://amal-reels.pages.dev/` and page-title check.
-- **Reels frontend behavior:** public feed is accessible without authentication; likes/comments and artisan library require sign-in. Core deployment already injects `VITE_REELS_APP_URL=https://amal-reels.pages.dev` in its build workflow, so the existing Core entry points to the independent Reels app.
-- **Validation:** PR exact-head CI run `51273637624` passed typecheck, lint, architecture, unit/integration, E2E (including new Reels public-feed and gated-interaction tests), and all-workspace build. Main push CI for merge commit was started separately; verify its final status if needed.
-- **Scope limits:** no backend/Worker deployment, database migration, production D1 write, secret change, paid service, or provider activation was performed for this frontend release.
-- **Still blocked by the approved media decision:** real upload, file validation, transcoding, thumbnails, storage, playback, deletion/retention, processing worker, media-linked moderation/scanning. The deployed UI explicitly indicates video playback is unavailable. Do not describe Reels as commercially complete until these blockers are closed under the approved media ADR/change process.
-- **Next verification:** check main push CI run `51274184044`; confirm the public feed API is reachable in production before treating populated feed content as verified. Do not infer that frontend deployment deployed backend code.
-
-
-## Verified update — 2026-12-23 (Reels CORS and staging backend)
-
-- **Main SHA:** `96eefdffb417b0e55e940d58448309a0398e8e75` at the time of this entry.
-- **Reels CORS configuration:** `apps/backend/wrangler.toml` now includes `https://amal-reels.pages.dev` in both staging and production allowlists. A backend unit/integration test covers the Reels feed OPTIONS preflight.
-- **Staging backend deployment:** workflow run [51275729224](https://github.com/gmailkettaf-hue/Amel/actions/runs/51275729224) succeeded for SHA `d6de0404a29a3009be6508147f2c9ca0a9bd206a`; deployed Worker `amal-backend-staging` version `6b80ed14-95ce-460f-9f90-0e23d1ed0630`. Staging health, API version and anonymous protected-route denial checks passed.
-- **Live CORS verification:** workflow [51276111134](https://github.com/gmailkettaf-hue/Amel/actions/runs/51276111134) succeeded. Reels origin preflight returned HTTP 204 with the expected allow-origin header; an untrusted origin was rejected with HTTP 403.
-- **Main CI:** workflow [51276111336](https://github.com/gmailkettaf-hue/Amel/actions/runs/51276111336) succeeded on SHA `96eefdffb417b0e55e940d58448309a0398e8e75`, including typecheck, lint, architecture validation, unit/integration tests, E2E and all-workspace builds.
-- **Backup evidence:** staging restore drill [51275575858](https://github.com/gmailkettaf-hue/Amel/actions/runs/51275575858) and production backup restore drill [51275847859](https://github.com/gmailkettaf-hue/Amel/actions/runs/51275847859) both succeeded. The production drill restored into a disposable EU D1 target; its production-deploy job was skipped. This is restore evidence, not a production deployment.
-- **Remaining performance gate:** isolated customer–artisan lifecycle load test [51275406449](https://github.com/gmailkettaf-hue/Amel/actions/runs/51275406449) failed on the `transaction_duration p(95)<5000` threshold in both attempts. Functional checks passed (19/19); measured full-flow durations were approximately 7.7 s and 5.6 s. Do not weaken the threshold to manufacture a pass; profile/optimize the lifecycle before claiming this performance gate passes.
-- **Automation limitation:** the Bootstrap pnpm lockfile workflow cannot open its PR because repository Actions policy denies the workflow token permission to create pull requests. The lockfile already exists on main and normal CI installs with `--frozen-lockfile`; this automation failure did not block CI.
-- **Production boundary:** production Worker was not deployed or modified. The CORS production allowlist is committed but is not active in production until a separately authorized production deployment. Do not claim production Reels API CORS is verified.
-- **Media scope:** upload, processing, storage and playback remain deferred under ADR-005; no paid media service was enabled.
-
-
-## Verified maintainability audit — 2026-12-23
-
-- **Source:** live `main` tree and package manifests; audit: `docs/maintainability-hardening.md`.
-- **Frontend inventory:** six packages exist: Core, Customer, Artisan, Reels, Advertising and Admin. Root scripts provide dev commands for all six.
-- **Backend inventory:** 13 implemented module directories each have `module.md` and `index.ts`. Constitution §4.1 specifies 14 modules including Jobs & Recruitment; no Jobs module directory was found. Status: **PLANNED / NOT IMPLEMENTED**, not complete.
-- **Frontend tests:** Customer, Artisan and Admin declare Vitest scripts; Core, Reels and Advertising did not show app-level test scripts/config in the inspected tree. This is a test-parity gap, not proof those apps are broken.
-- **PWA:** Core contains manifest and service worker assets. Equivalent assets and update/rollback tests were not verified in the other five apps. Constitution §3.4 all-app silent-update requirement remains **IMPLEMENTED / NOT VERIFIED for Core; NOT IMPLEMENTED / UNKNOWN for the other apps**.
-- **Docs corrected:** `docs/development.md` and `docs/frontend-development.md` now describe six apps, local commands, actual test limitations and PWA evidence boundaries.
-- **New audit:** `docs/maintainability-hardening.md` records gaps, ordered work and acceptance criteria.
-- **No production resources, databases, secrets, migrations or deployments were changed in this hardening pass.**
-- **Next action:** run exact-HEAD CI; then implement app-level test parity and PWA update parity with per-app automated evidence. Jobs & Recruitment requires its own bounded domain design before implementation.
+- No production Worker deployment or D1 mutation was performed as part of the documentation/source reconciliation recorded here.
+- No database schema or migration was changed.
+- No paid provider or media service was enabled.
+- Do not mark PWA parity, Jobs & Recruitment, OTP, observability or all-app tests complete until evidence exists.
