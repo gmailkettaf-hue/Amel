@@ -24,6 +24,7 @@ This gate separates successful builds/deployments from permission to operate a c
 7. **Operations:** native Worker observability exists, but external alert delivery and incident ownership remain unverified. Configure alert delivery, on-call/escalation ownership and test the incident runbook.
 8. **User acceptance:** record complete real-user journeys for Customer, Artisan, Reels, Advertising and Admin, including authorization boundaries and recovery from network failures.
 9. **Production approval:** verify required reviewers on the GitHub `production` Environment. Production deployment remains manually gated and is not authorized by this checklist.
+10. **Repository governance:** enable GitHub branch protection/rulesets for `main`, require the passing CI status checks, prevent direct force-push/deletion, and verify the rules are active. The current API state reports no rulesets and `main` protection disabled.
 
 ## Product scope boundaries
 - Initial market: Sétif, Algeria.

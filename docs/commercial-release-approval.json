@@ -67,6 +67,12 @@
       "status": "blocked",
       "evidence": "",
       "requirement": "Add meaningful app-level unit/component/interaction tests for Core, Reels and Advertising; verify coverage and critical user journeys without lowering the existing 100% thresholds for tested apps."
+    },
+    {
+      "id": "main-branch-protection",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Enable and verify GitHub protection/rulesets for main, require passing CI checks, and prevent force-push/deletion. Current GitHub API shows protected=false, no repository rulesets and required status checks disabled."
     }
   ]
 }

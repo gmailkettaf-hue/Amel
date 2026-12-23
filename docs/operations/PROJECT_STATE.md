@@ -20,6 +20,8 @@
 
 ## 2. Verified repository inventory (source-tree inspection, 2026-12-23)
 
+- **GitHub branch protection:** live API reports all 39 branch refs with `protected: false`; repository rulesets are empty; `main` has protection disabled and required status checks enforcement off. This is a release-governance blocker. The connected GitHub interface available in this session is read-only for protection settings, so no protection rule was changed.
+
 ### Git branches
 
 - GitHub reports 39 branch refs at the current reconciliation point.
