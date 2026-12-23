@@ -43,7 +43,7 @@ async function ownedCampaign(c: Context<AppEnv>, id: string) {
 export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/advertising";
   const auth = accountsAuth.requireAuth();
-  const advertiser = accountsAuth.requireRole(["customer", "artisan"]);
+  const advertiser = accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]);
   const admin = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
