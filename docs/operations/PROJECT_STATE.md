@@ -15,7 +15,7 @@
 - Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
 - Reels is an independent product/application. Reels public viewing does not require login. Media storage/transcoding provider and paid services remain deferred pending a separate decision and explicit cost approval.
 - Commercial Advertising and Jobs & Recruitment are distinct product domains. Backend Jobs & Recruitment is planned, not implemented in the current module inventory.
-- No AMAL BRAIN or MCP coordination layer is part of AMAL v1 (Decision D-015); internal modules use public TypeScript APIs and Outbox only for asynchronous work.
+- No AMAL BRAIN or MCP transport/endpoints are part of the AMAL v1 product runtime (Decision D-015); internal modules use public TypeScript APIs and Outbox only for asynchronous work. This does **not** prohibit external developer/admin tooling such as GitHub MCP or Cloudflare MCP; those tools operate outside the product runtime and must not be mistaken for an in-product service or deployed AMAL component.
 - No production deployment, destructive migration, paid provisioning, secret rotation or production D1 write without the applicable explicit approval and release gates. Never touch the unrelated Worker named `amel`.
 
 ## 2. Verified repository inventory (source-tree inspection, 2026-12-23)
