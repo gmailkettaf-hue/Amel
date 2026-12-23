@@ -61,6 +61,12 @@
       "status": "blocked",
       "evidence": "",
       "requirement": "Verify GitHub production Environment required reviewers and manual approval controls are enabled."
+    },
+    {
+      "id": "frontend-test-parity",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Add meaningful app-level unit/component/interaction tests for Core, Reels and Advertising; verify coverage and critical user journeys without lowering the existing 100% thresholds for tested apps."
     }
   ]
 }

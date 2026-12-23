@@ -12,7 +12,7 @@
 - Constitution §4.1 specifies 14 backend modules and includes Jobs & Recruitment. No `apps/backend/src/modules/jobs` directory was found. Jobs & Recruitment is therefore a documented target, not a verified implemented backend module.
 - `scripts/validate-architecture.ts` checks public module entry points, module documentation, selected cross-module import rules, table ownership SQL access, route guard ordering and outbox/batch constraints. It does not prove every business invariant or complete product behavior.
 - Unit/component tests are configured for Customer, Artisan and Admin. No app-level test script/config was found for Core, Reels or Advertising in the inspected tree.
-- Core has a PWA manifest and service worker, but its current worker uses a fixed cache name and unconditional `skipWaiting`; it does not satisfy ADR-009's versioned-cache, safe-activation and rollback contract. The other five frontend packages did not show their own manifest/service worker in the inspected public directories. Therefore Constitution §3.4's all-app silent-update requirement is not complete.
+- All six apps now have per-app PWA manifests and icons. A shared Vite build plugin injects service-worker registration into built HTML and emits a commit/build-versioned worker that atomically precaches the app shell, does not call `skipWaiting`, bypasses `/api/*`, uses cached-shell navigation fallback, and retains two cache generations. CI run `51366890317` passed the six-app output verifier. Real-device lifecycle and rollback acceptance remains open.
 - The frontend developer guide and local-development guide were reconciled to list all six apps; root scripts provide dev commands for all six.
 
 ## Hardening work completed in this pass
@@ -33,12 +33,10 @@
 - Add app-specific smoke/E2E coverage for all six entry points and their key user journeys.
 - Keep app packages independently buildable; avoid importing sibling app runtime code. Customer+Artisan and Advertising+Admin share workflow files, but each app has its own independent job, production gate, build, deploy and verification. This satisfies ADR-007; splitting the YAML files is optional maintenance, not an architectural requirement.
 
-### H3 — PWA update parity (release blocker for the stated product requirement)
-- Implement a manifest and versioned service-worker strategy for each installable app, not just Core.
-- Use build-versioned caches, atomic precache/install, safe activation, cleanup of obsolete caches, and rollback behavior.
-- Protect in-progress user work and avoid forced reload during active mutations.
-- Verify all six apps with automated tests for update available, successful activation, failed install retaining old version, and cache cleanup.
-- Do not claim silent updates are complete until each app has evidence.
+### H3 — PWA safe-update lifecycle (implementation and CI verified; device acceptance open)
+- Implemented for all six apps: manifest/icon, build-versioned cache, atomic precache, safe worker lifecycle without forced activation, API exclusion, and two-generation cache retention.
+- CI verifies every built app's manifest, icon, registration script and worker contract.
+- Still required: real-device tests for update during an open tab, no interruption of active work, failed precache retaining the old worker, activation after a safe close/reopen, and rollback behavior.
 
 ### H4 — Operational readiness
 - Keep OTP fail-closed until a real Algeria-capable provider and abuse controls are selected and verified.

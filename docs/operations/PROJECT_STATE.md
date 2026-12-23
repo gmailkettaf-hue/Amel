@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-23 (after branch and deployment-governance reconciliation)  
+**Last reconciled:** 2026-12-23; HEAD `450984b62537f3332bcd9ce22574936e0d4d7964`; CI run `51366890317` passed  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.15 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -32,11 +32,11 @@
 | App | Package | Dev script | App-level Vitest script | PWA manifest/SW verified |
 |---|---|---:|---:|---:|
 | Core | `@amal/core` | yes | no | yes |
-| Customer | `@amal/customer` | yes | yes | not found |
-| Artisan | `@amal/artisan` | yes | yes | not found |
-| Reels | `@amal/reels` | yes | no | not found |
-| Advertising | `@amal/advertising` | yes | no | not found |
-| Admin | `@amal/admin` | yes | yes | not found |
+| Customer | `@amal/customer` | yes | yes | yes |
+| Artisan | `@amal/artisan` | yes | yes | yes |
+| Reels | `@amal/reels` | yes | no | yes |
+| Advertising | `@amal/advertising` | yes | no | yes |
+| Admin | `@amal/admin` | yes | yes | yes |
 
 All six packages have independent build/typecheck scripts. Each frontend now has its own deployment job and production-environment gate, even where two jobs share a workflow file.
 
@@ -54,17 +54,17 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
 - Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
 - Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Some pairs share a workflow file, but not a job or deployment lifecycle. Production jobs require the `production` GitHub Environment.
-- Production deploy workflows are manual-dispatch only; ordinary pushes to `main` do not deploy production. The `production` GitHub Environment must be configured with required reviewers to enforce the constitutional manual approval gate. Current expected Pages origins: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, `amal-admin.pages.dev`. These names are configuration targets, not proof of current health or latest deployment.
+- All production frontend deploy workflows now require the commercial release gate; Core additionally requires an explicit `workflow_dispatch` boolean approval. Pushes to `main` no longer deploy Core. Required reviewers on the GitHub `production` Environment remain unverified. Current Pages origins are the six `amal-*.pages.dev` applications.
 - Backend CORS source was corrected to include all five app origins (Customer, Artisan, Reels, Advertising, Admin) for staging, production and loadtest in `apps/backend/wrangler.toml`. This source change is **not proof of remote Worker deployment**; production/staging behavior must be verified after an authorized deploy.
 
 ## 3. Important verified gaps and contradictions
 
-1. **PWA update parity:** Constitution §3.4 and ADR-009 require safe silent updates for every installable app. Source inspection found a manifest and service worker only in Core. The other five apps do not yet have verified equivalent implementation. The current Core service worker uses a fixed cache name and calls `skipWaiting`; it does not yet meet the full versioned-cache, safe activation and rollback contract. Status: **NOT COMPLETE; release/product requirement remains open**.
+1. **PWA implementation:** all six apps now have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51366890317` verified all six built outputs. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
 2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
 3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
 4. **CORS deployment:** Advertising was missing from configured remote allowlists. The repository config includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run 51337069471 on `4841f9bccedafeefb7fe07dadf2521e85e5a4a58`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
 5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
-6. **Operational release gates:** OTP production delivery remains blocked pending an Algeria-capable provider, abuse controls and a superseding ADR. Media provider/paid processing is deferred. Rate limits, external alert delivery and real-user acceptance require current provider evidence; do not infer completion from old notes.
+6. **Operational/commercial gates:** OTP remains fail-closed pending an Algeria-capable provider and superseding ADR. Edge rate limits, external alert delivery, privacy/e-commerce legal review under Laws 18-07 as amended by 25-11 and 18-05, media-provider approval, frontend test parity and real-user acceptance remain open.
 
 ## 4. Canonical references
 
@@ -91,18 +91,18 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 ## 6. Next execution order
 
 1. Run CI on the exact latest `main` SHA and fix any failures.
-2. Implement and test the shared safe PWA update lifecycle, then enable it in each of the six apps with per-app manifests and update/rollback tests. Do not reuse Core's current service worker unchanged.
+2. Complete real-device PWA update, interrupted-work, failed-install and rollback acceptance for all six apps; the build-level implementation and CI contract now pass.
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
 4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
 5. Staging CORS is verified for all five app origins; production CORS remains pending an authorized production Worker deployment and the same preflight checks.
-6. Configure/verify required reviewers on the `production` GitHub Environment; reconcile observability, edge rate limits, OTP and media-provider release gates using current evidence.
+6. Verify production Environment required reviewers, complete Algerian privacy/e-commerce compliance, edge rate limits, OTP, media-provider and alerting gates, and complete real-user acceptance.
 
 ## 7. Safety and non-goals
 
-- No production Worker deployment or production D1 mutation was performed as part of this reconciliation. Staging deployment and disposable-database restore verification were performed through the automatic staging release gate.
+- No production Worker deployment, production D1 migration or production D1 write was performed. One push-triggered Core Pages production deploy completed unexpectedly on commit `b930876b6802025ed26872f4c2e58859fe51c786` (workflow run `51366085560`) before the Core workflow was hardened; subsequent push-triggered Core runs are skipped, and all production frontend workflows now enforce the commercial gate.
 - No database schema or migration was changed.
 - No paid provider or media service was enabled.
-- Do not mark PWA parity, Jobs & Recruitment, OTP, observability or all-app tests complete until evidence exists.
+- PWA source/build parity is implemented and CI-verified; do not mark device-level update/rollback acceptance complete until real-device evidence exists. Jobs & Recruitment, OTP, observability, frontend test parity and commercial/legal gates remain open.
 
 ## Identity and invariants
 
@@ -110,7 +110,7 @@ Canonical product and architecture invariants are listed in sections 1 and 7 abo
 
 ## Current blockers
 
-PWA update parity, frontend test parity, Jobs & Recruitment, CORS runtime verification, OTP provider and operational alert/rate-limit evidence remain open as listed in section 3.
+PWA real-device lifecycle acceptance, frontend test parity, Jobs & Recruitment (planned), OTP provider, edge rate limits, external alert delivery, Algerian privacy/e-commerce legal sign-off, media provider approval, production Environment reviewers and real-user acceptance remain open. The commercial gate is intentionally false.
 
 ## Workstream order
 
