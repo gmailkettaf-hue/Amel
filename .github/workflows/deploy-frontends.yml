@@ -2,6 +2,13 @@ name: AMAL Core Pages Deploy
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/core/public/icons/**"
+      - "apps/core/public/manifest.webmanifest"
+      - ".github/workflows/deploy-frontends.yml"
 
 permissions:
   contents: read
