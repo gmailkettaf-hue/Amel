@@ -1,57 +1,51 @@
-# Frontend API configuration
+# Frontend development
 
-The three Vite applications use the shared `@amal/ui` API client.
+AMAL contains six independent React/Vite frontend workspaces in one pnpm monorepo. Each app is built and deployed independently; Core is a navigation/presentation shell and does not host sibling app runtimes.
 
-## Local development
+## Applications and local commands
 
-Start the Worker on its default local port (`8787`) and start any frontend app:
+| Application | Workspace | Start command | Current test status |
+|---|---|---|---|
+| Core | `@amal/core` | `pnpm dev:core` | No app-level test script verified |
+| Customer | `@amal/customer` | `pnpm dev:customer` | Vitest component tests |
+| Artisan | `@amal/artisan` | `pnpm dev:artisan` | Vitest component tests |
+| Reels | `@amal/reels` | `pnpm dev:reels` | No app-level test script verified |
+| Advertising | `@amal/advertising` | `pnpm dev:advertising` | No app-level test script verified |
+| Admin | `@amal/admin` | `pnpm dev:admin` | Vitest component tests |
 
-- `pnpm dev:backend`
-- `pnpm dev:customer`
-- `pnpm dev:artisan`
-- `pnpm dev:admin`
+Run the backend separately with `pnpm dev:backend`. The Vite development servers proxy `/api/*` to `http://127.0.0.1:8787` where configured. Do not assume every app has identical API or test wiring; inspect its Vite and Vitest configuration before changing it.
 
-Each Vite development server proxies `/api/*` to `http://127.0.0.1:8787`. The browser therefore uses same-origin API paths and does not need a hard-coded localhost API URL.
+## API configuration
 
-## Hosted environments
+The Customer, Artisan and Admin workspaces use the shared `@amal/ui` API client. Other workspaces may consume shared UI/API capabilities only through declared package contracts.
 
-Set `VITE_API_BASE_URL` at frontend build time when the API is hosted on a different origin, for example the HTTPS origin of the deployed Worker. The value must be an origin or base URL without a trailing slash.
+For hosted environments, set `VITE_API_BASE_URL` at frontend build time when the API is on a different origin. It must be a base URL without a trailing slash. When same-origin routing forwards `/api/*` to the Worker, leave it unset.
 
-When the frontend and API share an origin and `/api/*` is routed to the Worker, leave `VITE_API_BASE_URL` unset. The client defaults to relative `/api/*` requests.
+Never put secrets in `VITE_*` variables: Vite embeds them in browser bundles.
 
-Do not put secrets in `VITE_*` variables: Vite embeds them in the browser bundle.
+## Build and verification
 
-## Browser tests
+- Build all workspaces: `pnpm build`
+- Typecheck all configured projects: `pnpm typecheck`
+- Run configured unit/component tests: `pnpm test`
+- Run browser tests: `pnpm test:e2e`
+- Validate architecture boundaries: `pnpm validate:arch`
 
-`pnpm test:e2e` starts all three applications concurrently:
+A successful aggregate command does not prove an app has meaningful tests if that workspace has no test script. Check each package's `package.json` and test configuration.
 
-- Customer: `http://127.0.0.1:4173`
-- Artisan: `http://127.0.0.1:4174`
-- Admin: `http://127.0.0.1:4175`
+## Application boundaries
 
-The suite checks each Arabic RTL entry point and includes browser-level workflow checks for customer artisan search and artisan phone-verification registration. API responses in these workflow tests are intercepted by Playwright, so they verify frontend behavior without requiring a provisioned remote API or sending real OTP messages. Backend API behavior remains covered by the Worker integration tests.
+- Core performs presentation and full-page navigation only; it must not own business rules or import sibling app runtime code.
+- Customer, Artisan, Reels, Advertising and Admin remain independently buildable frontend packages.
+- Shared packages are narrow build-time contracts, not a shared business-state runtime.
+- Use full-page navigation between apps in the same tab; do not introduce iframe or module federation without an approved architecture decision.
 
+## PWA status
 
-## Service execution workflow
+Constitution §3.4 requires silent, safe updates for every installable AMAL app. The inspected repository currently contains a manifest and service worker under Core only; equivalent assets and automated update/rollback tests were not verified for Customer, Artisan, Reels, Advertising or Admin. Do not claim all-app PWA update parity until each app has its own verified manifest/service-worker behavior and failure-safe update tests.
 
-The artisan workspace loads the authenticated user's service orders from `GET /api/v1/services/me` and allows the assigned artisan to start an accepted service through `PATCH /api/v1/services/:id/status` with `in_progress`. The customer workspace also lists the service orders associated with the authenticated customer and displays their current status and latest update. These screens call the backend workflow; they do not implement service-state business rules in the frontend.
+## Browser tests and product journeys
 
+The existing Playwright suite exercises configured app entry points and selected workflows. Its presence does not prove full production integration: tests that intercept API calls verify frontend behavior, not live OTP delivery, SMS provider operation, or production authorization. Keep those claims separate in release evidence.
 
-The customer can confirm completion of an in-progress service. Once completed, the workspace offers a 1–5 star review with an optional comment. Submitted reviews are retrieved from the customer-scoped `GET /api/v1/reviews/me` endpoint so the interface does not invite duplicate reviews after a reload.
-
-
-## Participant messaging
-
-After a customer accepts an artisan quote, the customer can create or reopen the request conversation with `POST /api/v1/conversations`. Both customer and artisan workspaces list their participant-scoped conversations with `GET /api/v1/conversations`, load the latest messages with `GET /api/v1/conversations/:id/messages`, and send bounded text messages with `POST /api/v1/conversations/:id/messages`. The backend enforces conversation participation and blocks before accepting a message; the frontend does not treat a conversation ID as authorization.
-
-
-## In-app notification center
-
-Customer, artisan, and admin workspaces load their own notifications from `GET /api/v1/notifications`. Unread items are visually distinguished and can be marked read with `PATCH /api/v1/notifications/:id/read`. Both endpoints are authenticated and scoped by the backend to the current user; the client only updates its local unread indicator after the PATCH succeeds.
-
-
-## Stage 6 interface completion
-
-The customer directory supports filtering by service category, commune and free-text query; an explicit empty-result state distinguishes an empty search from the initial page. The artisan workspace exposes the profile availability switch backed by `PATCH /api/v1/artisans/me`, supports commune filtering of open requests, and publishes service-offering price bounds through the existing Artisans API contract. The admin workspace provides moderation status totals and client-side search over the bounded moderation queue returned by the API. These controls are presentation and request orchestration only; authorization, validation and state transitions remain enforced by the Worker.
-
-All three workspaces retain Arabic RTL layouts, responsive small-screen behavior, visible keyboard focus, and live regions for asynchronous errors/status. OTP provider integration remains deferred; the frontend registration flow continues to depend on the backend verification contract and is not evidence of production SMS delivery.
+See `docs/maintainability-hardening.md` for the current gap register and acceptance criteria.
