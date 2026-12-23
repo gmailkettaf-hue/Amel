@@ -51,7 +51,7 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
       const mux = new MuxVideoService(c.env);
       const upload = (await mux.getUpload(row.provider_upload_id)).data;
       let status = upload.status === "errored" || upload.status === "cancelled" || upload.status === "timed_out" ? upload.status : "waiting";
-      let assetId = upload.asset_id ?? row.provider_asset_id;
+      const assetId = upload.asset_id ?? row.provider_asset_id;
       let playbackId: string | null = row.playback_id;
       let errorMessage: string | null = null;
       if (upload.status === "asset_created" && assetId) {
