@@ -1,4 +1,5 @@
 import { appEntries } from "./config/apps";
+import InstallButton from "./InstallButton";
 
 const appSymbols: Record<string, string> = {
   customer: "⌂",
@@ -23,6 +24,8 @@ export default function App() {
           <span className="header-orbit" />
           <span>منصة واحدة، مساحات متعددة</span>
         </div>
+        <div className="header-actions">
+          <InstallButton />
         {adminApp?.href ? (
           <a className="admin-link" href={adminApp.href}>
             <span className="admin-link-icon">⌘</span>
@@ -34,6 +37,7 @@ export default function App() {
             <span>الإدارة</span>
           </span>
         )}
+        </div>
       </header>
 
       <section className="discovery-layout" aria-label="اكتشف خدمات أمال">
