@@ -2,7 +2,7 @@ name: AMAL CI
 
 on:
   push:
-    branches: [main, dev, staging, feat/core-interface-v1]
+    branches: [main, dev, staging]
   pull_request:
     branches: [main, dev, staging]
 
