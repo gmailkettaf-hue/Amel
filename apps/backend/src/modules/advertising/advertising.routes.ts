@@ -6,20 +6,20 @@ import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 
-const campaignInput = z.object({
+export const advertisingCampaignInputSchema = z.object({
   name: z.string().trim().min(3).max(120),
   objective: z.enum(["awareness", "traffic", "leads"]),
   budgetMinor: z.number().int().min(0).max(2_000_000_000),
   startsAt: z.number().int().positive(),
   endsAt: z.number().int().positive(),
 }).strict().refine(v => v.endsAt > v.startsAt, { path: ["endsAt"], message: "invalid_range" });
-const creativeInput = z.object({
+export const advertisingCreativeInputSchema = z.object({
   title: z.string().trim().min(2).max(120),
   assetId: z.string().trim().min(1).max(160),
-  destinationUrl: z.string().url().max(2048),
+  destinationUrl: z.string().url().max(2048).refine(value => value.startsWith("https://"), "https_required"),
 }).strict();
-const reviewInput = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
-const eventInput = z.object({ creativeId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/), event: z.enum(["impression", "click"]), surface: z.enum(["core", "reels"]) }).strict();
+export const advertisingReviewInputSchema = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
+export const advertisingEventInputSchema = z.object({ creativeId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/), event: z.enum(["impression", "click"]), surface: z.enum(["core", "reels"]) }).strict();
 type CampaignInput = z.infer<typeof campaignInput>;
 type CreativeInput = z.infer<typeof creativeInput>;
 
@@ -46,7 +46,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   const admin = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
-  app.post(base + "/campaigns", auth, advertiser, validateInput(campaignInput), async c => {
+  app.post(base + "/campaigns", auth, advertiser, validateInput(advertisingCampaignInputSchema), async c => {
     await activeUser(c);
     const v = c.get("validatedInput") as CampaignInput, now = Date.now(), id = ulid();
     await c.env.DB.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'draft',?,?)")
@@ -59,7 +59,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(c.get("auth").userId).all();
     return c.json({ campaigns: result.results });
   });
-  app.post(base + "/campaigns/:id/creatives", auth, advertiser, validateInput(creativeInput), async c => {
+  app.post(base + "/campaigns/:id/creatives", auth, advertiser, validateInput(advertisingCreativeInputSchema), async c => {
     await activeUser(c);
     const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
     if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Creatives can only be changed while the campaign is a draft or rejected");
@@ -89,8 +89,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const rows = await c.env.DB.prepare("SELECT c.id,c.owner_id,c.name,c.objective,c.budget_minor,c.starts_at,c.ends_at,c.created_at,(SELECT COUNT(*) FROM advertising_creatives x WHERE x.campaign_id=c.id) AS creative_count FROM advertising_campaigns c WHERE c.status='pending_review' ORDER BY c.created_at ASC LIMIT 100").all();
     return c.json({ campaigns: rows.results });
   });
-  app.patch(base + "/admin/campaigns/:id/review", auth, admin, moderate, validateInput(reviewInput), async c => {
-    const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof reviewInput>, now = Date.now(), adminId = c.get("auth").userId;
+  app.patch(base + "/admin/campaigns/:id/review", auth, admin, moderate, validateInput(advertisingReviewInputSchema), async c => {
+    const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof advertisingReviewInputSchema>, now = Date.now(), adminId = c.get("auth").userId;
     const current = await c.env.DB.prepare("SELECT status FROM advertising_campaigns WHERE id=?").bind(id).first<{status:string}>();
     if (!current) throw new NotFoundError("Campaign not found");
     if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
@@ -108,7 +108,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(now, now).all();
     return c.json({ items: rows.results, generatedAt: now, contractVersion: 1 });
   });
-  app.post(base + "/events", validateInput(eventInput), async c => {
+  app.post(base + "/events", validateInput(advertisingEventInputSchema), async c => {
     const v = c.get("validatedInput") as z.infer<typeof eventInput>, now = Date.now(), id = ulid();
     const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
       .bind(v.creativeId, now, now).first<{id:string}>();
