@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
-import { console } from "node:console";
+import console from "node:console";
 const file = resolve("docs/commercial-release-approval.json");
 const approval = JSON.parse(readFileSync(file, "utf8"));
 const blockers = [];
