@@ -1,6 +1,6 @@
 # AMAL release-readiness gate
 
-This checklist distinguishes the deployed backend from full product readiness. The AMAL production Worker is deployed and its live `/health` check passed. Production D1 is bound to the Worker and was not restored or data-mutated during deployment. The three React/Vite frontends build successfully. Their Cloudflare Pages projects have been created, but the first deployment was blocked because the GitHub Actions Cloudflare token lacks Pages deployment permission; the projects currently have no deployments. OTP delivery is intentionally deferred by ADR-002, so public registration/verification is not production-ready.
+This checklist distinguishes the deployed backend from full product readiness. The AMAL production Worker is deployed and its live `/health` check passed. Production D1 is bound to the Worker and was not restored or data-mutated during deployment. All six React/Vite frontends have Cloudflare Pages projects. On 23 Dec 2026, production deployments for Core, Advertising and Admin completed successfully and their workflow URL checks passed; Customer, Artisan and Reels also have production deployments. Core's latest build now embeds the Advertising destination. The earlier Pages permission failure is historical and is no longer blocking deployment. OTP delivery remains intentionally deferred by ADR-002, so public registration/verification is not production-ready.
 
 ## Staging status and remaining controls
 
@@ -23,9 +23,9 @@ This checklist distinguishes the deployed backend from full product readiness. T
 - [x] Fresh encrypted pre-deployment production backup was created and uploaded by the deployment workflow.
 - [x] The production backup restore drill passed against a disposable EU D1 database; the live production database was not used as the restore target.
 - [x] Expanded production API smoke checks passed in the successful production restore/deploy workflow: health, API version and anonymous access denial (401).
-- [x] Created Cloudflare Pages projects for customer, artisan and admin: `amal-customer.pages.dev`, `amal-artisan.pages.dev`, and `amal-admin.pages.dev`.
-- [x] All three frontend production builds passed in the first Pages workflow run. [ ] Public deployment is blocked: Wrangler received Cloudflare API error 10000 because `CLOUDFLARE_API_TOKEN` in GitHub Actions lacks Pages deployment permission. Add `Cloudflare Pages: Edit` to that token, preserving its Workers Scripts and D1 permissions, then rerun the Pages workflow.
-- [x] Added exact Pages production origins to the staging and production Worker CORS allowlists; deployment of this configuration is queued behind the current CI/staging/production workflow chain. Custom domains remain unconfigured because the connected Cloudflare account has no zones.
+- [x] Created Cloudflare Pages projects for all six frontends: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, and `amal-admin.pages.dev`.
+- [x] Production deployments are active for all six projects. On 23 Dec 2026, Advertising and Admin were deployed together by `.github/workflows/deploy-advertising-admin.yml`; Core was redeployed by `.github/workflows/deploy-frontends.yml` with `VITE_ADVERTISING_APP_URL` configured. Both workflows completed their live URL checks successfully. Customer, Artisan and Reels already had successful production deployments.
+- [x] Added exact Pages production origins to the staging and production Worker CORS allowlists. Custom domains remain unconfigured because the connected Cloudflare account has no zones.
 - [ ] Configure and verify Edge rate limits, external log export and alert delivery. Cloudflare native observability with query-string redaction is already enabled.
 - [ ] Select and implement an Algeria-capable SMS/OTP provider under a superseding ADR-002. Registration/OTP must remain unavailable outside dev/test until then.
 - [ ] Complete real-user end-to-end acceptance, alert delivery and incident ownership before describing AMAL as a fully launched marketplace.
@@ -49,7 +49,7 @@ The backend Worker launch is complete; full marketplace/product launch is not ye
 - `apps/backend/wrangler.toml` now has separate `staging` and `production` environments with isolated `DB` bindings, `APP_ENV` values and the configured five-minute Outbox Cron plus daily maintenance Cron.
 - The existing Cloudflare Worker named `amel` was inspected and deliberately left untouched: it is not the repository's configured `amal-backend` Worker and has no D1 binding.
 - The staging Worker `amal-backend-staging` and production Worker `amal-backend` have since been deployed and health-checked. The unrelated Worker `amel` remains untouched.
-- Three Pages projects were created, but their first deployment failed because the GitHub Actions token is missing Pages deployment permission. The Cloudflare connector can manage the projects, but the token stored in GitHub Actions does not currently authorize Wrangler Pages deploy.
+- Six Pages projects are configured. Their latest production deployments are active; the Advertising/Admin and Core workflows completed successful build, deploy and live URL verification on 23 Dec 2026.
 
 ## Initial D1 backup snapshot
 
