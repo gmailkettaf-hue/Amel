@@ -15,6 +15,8 @@ const password = "correct-horse-battery";
 
 async function clearDatabase() {
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM owner_bootstrap_audit"),
+    env.DB.prepare("DELETE FROM owner_bootstrap_lock"),
     env.DB.prepare("DELETE FROM user_blocks"),
     env.DB.prepare("DELETE FROM sessions"),
     env.DB.prepare("DELETE FROM verification_tokens"),
@@ -224,6 +226,32 @@ describe("Accounts HTTP routes", () => {
 
 describe("Email login", () => {
   beforeEach(clearDatabase);
+
+
+  it("bootstraps the fixed owner once and enables email and phone login", async () => {
+    const ownerEnv: Env = { ...workerEnv, OWNER_BOOTSTRAP_SECRET: "test-owner-bootstrap-secret-32-characters" };
+    const owner = await registerAndVerify("0552165182");
+    const request = () => app.request("/api/v1/accounts/bootstrap-owner", {
+      method: "POST",
+      headers: { "x-owner-bootstrap-secret": ownerEnv.OWNER_BOOTSTRAP_SECRET! },
+    }, ownerEnv);
+    const first = await request();
+    expect(first.status).toBe(200);
+    expect((await request()).status).toBe(409);
+    const roles = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id = ? ORDER BY role")
+      .bind(owner.user.id).all<{ role: string }>();
+    expect(roles.results.map(row => row.role)).toContain("super_admin");
+    const byEmail = await app.request("/api/v1/accounts/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "gmailkettaf@gmail.com", password }),
+    }, ownerEnv);
+    const byPhone = await app.request("/api/v1/accounts/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: "0552165182", password }),
+    }, ownerEnv);
+    expect(byEmail.status).toBe(200);
+    expect(byPhone.status).toBe(200);
+  }, 20_000);
 
   it("accepts the email or the phone with the same password", async () => {
     const session = await registerAndVerify("0554444444");

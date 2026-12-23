@@ -180,6 +180,50 @@ export class AccountsRepository {
     return result.meta.changes === 1 ? id : null;
   }
 
+  async bootstrapOwner(): Promise<boolean> {
+    const phone = "+213552165182";
+    const email = "gmailkettaf@gmail.com";
+    const now = Date.now();
+    const results = await retrySqliteBusy(() => this.db.batch([
+      this.db.prepare(`
+        INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at)
+        SELECT 1, id, ?
+        FROM users
+        WHERE phone = ? AND status = 'active'
+          AND (email IS NULL OR email = ?)
+          AND NOT EXISTS (SELECT 1 FROM users WHERE email = ? AND phone <> ?)
+          AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_lock WHERE singleton = 1)
+        LIMIT 1
+      `).bind(now, phone, email, email, phone),
+      this.db.prepare(`
+        UPDATE users SET email = ?, updated_at = ?
+        WHERE id = (SELECT owner_user_id FROM owner_bootstrap_lock WHERE singleton = 1)
+          AND changes() = 1
+      `).bind(email, now),
+      this.db.prepare(`
+        INSERT INTO user_roles (user_id, role, assigned_at)
+        SELECT owner_user_id, 'super_admin', ?
+        FROM owner_bootstrap_lock
+        WHERE singleton = 1 AND changes() = 1
+          AND NOT EXISTS (
+            SELECT 1 FROM user_roles
+            WHERE user_id = owner_bootstrap_lock.owner_user_id AND role = 'super_admin'
+          )
+      `).bind(now),
+      this.db.prepare(`
+        INSERT INTO owner_bootstrap_audit (id, owner_user_id, action, created_at)
+        SELECT 'owner-bootstrap-v1', owner_user_id, 'owner_promoted', ?
+        FROM owner_bootstrap_lock
+        WHERE singleton = 1
+          AND EXISTS (SELECT 1 FROM users WHERE id = owner_bootstrap_lock.owner_user_id AND email = ?)
+          AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = owner_bootstrap_lock.owner_user_id AND role = 'super_admin')
+          AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_audit WHERE id = 'owner-bootstrap-v1')
+      `).bind(now, email),
+    ]));
+    return results[0].meta.changes === 1 && results[1].meta.changes === 1 &&
+      results[2].meta.changes === 1 && results[3].meta.changes === 1;
+  }
+
   async updatePasswordHash(userId: string, passwordHash: string, now: number): Promise<void> {
     await retrySqliteBusy(() => this.db.prepare(
       "UPDATE user_credentials SET password_hash = ?, password_updated_at = ?, updated_at = ? WHERE user_id = ?",

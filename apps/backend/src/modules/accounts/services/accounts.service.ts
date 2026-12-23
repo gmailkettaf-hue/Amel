@@ -172,6 +172,18 @@ export class AccountsService {
     };
   }
 
+  async bootstrapOwner(suppliedSecret: string): Promise<boolean> {
+    const configuredSecret = this.env.OWNER_BOOTSTRAP_SECRET;
+    if (!configuredSecret || configuredSecret.length < 32 || !suppliedSecret ||
+        !constantTimeEqual(
+          new TextEncoder().encode(suppliedSecret),
+          new TextEncoder().encode(configuredSecret),
+        )) {
+      throw new UnauthorizedError("Invalid owner bootstrap authorization");
+    }
+    return this.repository.bootstrapOwner();
+  }
+
   async register(input: RegisterInput, meta: RequestMeta) {
     this.assertTokenConfiguration();
     if (!this.otpSender.available) {

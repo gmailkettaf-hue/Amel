@@ -5,6 +5,7 @@ export interface Env {
   APP_ENV: "dev" | "test" | "staging" | "production";
   JWT_SECRET: string;
   AUTH_PEPPER: string;
+  OWNER_BOOTSTRAP_SECRET?: string;
   CORS_ALLOWED_ORIGINS?: string;
 }
 
