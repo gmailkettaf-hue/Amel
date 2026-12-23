@@ -12,7 +12,7 @@
 - Constitution §4.1 specifies 14 backend modules and includes Jobs & Recruitment. No `apps/backend/src/modules/jobs` directory was found. Jobs & Recruitment is therefore a documented target, not a verified implemented backend module.
 - `scripts/validate-architecture.ts` checks public module entry points, module documentation, selected cross-module import rules, table ownership SQL access, route guard ordering and outbox/batch constraints. It does not prove every business invariant or complete product behavior.
 - Unit/component tests are configured for Customer, Artisan and Admin. No app-level test script/config was found for Core, Reels or Advertising in the inspected tree.
-- Core has a PWA manifest and service worker. The other five frontend packages did not show their own manifest/service worker in the inspected public directories. Therefore Constitution §3.4's all-app silent-update requirement is not yet verified and must not be described as complete.
+- Core has a PWA manifest and service worker, but its current worker uses a fixed cache name and unconditional `skipWaiting`; it does not satisfy ADR-009's versioned-cache, safe-activation and rollback contract. The other five frontend packages did not show their own manifest/service worker in the inspected public directories. Therefore Constitution §3.4's all-app silent-update requirement is not complete.
 - The current frontend developer guide described three apps, although six packages exist. Root scripts already provide dev commands for all six apps.
 
 ## Hardening work completed in this pass
@@ -31,7 +31,7 @@
 ### H2 — Frontend quality parity
 - Add meaningful component/interaction tests for Core, Reels and Advertising.
 - Add app-specific smoke/E2E coverage for all six entry points and their key user journeys.
-- Keep app packages independently buildable; avoid importing sibling app runtime code.
+- Keep app packages independently buildable; avoid importing sibling app runtime code. Current Customer+Artisan and Advertising+Admin deploy workflows group both apps in one job; ADR-007 requires independent deployment lifecycle, so split into independent jobs/workflows or formally amend the ADR with owner approval.
 
 ### H3 — PWA update parity (release blocker for the stated product requirement)
 - Implement a manifest and versioned service-worker strategy for each installable app, not just Core.
