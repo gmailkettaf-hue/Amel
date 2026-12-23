@@ -87,6 +87,8 @@ Historical implementation note (superseded by D-015): the former Brain prototype
 |---|---|---|---|
 | D-015 | AMAL v1 has no AMAL BRAIN layer and no MCP transport/endpoints. Inside the current Modular Monolith, modules communicate through their existing public TypeScript APIs and direct in-process calls. Existing Events/Outbox are used only for genuinely asynchronous workflows. Do not add a central coordinator, duplicate REST layer, or event bus solely to connect modules. Reconsider a remote protocol or infrastructure boundary only when independently deployed services or a measured operational requirement make it necessary. | User explicitly approved removal of unnecessary Brain/MCP complexity on 2026-12-22; Constitution 6.12 | Approved |
 
+**Scope clarification:** D-015 governs the AMAL product runtime only. It does not prohibit external MCP developer/operations tools (for example, GitHub MCP or Cloudflare MCP) used to inspect or administer repositories and infrastructure. Such tooling is not an AMAL application service, is not deployed as part of the product, and must remain subject to the repository's authorization and production-safety rules.
+
 - Implementation removes the Brain module, its authenticated routes/client/tests, the Reels MCP endpoint/tests, and the unused REELS_MCP_URL binding.
 - Reels business services, HTTP API, data ownership, migrations, and frontend remain intact.
 - No database migrations were reverted or applied; no deployment, secret, paid service, or Cloudflare resource was changed.
