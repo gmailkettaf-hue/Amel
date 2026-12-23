@@ -35,13 +35,19 @@ describe("foundation HTTP", () => {
     const productionEnv: Env = {
       ...env,
       APP_ENV: "production",
-      CORS_ALLOWED_ORIGINS: "https://customer.amal.dz, https://artisan.amal.dz",
+      CORS_ALLOWED_ORIGINS: "https://customer.amal.dz, https://artisan.amal.dz, https://amal-reels.pages.dev",
     };
     const allowed = await app.request("https://api.amal.dz/health", {
       headers: { Origin: "https://customer.amal.dz" },
     }, productionEnv);
     expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe("https://customer.amal.dz");
     expect(allowed.headers.get("Vary")).toBe("Origin");
+
+    const reels = await app.request("https://api.amal.dz/api/v1/reels/feed", {
+      headers: { Origin: "https://amal-reels.pages.dev" },
+    }, productionEnv);
+    expect(reels.status).toBe(200);
+    expect(reels.headers.get("Access-Control-Allow-Origin")).toBe("https://amal-reels.pages.dev");
 
     const denied = await app.request("https://api.amal.dz/health", {
       method: "OPTIONS",
