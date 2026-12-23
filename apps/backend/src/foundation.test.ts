@@ -44,9 +44,10 @@ describe("foundation HTTP", () => {
     expect(allowed.headers.get("Vary")).toBe("Origin");
 
     const reels = await app.request("https://api.amal.dz/api/v1/reels/feed", {
+      method: "OPTIONS",
       headers: { Origin: "https://amal-reels.pages.dev" },
     }, productionEnv);
-    expect(reels.status).toBe(200);
+    expect(reels.status).toBe(204);
     expect(reels.headers.get("Access-Control-Allow-Origin")).toBe("https://amal-reels.pages.dev");
 
     const denied = await app.request("https://api.amal.dz/health", {
