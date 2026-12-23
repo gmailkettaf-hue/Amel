@@ -1,15 +1,6 @@
 name: AMAL Reels Pages Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/reels/**"
-      - "shared/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - ".github/workflows/deploy-reels.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +12,7 @@ concurrency:
 
 jobs:
   build-and-deploy-reels:
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

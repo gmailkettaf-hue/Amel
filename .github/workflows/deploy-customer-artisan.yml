@@ -1,16 +1,6 @@
 name: AMAL Customer and Artisan Pages Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/customer/**"
-      - "apps/artisan/**"
-      - "shared/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - ".github/workflows/deploy-customer-artisan.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +17,7 @@ env:
 
 jobs:
   customer:
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,6 +42,7 @@ jobs:
           grep -q "أمال" "$RUNNER_TEMP/customer.html"
 
   artisan:
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

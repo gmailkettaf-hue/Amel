@@ -38,7 +38,7 @@
 ## جرد التنفيذ عند 2026-12-23
 
 - Verified frontend packages: Core, Customer, Artisan, Reels, Advertising and Admin (six packages).
-- Verified independent deployment workflows: Core; Customer+Artisan; Reels; Advertising+Admin. The two grouped workflows deploy separate Pages projects, so they remain independently addressable but do not yet have one workflow per app.
+- Verified independent deployment jobs: Core; Customer; Artisan; Reels; Advertising; Admin. Customer/Artisan and Advertising/Admin share workflow files but each app now has its own build, production-environment gate, deploy and verification job.
 - Display is not a seventh deployed frontend; see Constitution §1 and §7.
 - See `docs/maintainability-hardening.md` for test/PWA parity gaps. Architectural independence is a design constraint, not proof that every acceptance criterion is implemented.
 

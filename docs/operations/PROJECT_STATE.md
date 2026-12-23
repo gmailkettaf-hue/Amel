@@ -31,7 +31,7 @@
 | Advertising | `@amal/advertising` | yes | no | not found |
 | Admin | `@amal/admin` | yes | yes | not found |
 
-All six packages have independent build/typecheck scripts. Grouped deployment workflows can publish separate Pages projects; a grouped workflow is not the same thing as a single combined frontend.
+All six packages have independent build/typecheck scripts. Each frontend now has its own deployment job and production-environment gate, even where two jobs share a workflow file.
 
 ### Backend modules
 
@@ -43,11 +43,11 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 ### Workflows and URLs
 
 - Core Pages deployment: `.github/workflows/deploy-frontends.yml`.
-- Customer + Artisan Pages deployment: `.github/workflows/deploy-customer-artisan.yml`.
+- Customer and Artisan have independent deployment jobs in `.github/workflows/deploy-customer-artisan.yml`.
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
-- Advertising + Admin Pages deployment: `.github/workflows/deploy-advertising-admin.yml`.
-- Each deployment targets a distinct Pages project; the two paired workflows share a pipeline but deploy independent outputs.
-- Current expected Pages origins: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, `amal-admin.pages.dev`. These names are configuration targets, not proof of current health or latest deployment.
+- Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
+- Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Production jobs require the `production` GitHub Environment.
+- Production deploy workflows are manual-dispatch only; ordinary pushes to `main` do not deploy production. The `production` GitHub Environment must be configured with required reviewers to enforce the constitutional manual approval gate. Current expected Pages origins: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, `amal-admin.pages.dev`. These names are configuration targets, not proof of current health or latest deployment.
 - Backend CORS source was corrected to include all five app origins (Customer, Artisan, Reels, Advertising, Admin) for staging, production and loadtest in `apps/backend/wrangler.toml`. This source change is **not proof of remote Worker deployment**; production/staging behavior must be verified after an authorized deploy.
 
 ## 3. Important verified gaps and contradictions
@@ -88,7 +88,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
 4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
 5. Deploy the corrected CORS configuration only through the approved staging → verification → production release gates; verify preflight from all five app origins.
-6. Reconcile observability, edge rate limits, OTP and media-provider release gates using current evidence.
+6. Configure/verify required reviewers on the `production` GitHub Environment; reconcile observability, edge rate limits, OTP and media-provider release gates using current evidence.
 
 ## 7. Safety and non-goals
 

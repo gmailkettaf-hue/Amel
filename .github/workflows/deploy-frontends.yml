@@ -1,15 +1,6 @@
 name: AMAL Core Pages Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/core/**"
-      - "shared/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - ".github/workflows/deploy-frontends.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +12,7 @@ concurrency:
 
 jobs:
   build-and-deploy-core:
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
