@@ -2,7 +2,7 @@
 
 - **الحالة:** معتمد
 - **التاريخ:** 2026-12-22
-- **الإصدار المرجعي:** Constitution 6.11
+- **الإصدار المرجعي:** Constitution v6.14 §§1–2, decision 33
 - **صاحب القرار:** مالك المنتج
 
 ## السياق
@@ -34,6 +34,13 @@
 - استقلال دورة حياة الواجهة والبناء والاختبارات والنشر.
 - تكلفة إضافية في إدارة عدة pipelines وعناوين وتوافق المكتبات المشتركة، ويُعالج ذلك بأتمتة workspace وCI وعقود واضحة.
 - قد تتكرر بعض المكتبات بين حزم التطبيقات؛ تُوازن هذه الكلفة مقابل استقلال الإصدار، وتُقاس أحجام الحزم بدلاً من افتراض أن الفصل أخف دائماً.
+
+## جرد التنفيذ عند 2026-12-23
+
+- Verified frontend packages: Core, Customer, Artisan, Reels, Advertising and Admin (six packages).
+- Verified independent deployment workflows: Core; Customer+Artisan; Reels; Advertising+Admin. The two grouped workflows deploy separate Pages projects, so they remain independently addressable but do not yet have one workflow per app.
+- Display is not a seventh deployed frontend; see Constitution §1 and §7.
+- See `docs/maintainability-hardening.md` for test/PWA parity gaps. Architectural independence is a design constraint, not proof that every acceptance criterion is implemented.
 
 ## ضوابط التنفيذ
 
