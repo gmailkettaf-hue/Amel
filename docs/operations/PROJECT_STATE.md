@@ -96,3 +96,19 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - No database schema or migration was changed.
 - No paid provider or media service was enabled.
 - Do not mark PWA parity, Jobs & Recruitment, OTP, observability or all-app tests complete until evidence exists.
+
+## Identity and invariants
+
+Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.14 remains authoritative.
+
+## Current blockers
+
+PWA update parity, frontend test parity, Jobs & Recruitment, CORS runtime verification, OTP provider and operational alert/rate-limit evidence remain open as listed in section 3.
+
+## Workstream order
+
+Execute the ordered workstreams in section 6; CI and exact-SHA validation precede release activity.
+
+## State update rule
+
+Update this ledger only from current repository, CI, deployment or provider evidence. Mark source-only changes as unverified until runtime evidence exists.
