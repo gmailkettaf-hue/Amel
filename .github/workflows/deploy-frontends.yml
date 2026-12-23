@@ -8,6 +8,8 @@ on:
     paths:
       - "apps/core/public/icons/**"
       - "apps/core/public/manifest.webmanifest"
+      - "apps/core/public/sw.js"
+      - "apps/core/index.html"
       - ".github/workflows/deploy-frontends.yml"
 
 permissions:
