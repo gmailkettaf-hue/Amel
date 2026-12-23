@@ -138,3 +138,15 @@ a.app-card:hover .app-card-arrow { transform: translate(-3px, -3px); color: #527
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.header-actions { justify-self: end; display: flex; align-items: center; gap: 9px; }
+.install-wrap { position: relative; }
+.install-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #cbdcaa; border-radius: 99px; color: #294b35; background: #e8f2d9; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.install-button:hover { background: #dcecc5; transform: translateY(-1px); }
+.install-button:focus-visible, .install-help button:focus-visible { outline: 3px solid #91b85b; outline-offset: 3px; }
+.install-icon { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: #f7faef; background: #426747; font-size: 15px; line-height: 1; }
+.install-help { position: absolute; z-index: 10; top: calc(100% + 10px); inset-inline-end: 0; width: min(285px, calc(100vw - 36px)); padding: 15px; border: 1px solid #dfe7d8; border-radius: 14px; color: #31463a; background: #fff; box-shadow: 0 12px 35px #1d39251c; }
+.install-help strong { font-size: 12px; }
+.install-help p { margin: 7px 0 12px; color: #718078; font-size: 11px; line-height: 1.9; }
+.install-help button { padding: 6px 13px; border: 0; border-radius: 8px; color: #fff; background: #244b3c; font: inherit; font-size: 10px; cursor: pointer; }
+@media (max-width: 680px) { .header-actions { gap: 6px; } .install-button { padding: 8px 10px; font-size: 10px; } .admin-link { padding: 8px 9px; } }
