@@ -30,7 +30,7 @@ Not production-ready until blockers are closed and verified. Migrations remain a
 
 ## Verification checkpoint
 - Previous baseline CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
-- The current Reels frontend change has its own exact-head CI run in progress; its result will be recorded after completion.
+- Exact-head CI run `51273637624` for commit `8ab6f6097d68b792d1c0ae1a6401412a3e2b6d8b` passed typecheck, lint, D1/shell validation, durable-context validation, architecture validation, unit/integration tests, E2E tests (including public Reels feed and gated engagement), and all-workspace build.
 - CI validates the current code slice only; it does not close the media architecture or media-processing blockers below.
 
 ## Media-provider decision (Constitution 6.7)
