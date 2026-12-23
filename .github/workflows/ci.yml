@@ -82,3 +82,6 @@ jobs:
       - name: Build all workspaces
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm build
+      - name: Verify six PWA manifests and safe update workers
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: node scripts/verify-pwa-build.mjs
