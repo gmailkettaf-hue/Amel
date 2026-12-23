@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: amal-production-restore-drill
+  group: amal-d1-export-operations
   cancel-in-progress: false
 
 jobs:
