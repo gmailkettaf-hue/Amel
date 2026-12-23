@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-23  
+**Last reconciled:** 2026-12-23 (after Constitution inventory correction)  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.14 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -38,7 +38,7 @@ All six packages have independent build/typecheck scripts. Grouped deployment wo
 Thirteen implemented module directories were found, each with `module.md` and public `index.ts`:
 Accounts, Admin, Advertising, Artisans, Catalog, Customers, Messaging, Notifications, Quotes, Reels, Requests, Reviews and Services.
 
-Constitution §4.1 defines fourteen target domains. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
+Constitution §4.1 defines fourteen target domains. The thirteen implemented modules are Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, Reels, Advertising and Admin. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
 
 ### Workflows and URLs
 
