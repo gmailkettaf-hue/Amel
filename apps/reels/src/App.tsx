@@ -13,6 +13,7 @@ type Reel = {
   comment_count: number;
 };
 type Comment = { id: string; user_id: string; body: string; created_at: number };
+type LibraryReel = Reel & { id: string; publication_state: string; distribution_state: string; created_at: number; is_free: number };
 
 export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
@@ -53,7 +54,7 @@ export default function App() {
       const current = await authenticate("/api/v1/accounts/login", { phone, password });
       setSession(current);
       setShowLogin(false);
-      if (tab === "library") await loadLibrary();
+      if (tab === "library") await loadLibrary(current);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول");
     } finally {
@@ -64,6 +65,7 @@ export default function App() {
   async function openComments(id: string) {
     setActive((current) => current === id ? "" : id);
     if (active === id) return;
+    setComments([]);
     try {
       const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${id}/comments`);
       setComments(result.comments);
@@ -100,10 +102,15 @@ export default function App() {
     }
   }
 
-  async function loadLibrary() {
-    if (!session) { setShowLogin(true); return; }
+  async function loadLibrary(currentSession: AmalSession | null = session) {
+    if (!currentSession) { setShowLogin(true); return; }
+    if (!currentSession.user.roles.includes("artisan")) {
+      setLibrary([]);
+      setError("مكتبة Reels متاحة لحساب الحرفي.");
+      return;
+    }
     try {
-      const result = await api<{ items: unknown[] }>("/api/v1/reels/me/library");
+      const result = await api<{ items: LibraryReel[] }>("/api/v1/reels/me/library");
       setLibrary(result.items);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
@@ -180,7 +187,7 @@ export default function App() {
       ) : (
         <section className="library">
           {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button onClick={() => setShowLogin(true)}>تسجيل الدخول</button></div> :
-            session.user.roles.includes("artisan") ? library.length ? library.map((item, index) => <pre key={index}>{JSON.stringify(item, null, 2)}</pre>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. رفع الفيديو غير مفعّل حتى اعتماد وتنفيذ خدمة الوسائط.</p></div> :
+            session.user.roles.includes("artisan") ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. رفع الفيديو غير مفعّل حتى اعتماد وتنفيذ خدمة الوسائط.</p></div> :
               <div className="empty-state"><h3>مساحة الحرفي</h3><p>مكتبة Reels متاحة لحساب الحرفي.</p></div>}
         </section>
       )}
