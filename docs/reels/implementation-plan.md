@@ -12,19 +12,26 @@
 - Reels-owned moderation audit records with actor, prior/new status, optional note, and timestamp.
 - Admin publication-review queue reads now go through the Reels repository.
 
+## Frontend implementation checkpoint
+- Independent Reels frontend package is implemented with a public discovery feed; visitors do not need an account to open the feed.
+- Authentication is requested only for likes, comments, and the artisan library. The library renders publication/distribution state for the owner.
+- Arabic RTL responsive interface, accessible sign-in dialog, and browser E2E coverage for public discovery and gated engagement are included.
+- Media cards intentionally show an unavailable state. No playable URL, upload, or processing pipeline exists yet; no fake playable content is presented.
+
 ## Remaining release blockers
 1. Media ADR and real upload/file validation/processing/transcoding/thumbnails/storage/playback/deletion/retention. No provider is activated here.
 2. Processing worker that moves validated assets through processing to pending_review.
-3. Independent Reels frontend with vertical playback, upload, owner library, moderation, accessibility, responsive behavior, and E2E tests.
-5. Media-linked moderation, content scanning, and moderation evidence; report triage endpoints and append-only review audit are implemented.
+3. Complete media-aware frontend experience: vertical playback, upload workflow, media previews, and production-grade owner library controls.
+4. Media-linked moderation, content scanning, and moderation evidence; report triage endpoints and append-only review audit are implemented.
 6. CI proof for D1 integration, typecheck, lint, architecture, coverage, and build.
 
 ## Release criteria
 Not production-ready until blockers are closed and verified. Migrations remain additive and must be tested in isolated D1. No paid service or production change without explicit approval.
 
 ## Verification checkpoint
-- Exact-head CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
-- CI validates the current slice only; it does not close the media or UX blockers below.
+- Previous baseline CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
+- The current Reels frontend change has its own exact-head CI run in progress; its result will be recorded after completion.
+- CI validates the current code slice only; it does not close the media architecture or media-processing blockers below.
 
 ## Media-provider decision (Constitution 6.7)
 - No paid video provider is used, connected, provisioned, or configured during current development.
