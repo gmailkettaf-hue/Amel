@@ -5,7 +5,7 @@ test("admin application boots and protects its moderation workspace behind sign-
   await expect(page).toHaveTitle(/أمال/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "دخول المشرفين." })).toBeVisible();
-  await expect(page.getByLabel("رقم الهاتف")).toBeVisible();
+  await expect(page.getByLabel("رقم الهاتف أو الإيميل")).toBeVisible();
   await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
 });
 
@@ -63,7 +63,7 @@ test("admin can sign in, review a report, and resolve it", async ({ page }) => {
   });
 
   await page.goto("/");
-  await page.getByLabel("رقم الهاتف").fill("0550000000");
+  await page.getByLabel("رقم الهاتف أو الإيميل").fill("0550000000");
   await page.getByLabel("كلمة المرور").fill("AmalTestPass123");
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
 

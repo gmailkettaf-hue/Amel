@@ -273,18 +273,20 @@ export class AccountsService {
 
   async login(input: LoginInput, meta: RequestMeta): Promise<SessionResponse> {
     this.assertTokenConfiguration();
-    const phone = normalizePhone(input.phone);
+    const emailUser = "email" in input ? await this.repository.findUserByEmail(input.email) : null;
+    // Attempts are keyed by phone when the account is known, so both identifiers share one lockout.
+    const phone = "email" in input ? emailUser?.phone ?? input.email : normalizePhone(input.phone);
     const now = Date.now();
     if (await this.repository.countFailedLogins(phone, now - THIRTY_MINUTES) >= 5) {
       throw new TooManyRequestsError("Account temporarily locked after repeated failed logins");
     }
     const attemptId = await this.recordAttempt(phone, meta, "login", "ip", 10, FIFTEEN_MINUTES, now);
 
-    const user = await this.repository.findUserByPhone(phone);
+    const user = "email" in input ? emailUser : await this.repository.findUserByPhone(phone);
     const credential = user ? await this.repository.getCredential(user.id) : null;
     if (!user || !credential || user.status !== "active" ||
         !(await verifyPassword(input.password, credential.password_hash, this.env.AUTH_PEPPER))) {
-      throw new UnauthorizedError("Invalid phone number or password");
+      throw new UnauthorizedError("Invalid login identifier or password");
     }
     if (passwordNeedsRehash(credential.password_hash)) {
       await this.repository.updatePasswordHash(user.id, await hashPassword(input.password, this.env.AUTH_PEPPER), now);

@@ -62,7 +62,7 @@ describe("admin DOM workflows", () => {
     const user = userEvent.setup();
     vi.mocked(authenticate).mockResolvedValue({ ...session, user: { ...session.user, roles: ["customer"] } });
     render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف"), "0550000000");
+    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
     await user.type(screen.getByLabelText("كلمة المرور"), "password123");
     await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
     expect(await screen.findByText("هذا الحساب لا يملك صلاحية الإدارة.")).toBeTruthy();
@@ -74,7 +74,7 @@ describe("admin DOM workflows", () => {
     mockDashboard();
     vi.mocked(authenticate).mockResolvedValue(session);
     render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف"), "0550000000");
+    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
     await user.type(screen.getByLabelText("كلمة المرور"), "password123");
     await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
     expect(await screen.findByRole("heading", { name: "قائمة البلاغات" })).toBeTruthy();
@@ -142,7 +142,7 @@ describe("admin DOM workflows", () => {
     const user = userEvent.setup();
     vi.mocked(authenticate).mockRejectedValue("offline");
     render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف"), "0550000000");
+    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
     await user.type(screen.getByLabelText("كلمة المرور"), "password123");
     await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
     expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();

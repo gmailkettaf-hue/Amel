@@ -66,6 +66,12 @@ export class AccountsRepository {
     ).bind(phone).first<AccountRow>();
   }
 
+  findUserByEmail(email: string): Promise<AccountRow | null> {
+    return this.db.prepare(
+      "SELECT id, phone, display_name, status, phone_verified_at, created_at, updated_at FROM users WHERE email = ? LIMIT 1",
+    ).bind(email).first<AccountRow>();
+  }
+
   getUserById(userId: string): Promise<AccountRow | null> {
     return this.db.prepare(
       "SELECT id, phone, display_name, status, phone_verified_at, created_at, updated_at FROM users WHERE id = ? LIMIT 1",
