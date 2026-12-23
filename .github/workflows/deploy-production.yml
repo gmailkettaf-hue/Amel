@@ -7,6 +7,10 @@ on:
         description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
         required: true
         type: string
+  workflow_run:
+    workflows: ["AMAL Production Backup Restore Drill"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   actions: read
