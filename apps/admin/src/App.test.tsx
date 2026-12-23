@@ -80,6 +80,18 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByRole("heading", { name: "قائمة البلاغات" })).toBeTruthy();
   });
 
+  it("logs in an admin with email and the same password field", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(authenticate).mockResolvedValue(session);
+    render(<App />);
+    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "owner@example.com");
+    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
+    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
+    expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login", { email: "owner@example.com", password: "password123" });
+    expect(await screen.findByRole("heading", { name: "قائمة البلاغات" })).toBeTruthy();
+  });
+
   it("filters cases by all statuses and searches case fields", async () => {
     const user = userEvent.setup();
     mockDashboard();
