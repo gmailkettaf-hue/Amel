@@ -19,7 +19,8 @@
     "build": "pnpm -r --if-present build",
     "deploy:staging": "pnpm --filter @amal/backend exec wrangler deploy --env staging",
     "deploy:prod": "pnpm --filter @amal/backend exec wrangler deploy --env production",
-    "dev:reels": "pnpm --filter @amal/reels dev"
+    "dev:reels": "pnpm --filter @amal/reels dev",
+    "dev:advertising": "pnpm --filter @amal/advertising dev"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.6.4",
