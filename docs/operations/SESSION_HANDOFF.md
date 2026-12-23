@@ -17,7 +17,7 @@
   1. Only Core has PWA manifest/SW assets, and Core's SW uses a fixed cache key and unconditional `skipWaiting`, not ADR-009's safe versioned cache/rollback contract. Five apps lack verified PWA implementation.
   2. Core, Reels and Advertising lack app-level Vitest scripts; Customer, Artisan and Admin have them.
   3. Customer+Artisan and Advertising+Admin deployments are grouped in single jobs, while ADR-007 calls for independent deployment pipelines. Split jobs/workflows or obtain explicit approval to narrow ADR-007.
-  4. CORS runtime is not verified until staging and production deploy/preflight checks.
+  4. Staging CORS preflight passed for all five frontend origins and rejected an untrusted origin (run 51337069471, SHA `4841f9bccedafeefb7fe07dadf2521e85e5a4a58`); production CORS remains unverified until an authorized production Worker deployment.
   5. Jobs & Recruitment remains planned; implement only after domain/API/data ownership design.
   6. OTP provider, edge rate limiting, external alert delivery and media provider remain release gates.
 - **CI:** latest run must be rechecked for the final handoff SHA; no pending run may be called successful.

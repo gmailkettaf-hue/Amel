@@ -55,7 +55,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 1. **PWA update parity:** Constitution §3.4 and ADR-009 require safe silent updates for every installable app. Source inspection found a manifest and service worker only in Core. The other five apps do not yet have verified equivalent implementation. The current Core service worker uses a fixed cache name and calls `skipWaiting`; it does not yet meet the full versioned-cache, safe activation and rollback contract. Status: **NOT COMPLETE; release/product requirement remains open**.
 2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
 3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
-4. **CORS deployment:** Advertising was missing from configured remote allowlists. The repository config now includes it, but runtime CORS is not verified until staging and production Worker deployment and preflight checks are completed.
+4. **CORS deployment:** Advertising was missing from configured remote allowlists. The repository config includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run 51337069471 on `4841f9bccedafeefb7fe07dadf2521e85e5a4a58`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
 5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
 6. **Operational release gates:** OTP production delivery remains blocked pending an Algeria-capable provider, abuse controls and a superseding ADR. Media provider/paid processing is deferred. Rate limits, external alert delivery and real-user acceptance require current provider evidence; do not infer completion from old notes.
 
@@ -87,12 +87,12 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 2. Implement and test the shared safe PWA update lifecycle, then enable it in each of the six apps with per-app manifests and update/rollback tests. Do not reuse Core's current service worker unchanged.
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
 4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
-5. Deploy the corrected CORS configuration only through the approved staging → verification → production release gates; verify preflight from all five app origins.
+5. Staging CORS is verified for all five app origins; production CORS remains pending an authorized production Worker deployment and the same preflight checks.
 6. Configure/verify required reviewers on the `production` GitHub Environment; reconcile observability, edge rate limits, OTP and media-provider release gates using current evidence.
 
 ## 7. Safety and non-goals
 
-- No production Worker deployment or D1 mutation was performed as part of the documentation/source reconciliation recorded here.
+- No production Worker deployment or production D1 mutation was performed as part of this reconciliation. Staging deployment and disposable-database restore verification were performed through the automatic staging release gate.
 - No database schema or migration was changed.
 - No paid provider or media service was enabled.
 - Do not mark PWA parity, Jobs & Recruitment, OTP, observability or all-app tests complete until evidence exists.
