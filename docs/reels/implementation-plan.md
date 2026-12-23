@@ -23,7 +23,6 @@
 2. Processing worker that moves validated assets through processing to pending_review.
 3. Complete media-aware frontend experience: vertical playback, upload workflow, media previews, and production-grade owner library controls.
 4. Media-linked moderation, content scanning, and moderation evidence; report triage endpoints and append-only review audit are implemented.
-6. CI proof for D1 integration, typecheck, lint, architecture, coverage, and build.
 
 ## Release criteria
 Not production-ready until blockers are closed and verified. Migrations remain additive and must be tested in isolated D1. No paid service or production change without explicit approval.
@@ -31,7 +30,8 @@ Not production-ready until blockers are closed and verified. Migrations remain a
 ## Verification checkpoint
 - Previous baseline CI run `51108254836` (run 474) passed typecheck, lint, architecture validation, unit/integration tests, E2E, and all-workspace build.
 - Exact-head CI run `51273637624` for commit `8ab6f6097d68b792d1c0ae1a6401412a3e2b6d8b` passed typecheck, lint, D1/shell validation, durable-context validation, architecture validation, unit/integration tests, E2E tests (including public Reels feed and gated engagement), and all-workspace build.
-- CI validates the current code slice only; it does not close the media architecture or media-processing blockers below.
+- Production Pages deployment run `51274184072` completed successfully for merge commit `dca1e8f030e88384d9d04645d9e61a694f160b18`; the workflow built Reels, deployed project `amal-reels`, and verified `https://amal-reels.pages.dev/` by HTTP fetch and page-title check.
+- This is a deployed public discovery frontend shell, not a claim that the full video product is commercially complete. Media upload/playback and processing blockers remain open.
 
 ## Media-provider decision (Constitution 6.7)
 - No paid video provider is used, connected, provisioned, or configured during current development.
