@@ -2,8 +2,8 @@ import http from "k6/http";
 import { check, fail, sleep } from "k6";
 import { Counter, Rate, Trend } from "k6/metrics";
 
-http.setResponseCallback(http.expectedStatuses({ min: 200, max: 399 }, 403, 409));
-// Treat deliberate authorization/conflict responses as expected negative-path assertions.
+
+// Tr
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 399 }, 403, 409));
 
 const REMOTE_EXPECTED = "https://amal-backend-loadtest.wissal-algeria.workers.dev";
