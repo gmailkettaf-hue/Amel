@@ -51,7 +51,7 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const current = await authenticate("/api/v1/accounts/login", { phone, password });
+      const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim() } : { phone: phone.trim() }), password });
       setSession(current);
       setShowLogin(false);
       if (tab === "library") await loadLibrary(current);
@@ -104,9 +104,9 @@ export default function App() {
 
   async function loadLibrary(currentSession: AmalSession | null = session) {
     if (!currentSession) { setShowLogin(true); return; }
-    if (!currentSession.user.roles.includes("artisan")) {
+    if (!currentSession.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role))) {
       setLibrary([]);
-      setError("مكتبة Reels متاحة لحساب الحرفي.");
+      setError("مكتبة Reels متاحة للحرفي والمالك والإدارة.");
       return;
     }
     try {
@@ -116,6 +116,8 @@ export default function App() {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
     }
   }
+
+  const canPublish = Boolean(session?.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role)));
 
   return (
     <main className="reels-app" dir="rtl">
@@ -187,8 +189,8 @@ export default function App() {
       ) : (
         <section className="library">
           {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button onClick={() => setShowLogin(true)}>تسجيل الدخول</button></div> :
-            session.user.roles.includes("artisan") ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. رفع الفيديو غير مفعّل حتى اعتماد وتنفيذ خدمة الوسائط.</p></div> :
-              <div className="empty-state"><h3>مساحة الحرفي</h3><p>مكتبة Reels متاحة لحساب الحرفي.</p></div>}
+            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. رفع الفيديو غير مفعّل حتى اعتماد وتنفيذ خدمة الوسائط.</p></div> :
+              <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
         </section>
       )}
 
@@ -201,7 +203,7 @@ export default function App() {
             <span className="eyebrow">حساب أمال</span><h2 id="login-title">تابع التفاعل مع المجتمع</h2>
             <p>المشاهدة عامة. سجّل الدخول للإعجاب والتعليق والوصول إلى مكتبتك.</p>
             <form onSubmit={signIn}>
-              <label>رقم الهاتف<input value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="tel" /></label>
+              <label>رقم الهاتف أو البريد الإلكتروني<input value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="username" /></label>
               <label>كلمة المرور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
               <button className="submit-login" disabled={busy}>{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</button>
             </form>
