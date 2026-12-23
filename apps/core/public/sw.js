@@ -1,39 +1,10 @@
-/* global self, caches, URL, fetch, Response */
-const CACHE_NAME = "amal-core-shell-v3";
-const APP_SHELL = ["/", "/manifest.webmanifest?v=3", "/icons/amal.svg?v=3"];
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
-  );
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith("amal-core-shell-") && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      ))
-      .then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-        }
-        return response;
-      }).catch(() => caches.match("/").then((cached) => cached || Response.error())),
-    );
-  }
+const CACHE_PREFIX = "amal-core-shell-", CACHE_NAME = CACHE_PREFIX + "development";
+const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/icons/amal.svg"];
+self.addEventListener("install", event => event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE))));
+self.addEventListener("activate", event => event.waitUntil((async () => { const names=(await caches.keys()).filter(name=>name.startsWith(CACHE_PREFIX)).sort().reverse(); await Promise.all(names.slice(2).map(name=>caches.delete(name))); await self.clients.claim(); })()));
+self.addEventListener("fetch", event => {
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=="GET"||url.origin!==self.location.origin||url.pathname==="/api"||url.pathname.startsWith("/api/"))return;
+ if(request.mode==="navigate"){event.respondWith(fetch(request).then(response=>response.ok?response:caches.open(CACHE_NAME).then(cache=>cache.match("/index.html")).then(cached=>cached||response)).catch(()=>caches.open(CACHE_NAME).then(cache=>cache.match("/index.html")).then(cached=>cached||Response.error())));return;}
+ if(PRECACHE.includes(url.pathname)||url.pathname.startsWith("/assets/"))event.respondWith(caches.open(CACHE_NAME).then(cache=>cache.match(url.pathname)).then(cached=>cached||fetch(request)));
 });
