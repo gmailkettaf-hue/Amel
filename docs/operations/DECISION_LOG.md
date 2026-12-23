@@ -95,7 +95,7 @@ Historical implementation note (superseded by D-015): the former Brain prototype
 
 ## Reconciliation — authoritative product and implementation inventory (2026-12-23)
 
-This entry resolves stale historical descriptions without deleting their history. The current authority is Constitution v6.14 plus live source; the old entries below remain historical where marked.
+This entry resolves stale historical descriptions without deleting their history. The current authority is Constitution v6.15 plus live source; the old entries below remain historical where marked.
 
 - **Customer / Artisan:** any older note describing one role-adaptive frontend is superseded. The approved current product has separate Customer and Artisan frontend packages/experiences with shared account/auth contracts.
 - **CORE:** older wording such as "coordinator" must not imply business orchestration or a backend control plane. CORE is presentation, advertising display and navigation only; direct app access remains possible.
