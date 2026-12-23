@@ -22,7 +22,7 @@ export class MuxVideoService {
       const body = await response.text();
       throw new Error(`Mux API request failed (${response.status}): ${body.slice(0, 300)}`);
     }
-    return response.json<T>();
+    return await response.json() as T;
   }
 
   async createDirectUpload(recordId: string, ownerId: string) {
