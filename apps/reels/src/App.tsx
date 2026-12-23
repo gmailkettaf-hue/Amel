@@ -13,7 +13,7 @@ type Reel = {
   comment_count: number;
 };
 type Comment = { id: string; user_id: string; body: string; created_at: number };
-type LibraryReel = Reel & { id: string; publication_state: string; distribution_state: string; created_at: number; is_free: number };
+type LibraryReel = { id: string; caption: string | null; publication_state: string; distribution_state: string; created_at: number; is_free: number };
 
 export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
@@ -27,7 +27,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [tab, setTab] = useState<"feed" | "library">("feed");
-  const [library, setLibrary] = useState<unknown[]>([]);
+  const [library, setLibrary] = useState<LibraryReel[]>([]);
 
   async function loadFeed() {
     try {
