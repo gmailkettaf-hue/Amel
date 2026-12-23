@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+
+const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; controls?: boolean; playsinline?: boolean }>;
 import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Reel = {
@@ -211,7 +213,7 @@ export default function App() {
           {feed.map((reel, index) => (
             <article className="reel-card" key={reel.reel_id}>
               <div className="reel-media">
-                <>{reel.playback_id ? <video className="reel-video" src={"https://stream.mux.com/" + reel.playback_id + ".m3u8"} controls playsInline preload="metadata" /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
+                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} controls playsinline /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
