@@ -1,6 +1,6 @@
 /* global self, caches, URL, fetch, Response */
-const CACHE_NAME = "amal-core-shell-v2";
-const APP_SHELL = ["/", "/manifest.webmanifest?v=2", "/icons/amal.svg?v=2"];
+const CACHE_NAME = "amal-core-shell-v3";
+const APP_SHELL = ["/", "/manifest.webmanifest?v=3", "/icons/amal.svg?v=3"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -14,7 +14,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
+        keys.filter((key) => key.startsWith("amal-core-shell-") && key !== CACHE_NAME)
+          .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
   );
@@ -34,8 +35,5 @@ self.addEventListener("fetch", (event) => {
         return response;
       }).catch(() => caches.match("/").then((cached) => cached || Response.error())),
     );
-    return;
   }
-
-  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
 });
