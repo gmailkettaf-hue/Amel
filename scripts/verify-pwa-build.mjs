@@ -11,7 +11,8 @@ for (const app of apps) {
   if (!existsSync(resolve(dist, "icons/amal.svg"))) throw new Error(app + ": missing install icon");
   const worker = readFileSync(workerPath, "utf8");
   if (!worker.includes("amal-" + app + "-shell-") || !worker.includes("cache.addAll") || !worker.includes("clients.claim") || worker.includes("skipWaiting") || !worker.includes('url.pathname.startsWith("/api/")')) throw new Error(app + ": unsafe service worker");
-  if (!readFileSync(resolve(root, "src/main.tsx"), "utf8").includes('serviceWorker.register("/sw.js"')) throw new Error(app + ": worker not registered");
-  if (!readFileSync(resolve(root, "index.html"), "utf8").includes('rel="manifest"')) throw new Error(app + ": manifest link missing");
+  const html = readFileSync(resolve(dist, "index.html"), "utf8");
+  if (!html.includes('serviceWorker.register("/sw.js"')) throw new Error(app + ": worker not registered in built HTML");
+  if (!html.includes('rel="manifest"')) throw new Error(app + ": manifest link missing from built HTML");
   console.log("PASS PWA build:", app);
 }

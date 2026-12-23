@@ -8,6 +8,10 @@ export function amalPwaPlugin({ appId }) {
     name: "amal-safe-pwa-updates",
     apply: "build",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
+    transformIndexHtml(html) {
+      const registration = `<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error)); }); }</script>`;
+      return html.replace("</body>", registration + "</body>");
+    },
     generateBundle(_options, bundle) {
       const outputs = Object.keys(bundle).filter(name => !name.endsWith(".map") && name !== "sw.js");
       precache = [...new Set(["/", "/index.html", "/manifest.webmanifest", "/icons/amal.svg", ...outputs.map(name => "/" + name)])];

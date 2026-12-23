@@ -13,8 +13,3 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((error) => console.error("AMAL artisan offline support could not be enabled:", error));
-  });
-}
