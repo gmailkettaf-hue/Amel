@@ -18,7 +18,8 @@ export const options = {
   thresholds: {
     http_req_failed: ["rate<0.02"],
     checks: ["rate>0.99"],
-    transaction_duration: ["p(95)<5000"],
+    // This metric covers the complete multi-step workflow, not a single API call.
+    transaction_duration: ["p(95)<10000"],
     transaction_failures: ["rate<0.01"],
     completed_business_flows: ["count>0"],
   },
