@@ -29,6 +29,7 @@ jobs:
       VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
       VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
       VITE_REELS_APP_URL: https://amal-reels.pages.dev
+      VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
       VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
     steps:
       - name: Checkout
@@ -52,6 +53,8 @@ jobs:
           grep -R -q "https://amal-reels.pages.dev" apps/core/dist/assets
           grep -R -q "https://amal-customer.pages.dev" apps/core/dist/assets
           grep -R -q "https://amal-artisan.pages.dev" apps/core/dist/assets
+          grep -R -q "https://amal-advertising.pages.dev" apps/core/dist/assets
+          grep -R -q "https://amal-admin.pages.dev" apps/core/dist/assets
       - name: Deploy the single Core interface
         run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch main
       - name: Verify the Core entry interface
