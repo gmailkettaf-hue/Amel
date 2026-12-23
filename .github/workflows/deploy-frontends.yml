@@ -2,6 +2,12 @@ name: AMAL Core Pages Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      approve_production_deploy:
+        description: "Explicitly approve a production deployment after all commercial gates are verified"
+        required: true
+        default: false
+        type: boolean
   push:
     branches:
       - main
@@ -19,10 +25,11 @@ permissions:
 
 concurrency:
   group: amal-core-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-deploy-core:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_production_deploy == true }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -38,6 +45,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Require commercial release approval and evidence
+        run: node scripts/check-commercial-release.mjs
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
