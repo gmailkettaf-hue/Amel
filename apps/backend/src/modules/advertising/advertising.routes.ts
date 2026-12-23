@@ -5,6 +5,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, Validati
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
+import { AdvertisingService } from "./services/advertising.service";
 
 export const advertisingCampaignInputSchema = z.object({
   name: z.string().trim().min(3).max(120),
@@ -79,10 +80,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const count = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM advertising_creatives WHERE campaign_id=?").bind(campaignId).first<{total:number}>();
     if (!count || count.total < 1) throw new BadRequestError("At least one creative is required");
     const now = Date.now();
-    await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE advertising_campaigns SET status='pending_review',review_note=NULL,updated_at=? WHERE id=? AND owner_id=?").bind(now,campaignId,c.get("auth").userId),
-      c.env.DB.prepare("UPDATE advertising_creatives SET status='pending_review',review_note=NULL,updated_at=? WHERE campaign_id=?").bind(now,campaignId),
-    ]);
+    await new AdvertisingService(c.env.DB).submitCampaign(campaignId, c.get("auth").userId, now);
     return c.json({ id: campaignId, status: "pending_review" });
   });
   app.get(base + "/admin/pending", auth, admin, moderate, async c => {
