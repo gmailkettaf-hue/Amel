@@ -91,3 +91,19 @@ Historical implementation note (superseded by D-015): the former Brain prototype
 - Reels business services, HTTP API, data ownership, migrations, and frontend remain intact.
 - No database migrations were reverted or applied; no deployment, secret, paid service, or Cloudflare resource was changed.
 - Existing D-011 and D-013 are superseded, not erased, to preserve decision history.
+
+
+## Reconciliation — authoritative product and implementation inventory (2026-12-23)
+
+This entry resolves stale historical descriptions without deleting their history. The current authority is Constitution v6.14 plus live source; the old entries below remain historical where marked.
+
+- **Customer / Artisan:** any older note describing one role-adaptive frontend is superseded. The approved current product has separate Customer and Artisan frontend packages/experiences with shared account/auth contracts.
+- **CORE:** older wording such as "coordinator" must not imply business orchestration or a backend control plane. CORE is presentation, advertising display and navigation only; direct app access remains possible.
+- **Display:** presentation-only Display is a future concept, not a seventh implemented frontend. There is no `apps/display` package in the reconciled tree.
+- **Frontend inventory:** six packages exist: Core, Customer, Artisan, Reels, Advertising and Admin. Grouped workflows currently deploy separate outputs but do not satisfy a literal one-workflow-per-app interpretation of ADR-007; pipeline independence remains an implementation gap to resolve or explicitly supersede by a narrower ADR.
+- **Backend inventory:** 13 implemented modules exist. Jobs & Recruitment is the fourteenth target domain but is not implemented; do not represent it as an active API/module.
+- **PWA:** ADR-009 is accepted product intent, not completion evidence. Only Core has manifest/SW files. Core's current fixed cache and unconditional `skipWaiting` do not satisfy the full safe versioned-update/rollback contract. All-app PWA parity remains open.
+- **D1 topology:** the "one Worker + one D1" shorthand means one Worker codebase/service and one `DB` binding per environment. Dev, staging, production and loadtest use separate D1 databases; they must never share test data with production.
+- **CORS:** the Advertising Pages origin was missing from staging/production/loadtest config and has now been added in source. Runtime behavior remains unverified until authorized deployment and preflight checks.
+- **Core deploy trigger:** shared package changes now trigger Core's Pages workflow because Core consumes shared workspace code.
+- **Status ledger:** `PROJECT_STATE.md` was replaced with a current inventory and explicit VERIFIED / PLANNED / NOT VERIFIED labels. Older snapshots in Git history are historical, not current operational truth.
