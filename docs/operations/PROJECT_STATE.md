@@ -116,3 +116,16 @@ Never overwrite uncertainty with an assumption. Keep historical evidence clearly
 - **Automation limitation:** the Bootstrap pnpm lockfile workflow cannot open its PR because repository Actions policy denies the workflow token permission to create pull requests. The lockfile already exists on main and normal CI installs with `--frozen-lockfile`; this automation failure did not block CI.
 - **Production boundary:** production Worker was not deployed or modified. The CORS production allowlist is committed but is not active in production until a separately authorized production deployment. Do not claim production Reels API CORS is verified.
 - **Media scope:** upload, processing, storage and playback remain deferred under ADR-005; no paid media service was enabled.
+
+
+## Verified maintainability audit — 2026-12-23
+
+- **Source:** live `main` tree and package manifests; audit: `docs/maintainability-hardening.md`.
+- **Frontend inventory:** six packages exist: Core, Customer, Artisan, Reels, Advertising and Admin. Root scripts provide dev commands for all six.
+- **Backend inventory:** 13 implemented module directories each have `module.md` and `index.ts`. Constitution §4.1 specifies 14 modules including Jobs & Recruitment; no Jobs module directory was found. Status: **PLANNED / NOT IMPLEMENTED**, not complete.
+- **Frontend tests:** Customer, Artisan and Admin declare Vitest scripts; Core, Reels and Advertising did not show app-level test scripts/config in the inspected tree. This is a test-parity gap, not proof those apps are broken.
+- **PWA:** Core contains manifest and service worker assets. Equivalent assets and update/rollback tests were not verified in the other five apps. Constitution §3.4 all-app silent-update requirement remains **IMPLEMENTED / NOT VERIFIED for Core; NOT IMPLEMENTED / UNKNOWN for the other apps**.
+- **Docs corrected:** `docs/development.md` and `docs/frontend-development.md` now describe six apps, local commands, actual test limitations and PWA evidence boundaries.
+- **New audit:** `docs/maintainability-hardening.md` records gaps, ordered work and acceptance criteria.
+- **No production resources, databases, secrets, migrations or deployments were changed in this hardening pass.**
+- **Next action:** run exact-HEAD CI; then implement app-level test parity and PWA update parity with per-app automated evidence. Jobs & Recruitment requires its own bounded domain design before implementation.
