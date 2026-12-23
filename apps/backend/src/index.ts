@@ -5,6 +5,7 @@ import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/ca
 import { registerCustomerRoutes } from "./modules/customers";
 import { registerArtisanRoutes } from "./modules/artisans";
 import { registerReelsRoutes } from "./modules/reels";
+import { registerMuxReelsRoutes } from "./modules/reels/mux.routes";
 import { registerAdvertisingRoutes } from "./modules/advertising";
 import { registerRequestRoutes } from "./modules/requests";
 import { registerQuoteRoutes } from "./modules/quotes";
@@ -29,6 +30,7 @@ registerCatalogRoutes(app);
 registerCustomerRoutes(app);
 registerArtisanRoutes(app);
 registerReelsRoutes(app);
+registerMuxReelsRoutes(app);
 registerAdvertisingRoutes(app);
 registerRequestRoutes(app);
 registerQuoteRoutes(app);
