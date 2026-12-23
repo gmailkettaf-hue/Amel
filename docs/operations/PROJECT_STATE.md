@@ -1,9 +1,9 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-23 (after Constitution inventory correction)  
+**Last reconciled:** 2026-12-23 (after branch and deployment-governance reconciliation)  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
-**Authority:** live source and environment evidence first; Constitution v6.14 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
+**Authority:** live source and environment evidence first; Constitution v6.15 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
 
 ## 1. Product and architecture decisions
 
@@ -19,6 +19,13 @@
 - No production deployment, destructive migration, paid provisioning, secret rotation or production D1 write without the applicable explicit approval and release gates. Never touch the unrelated Worker named `amel`.
 
 ## 2. Verified repository inventory (source-tree inspection, 2026-12-23)
+
+### Git branches
+
+- GitHub reports 39 branch refs at the current reconciliation point.
+- Protected/core refs: `main`, `dev`, `staging`, `automation/pnpm-lockfile`.
+- The other 35 refs are retained by name as **Legacy / Empty**; their HEAD points to the verified empty-tree commit `1cb576051416ecf7472a9750a755c87cc6672b91`. Their prior Git history remains in the repository.
+- No branch names were deleted or created in this cleanup. Do not alter the branch list or move the four protected refs without explicit owner direction.
 
 ### Frontend packages
 
@@ -46,7 +53,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - Customer and Artisan have independent deployment jobs in `.github/workflows/deploy-customer-artisan.yml`.
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
 - Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
-- Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Production jobs require the `production` GitHub Environment.
+- Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Some pairs share a workflow file, but not a job or deployment lifecycle. Production jobs require the `production` GitHub Environment.
 - Production deploy workflows are manual-dispatch only; ordinary pushes to `main` do not deploy production. The `production` GitHub Environment must be configured with required reviewers to enforce the constitutional manual approval gate. Current expected Pages origins: `amal-core.pages.dev`, `amal-customer.pages.dev`, `amal-artisan.pages.dev`, `amal-reels.pages.dev`, `amal-advertising.pages.dev`, `amal-admin.pages.dev`. These names are configuration targets, not proof of current health or latest deployment.
 - Backend CORS source was corrected to include all five app origins (Customer, Artisan, Reels, Advertising, Admin) for staging, production and loadtest in `apps/backend/wrangler.toml`. This source change is **not proof of remote Worker deployment**; production/staging behavior must be verified after an authorized deploy.
 
@@ -61,7 +68,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## 4. Canonical references
 
-- Product/architecture authority: `CONSTITUTION.md` (v6.14).
+- Product/architecture authority: `CONSTITUTION.md` (v6.15).
 - Independent frontend decision: `docs/decisions/ADR-007-independent-frontend-applications.md`.
 - Silent update decision and open acceptance criteria: `docs/decisions/ADR-009-pwa-silent-updates.md`.
 - OTP provider gate: `docs/decisions/ADR-002-otp-provider.md`.
@@ -99,7 +106,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## Identity and invariants
 
-Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.14 remains authoritative.
+Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.15 remains authoritative.
 
 ## Current blockers
 
