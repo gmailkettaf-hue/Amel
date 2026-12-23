@@ -1,3 +1,4 @@
+/* global self, caches, URL, fetch, Response */
 const CACHE_NAME = "amal-core-shell-v1";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/amal.svg"];
 
