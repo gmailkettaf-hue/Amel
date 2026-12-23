@@ -17,11 +17,13 @@ async function activeAccount(c:Context<AppEnv>,role?:"artisan"|"admin"){
 }
 async function ensureOwner(c:Context<AppEnv>,id:string){
  const r=await service(c).getById(id);if(!r)throw new NotFoundError("Reel not found");
- if(r.publisher_type!=="artisan"||r.publisher_id!==c.get("auth").userId)throw new ForbiddenError("Only the publisher can manage this Reel");
+ const account=await activeAccount(c);
+ const canManagePublisher=r.publisher_type==="artisan"?account.roles.includes("artisan"):account.roles.some(role=>role==="admin"||role==="super_admin");
+ if(!canManagePublisher||r.publisher_id!==c.get("auth").userId)throw new ForbiddenError("Only the publisher can manage this Reel");
  return r;
 }
 export function registerReelsRoutes(app:Hono<AppEnv>){
- const auth=accountsAuth.requireAuth(),artisan=accountsAuth.requireRole(["artisan"]),admin=accountsAuth.requireRole(["admin","super_admin"]),moderate=accountsAuth.requirePermission("admin:moderation:manage");
+ const auth=accountsAuth.requireAuth(),publisher=accountsAuth.requireRole(["artisan","admin","super_admin"]),admin=accountsAuth.requireRole(["admin","super_admin"]),moderate=accountsAuth.requirePermission("admin:moderation:manage");
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
   const q=c.get("validatedInput") as ReelsFeedQuery,parts=q.cursor?.split(":");
   const rows=await service(c).getFeed(parts?{publishedAt:Number(parts[0]),id:parts[1]}:undefined,q.limit+1);
@@ -30,13 +32,15 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
  });
  app.get("/api/v1/reels/:id",validateInput(emptyInputSchema,"none"),async c=>{const r=await service(c).getPublic(reelId(c));if(!r)throw new NotFoundError("Reel not found");return c.json({reel:r});});
  app.get("/api/v1/reels/:id/comments",validateInput(emptyInputSchema,"none"),async c=>{const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({comments:await service(c).listComments(id)});});
- app.post("/api/v1/reels/drafts",auth,artisan,validateInput(reelDraftSchema),async c=>{
-  const a=await activeAccount(c,"artisan");if(!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
+ app.post("/api/v1/reels/drafts",auth,publisher,validateInput(reelDraftSchema),async c=>{
+  const a=await activeAccount(c);
+  const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";
+  if(publisherType==="artisan"&&!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
   const v=c.get("validatedInput") as ReelDraftInput;
-  return c.json(await service(c).createDraft({publisherType:"artisan",publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
+  return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
  });
- app.get("/api/v1/reels/me/library",auth,artisan,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c,"artisan");return c.json({items:await service(c).listOwnerLibrary("artisan",a.user.id)});});
- app.delete("/api/v1/reels/:id",auth,artisan,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c,"artisan");const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
+ app.get("/api/v1/reels/me/library",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
+ app.delete("/api/v1/reels/:id",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
  app.post("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({liked:await service(c).like(id,c.get("auth").userId)});});
  app.delete("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
  app.post("/api/v1/reels/:id/view",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});
