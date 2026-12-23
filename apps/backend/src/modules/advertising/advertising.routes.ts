@@ -20,8 +20,8 @@ export const advertisingCreativeInputSchema = z.object({
 }).strict();
 export const advertisingReviewInputSchema = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
 export const advertisingEventInputSchema = z.object({ creativeId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/), event: z.enum(["impression", "click"]), surface: z.enum(["core", "reels"]) }).strict();
-type CampaignInput = z.infer<typeof campaignInput>;
-type CreativeInput = z.infer<typeof creativeInput>;
+type CampaignInput = z.infer<typeof advertisingCampaignInputSchema>;
+type CreativeInput = z.infer<typeof advertisingCreativeInputSchema>;
 
 function idParam(c: Context<AppEnv>, key = "id"): string {
   const id = c.req.param(key) ?? "";
@@ -109,7 +109,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     return c.json({ items: rows.results, generatedAt: now, contractVersion: 1 });
   });
   app.post(base + "/events", validateInput(advertisingEventInputSchema), async c => {
-    const v = c.get("validatedInput") as z.infer<typeof eventInput>, now = Date.now(), id = ulid();
+    const v = c.get("validatedInput") as z.infer<typeof advertisingEventInputSchema>, now = Date.now(), id = ulid();
     const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
       .bind(v.creativeId, now, now).first<{id:string}>();
     if (!eligible) throw new NotFoundError("Active approved creative not found");
