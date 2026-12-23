@@ -90,3 +90,15 @@ Update this ledger whenever a material fact changes. Include:
 - next required verification.
 
 Never overwrite uncertainty with an assumption. Keep historical evidence clearly labeled historical.
+
+
+## Verified update — 2026-12-23 (Reels public frontend)
+
+- **Repository:** `gmailkettaf-hue/Amel`, main now at `e4f004af611fef6bd5b586a359a80b7429a15bc5` after the Reels frontend merge and this state-ledger update.
+- **Merged change:** PR #27 `feat(reels): public discovery experience` merged successfully at `dca1e8f030e88384d9d04645d9e61a694f160b18`.
+- **Production frontend:** Cloudflare Pages project `amal-reels`; deployment workflow run `51274184072` completed successfully, including HTTP verification of `https://amal-reels.pages.dev/` and page-title check.
+- **Reels frontend behavior:** public feed is accessible without authentication; likes/comments and artisan library require sign-in. Core deployment already injects `VITE_REELS_APP_URL=https://amal-reels.pages.dev` in its build workflow, so the existing Core entry points to the independent Reels app.
+- **Validation:** PR exact-head CI run `51273637624` passed typecheck, lint, architecture, unit/integration, E2E (including new Reels public-feed and gated-interaction tests), and all-workspace build. Main push CI for merge commit was started separately; verify its final status if needed.
+- **Scope limits:** no backend/Worker deployment, database migration, production D1 write, secret change, paid service, or provider activation was performed for this frontend release.
+- **Still blocked by the approved media decision:** real upload, file validation, transcoding, thumbnails, storage, playback, deletion/retention, processing worker, media-linked moderation/scanning. The deployed UI explicitly indicates video playback is unavailable. Do not describe Reels as commercially complete until these blockers are closed under the approved media ADR/change process.
+- **Next verification:** check main push CI run `51274184044`; confirm the public feed API is reachable in production before treating populated feed content as verified. Do not infer that frontend deployment deployed backend code.
