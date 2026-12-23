@@ -26,10 +26,12 @@ export const verifyOtpSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 }).strict();
 
-export const loginSchema = z.object({
-  phone: algerianPhoneSchema,
-  password: passwordSchema,
-}).strict();
+export const emailSchema = z.string().trim().toLowerCase().email().max(254);
+
+export const loginSchema = z.union([
+  z.object({ phone: algerianPhoneSchema, password: passwordSchema }).strict(),
+  z.object({ email: emailSchema, password: passwordSchema }).strict(),
+]);
 
 export const refreshSchema = z.object({
   refreshToken: z.string().min(32).max(128),

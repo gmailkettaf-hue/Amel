@@ -221,3 +221,19 @@ describe("Accounts HTTP routes", () => {
     expect((await jsonRequest("/api/v1/accounts/request-otp", { phone: "0551234567" })).status).toBe(429);
   }, 20_000);
 });
+
+describe("Email login", () => {
+  beforeEach(clearDatabase);
+
+  it("accepts the email or the phone with the same password", async () => {
+    const session = await registerAndVerify("0554444444");
+    await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind("owner@example.com", session.user.id).run();
+
+    const byEmail = await jsonRequest("/api/v1/accounts/login", { email: "Owner@Example.com", password });
+    expect(byEmail.status).toBe(200);
+    const byPhone = await jsonRequest("/api/v1/accounts/login", { phone: "0554444444", password });
+    expect(byPhone.status).toBe(200);
+    const unknown = await jsonRequest("/api/v1/accounts/login", { email: "nobody@example.com", password });
+    expect(unknown.status).toBe(401);
+  }, 20_000);
+});
