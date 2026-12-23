@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { console } from "node:console";
 const apps = ["core", "customer", "artisan", "reels", "advertising", "admin"];
 for (const app of apps) {
   const root = resolve("apps", app), dist = resolve(root, "dist");
