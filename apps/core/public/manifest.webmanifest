@@ -14,7 +14,7 @@
   "theme_color": "#193d35",
   "icons": [
     {
-      "src": "/icons/amal.svg?v=2",
+      "src": "/icons/amal.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

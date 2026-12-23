@@ -1,4 +1,4 @@
-/* global self, caches, URL, fetch, Request, Response */
+/* global self, caches, URL, fetch, Response */
 const CACHE_PREFIX = "amal-admin-shell-", CACHE_NAME = CACHE_PREFIX + "development";
 const PRECACHE = ["/", "/index.html", "/manifest.webmanifest", "/icons/amal.svg"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE))));
