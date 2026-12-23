@@ -10,6 +10,7 @@ on:
       - "apps/core/public/manifest.webmanifest"
       - "apps/core/public/sw.js"
       - "apps/core/index.html"
+      - "apps/core/src/**"
       - ".github/workflows/deploy-frontends.yml"
 
 permissions:
