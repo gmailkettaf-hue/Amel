@@ -48,8 +48,8 @@ if (!rootElement) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js?v=3").catch((error) => {
-      console.error("AMAL offline support could not be enabled:", error);
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((error) => {
+      console.error("AMAL Core offline support could not be enabled:", error);
     });
   });
 }
