@@ -11,6 +11,7 @@ type Reel = {
   like_count: number;
   view_count: number;
   comment_count: number;
+  playback_id?: string | null;
 };
 type Comment = { id: string; user_id: string; body: string; created_at: number };
 type LibraryReel = { id: string; caption: string | null; publication_state: string; distribution_state: string; created_at: number; is_free: number };
@@ -28,6 +29,10 @@ export default function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [tab, setTab] = useState<"feed" | "library">("feed");
   const [library, setLibrary] = useState<LibraryReel[]>([]);
+  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
+  const [uploadCaption, setUploadCaption] = useState("");
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
 
   async function loadFeed() {
     try {
@@ -119,6 +124,49 @@ export default function App() {
 
   const canPublish = Boolean(session?.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role)));
 
+  async function uploadVideo(event: React.FormEvent) {
+    event.preventDefault();
+    if (!session) { setShowLogin(true); return; }
+    if (!selectedVideo) return;
+    setUploadBusy(true);
+    setUploadStatus("جارٍ تجهيز مساحة الرفع…");
+    setError("");
+    try {
+      const created = await api<{ mediaAssetId: string; uploadUrl: string }>("/api/v1/reels/uploads", { method: "POST" });
+      setUploadStatus("جارٍ رفع الفيديو إلى Mux…");
+      const sent = await fetch(created.uploadUrl, {
+        method: "PUT",
+        body: selectedVideo,
+        headers: { "content-type": selectedVideo.type || "video/mp4" },
+      });
+      if (!sent.ok) throw new Error("فشل رفع الفيديو إلى خدمة Mux");
+      let ready = false;
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        setUploadStatus("تم الرفع؛ يجري تجهيز الفيديو للعرض…");
+        await new Promise(resolve => window.setTimeout(resolve, 3000));
+        const status = await api<{ status: string; error?: string | null }>(`/api/v1/reels/uploads/${created.mediaAssetId}/status`);
+        if (status.status === "ready") { ready = true; break; }
+        if (status.status === "errored" || status.status === "cancelled" || status.status === "timed_out") {
+          throw new Error(status.error || "تعذرت معالجة الفيديو");
+        }
+      }
+      if (!ready) throw new Error("استغرق تجهيز الفيديو وقتاً أطول من المتوقع. أعد فتح المكتبة للتحقق من حالته.");
+      await api("/api/v1/reels/drafts", {
+        method: "POST",
+        body: JSON.stringify({ mediaAssetId: created.mediaAssetId, caption: uploadCaption.trim() || null }),
+      });
+      setSelectedVideo(null);
+      setUploadCaption("");
+      setUploadStatus("اكتمل رفع الفيديو وحُفظ كمسودة للمراجعة.");
+      await loadLibrary();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
+      setUploadStatus("");
+    } finally {
+      setUploadBusy(false);
+    }
+  }
+
   return (
     <main className="reels-app" dir="rtl">
       <header className="topbar">
@@ -163,8 +211,7 @@ export default function App() {
           {feed.map((reel, index) => (
             <article className="reel-card" key={reel.reel_id}>
               <div className="reel-media">
-                <div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div>
-                <div className="media-status"><span className="status-icon">▶</span><strong>الفيديو غير متاح للعرض بعد</strong><small>تتطلب مشاهدة الملف المرئي تفعيل خدمة الوسائط.</small></div>
+                <>{reel.playback_id ? <video className="reel-video" src={"https://stream.mux.com/" + reel.playback_id + ".m3u8"} controls playsInline preload="metadata" /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
@@ -188,8 +235,15 @@ export default function App() {
         </section>
       ) : (
         <section className="library">
+          {session && canPublish && <form className="upload-panel" onSubmit={uploadVideo}>
+            <h3>رفع فيديو جديد إلى Reels</h3>
+            <label>ملف الفيديو<input type="file" accept="video/*" required disabled={uploadBusy} onChange={event => setSelectedVideo(event.target.files?.[0] ?? null)} /></label>
+            <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => setUploadCaption(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
+            <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع والمعالجة…" : "رفع الفيديو وحفظه كمسودة"}</button>
+            {uploadStatus && <p role="status">{uploadStatus}</p>}
+          </form>}
           {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button onClick={() => setShowLogin(true)}>تسجيل الدخول</button></div> :
-            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. رفع الفيديو غير مفعّل حتى اعتماد وتنفيذ خدمة الوسائط.</p></div> :
+            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
               <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
         </section>
       )}
