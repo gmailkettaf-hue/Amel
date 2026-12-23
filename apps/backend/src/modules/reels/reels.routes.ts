@@ -37,6 +37,8 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";
   if(publisherType==="artisan"&&!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
   const v=c.get("validatedInput") as ReelDraftInput;
+  const media = await c.env.DB.prepare("SELECT id FROM media_assets WHERE id=? AND owner_id=? AND status='ready' LIMIT 1").bind(v.mediaAssetId,a.user.id).first<{id:string}>();
+  if(!media)throw new ForbiddenError("A completed video upload owned by this account is required");
   return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
  });
  app.get("/api/v1/reels/me/library",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
