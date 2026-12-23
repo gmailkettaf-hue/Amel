@@ -15,6 +15,8 @@ const password = "correct-horse-battery";
 
 async function clearDatabase() {
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM owner_bootstrap_audit"),
+    env.DB.prepare("DELETE FROM owner_bootstrap_lock"),
     env.DB.prepare("DELETE FROM user_blocks"),
     env.DB.prepare("DELETE FROM sessions"),
     env.DB.prepare("DELETE FROM verification_tokens"),
