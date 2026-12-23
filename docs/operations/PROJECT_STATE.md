@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-23; HEAD `450984b62537f3332bcd9ce22574936e0d4d7964`; CI run `51366890317` passed  
+**Last reconciled:** 2026-12-23; source/CI baseline `450984b62537f3332bcd9ce22574936e0d4d7964` (CI run `51366890317` passed); current documentation commit follows in `docs/release-readiness.md`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.15 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -62,7 +62,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 1. **PWA implementation:** all six apps now have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51366890317` verified all six built outputs. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
 2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
 3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
-4. **CORS deployment:** Advertising was missing from configured remote allowlists. The repository config includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run 51337069471 on `4841f9bccedafeefb7fe07dadf2521e85e5a4a58`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
+4. **CORS runtime:** repository source includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run `51337069471`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
 5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
 6. **Operational/commercial gates:** OTP remains fail-closed pending an Algeria-capable provider and superseding ADR. Edge rate limits, external alert delivery, privacy/e-commerce legal review under Laws 18-07 as amended by 25-11 and 18-05, media-provider approval, frontend test parity and real-user acceptance remain open.
 
