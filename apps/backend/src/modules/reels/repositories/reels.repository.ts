@@ -28,8 +28,8 @@ export class ReelsRepository {
   }
   async getFeed(cursor?:{publishedAt:number;id:string},limit=12){
     const sql=cursor
-      ?"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?"
-      :"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?";
+      ?"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count,m.playback_id FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN media_assets m ON m.id=f.media_asset_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?"
+      :"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count,m.playback_id FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN media_assets m ON m.id=f.media_asset_id WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?";
     const now=Date.now();
     const r=cursor?await this.db.prepare(sql).bind(cursor.publishedAt,cursor.publishedAt,cursor.id,now,limit).all():await this.db.prepare(sql).bind(now,limit).all();
     return r.results as Record<string,unknown>[];
