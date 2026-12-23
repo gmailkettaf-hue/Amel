@@ -1,6 +1,6 @@
 /* global self, caches, URL, fetch, Response */
-const CACHE_NAME = "amal-core-shell-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/amal.svg"];
+const CACHE_NAME = "amal-core-shell-v2";
+const APP_SHELL = ["/", "/manifest.webmanifest?v=2", "/icons/amal.svg?v=2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
