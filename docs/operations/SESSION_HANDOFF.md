@@ -31,3 +31,13 @@
 - `docs/maintainability-hardening.md` — ordered gap register and acceptance criteria.
 - `docs/operations/DECISION_LOG.md` — historical decisions plus reconciliation note.
 - `docs/operations/AI_WORK_PROTOCOL.md` — evidence and safety protocol.
+
+## Current handoff
+
+Continue the reconciliation from the latest `main` HEAD; validate every change against Constitution v6.14 and record only evidence-backed completion.
+
+**Goal:** eliminate implementation/documentation contradictions and close the highest-priority required gaps without production-risk changes.
+
+**Tests:** inspect the exact-SHA GitHub Actions run; execute typecheck, lint, architecture validation, unit/integration, E2E and workspace builds through CI.
+
+**Next single action:** repair the context-validation markers that caused the latest AMAL CI run to fail, then re-run CI on the resulting commit.
