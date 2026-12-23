@@ -8,7 +8,7 @@ This checklist distinguishes the deployed backend from full product readiness. T
 - [x] Apply all 13 repository migrations to the remote staging database, record them in `d1_migrations`, and verify the schema. The same initial schema and migration history were also applied to the new production database.
 - [x] Staging Worker deployed; health, API version and anonymous-access smoke checks passed in the staging deployment workflow.
 - [x] Staging JWT secret installed in the Worker.
-- [x] Exact `CORS_ALLOWED_ORIGINS` for the three Pages production origins are committed in the staging and production Wrangler environment configuration. The new Worker deployment must complete before the live CORS policy is considered active.
+- [x] Exact `CORS_ALLOWED_ORIGINS` for the four Pages production origins (Customer, Artisan, Reels, Admin) are committed in the staging and production Wrangler environment configuration. The new Worker deployment must complete before the live CORS policy is considered active.
 - [ ] **Deferred by product decision (21 Dec 2026):** select and integrate a real Algerian SMS/OTP provider in a later phase. The deterministic `000000` sender remains restricted to `dev` and `test`; registration and OTP requests must fail closed in staging until delivery is configured.
 - [ ] Configure Cloudflare Edge rate-limit rules for OTP requests, OTP verification and login as specified in Constitution §5.3.
 - [x] Cloudflare native Worker observability, invocation logs and real-time issues are enabled for staging and production; query strings are redacted. [ ] An external logs/error sink and alert delivery remain unconfigured.
