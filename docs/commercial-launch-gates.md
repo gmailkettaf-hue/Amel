@@ -1,0 +1,42 @@
+# AMAL — Commercial Launch Gate
+**Baseline:** Constitution v6.15  
+**Market:** Sétif, Algeria  
+**Current decision:** BLOCKED — do not declare a commercial launch or run the production deployment workflow.
+
+This gate separates successful builds/deployments from permission to operate a commercial marketplace. A gate is complete only when its evidence is linked in `docs/commercial-release-approval.json` and the owner explicitly approves the release.
+
+## Verified technical baseline
+- AMAL CI on the pre-PWA baseline passed typecheck, lint, architecture validation, unit/integration coverage, Playwright E2E and workspace builds.
+- Staging deployment and its health/API checks passed.
+- Production encrypted-backup restore drill passed against a disposable EU D1 database; production D1 was not the restore target.
+- Scheduled production integration smoke and staging CORS smoke passed on the recorded baseline.
+- The production Worker and six Pages applications exist. Their existence does not establish complete marketplace readiness.
+- PWA silent-update parity is being added across all six apps; do not mark it verified until the new CI run and real-device lifecycle acceptance pass.
+
+## Mandatory blockers
+
+1. **OTP and account activation:** ADR-002 intentionally leaves the production SMS provider unselected. Registration and OTP correctly fail closed outside dev/test. Select and validate a provider for Algeria, approve its cost, add an ADR, configure secrets and delivery callbacks, and verify abuse/failure handling.
+2. **Abuse controls:** implement and verify Cloudflare Edge rate limits for OTP request, OTP verification and login. Application-level counters do not replace Edge controls.
+3. **Algerian personal-data compliance:** obtain a qualified legal review of Law 18-07 as amended by Law 25-11. Confirm the applicable ANPDP notification/authorization process, DPO, processing register, automated operation logs, consent and transparency notices, access/rectification/objection handling, breach response and cross-border transfer rules. Do not infer compliance from having a privacy page.
+4. **E-commerce disclosures:** review the platform's exact legal role and publish the required legal supplier identity, contact details, commercial terms, service/offer information and any applicable registration, hosting/domain and consumer disclosures under Law 18-05.
+5. **Media and Reels:** no storage/transcoding provider or paid media service is approved. Reels/media must remain limited or disabled until a provider architecture, moderation, security, retention/deletion, delivery and cost are approved and verified.
+6. **PWA lifecycle:** six apps need versioned precache, safe activation without forced reload, no API/private-data caching, old-version retention on failed install, and update acceptance on real target devices.
+7. **Operations:** native Worker observability exists, but external alert delivery and incident ownership remain unverified. Configure alert delivery, on-call/escalation ownership and test the incident runbook.
+8. **User acceptance:** record complete real-user journeys for Customer, Artisan, Reels, Advertising and Admin, including authorization boundaries and recovery from network failures.
+9. **Production approval:** verify required reviewers on the GitHub `production` Environment. Production deployment remains manually gated and is not authorized by this checklist.
+
+## Product scope boundaries
+- Initial market: Sétif, Algeria.
+- No online payment or custody of customer funds in MVP; customer and artisan settle service payments directly.
+- One AMAL entry point; six independent frontend applications.
+- Jobs & Recruitment remains planned, not delivered. Do not advertise it as available.
+- Do not enable paid media, SMS or other paid services without explicit owner approval.
+
+## Evidence ledger
+The machine-readable source of truth is `docs/commercial-release-approval.json`. Every gate must have `status: "verified"` and a non-empty evidence reference. The owner approval fields must also be complete. The production workflow runs `scripts/check-commercial-release.mjs` before any production backup, migration or deployment step and fails closed otherwise.
+
+## Legal references for counsel review
+- Algerian Law 18-07 on personal-data protection, as amended by Law 25-11 (24 July 2025).
+- Algerian Law 18-05 on electronic commerce.
+- ANPDP official portal: https://portail.anpdp.dz/
+- The references above identify review scope; this document is not a legal opinion.

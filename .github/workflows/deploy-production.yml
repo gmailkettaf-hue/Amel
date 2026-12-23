@@ -51,6 +51,9 @@ jobs:
           }
           echo "Verified production restore drill run $RESTORE_RUN_ID for $GITHUB_SHA."
 
+      - name: Require commercial release approval and verified launch gates
+        run: node scripts/check-commercial-release.mjs
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:

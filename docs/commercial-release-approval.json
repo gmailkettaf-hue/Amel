@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "market": "Setif, Algeria",
+  "commercialReleaseApproved": false,
+  "approval": {
+    "approver": "",
+    "approvedAt": "",
+    "evidence": ""
+  },
+  "gates": [
+    {
+      "id": "otp-provider",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Select, contract and verify an Algeria-capable OTP provider; document delivery callbacks, retries, costs, secrets and failure handling in a superseding ADR-002."
+    },
+    {
+      "id": "edge-rate-limits",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Deploy and verify Cloudflare Edge rate limits for OTP request, OTP verification and login, including phone and IP abuse controls."
+    },
+    {
+      "id": "data-protection-law",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Complete Algerian legal review against Law 18-07 as amended by Law 25-11; determine ANPDP declaration/authorization, DPO, processing register, operation logs, data-subject rights, breach process and cross-border transfer requirements."
+    },
+    {
+      "id": "ecommerce-disclosures",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Publish legally reviewed privacy policy, terms and required e-commerce supplier/platform disclosures, including verified legal identity and contact details."
+    },
+    {
+      "id": "media-provider",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Approve a media architecture/provider and cost only with explicit owner approval; verify secure upload, processing, moderation, delivery, deletion and retention before enabling commercial Reels/media."
+    },
+    {
+      "id": "pwa-six-apps",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Pass CI build verification and real-device update/rollback acceptance for Core, Customer, Artisan, Reels, Advertising and Admin."
+    },
+    {
+      "id": "operational-alerting",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Configure external alert delivery, incident ownership, escalation and a tested incident response runbook."
+    },
+    {
+      "id": "real-user-acceptance",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Complete and record end-to-end acceptance of customer, artisan, Reels, Advertising and Admin journeys on target devices with rollback targets."
+    },
+    {
+      "id": "production-environment-approval",
+      "status": "blocked",
+      "evidence": "",
+      "requirement": "Verify GitHub production Environment required reviewers and manual approval controls are enabled."
+    }
+  ]
+}
