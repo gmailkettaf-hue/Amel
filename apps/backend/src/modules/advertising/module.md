@@ -17,3 +17,9 @@ Campaign: draft/rejected -> pending_review -> approved/rejected. Creative state 
 
 ## Deferred deliberately
 No payment provider, wallet, billing, ad auction, targeting profile, media upload provider, or fabricated analytics. More granular creative-level review, pause/resume operations, fraud controls and deduplicated impression policy can be added without changing CORE/Reels ownership boundaries.
+
+
+## Media asset contract warning — 2026-12-24
+
+- Campaign ownership and admin review are enforced, but creative creation accepts an opaque assetId and does not verify that the asset exists, is owned by the advertiser, or passed scanning/moderation.
+- Because the approved media lifecycle is still deferred, advertising media delivery must not be considered production-ready. A future media decision must define asset ownership, upload, validation/scanning, moderation, retention, and deletion before enabling delivery.
