@@ -568,3 +568,12 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Removed the `experimental_mode` input from `.github/workflows/deploy-production.yml`. Production deployment can no longer skip the exact-commit successful restore-drill requirement or `scripts/check-commercial-release.mjs`.
 - The production workflow now requires a successful Production Backup Restore Drill run ID as a mandatory dispatch input, verifies that run belongs to the exact deployment SHA on `main`, and always enforces commercial launch gates before backup, migrations, or deployment.
 - This is a source-level safety correction only. The workflow was not dispatched; no production backup, migration, deployment, secret write, or live check was performed.
+
+
+### Final workflow trigger inventory — 2026-12-24
+
+- Re-enumerated all 18 active files in `.github/workflows` and re-fetched each trigger header from `main`.
+- Result: zero `push` triggers; zero `workflow_run` triggers; zero scheduled test, smoke, restore, migration, or deployment workflows.
+- The only remaining `schedule` trigger is `d1-backup.yml` for encrypted Staging and Production D1 exports. All other active workflows are `workflow_dispatch` only.
+- The deleted CI workflow is not present in the active workflow directory and GitHub reports its state as `deleted`.
+- This was a source/API read-only audit; no workflows were dispatched.
