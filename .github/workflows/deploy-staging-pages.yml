@@ -1,19 +1,7 @@
 name: AMAL Staging Pages Preview Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/core/**"
-      - "apps/customer/**"
-      - "apps/artisan/**"
-      - "apps/reels/**"
-      - "apps/advertising/**"
-      - "apps/admin/**"
-      - "shared/**"
-      - "packages/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/deploy-staging-pages.yml"
+  # Pages deployment is only allowed after an explicitly initiated Staging Deploy.
   workflow_run:
     workflows: ["AMAL Staging Deploy"]
     types: [completed]
