@@ -180,7 +180,7 @@ export class AccountsRepository {
     return result.meta.changes === 1 ? id : null;
   }
 
-  async bootstrapOwner(): Promise<boolean> {
+  async ensurePreconfiguredOwnerRole(userId: string): Promise<boolean> {
     const phone = "+213552165182";
     const email = "gmailkettaf@gmail.com";
     const now = Date.now();
@@ -189,12 +189,12 @@ export class AccountsRepository {
         INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at)
         SELECT 1, id, ?
         FROM users
-        WHERE phone = ? AND status = 'active' AND phone_verified_at IS NOT NULL
+        WHERE id = ? AND phone = ? AND status = 'active' AND phone_verified_at IS NOT NULL
           AND (email IS NULL OR email = ?)
           AND NOT EXISTS (SELECT 1 FROM users WHERE email = ? AND phone <> ?)
           AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_lock WHERE singleton = 1)
         LIMIT 1
-      `).bind(now, phone, email, email, phone),
+      `).bind(now, userId, phone, email, email, phone),
       this.db.prepare(`
         UPDATE users SET email = ?, updated_at = ?
         WHERE id = (SELECT owner_user_id FROM owner_bootstrap_lock WHERE singleton = 1)
