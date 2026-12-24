@@ -11,13 +11,22 @@ const appSymbols: Record<string, string> = {
   admin: "⌘",
 };
 
-type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string };
+type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string; impressionToken: string; clickToken: string };
 
 export default function App() {
   const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
   useEffect(() => {
     void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory")
-      .then(result => setSponsored(result.items))
+      .then(result => {
+        setSponsored(result.items);
+        const first = result.items[0];
+        if (first) {
+          void api("/api/v1/advertising/events", {
+            method: "POST",
+            body: JSON.stringify({ trackingToken: first.impressionToken }),
+          }).catch(() => undefined);
+        }
+      })
       .catch(() => setSponsored([]));
   }, []);
   const publicApps = appEntries.filter((entry) => entry.id !== "admin");
@@ -125,7 +134,7 @@ export default function App() {
                 <a href={sponsored[0].destination_url} target="_blank" rel="noreferrer" onClick={() => {
                   void api("/api/v1/advertising/events", {
                     method: "POST",
-                    body: JSON.stringify({ creativeId: sponsored[0].creative_id, event: "click", surface: "core" }),
+                    body: JSON.stringify({ trackingToken: sponsored[0].clickToken }),
                   }).catch(() => undefined);
                 }}>
                   <span className="ad-overline">إعلان ممول · حملة معتمدة</span>

@@ -1,11 +1,12 @@
 import { Hono, type Context } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@amal/errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError, ValidationError } from "@amal/errors";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 import { AdvertisingService } from "./services/advertising.service";
+import { createAdvertisingTrackingToken, verifyAdvertisingTrackingToken } from "./services/advertising-tracking-token.service";
 
 export const advertisingCampaignInputSchema = z.object({
   name: z.string().trim().min(3).max(120),
@@ -20,7 +21,7 @@ export const advertisingCreativeInputSchema = z.object({
   destinationUrl: z.string().url().max(2048).refine(value => value.startsWith("https://"), "https_required"),
 }).strict();
 export const advertisingReviewInputSchema = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
-export const advertisingEventInputSchema = z.object({ creativeId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/), event: z.enum(["impression", "click"]), surface: z.enum(["core", "reels"]) }).strict();
+export const advertisingEventInputSchema = z.object({ trackingToken: z.string().min(40).max(2048) }).strict();
 type CampaignInput = z.infer<typeof advertisingCampaignInputSchema>;
 type CreativeInput = z.infer<typeof advertisingCreativeInputSchema>;
 
@@ -99,19 +100,39 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     return c.json({ id, status });
   });
   app.get(base + "/inventory", async c => {
+    const secret = c.env.JWT_SECRET;
+    if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
     const now = Date.now();
     const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? ORDER BY c.created_at DESC LIMIT 20")
       .bind(now, now).all();
-    return c.json({ items: rows.results, generatedAt: now, contractVersion: 1 });
+    const items = await Promise.all((rows.results as Array<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>).map(async row => ({
+      ...row,
+      impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface: "core" }, now),
+      clickToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "click", surface: "core" }, now),
+    })));
+    return c.json({ items, generatedAt: now, contractVersion: 2 });
   });
   app.post(base + "/events", validateInput(advertisingEventInputSchema), async c => {
-    const v = c.get("validatedInput") as z.infer<typeof advertisingEventInputSchema>, now = Date.now(), id = ulid();
+    const secret = c.env.JWT_SECRET;
+    if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
+    const v = c.get("validatedInput") as z.infer<typeof advertisingEventInputSchema>, now = Date.now();
+    const payload = await verifyAdvertisingTrackingToken(secret, v.trackingToken, now);
+    if (!payload) throw new ForbiddenError("Advertising tracking token is invalid or expired");
     const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
-      .bind(v.creativeId, now, now).first<{id:string}>();
+      .bind(payload.creativeId, now, now).first<{id:string}>();
     if (!eligible) throw new NotFoundError("Active approved creative not found");
-    await c.env.DB.prepare("INSERT INTO advertising_events(id,campaign_id,creative_id,event_type,surface,occurred_at) VALUES(?,?,?,?,?,?)")
-      .bind(id, eligible.id, v.creativeId, v.event, v.surface, now).run();
-    return c.json({ recorded: true }, 201);
+    const ipAddress = c.req.header("CF-Connecting-IP") ?? "unknown";
+    const result = await new AdvertisingService(c.env.DB).recordEvent({
+      campaignId: eligible.id,
+      creativeId: payload.creativeId,
+      event: payload.event,
+      surface: payload.surface,
+      nonce: payload.nonce,
+      ipAddress,
+      now,
+    });
+    if (result.rateLimited) return c.json({ recorded: false, reason: "rate_limited" }, 429);
+    return c.json({ recorded: result.recorded, duplicate: !result.recorded }, result.recorded ? 201 : 200);
   });
   app.get(base + "/campaigns/:id/report", auth, advertiser, async c => {
     await activeUser(c); const id = idParam(c); await ownedCampaign(c,id);
