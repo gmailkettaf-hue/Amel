@@ -168,14 +168,14 @@ Before calling this integration complete, verify all of the following:
 
 ## 7. Execution order
 
-1. Complete the source audit and map each requirement to existing routes, services, schemas, migrations, UI screens, and tests.
-2. Resolve or safely isolate the conflicts in section 5.
-3. Implement additive backend/domain changes with backward-compatible migrations and tests.
-4. Implement the corresponding frontends and shared navigation without breaking independent app boundaries.
-5. Add/update Admin and Advertising workflows.
-6. Run CI and targeted end-to-end verification on the feature branch.
-7. Update the Amel Constitution, Project State, and Session Handoff with evidence-backed results.
-8. Open a pull request for review. Do not merge, deploy, provision paid services, or mutate production without the required approval.
+1. Implement easy, additive, non-conflicting improvements first (navigation, UI polish, missing links, simple validation, and documentation) without waiting for unrelated blockers.
+2. Complete compatible frontend and backend work that uses existing schemas and APIs.
+3. Verify each small change when the user's current validation pause is lifted; record unverified source-only changes honestly.
+4. Continue through medium-complexity work that can preserve current Amel behavior.
+5. Defer high-risk schema rebuilds, identity migration, provider-dependent email/media/maps, direct messaging model changes, billing, and other conflict-bound work to the final phase.
+6. Resolve each deferred conflict separately before changing its behavior; do not let one blocker stop unrelated work.
+7. Keep all repository changes directly on `main`; do not create development branches.
+8. Update the Amel Constitution, Project State, and Session Handoff with evidence-backed results. Do not deploy, provision paid services, or mutate production without explicit approval.
 
 ## 8. Current status
 
