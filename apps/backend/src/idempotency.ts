@@ -50,3 +50,22 @@ export function readIdempotencyKey(header: string | undefined): string {
   }
   return header;
 }
+
+
+/** Prepares an idempotency insert only when the immediately preceding D1 statement changed one row. */
+export function idempotencyInsertIfChanged(
+  db: D1Database,
+  input: { key: string; userId: string; module: string; payload: unknown; response: unknown; statusCode: number; now?: number },
+): D1PreparedStatement {
+  const now = input.now ?? Date.now();
+  return db.prepare(
+    "INSERT INTO _idempotency(key,module,response,status_code,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE changes() = 1",
+  ).bind(
+    `${input.userId}:${input.key}`,
+    `${input.module}:${JSON.stringify(input.payload)}`,
+    JSON.stringify(input.response),
+    input.statusCode,
+    now,
+    now + TTL_MS,
+  );
+}
