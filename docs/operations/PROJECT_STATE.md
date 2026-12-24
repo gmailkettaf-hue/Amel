@@ -215,3 +215,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Background page scrolling is disabled while the dialog is open and restored on cleanup.
 - Login entry buttons announce that they open a dialog. The PWA install-help toggle is now associated with its controlled help region via `aria-controls`.
 - Source files were re-fetched from `main` after changes. No automated tests/build/CI, screen-reader audit, or browser/device runtime test was run.
+
+
+### Explicit form button semantics — 2026-12-24
+
+- Declared explicit `type="button"` for action/navigation controls and `type="submit"` for form submission controls across Customer, Artisan, Admin, Advertising and Reels.
+- Re-fetched and scanned the five application entry files: every button now has an explicit supported type, and no non-action button inside a form was assigned `type="button"`.
+- This prevents browser-default submit behavior from triggering unintentionally when action buttons are used near forms. No tests/build/CI or browser runtime verification was run.
