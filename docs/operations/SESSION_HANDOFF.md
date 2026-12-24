@@ -602,3 +602,14 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - No tests, typecheck, lint, build, CI, migrations, D1 writes, Cloudflare configuration changes, secret operations or deployments were performed.
 - Remaining governance blockers: `main` branch protection is disabled and cannot be changed with the available GitHub actions. Validation remains paused until explicit authorization.
 - Continue with larger, coherent static-review batches and only commit fixes when the defect and intended behavior are unambiguous.
+
+
+## Larger static-audit checkpoint — 2026-12-24
+
+- Rechecked live `main` before continuing; HEAD at audit start: `c00f6ea92a8cb54dbc921b86d09c25b78b964e1e`.
+- Re-read the current workflow definitions rather than relying on older incident notes. The load-test provisioning/deployment, staging restore drill, local transaction lifecycle, and staging Pages deployment workflows are now `workflow_dispatch` only. The earlier warning that these current workflow files still have push triggers is stale and must not be repeated as current state. The encrypted D1 backup workflow remains scheduled and performs exports only.
+- The load-test environment still has a separate, unresolved security/configuration issue: `wrangler.toml` sets remote `APP_ENV=test`, which enables deterministic OTP in `createOtpSender()`; the manual load-test deployment workflow still sources its JWT secret from the staging secret name. This is not evidence that the currently deployed Worker is exposed, but any future manual deployment would reproduce the risky configuration unless corrected first. Do not read secret values.
+- Static route review found inconsistent path-parameter validation: Accounts, Customers, Artisans, Catalog, Admin, and Reels validate selected ULID parameters, while Messaging conversation IDs, Services IDs, Reviews public artisan IDs, Quotes decision IDs/request IDs, and Mux upload-status IDs are passed to database lookups without the same explicit ULID guard. SQL parameter binding prevents SQL injection; this is input-contract consistency and predictable error handling, not a demonstrated authorization bypass. Do not broaden the finding beyond that.
+- Reviewed the request/quote/service/review/messaging transaction paths and their ownership checks. No new authorization bypass was established from the inspected route code. Existing product-level permission naming concerns remain unresolved and must not be changed without a permission contract.
+- No source, workflow, migration, database, Cloudflare resource, secret, or deployment was changed in this checkpoint. No tests, typecheck, lint, architecture validation, build, or CI were run.
+- Status: **CURRENT WORKFLOW TRIGGERS RECONCILED / STATIC ROUTE AUDIT EXPANDED / LOAD-TEST CONFIGURATION RISK OPEN / NOT AUTOMATED-VALIDATED**.
