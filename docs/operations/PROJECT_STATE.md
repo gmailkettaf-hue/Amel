@@ -418,7 +418,7 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - The existing Mux upload/status routes contradicted the accepted ADR-005 deferral by becoming available whenever credentials happened to be present.
 - Added an explicit MUX_UPLOADS_ENABLED=true gate to both route handlers. The default (unset/false) is fail-closed and returns service unavailable, even if Mux credentials exist.
 - Added the optional binding to the backend environment type and documented the requirement in the Reels module. No environment binding or secret was configured; no provider call, D1 write, migration, deployment, build, test, or CI was performed.
-- This is a source-level safety guard, not a completed media lifecycle. Migration 0021_mux_media_assets.sql remains unapplied and the ADR-005 deferral remains authoritative.
+- This is a source-level safety guard, not a completed media lifecycle. The live 2026-12-24 ledger confirms `0021_mux_media_assets.sql` is applied in production, staging and loadtest; that schema migration does not enable Mux or supersede ADR-005. The media deferral remains authoritative.
 
 
 ## Backend authorization source audit — 2026-12-24
