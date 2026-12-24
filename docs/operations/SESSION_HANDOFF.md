@@ -169,3 +169,5 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Customer search/category filtering now discards stale responses from older searches.
 - Commits: `c8484059be7ccccb40360dc98f5376f659abd4b3`, `be6689467b7fa78e9be02f311b1efd15e34954c7`.
 - Tests/build/CI remain intentionally unrun under the current test hold.
+
+- Admin campaign-review destination links now explicitly isolate the opener context (`noopener noreferrer`). Commit: `6cb65776e7a065238e58b4a90921253360ff3d9b`.
