@@ -4,7 +4,7 @@ import { ulid } from "ulid";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
-import { accountsAuth, hasUserBlock } from "../accounts";
+import { accountsAuth } from "../accounts";
 import { getServiceForConversation } from "../services";
 import type { AppEnv } from "../../types";
 
@@ -51,15 +51,15 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string; artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const peer = conversation.customer_id === userId ? conversation.artisan_id : conversation.customer_id;
-    if (await hasUserBlock(c.env.DB, userId, peer) || await hasUserBlock(c.env.DB, peer, userId)) return c.json({ status: 403, title: "Messaging unavailable" }, 403);
     const body = (c.get("validatedInput") as MessageCreate).body ?? "";
     const messageId = ulid();
     const now = Date.now();
-    await executeMessagingBatch(c.env.DB,[
-      c.env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").bind(messageId, id, userId, body, now),
-      c.env.DB.prepare("UPDATE conversations SET last_message_at=? WHERE id=?").bind(now, id),
-      ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, createdAt: now }),
+    const results = await executeMessagingBatch(c.env.DB,[
+      c.env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))").bind(messageId, id, userId, body, now, userId, peer, peer, userId),
+      c.env.DB.prepare("UPDATE conversations SET last_message_at=? WHERE id=? AND changes()=1").bind(now, id),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, createdAt: now }),
     ]);
+    if (results[0].meta.changes !== 1) return c.json({ status: 403, title: "Messaging unavailable" }, 403);
     return c.json({ id: messageId }, 201);
   });
 }
