@@ -98,7 +98,7 @@ describe("Reels HTTP routes", () => {
     expect((await secondPage.json() as { items: Array<{ reel_id: string }> }).items[0].reel_id).toBe(secondReelId);
     expect((await get("/api/v1/reels/" + publishedReelId)).status).toBe(200);
     expect((await get("/api/v1/reels/" + publishedReelId + "/comments")).status).toBe(200);
-    expect((await get("/api/v1/reels/not-a-ulid")).status).toBe(400);
+    expect((await get("/api/v1/reels/not-a-ulid")).status).toBe(422);
 
     const liked = await send("/api/v1/reels/" + publishedReelId + "/like", "POST", customerToken, {});
     expect((await liked.json() as { liked: boolean; changed: boolean })).toEqual({ liked: true, changed: true });
