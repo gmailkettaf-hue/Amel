@@ -199,3 +199,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Added consistent visible keyboard-focus outlines and `prefers-reduced-motion` handling to Customer, Artisan, Reels, Advertising and Admin styles. Core already had both patterns; it was inspected and left unchanged.
 - Added alert semantics to the Artisan and Admin sign-in error messages so assistive technologies announce authentication failures. Customer sign-in errors already had alert semantics.
 - Source files were re-fetched from `main` and the changes confirmed. No tests, build, CI, browser/device acceptance or deployment was run.
+
+
+### Reels sign-in dialog accessibility — 2026-12-24
+
+- The Reels sign-in overlay now exposes dialog semantics (`role="dialog"`, `aria-modal="true"`, and its existing labelled heading).
+- The close control is explicitly `type="button"`, preventing accidental form submission if markup is later rearranged, and sign-in errors are announced with `role="alert"`.
+- The source was re-fetched from `main` to verify the update. This is a semantic accessibility improvement only; keyboard focus trapping/initial focus behavior has not been implemented or audited. No tests/build/CI/runtime checks were run.
