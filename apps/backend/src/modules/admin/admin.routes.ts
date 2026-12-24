@@ -7,7 +7,13 @@ import { emptyInputSchema, moderationCreateSchema, moderationDecisionSchema, typ
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@amal/errors";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
+import { getArtisanProfile } from "../artisans";
 import type { AppEnv } from "../../types";
+
+const accountRolesSchema = z.object({
+ roles: z.array(z.enum(["customer","artisan","admin"])).min(1).max(3).refine(values => new Set(values).size === values.length, "Duplicate roles are not allowed"),
+ reason: z.string().trim().max(1000).optional(),
+}).strict();
 
 const accountStatusSchema = z.object({
  status: z.enum(["active","suspended"]),
@@ -24,6 +30,27 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   return c.json({users:rows.results});
  });
 
+ app.patch("/api/v1/admin/users/:id/roles",auth,superAdmin,readAccounts,validateInput(accountRolesSchema),async c=>{
+  const id=c.req.param("id")??"";
+  if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
+  const input=c.get("validatedInput") as z.infer<typeof accountRolesSchema>,adminId=c.get("auth").userId,now=Date.now();
+  const target=await c.env.DB.prepare("SELECT id,status,phone_verified_at FROM users WHERE id=? LIMIT 1").bind(id).first<{id:string;status:string;phone_verified_at:number|null}>();
+  if(!target)throw new NotFoundError("Account not found");
+  if(target.status!=="active"||target.phone_verified_at===null)throw new ConflictError("Only active, phone-verified accounts can receive role changes");
+  const currentRows=await c.env.DB.prepare("SELECT role FROM user_roles WHERE user_id=? ORDER BY role").bind(id).all<{role:string}>();
+  const current=currentRows.results.map(row=>row.role);
+  if(current.includes("super_admin"))throw new ForbiddenError("The super administrator role is immutable here");
+  if(input.roles.includes("artisan")&&!await getArtisanProfile(c.env.DB,id))throw new ConflictError("Create the artisan profile before assigning the artisan role");
+  if([...input.roles].sort().join(",")===current.join(","))return c.json({id,roles:current,changed:false});
+  const statements=[
+   c.env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(id),
+   ...input.roles.map(role=>c.env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,?,?)").bind(id,role,now)),
+   c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,'user',?,?,?)").bind(ulid(),adminId,"account.roles.updated",id,input.reason??null,now),
+   ...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"User",eventType:"Accounts.UserRolesChanged",schemaVersion:1,partitionKey:id,payload:{userId:id,roles:input.roles,adminId},createdAt:now}),
+  ];
+  await executeAdminBatch(c.env.DB,statements);
+  return c.json({id,roles:input.roles,changed:true});
+ });
  app.patch("/api/v1/admin/users/:id/status",auth,superAdmin,readAccounts,validateInput(accountStatusSchema),async c=>{
   const id=c.req.param("id")??"";
   if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
