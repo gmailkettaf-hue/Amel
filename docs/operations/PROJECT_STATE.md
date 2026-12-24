@@ -535,3 +535,8 @@ Source changes committed on `main`:
 6. Updated Reels and Advertising module contracts and Constitution permission matrix.
 
 **Validation status:** files were re-fetched from GitHub after updates and route declarations were inspected. Tests, typecheck, lint, architecture validator, build, and CI were not run because the owner's validation pause remains active. No deployment, migration, Cloudflare setting, or secret was changed. These changes must be validated before release.
+
+
+### Mux route guard completion — 2026-12-24
+
+The two legacy Mux upload/status routes were also brought under the same contract despite remaining disabled by default: both now require publisher role, `reels:publish`, and empty-input validation after authentication. The `MUX_UPLOADS_ENABLED` guard remains unchanged and closed by default; no credentials or feature flags were changed.
