@@ -85,3 +85,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Then complete moderate-complexity work that preserves Amel's existing contracts.
 - Leave schema rebuilds, identity migration, provider-dependent email/media/maps, direct-message model changes, billing and other high-risk conflicts until the end; handle each separately.
 - Customer and Artisan mobile bottom navigation has now been added on main. No tests/builds were run; this is source-only.
+
+
+### Latest easy UI improvement — Reels feed loading state
+
+- Added an explicit initial-feed loading state to `apps/reels/src/App.tsx` so users do not see a false empty-state message while the feed request is still pending.
+- Pagination continues to use its existing `loadingMore` state.
+- Re-fetched the file from `main` and confirmed the loading state, `finally` reset, and empty-state guard are present. No automated tests/builds were run.
+- Continue with easy additive UI improvements before deferred high-risk work.
