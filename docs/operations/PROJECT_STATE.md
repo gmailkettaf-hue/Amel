@@ -145,3 +145,8 @@ The following additions were committed directly to `main` after the recorded bas
 - Real-device PWA update/rollback acceptance, frontend test parity for Core/Reels/Advertising, external alert delivery, edge rate limits, legal/compliance sign-off, and real-user acceptance remain open.
 
 This section supersedes earlier statements in this file that no migrations were changed; those statements describe the 2026-12-23 reconciliation only.
+
+
+### Further Admin catalog UI update — 2026-12-24
+
+- Admin now exposes creation of bilingual service categories and service catalog items through the existing Catalog API and `catalog:manage` permission. This is source-only and untested; edit/deactivate/reactivate flows and production/runtime behavior remain open.
