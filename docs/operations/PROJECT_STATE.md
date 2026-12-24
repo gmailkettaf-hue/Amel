@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-23; source/CI baseline `450984b62537f3332bcd9ce22574936e0d4d7964` (CI run `51366890317` passed); current documentation commit follows in `docs/release-readiness.md`  
+**Last reconciled:** 2026-12-24; source/CI baseline `450984b62537f3332bcd9ce22574936e0d4d7964` (CI run `51366890317` passed); current documentation commit follows in `docs/release-readiness.md`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.15 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -132,7 +132,7 @@ The following additions were committed directly to `main` after the recorded bas
 - Reels: follow targets are validated against active account roles/profiles; self-follow is rejected; view counting is deduplicated per viewer per 24-hour window; likes/comments/reports recheck active publication/distribution state in SQL; Mux direct-upload CORS uses the validated request origin; admin publication decisions have a dedicated audit table and protected read endpoint.
 - Admin: super-admin-only user listing, account suspension/reactivation and role assignment (excluding super_admin grants) were added with audit/outbox records. Campaign review queue now includes creative metadata. Admin UI includes campaign review, Reels publication audit, account management and Outbox DLQ tools.
 - Customer: profile preferences and saved-address management are now surfaced in the Customer UI.
-- New migrations `0021` and `0023` are **not applied** to any D1 database. The new paths have not been tested or deployed.
+- At the earlier source-only review, migrations `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql` had not yet been applied. The 2026-12-24 live database audit below supersedes that snapshot.
 - By the user's explicit instruction, CI and all tests remain paused; `.github/workflows/ci.yml` is currently manual-only with no jobs and no push/pull_request triggers. Do not run it or tests until the user explicitly asks.
 - No Staging or Production deployment occurred in this pass. Production remains separate and requires explicit approval.
 
@@ -451,3 +451,19 @@ Read-only follow-up against the current `main` source and connected Cloudflare a
 - No Cloudflare resources, rules, Workers, Pages projects, DNS, or settings were changed. No deployment, migration, build, test, typecheck, lint, or CI was run.
 
 Status: **READ-ONLY SOURCE/PROVIDER AUDIT**. The staging navigation defects remain open pending an authorized source correction and staging verification.
+
+
+### Live Worker, D1 migration and observability reconciliation — 2026-12-24 16:30 UTC
+
+Read-only checks against Cloudflare API and the production/staging/loadtest D1 databases supersede earlier statements that the newer migrations were unapplied everywhere and that native Worker logs were enabled.
+
+- **Deployed Worker versions:** production `amal-backend` is on version 12, created 2026-12-24 09:28 UTC; staging `amal-backend-staging` is on version 72, created 2026-12-24 15:06 UTC. The later main-branch changes introducing Advertising event integrity (commit `949fa71964f282ee6faeee0d34f347f37722003f`, 12:09 UTC), Reel publication audit migration (commit `8daa55e0c20d4113e8bb7e0aa93c4ba70e6940ff`, 12:19 UTC), and Outbox DLQ replay metadata (commit `c3e90083002c60c5985b24f55e0809d20024dfeb`, 12:24 UTC) postdate the current production Worker version. Staging's deployed version postdates them, but no exact Git SHA-to-Worker-version attestation was available.
+- **Live migration ledger:** production D1 has 21 applied migration records; staging has 25; isolated loadtest D1 has 24. The repository currently contains 25 migration files.
+- **Production schema drift confirmed by read-only SQL:** production lacks `advertising_event_rate_limits`, `advertising_events.event_nonce`, `_outbox_dlq.partition_key`, and `reel_publication_audit`. Staging contains all four schema elements. The missing functional migrations are `0022_advertising_event_integrity.sql`, `0021_outbox_dlq_replay.sql`, and `0023_reel_publication_audit.sql`; production also lacks the no-op placeholder `0020_reel_publication_audit.sql`. Current `main` source references the missing Advertising and DLQ columns/tables and the Reel audit table. **Do not deploy current main to production or run these migrations until the user explicitly authorizes a production change and a coordinated migration/deployment plan is approved.**
+- Loadtest D1 has all current migrations except `0023_reel_publication_audit.sql`; it is not evidence of production readiness.
+- **Worker observability correction:** Cloudflare's live Worker architecture/settings report Logs disabled and Traces disabled for both production and staging; production and staging Worker settings also report `logpush=false`. This contradicts older checklist entries claiming native invocation logs/traces were enabled. External log export and alert delivery are also not verified. Query-string redaction is not verified.
+- **Staging OTP guard:** the staging Worker has a `STAGING_OTP_BYPASS` secret binding. Its value is not exposed by the read-only settings API; verify that it is not `true` except during a specifically controlled test. Production has no such binding.
+- **Production media credentials:** Mux token secret bindings exist on the production Worker. Their values were not read. The source-side Mux upload guard remains disabled by default; credentials being present do not constitute approval to activate the integration.
+- No D1 rows were written, no migrations were applied, and no Worker settings, secrets, schedules, routes, or deployments were changed. No tests/build/typecheck/lint/CI were run.
+
+Release status: **PRODUCTION MAIN/SCHEMA/WORKER DRIFT — BLOCKING**. Production must remain on its currently deployed version until a separately authorized migration and deployment sequence is defined. Automated verification remains paused.
