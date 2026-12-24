@@ -182,3 +182,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - Source-only UI change. No API, database, media provider, migration, test, build, CI or deployment was changed/run.
 
 - Follow-up: failed initial feed requests now show a retry action instead of presenting a false empty-feed state. Verified in source; tests/builds not run.
+
+
+### Customer unread-notification navigation badge — 2026-12-24
+
+- Customer mobile navigation now shows the count of unread in-app notifications on the Account destination, capped visually at `99+`.
+- The count derives from the existing notifications response and updates when a notification is marked read. Customer sign-out clears the in-memory notification list.
+- No conversation unread count was added: the current conversations API response inspected for this change does not expose a verified per-user unread count.
+- Source-only; no tests/build/CI/runtime validation was run.
