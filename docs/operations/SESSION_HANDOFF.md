@@ -111,3 +111,9 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Keyboard focus visibility and reduced-motion preferences are now handled across all six frontend apps. Core already met these two requirements and was not changed.
 - Artisan and Admin sign-in errors now use `role="alert"`; Customer already did.
 - Files re-fetched from `main` to verify the source edits. No tests/build/CI or runtime checks were run; continue with safe additive gaps and defer provider/schema/identity blockers.
+
+
+### Follow-up accessibility batch — Reels login dialog
+
+- Added dialog semantics and modal announcement to the Reels sign-in overlay, made its close control an explicit non-submit button, and exposed sign-in errors as alerts.
+- Scope is semantic markup only; focus management and focus trapping remain unaudited. Source re-fetch verification completed; tests/build/CI/runtime checks were not run.
