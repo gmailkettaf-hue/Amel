@@ -623,3 +623,14 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - This remediation was not committed in this pass because the repository write operation was blocked by the tool's security controls. No attempt was made to bypass that control. No tests/build/typecheck/lint/CI, migrations, Cloudflare mutations or deployments were run.
 - Other static review confirmed SQL query values are parameter-bound in the inspected search/request/quote paths; wildcard characters in artisan search are currently treated as SQL LIKE wildcards, a search-semantics issue rather than SQL injection. No exploit claim is made.
 - Current status: **WORKFLOW TRIGGER RECONCILED / OTP CONFIGURATION DEFECT CONFIRMED / SOURCE FIX PENDING TOOL WRITE ACCESS / REMOTE STATE UNKNOWN**.
+
+
+## Load-test OTP isolation remediation — 2026-12-24
+
+- Changed `apps/backend/wrangler.toml` so the remote `loadtest` environment uses `APP_ENV = "loadtest"`, not `"test"`. The local automated test runtime retains `APP_ENV = "test"`.
+- Extended the backend `Env.APP_ENV` union with `"loadtest"`. The OTP sender's deterministic-code allowlist remains only `dev` and `test`, with the existing explicit staging bypass; therefore `loadtest` is fail-closed without changing local test behavior.
+- Changed the manual load-test workflow to use `secrets.AMAL_LOADTEST_JWT_SECRET` instead of reusing the staging JWT secret. Its existing non-empty preflight check stops before migration/deployment if the dedicated secret is not configured.
+- Added an unexecuted regression assertion that `createOtpSender({ APP_ENV: "loadtest" })` is unavailable and rejects sending.
+- Re-fetched the modified Wrangler config, Env type, workflow and OTP test from `main` and confirmed the intended values. The workflow remains `workflow_dispatch` only; no remote action was started.
+- **Required before a future manually approved load-test run:** configure `AMAL_LOADTEST_JWT_SECRET` as a repository Actions secret. This was not created, read, or changed here. The workflow will fail its existing secret-presence check until it exists.
+- No tests/build/typecheck/lint/CI were run. No migration, D1 write, Cloudflare change, secret operation or deployment was performed.
