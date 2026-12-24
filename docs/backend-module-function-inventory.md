@@ -17,7 +17,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 | Services | Accepted service-order lifecycle | `modules/services/index.ts` | Shared idempotency is now wired into status-change batches with 24-hour replay; focused tests and runtime verification remain pending. Verify cancellation policy and complete history/pagination. |
 | Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Customer create is restricted to a completed service; own and public artisan lists are bounded to 100. Edit/delete, moderation, response policy and cursor pagination remain undefined or unimplemented. |
 | Messaging | Participant-only conversations and messages | `modules/messaging/index.ts` | Per-user hide/mute/delete semantics are not exposed by the inspected routes; cursor pagination and attachment support are not claimed. |
-| Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Own-notification list is bounded to 100 and mark-read is user-scoped. Cursor pagination, unread-count API, retention policy and runtime verification remain open. |
+| Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Own-notification list is bounded to 100, exact unread count is exposed separately, and mark-read is user-scoped. Cursor pagination, retention policy and runtime verification remain open. |
 | Reels | Feed, drafts, engagement, reports and moderation | `modules/reels/index.ts` | Approved media provider and end-to-end upload/processing/playback remain deferred; do not enable Mux/R2 without an approved decision. |
 | Advertising | Campaigns, creatives, approval, inventory and event tracking | `modules/advertising/index.ts` | Asset existence/ownership/scanning is not verified; billing, wallet, targeting and fraud controls remain deferred. |
 | Admin | Moderation, account administration, metrics and audit | `modules/admin/index.ts` | Verify complete administrative coverage and authorization/audit tests for every sensitive action. |
@@ -93,3 +93,11 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Notifications: own-list is limited to 100 and mark-read includes both notification ID and authenticated user ID. No cursor or unread-count endpoint is present. Retention remains a policy decision.
 - Admin: moderation, audit, outbox/DLQ operations and super-admin account role/status management are present in source. This is source coverage only; per-action authorization/audit acceptance remains unverified.
 - No tests, typecheck, lint, architecture validation, build, CI, migrations, database writes or deployment were run. The validation hold remains active.
+
+
+### Notifications exact unread count — implemented / not runtime-verified (2026-12-24)
+
+- Added authenticated `GET /api/v1/notifications/unread-count`; it applies the same auth, role and self-read permission guards as the notification list and counts only rows owned by the current principal with `read_at IS NULL`.
+- Customer and Artisan apps now fetch the exact count independently of the latest 100 notification rows, so navigation badges do not undercount when older unread notifications fall outside the list window.
+- Mark-read decrements the in-memory exact count only when the matching locally loaded notification was unread; it never decrements for an already-read or non-listed notification.
+- Source-level only. Tests, typecheck, lint, architecture validation, build and CI remain paused.
