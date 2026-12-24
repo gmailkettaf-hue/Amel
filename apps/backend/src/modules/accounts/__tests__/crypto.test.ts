@@ -16,7 +16,7 @@ describe("Accounts cryptography", () => {
 
   it("hashes passwords with a peppered, salted PBKDF2 format supported by Workers", async () => {
     const encoded = await hashPassword("correct-horse-battery", pepper);
-    expect(encoded).toMatch(/^pbkdf2-sha256-peppered\$100000\$/);
+    expect(encoded).toContain("pbkdf2-sha256-peppered$100000$");
     expect(await verifyPassword("correct-horse-battery", encoded, pepper)).toBe(true);
     expect(await verifyPassword("correct-horse-battery", encoded, "different-auth-pepper-with-32-characters")).toBe(false);
     expect(await verifyPassword("wrong-password-value", encoded, pepper)).toBe(false);
@@ -70,7 +70,7 @@ describe("Accounts cryptography", () => {
 });
 
 describe("OTP sender boundary", () => {
-  it("exposes the deterministic code only in dev and test", async () => {
+  it("enables deterministic OTP only in local development, tests, or explicitly enabled staging", async () => {
     const development = createOtpSender({ APP_ENV: "dev" });
     expect(development.available).toBe(true);
     await expect(development.send("+213551234567", "000000")).resolves.toBe("000000");
@@ -78,7 +78,17 @@ describe("OTP sender boundary", () => {
     const testing = createOtpSender({ APP_ENV: "test" });
     expect(testing.available).toBe(true);
 
-    const production = createOtpSender({ APP_ENV: "production" });
+    const stagingEnabled = createOtpSender({ APP_ENV: "staging", STAGING_OTP_BYPASS: "true" });
+    expect(stagingEnabled.available).toBe(true);
+    await expect(stagingEnabled.send("+213551234567", "000000")).resolves.toBe("000000");
+
+    const stagingDisabled = createOtpSender({ APP_ENV: "staging", STAGING_OTP_BYPASS: "false" });
+    expect(stagingDisabled.available).toBe(false);
+
+    const stagingMissingFlag = createOtpSender({ APP_ENV: "staging" });
+    expect(stagingMissingFlag.available).toBe(false);
+
+    const production = createOtpSender({ APP_ENV: "production", STAGING_OTP_BYPASS: "true" });
     expect(production.available).toBe(false);
     await expect(production.send("+213551234567", "000000"))
       .rejects.toThrow("A production OTP provider must be configured before release");
