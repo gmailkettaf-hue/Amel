@@ -6,7 +6,9 @@ import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import { emptyInputSchema, moderationCreateSchema, moderationDecisionSchema, type ModerationCreate, type ModerationDecision } from "@amal/schemas";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@amal/errors";
 import { validateInput } from "../../http";
-import { accountsAuth } from "../accounts";
+import { accountsAuth, getAccountById, getAccountMetrics, listAccountsForAdmin, prepareAdminRoleChange, prepareAdminStatusChange } from "../accounts";
+import { getAdvertisingMetrics } from "../advertising";
+import { getReelsMetrics } from "../reels";
 import type { AppEnv } from "../../types";
 
 const accountRolesSchema = z.object({
@@ -25,9 +27,9 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
 
  app.get("/api/v1/admin/metrics",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
   const [users,campaigns,reels,moderation,outbox,deadLetters]=await Promise.all([
-   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='active' THEN 1 ELSE 0 END),0) AS active,COALESCE(SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END),0) AS suspended FROM users").first<{total:number;active:number;suspended:number}>(),
-   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END),0) AS approved,COALESCE(SUM(CASE WHEN status='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM advertising_campaigns").first<{total:number;approved:number;pending:number}>(),
-   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN publication_state='published' AND is_active=1 THEN 1 ELSE 0 END),0) AS published,COALESCE(SUM(CASE WHEN publication_state='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM reels").first<{total:number;published:number;pending:number}>(),
+   getAccountMetrics(c.env.DB),
+   getAdvertisingMetrics(c.env.DB),
+   getReelsMetrics(c.env.DB),
    c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending FROM moderation_queue").first<{total:number;pending:number}>(),
    c.env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END),0) AS failed FROM _outbox").first<{pending:number;failed:number}>(),
    c.env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox_dlq").first<{total:number}>(),
@@ -72,47 +74,42 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   return c.json({id,status:"pending"});
  });
  app.get("/api/v1/admin/users",auth,superAdmin,readAccounts,validateInput(emptyInputSchema,"none"),async c=>{
-  const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles
-   FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`).all();
-  return c.json({users:rows.results});
+  const users=await listAccountsForAdmin(c.env.DB);
+  return c.json({users});
  });
 
  app.patch("/api/v1/admin/users/:id/roles",auth,superAdmin,readAccounts,validateInput(accountRolesSchema),async c=>{
   const id=c.req.param("id")??"";
   if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
   const input=c.get("validatedInput") as z.infer<typeof accountRolesSchema>,adminId=c.get("auth").userId,now=Date.now();
-  const target=await c.env.DB.prepare("SELECT id,status,phone_verified_at FROM users WHERE id=? LIMIT 1").bind(id).first<{id:string;status:string;phone_verified_at:number|null}>();
-  if(!target)throw new NotFoundError("Account not found");
-  if(target.status!=="active"||target.phone_verified_at===null)throw new ConflictError("Only active, phone-verified accounts can receive role changes");
-  const currentRows=await c.env.DB.prepare("SELECT role FROM user_roles WHERE user_id=? ORDER BY role").bind(id).all<{role:string}>();
-  const current=currentRows.results.map(row=>row.role);
+  const account=await getAccountById(c.env.DB,id);
+  if(!account)throw new NotFoundError("Account not found");
+  if(account.user.status!=="active"||account.user.phone_verified_at===null)throw new ConflictError("Only active, phone-verified accounts can receive role changes");
+  const current=account.roles;
   if(current.includes("super_admin"))throw new ForbiddenError("The super administrator role is immutable here");
   if([...input.roles].sort().join(",")===current.join(","))return c.json({id,roles:current,changed:false});
   const statements=[
-   c.env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(id),
-   ...input.roles.map(role=>c.env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,?,?)").bind(id,role,now)),
-   c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,'user',?,?,?)").bind(ulid(),adminId,"account.roles.updated",id,input.reason??null,now),
-   ...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"User",eventType:"Accounts.UserRolesChanged",schemaVersion:1,partitionKey:id,payload:{userId:id,roles:input.roles,adminId},createdAt:now}),
+   ...prepareAdminRoleChange(c.env.DB,{userId:id,roles:input.roles,adminId,now}),
+   c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'account.roles.updated','user',?,?,? WHERE changes()=1").bind(ulid(),adminId,id,input.reason??null,now),
   ];
-  await executeAdminBatch(c.env.DB,statements);
+  const results=await executeAdminBatch(c.env.DB,statements);
+  if(results[0]?.meta.changes!==1)throw new ConflictError("Account roles changed concurrently; reload and try again");
   return c.json({id,roles:input.roles,changed:true});
  });
  app.patch("/api/v1/admin/users/:id/status",auth,superAdmin,readAccounts,validateInput(accountStatusSchema),async c=>{
   const id=c.req.param("id")??"";
   if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
   const input=c.get("validatedInput") as z.infer<typeof accountStatusSchema>,adminId=c.get("auth").userId,now=Date.now();
-  const target=await c.env.DB.prepare("SELECT id,status,phone_verified_at FROM users WHERE id=? LIMIT 1").bind(id).first<{id:string;status:string;phone_verified_at:number|null}>();
-  if(!target)throw new NotFoundError("Account not found");
+  const account=await getAccountById(c.env.DB,id);
+  if(!account)throw new NotFoundError("Account not found");
   if(id===adminId&&input.status==="suspended")throw new ForbiddenError("You cannot suspend your own administrator account");
-  const targetRoles=await c.env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(id).all<{role:string}>();
-  if(targetRoles.results.some(item=>item.role==="super_admin"))throw new ForbiddenError("Super administrator accounts cannot be suspended here");
-  if(input.status==="active"&&target.phone_verified_at===null)throw new ConflictError("An account must complete phone verification before reactivation");
-  if(target.status==="pending_verification")throw new ConflictError("Pending verification accounts cannot be activated or suspended through this action");
-  if(target.status===input.status)return c.json({id,status:input.status,changed:false});
+  if(account.roles.includes("super_admin"))throw new ForbiddenError("Super administrator accounts cannot be suspended here");
+  if(input.status==="active"&&account.user.phone_verified_at===null)throw new ConflictError("An account must complete phone verification before reactivation");
+  if(account.user.status==="pending_verification")throw new ConflictError("Pending verification accounts cannot be activated or suspended through this action");
+  if(account.user.status===input.status)return c.json({id,status:input.status,changed:false});
   const results=await executeAdminBatch(c.env.DB,[
-   c.env.DB.prepare("UPDATE users SET status=?,updated_at=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=? AND role='super_admin')").bind(input.status,now,id,target.status,id),
+   ...prepareAdminStatusChange(c.env.DB,{userId:id,expectedStatus:account.user.status as "active"|"suspended",nextStatus:input.status,adminId,now}),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,?, 'user',?,?,? WHERE changes()=1").bind(ulid(),adminId,"account.status."+input.status,id,input.reason??null,now),
-   ...publishOutboxIfChanged(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"User",eventType:"Accounts.UserStatusChanged",schemaVersion:1,partitionKey:id,payload:{userId:id,status:input.status,adminId},createdAt:now}),
   ]);
   if(results[0]?.meta.changes!==1)throw new ConflictError("Account status changed concurrently; reload and try again");
   return c.json({id,status:input.status,changed:true});
