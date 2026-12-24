@@ -5,19 +5,19 @@ import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts/services/crypto";
 
 const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
-const userId = "01ARZ3NDEKTSV4RRFFQ69G5FC2";
+const userId = "01ARZ3NDEKTSV4RRFFQ69G5FD1";
 
 describe("Artisans routes", () => {
   let token = "";
   beforeEach(async () => {
     await env.DB.batch([
-      env.DB.prepare("DELETE FROM artisan_service_offerings"),
-      env.DB.prepare("DELETE FROM artisan_profiles"),
+      env.DB.prepare("DELETE FROM artisan_service_offerings WHERE artisan_id = ?").bind(userId),
+      env.DB.prepare("DELETE FROM artisan_profiles WHERE user_id = ?").bind(userId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
       env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Artisan Test', 'active', 1, 1)").bind(userId, "+213551234568"),
       env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'artisan', 1)").bind(userId),
-      env.DB.prepare("INSERT INTO artisan_profiles (user_id, display_name, commune, created_at, updated_at) VALUES (?, 'Artisan Test', 'El Eulma', 1, 1)").bind(userId),
+      env.DB.prepare("UPDATE artisan_profiles SET commune = 'El Eulma' WHERE user_id = ?").bind(userId),
     ]);
     token = (await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET)).token;
   });

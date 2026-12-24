@@ -15,8 +15,8 @@ const categoryId = "01ARZ3NDEKTSV4RRFFQ69G5F01";
 async function token(userId: string, roles: string[]) {
   return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET)).token;
 }
-function send(path: string, method: string, body: unknown, bearer: string) {
-  return app.request(path, { method, headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" }, body: JSON.stringify(body) }, workerEnv);
+function send(path: string, method: string, body: unknown, bearer: string, idempotencyKey?: string) {
+  return app.request(path, { method, headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: JSON.stringify(body) }, workerEnv);
 }
 function get(path: string, bearer: string) {
   return app.request(path, { headers: { Authorization: "Bearer " + bearer } }, workerEnv);
@@ -38,8 +38,8 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM quotes"),
       env.DB.prepare("DELETE FROM request_artisans"),
       env.DB.prepare("DELETE FROM service_requests"),
-      env.DB.prepare("DELETE FROM artisan_service_offerings"),
-      env.DB.prepare("DELETE FROM artisan_profiles"),
+      env.DB.prepare("DELETE FROM artisan_service_offerings WHERE artisan_id=?").bind(artisanId),
+      env.DB.prepare("DELETE FROM artisan_profiles WHERE user_id=?").bind(artisanId),
       env.DB.prepare("DELETE FROM _outbox"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
@@ -71,10 +71,10 @@ describe("MVP workflow routes", () => {
     await consumeOutboxNotifications(env.DB, 50);
     expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).results).toHaveLength(0);
 
-    const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken);
+    const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken, "01ARZ3NDEKTSV4RRFFQ69G5FCD");
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
-    const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken);
+    const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, "01ARZ3NDEKTSV4RRFFQ69G5FCE");
     expect(duplicateQuote.status).toBe(409);
     await consumeOutboxNotifications(env.DB, 100);
     const submittedNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Submitted'").bind(customerId).first<{ id: string }>();
@@ -83,7 +83,7 @@ describe("MVP workflow routes", () => {
     expect(listed.status).toBe(200);
     expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
 
-    const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken);
+    const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, "01ARZ3NDEKTSV4RRFFQ69G5FCF");
     expect(decision.status).toBe(204);
     await consumeOutboxNotifications(env.DB, 200);
     const decisionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Decided'").bind(artisanId).first<{ id: string }>();

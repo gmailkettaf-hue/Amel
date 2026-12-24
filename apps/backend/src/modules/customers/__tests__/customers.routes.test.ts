@@ -107,9 +107,10 @@ describe("Customers routes", () => {
     }, token);
     expect(invalid.status).toBe(422);
 
-    const admin = await signAccessToken(userId, ["admin"], workerEnv.JWT_SECRET);
+    await env.DB.prepare("UPDATE user_roles SET role = 'artisan' WHERE user_id = ?").bind(userId).run();
+    const artisan = await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET);
     const forbidden = await app.request("/api/v1/customers/me", {
-      headers: { Authorization: "Bearer " + admin.token },
+      headers: { Authorization: "Bearer " + artisan.token },
     }, workerEnv);
     expect(forbidden.status).toBe(403);
   });
