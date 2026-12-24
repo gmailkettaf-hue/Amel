@@ -172,3 +172,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - Artisan app now has a persistent mobile bottom bar for Home, Requests, Services, Messages, and Professional Profile.
 - Bars are mobile-only, use safe-area padding, and preserve the existing desktop navigation and app boundaries.
 - Source-only change; tests/builds were not run. No API, schema, migration, service provider, or deployment changed.
+
+
+### Reels feed loading-state improvement — 2026-12-24
+
+- Reels now distinguishes the initial feed request from a genuinely empty feed.
+- A loading status is shown while the first page is being fetched; the empty-feed message appears only after a successful empty result (or after loading has ended with no items).
+- Refreshing the first page reuses the loading state; pagination retains its separate loading indicator.
+- Source-only UI change. No API, database, media provider, migration, test, build, CI or deployment was changed/run.
