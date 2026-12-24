@@ -16,7 +16,7 @@ describe("Accounts cryptography", () => {
 
   it("hashes passwords with a peppered, salted PBKDF2 format supported by Workers", async () => {
     const encoded = await hashPassword("correct-horse-battery", pepper);
-    expect(encoded).toMatch(/^pbkdf2-sha256-peppered\\$100000\\$/);
+    expect(encoded).toContain("pbkdf2-sha256-peppered$100000$");
     expect(await verifyPassword("correct-horse-battery", encoded, pepper)).toBe(true);
     expect(await verifyPassword("correct-horse-battery", encoded, "different-auth-pepper-with-32-characters")).toBe(false);
     expect(await verifyPassword("wrong-password-value", encoded, pepper)).toBe(false);
