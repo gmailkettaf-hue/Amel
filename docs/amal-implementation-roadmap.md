@@ -494,3 +494,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - شمل التغيير معرّفات الحسابات والعناوين والكتالوج والحملات والمحادثات والإشعارات والطلبات والعروض والخدمات والمراجعات وملفات Reels والرفع.
 - فحص قراءة المصدر للملفات الـ14 الخاصة بمسارات Backend: لا توجد قراءة مباشرة غير محققة لمعرّفات المسارات؛ المتبقي فقط slug الكتالوج (يتحقق بمخططه الخاص) ونوع/معرّف الناشر في مسارات متابعة Reels (لهما تحقق صريح قائم).
 - **الحالة:** توحيد مصدر الكود ومراجعته من GitHub؛ لم تُشغّل اختبارات أو TypeScript أو Lint أو Build أو CI بسبب تعليق التحقق. لا نشر ولا migrations ولا تغييرات Cloudflare.
+
+### Canonical ULID parameter validation — 2026-12-24
+
+- Tightened `requireUlidParam` to enforce the full canonical 128-bit ULID range: first character `0–7`, followed by 25 Crockford Base32 characters excluding ambiguous symbols.
+- Added foundation regression coverage for a valid ULID, an out-of-range first character, an ambiguous character, and a short value.
+- The change and test are committed directly to `main`; source re-fetch confirms both. The new regression test has not yet been executed.
+- Existing isolated local transaction lifecycle run #131 passed before this change; it does not validate this new helper test.
