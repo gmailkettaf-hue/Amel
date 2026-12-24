@@ -13,8 +13,8 @@ This document tracks source-backed module ownership and gaps. It does not certif
 | Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Verify complete profile/offerings lifecycle and ownership edge cases. |
 | Catalog | Service taxonomy, category/item administration, search | `modules/catalog/index.ts` | Verify cursor pagination and FTS maintenance behavior at scale. |
 | Requests | Customer service requests and artisan discovery | `modules/requests/index.ts` | Current route surface is create/list-own/list-open; detail, update, close/cancel, and cursor pagination are not present in the inspected route file. |
-| Quotes | Artisan quotes and customer decisions | `modules/quotes/index.ts` | Required `Idempotency-Key` contract is not implemented in the inspected POST/PATCH handlers; replay-safe response storage is missing. |
-| Services | Accepted service-order lifecycle | `modules/services/index.ts` | Required `Idempotency-Key` contract is not implemented in the inspected status mutation; verify cancellation policy and complete history/pagination. |
+| Quotes | Artisan quotes and customer decisions | `modules/quotes/index.ts` | Shared idempotency is now wired into submit/decision batches with 24-hour replay; focused tests and runtime verification remain pending. |
+| Services | Accepted service-order lifecycle | `modules/services/index.ts` | Shared idempotency is now wired into status-change batches with 24-hour replay; focused tests and runtime verification remain pending. Verify cancellation policy and complete history/pagination. |
 | Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Verify edit/delete policy, response/moderation policy and cursor pagination against product requirements. |
 | Messaging | Participant-only conversations and messages | `modules/messaging/index.ts` | Per-user hide/mute/delete semantics are not exposed by the inspected routes; cursor pagination and attachment support are not claimed. |
 | Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Verify pagination/read-state lifecycle and retention policy. |
@@ -35,10 +35,10 @@ This document tracks source-backed module ownership and gaps. It does not certif
 ## Priority implementation queue
 
 ### P0 — complete the sensitive mutation contract
-- [ ] Implement shared idempotency reservation/replay for Quotes and Services.
-- [ ] Reject malformed keys and key reuse across principals/operations/payloads.
-- [ ] Ensure a failed mutation releases or safely expires its reservation.
-- [ ] Add concurrent duplicate-request and replay regression tests.
+- [x] Implement shared idempotency lookup/replay and atomic persistence for Quotes and Services mutations.
+- [x] Reject malformed keys and key reuse across principals/operations/payloads.
+- [x] Persist the idempotency record in the same D1 batch as domain writes and Outbox events, so a failed batch leaves no completed record.
+- [x] Add quote submission replay coverage to the existing transaction regression test source; execution remains paused.
 - [ ] Confirm all domain writes and Outbox events remain atomic.
 
 ### P1 — complete business lifecycle coverage
@@ -63,3 +63,9 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - The inspected Services route performs conditional status transitions and Outbox publication in one D1 batch, but does not read or persist an `Idempotency-Key`.
 - The existing `_idempotency` table and 24-hour cleanup exist, but their presence does not mean Quotes/Services use them.
 - This inventory is source inspection only. No tests, typecheck, lint, build, CI, migrations, D1 writes, provider activation or deployment were run.
+
+
+### P0 implementation update — 2026-12-24
+- Added `apps/backend/src/idempotency.ts`: ULID validation, principal-scoped keys, operation/payload matching, 24-hour expiry, replay lookup and prepared insert.
+- Quotes submit, quote decision, and service status transition now require `Idempotency-Key`; idempotency rows are committed in the same D1 batch as domain writes and Outbox events.
+- The quote transaction test source now supplies keys and checks replay of a repeated quote submission. Test execution is still paused, so this is not runtime-verified.
