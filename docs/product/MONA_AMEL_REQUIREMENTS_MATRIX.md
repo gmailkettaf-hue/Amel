@@ -173,3 +173,5 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 | Reels comment interaction should communicate request progress and recover from temporary load failures | `apps/reels/src/App.tsx`: separate comment loading/failure state, accessible loading announcement, and retry action; API contract unchanged | IMPROVED / VERIFY |
 
 No automated checks were run for this update because the current test hold remains in effect.
+
+| Reels comment composer | Explicit accessible name added to the comment input | IMPROVED / VERIFY |
