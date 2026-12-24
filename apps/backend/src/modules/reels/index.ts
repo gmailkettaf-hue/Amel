@@ -20,3 +20,12 @@ export type { ReelRow, ReelPublisherType, CreateReelRecord } from "./repositorie
 
 export { registerReelsRoutes } from "./reels.routes";
 
+
+export async function getReelsMetrics(db: D1Database) {
+  return db.prepare(`
+    SELECT COUNT(*) AS total,
+      COALESCE(SUM(CASE WHEN publication_state='published' AND is_active=1 THEN 1 ELSE 0 END),0) AS published,
+      COALESCE(SUM(CASE WHEN publication_state='pending_review' THEN 1 ELSE 0 END),0) AS pending
+    FROM reels
+  `).first<{total:number;published:number;pending:number}>();
+}
