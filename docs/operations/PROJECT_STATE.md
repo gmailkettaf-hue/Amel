@@ -265,3 +265,5 @@ This section supersedes earlier statements in this file that no migrations were 
 - Automated checks remain on hold; no tests/build/CI or browser validation were run.
 
 - `apps/admin/src/App.tsx`: the moderation dashboard's external creative-destination link now explicitly uses `rel="noopener noreferrer"` when opening a new tab. Commit: `6cb65776e7a065238e58b4a90921253360ff3d9b`.
+
+- Follow-up correction: initialized the Customer conversation/search request-version refs at component scope. Commit: `21d22e378edaf9857601c9cf6f164d93debdf4f7`.
