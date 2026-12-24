@@ -182,3 +182,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Reels feed reloads now invalidate earlier initial-feed and pagination responses; stale pages cannot overwrite the latest feed.
 - Commits: `15bd18397170e6fc7bcf2a89623b621caa56defd`, `409aaf36518bb5813032643c90a9dca15ce16f71`, `5119a88395d66856b06a868ba7e85afa8bfbb350`.
 - Re-fetch source files to verify the final state. Keep automated checks on hold; no tests/typecheck/build/CI or deployment were run.
+
+
+### Additional async-state protections — 2026-12-24
+
+- Advertising workspace refreshes now reject stale campaign, review-queue, and report responses; sign-out invalidates pending workspace requests.
+- Reels personal-library and following requests now reject stale responses. Sign-out invalidates both request streams and clears the library.
+- Commits: `953b2fb9117679862a1e4ce164b6158972394eb9`, `9f766f8686d0ed40f22beac7aa68482a69a535df`.
+- No tests/typecheck/build/CI or browser validation were run under the active test hold.
