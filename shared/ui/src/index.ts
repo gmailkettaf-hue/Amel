@@ -36,6 +36,8 @@ export async function restoreSession(): Promise<AmalSession | null> {
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const requestVersion = sessionVersion;
+  const requestAccessToken = accessToken;
+  let expectedSessionVersion = requestVersion;
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -45,10 +47,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
+        expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
         response = await fetch(`${API_BASE}${path}`, { ...init, headers });
       }
     } catch { /* the original 401 is returned below */ }
+  }
+  if (requestAccessToken && sessionVersion !== expectedSessionVersion) {
+    throw new Error("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
   }
   if (!response.ok) {
     let message = `تعذر إكمال الطلب (${response.status})`;
