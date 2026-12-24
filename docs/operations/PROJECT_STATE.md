@@ -298,3 +298,13 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/artisan/src/App.tsx`: the main artisan dashboard load now uses a request version and discards stale multi-resource responses. A newer refresh supersedes the previous load; signing out invalidates the pending load and conversation-history request and clears session-scoped artisan data.
 - Commit: `1556d5644ff0b91794b0d55184b4f30591340134`.
 - Source review only; no tests/typecheck/build/CI or browser validation. No API, database, or deployment changes.
+
+
+## Customer session isolation and shared app recovery — 2026-12-24
+
+- `apps/customer/src/App.tsx`: request-version guards now protect customer requests, profile, addresses, notifications, conversations, and per-request quotes from stale responses. Sign-out invalidates these requests and clears private account data. Public discovery results are preserved after sign-out.
+- `shared/ui/src/index.ts`: refresh-session requests are versioned. A refresh that completes after logout or a newer login cannot restore/overwrite the session. Logout clears local credentials immediately and invalidates any in-flight refresh before requesting server-side revocation.
+- `shared/ui/src/index.ts` and the Customer, Artisan, Admin, Reels, and Advertising entry points: added a shared React error boundary with an accessible recovery screen, preventing uncaught render errors from leaving those applications blank. Core retains its existing boundary; its retry button now has an explicit button type.
+- `apps/core/src/App.tsx`: sponsored inventory ignores stale responses and records the first creative impression at most once per mounted page instance, including React Strict Mode effect replays.
+- Commits: `fd24bbb19dd0ff042b634b794b269cbddb3baade`, `3e44a391d09b691eebf32337541e5558eeb7d8db`, `2d4f1cfb2f8ec329ded0ac424eac6735b10c6b95`, `60f8c0c1f85fdb7d781356a51af129ca668a5954`, `d266067df3cd6b71da065b1febcbd7087bcd49c6`, `102fc3d586d620faf59b02e97d4a9032fb1764de`, `7c0b0ce2bc5950ccc784ca99a2671a5437bd06a8`, `ef20d0e7a68c67e7d7ab7c6eeb32bab569abc4d2`, `6a4c999b2f134d2915495122e33906b2cdcfa7f0`, `302a37bae65986eb79aa8c63bb1426cf2a2bb194`, `cab13730586b8ad8cac6f52ba8ddb260067edef1`, `4d7dc9befc69758588989c7cb295677e889612ea`, `1a322df4f543ded483eeae6397f6113496570298`.
+- Source review and GitHub re-fetch verification only. Tests, typecheck, build, CI, and browser checks remain unrun under the active test hold. No schema, migration, external provider, paid service, or deployment changes were made.
