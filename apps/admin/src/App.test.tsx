@@ -217,4 +217,48 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[1]);
     await user.click(screen.getByRole("button", { name: "المفتوحة" }));
   });
+
+  it("reviews pending Reels from the moderation queue", async () => {
+    const user = userEvent.setup();
+    const pending = [{ id: "reel-1", publisher_type: "artisan", publisher_id: "artisan-1", caption: "عمل تجريبي", media_asset_id: "media-1", created_at: 1700000000000 }];
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) return { items: pending } as never;
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByText("عمل تجريبي")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "approve" }) }));
+    expect(await screen.findByText("تم اعتماد المقطع ونشره.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "رفض" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "reject" }) }));
+    expect(await screen.findByText("تم رفض المقطع.")).toBeTruthy();
+  });
+
+  it("handles Error and non-Error failures when reviewing Reels", async () => {
+    const user = userEvent.setup();
+    let failures = 0;
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) return { items: [{ id: "reel-1", publisher_type: "artisan", publisher_id: "artisan-1", caption: null, media_asset_id: "media-1", created_at: 1700000000000 }] } as never;
+      if (String(path).includes("/admin/reels/reel-1/review")) {
+        failures += 1;
+        if (failures === 1) throw new Error("review unavailable");
+        throw "offline";
+      }
+      return {} as never;
+    });
+    render(<App />);
+    await screen.findByText("مقطع دون وصف");
+    await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
+    expect(await screen.findByText("review unavailable")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "رفض" }));
+    expect(await screen.findByText("تعذر مراجعة المقطع")).toBeTruthy();
+  });
+
 });

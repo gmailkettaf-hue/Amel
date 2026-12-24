@@ -191,4 +191,14 @@ await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
 expect(await screen.findByText("رمز غير صالح")).toBeTruthy();
 });
 
+
+it("supports email login for artisan accounts",async()=>{
+ const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);
+ await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"artisan@example.com");
+ await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
+ await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
+ expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login",{email:"artisan@example.com",password:"password12345"});
+ expect(await screen.findByText("إصلاح منزل")).toBeTruthy();
+});
+
 });

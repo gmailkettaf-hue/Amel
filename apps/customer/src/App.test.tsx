@@ -255,4 +255,14 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  expect((await screen.findAllByText("category unavailable")).length).toBeGreaterThan(0);
 });
 
+
+it("supports email login for customer accounts",async()=>{
+ const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);
+ await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"owner@example.com");
+ await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
+ await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
+ expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login",{email:"owner@example.com",password:"password12345"});
+ expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();
+});
+
 });
