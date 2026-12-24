@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Section = "overview" | "campaigns" | "creatives" | "reports" | "review" | "settings";
@@ -38,6 +38,7 @@ export default function App() {
   const [reviewQueue, setReviewQueue] = useState<ReviewCampaign[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [creatives, setCreatives] = useState<Creative[]>([]);
+  const creativesRequestRef = useRef(0);
   const [reports, setReports] = useState<Report[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -99,11 +100,12 @@ export default function App() {
     finally { setBusy(false); }
   }
   async function signOut() {
-    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]);
+    creativesRequestRef.current += 1;
+    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]); setSelectedId("");
     setApiReady(null); setSection("overview");
   }
   async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = new FormData(event.currentTarget);
+    event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement);
     setBusy(true); setError(""); setNotice("");
     try {
       const startsAt = new Date(String(form.get("startsAt"))).getTime();
@@ -112,26 +114,36 @@ export default function App() {
         name: String(form.get("name")), objective: String(form.get("objective")),
         budgetMinor: Math.round(Number(form.get("budget")) * 100), startsAt, endsAt,
       }) });
-      event.currentTarget.reset(); setNotice("تم إنشاء الحملة كمسودة."); await loadWorkspace();
+      formElement.reset(); setNotice("تم إنشاء الحملة كمسودة."); await loadWorkspace();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
     finally { setBusy(false); }
   }
   async function addCreative(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!selectedCampaign) return;
-    const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    const targetCampaignId = selectedCampaign.id;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement); setBusy(true); setError(""); setNotice("");
     try {
       await api(`/api/v1/advertising/campaigns/${selectedCampaign.id}/creatives`, {
         method: "POST", body: JSON.stringify({ title: String(form.get("title")), assetId: String(form.get("assetId")), destinationUrl: String(form.get("destinationUrl")) }),
       });
-      event.currentTarget.reset(); setNotice("تمت إضافة المادة الإعلانية."); await loadCreatives(selectedCampaign.id); await loadWorkspace();
+      formElement.reset(); setNotice("تمت إضافة المادة الإعلانية.");
+      if (selectedId === targetCampaignId) await loadCreatives(targetCampaignId);
+      await loadWorkspace();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
     finally { setBusy(false); }
   }
   async function loadCreatives(id: string) {
+    const requestId = ++creativesRequestRef.current;
     setSelectedId(id);
-    if (!id) { setCreatives([]); return; }
-    try { const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`); setCreatives(result.creatives); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد"); }
+    setCreatives([]);
+    if (!id) return;
+    try {
+      const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`);
+      if (requestId === creativesRequestRef.current) setCreatives(result.creatives);
+    } catch (cause) {
+      if (requestId === creativesRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد");
+    }
   }
   async function submitCampaign(id: string) {
     setBusy(true); setError(""); setNotice("");
