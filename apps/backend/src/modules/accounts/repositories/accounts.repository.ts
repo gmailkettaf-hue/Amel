@@ -230,11 +230,32 @@ export class AccountsRepository {
     ).bind(passwordHash, now, now, userId).run());
   }
 
-  async countFailedLogins(phone: string, since: number): Promise<number> {
-    const result = await this.db.prepare(
-      "SELECT COUNT(*) AS total FROM login_attempts WHERE phone = ? AND action = 'login' AND success = 0 AND attempted_at >= ?",
-    ).bind(phone, since).first<{ total: number }>();
-    return result?.total ?? 0;
+  async recordLoginAttempt(input: {
+    phone: string;
+    ip: string;
+    ipLimit: number;
+    ipWindowMs: number;
+    accountFailureLimit: number;
+    accountWindowMs: number;
+    now: number;
+  }): Promise<string | null> {
+    const id = ulid();
+    // Reserve the attempt atomically against both ceilings. Pending attempts count
+    // provisionally as failures until successful authentication marks them successful;
+    // this closes the cross-IP race in a separate count-then-insert sequence.
+    const result = await retrySqliteBusy(() => this.db.prepare(
+      `INSERT INTO login_attempts (id, phone, ip, action, success, attempted_at)
+       SELECT ?, ?, ?, 'login', 0, ?
+       WHERE (SELECT COUNT(*) FROM login_attempts
+              WHERE ip = ? AND action = 'login' AND attempted_at >= ?) < ?
+         AND (SELECT COUNT(*) FROM login_attempts
+              WHERE phone = ? AND action = 'login' AND success = 0 AND attempted_at >= ?) < ?`,
+    ).bind(
+      id, input.phone, input.ip, input.now,
+      input.ip, input.now - input.ipWindowMs, input.ipLimit,
+      input.phone, input.now - input.accountWindowMs, input.accountFailureLimit,
+    ).run());
+    return result.meta.changes === 1 ? id : null;
   }
 
   async markAttemptSuccessful(id: string): Promise<void> {
