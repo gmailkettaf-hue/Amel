@@ -222,3 +222,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Local credentials are cleared immediately at logout; server revocation remains best-effort so network failure cannot leave the UI stuck in a signed-in state.
 - Commits: `8a3098905f55d244eea2b8942812ffe79664d3fd`, `f6ff7d9c43a31d825da29160774535d4382aee39`.
 - Keep tests, typecheck, build, and CI on hold until explicitly released.
+
+
+### Account-entry and Reels interaction edge cases — 2026-12-24
+
+- Excluded login, registration, OTP verification, and refresh endpoints from automatic API 401 refresh/retry.
+- Reels comment submission now preserves drafts entered after switching the active Reel and only reloads comments when the submitted Reel remains active. Duplicate pagination requests for one cursor are blocked synchronously with a ref.
+- Commits: `0c2981af4c7e84c0d5e95e28abcd694eda58a81f`, `41a45703072c16ca5db5c05df62570fc46bd2d5b`, `c67a73c6e9a9f219cf67ac06004fc350a51fbc71`.
+- Automated validation remains intentionally unrun until the test hold is lifted.
