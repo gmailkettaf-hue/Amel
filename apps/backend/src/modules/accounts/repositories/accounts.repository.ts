@@ -160,7 +160,7 @@ export class AccountsRepository {
   async recordRateLimitedAttempt(input: {
     phone: string;
     ip: string;
-    action: "otp_request" | "otp_verify" | "login";
+    action: "otp_request" | "otp_verify";
     dimension: "phone" | "ip";
     limit: number;
     windowMs: number;
