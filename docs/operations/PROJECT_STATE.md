@@ -206,3 +206,12 @@ This section supersedes earlier statements in this file that no migrations were 
 - The Reels sign-in overlay now exposes dialog semantics (`role="dialog"`, `aria-modal="true"`, and its existing labelled heading).
 - The close control is explicitly `type="button"`, preventing accidental form submission if markup is later rearranged, and sign-in errors are announced with `role="alert"`.
 - The source was re-fetched from `main` to verify the update. This is a semantic accessibility improvement only; keyboard focus trapping/initial focus behavior has not been implemented or audited. No tests/build/CI/runtime checks were run.
+
+
+### Reels sign-in modal — focus management completed — 2026-12-24
+
+- Added initial focus to the first enabled control when the Reels sign-in dialog opens.
+- Added a keyboard focus trap for Tab/Shift+Tab, Escape-to-close behavior, and restoration of focus to the previously active element when the dialog closes.
+- Background page scrolling is disabled while the dialog is open and restored on cleanup.
+- Login entry buttons announce that they open a dialog. The PWA install-help toggle is now associated with its controlled help region via `aria-controls`.
+- Source files were re-fetched from `main` after changes. No automated tests/build/CI, screen-reader audit, or browser/device runtime test was run.
