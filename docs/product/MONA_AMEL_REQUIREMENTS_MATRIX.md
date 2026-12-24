@@ -2,7 +2,7 @@
 
 **Purpose:** Track every approved Mona requirement against the existing Amel product without replacing Amel's current capabilities.
 **Source:** `MONA_Technical_Specification_v1.0.docx` and explicit Mona decisions retained in the user's project context.
-**Target:** `gmailkettaf-hue/Amel`, additive integration branch.
+**Target:** `gmailkettaf-hue/Amel`, `main` branch only.
 **Evidence rule:** This matrix is a source-review baseline, not a claim that a feature is complete. Recheck the live source and tests before changing a status.
 
 ## Status definitions
@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1–2 | Social discovery, artisan portfolios, Reels, interactions, follows, favorites, messaging, ads and moderation, while retaining Amel marketplace functions | Existing six frontends and 13 backend modules; Requests, Quotes, Services and Reviews remain part of Amel | EXISTS / VERIFY |
 | 3 | Customer, Artisan and Admin roles with server-side authorization | Accounts, Customers, Artisans, Admin; fixed role guards | EXISTS / VERIFY |
-| 4 | Email/password account registration and login, unique email, password recovery, no SMS for Mona flow | Accounts requires phone/OTP registration; login accepts email or phone for existing accounts | CONFLICT / GAP |
+| 4 | Email/password account registration and login, unique email, password recovery, account editing and logout; no SMS verification | Accounts currently requires phone/OTP registration; login accepts email or phone for existing accounts | CONFLICT / GAP — approved target is email/password without SMS; preserve legacy phone/OTP accounts during transition |
 | 5 | One stable identity per person; one artisan profile per account; prevent duplicates | Accounts owns identity; Artisans owns artisan_profiles | PARTIAL |
 | 6 | Customer photo, first/last name, email; editable profile; private favorites/follows/activity history | Customers currently owns profile preferences and addresses | GAP / PARTIAL |
 | 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
@@ -48,8 +48,8 @@
 
 ## Conflict register — decisions required before code changes
 
-### C-01 — Authentication and identity
-Mona section 4 explicitly requires email/password registration and login, unique email, password recovery, and no SMS verification. Amel currently requires a phone number and OTP at registration, while its login supports email or phone for already registered accounts. This is a material compatibility gap. The additive target is to support Mona's email/password path while preserving existing phone/OTP accounts and login compatibility; the schema and recovery flow must be designed carefully before implementation. Do not silently remove phone/OTP from existing accounts.
+### C-01 — Authentication and identity — product decision resolved
+The user's previously approved Mona decision is authoritative: registration and login use email/password; email must be unique; password recovery, account-data editing, and logout are required; SMS/phone verification is not required. Amel currently requires phone/OTP at registration and supports email or phone login for existing accounts. Implement the email/password path without SMS as the target for Mona accounts, while preserving existing Amel phone/OTP accounts and their login compatibility during migration. Do not silently remove existing account access. The remaining engineering work is schema compatibility, account creation, recovery-token lifecycle, profile editing, logout/revocation semantics, and regression tests.
 
 ### C-02 — Geographic distance search
 Mona requires distance-based artisan discovery and optional customer GPS. Amel ADR-004 explicitly defers distance ranking and geocoding for MVP, while allowing optional coordinate storage. Implementing distance ranking changes the accepted MVP boundary. Keep manual wilaya/municipality discovery available and do not introduce a paid maps/geocoding provider without approval.
