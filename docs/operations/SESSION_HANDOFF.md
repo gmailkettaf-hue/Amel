@@ -138,3 +138,5 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Commit: `7ba6ef33dbdbb3eeb8892b23f4a6ced8ec780fa6` (`fix(reels): expose comment loading and retry states`).
 - No API/schema/provider/deployment changes. Tests, typecheck, build, and CI remain intentionally unrun under the current test hold.
 - Next: continue low-risk source review; defer major auth, media-provider, Jobs & Recruitment, and data-model changes.
+
+- Follow-up accessibility fix: Reels comment input now has an explicit accessible name. Commit `cf738ad1a813efc0514b98599dbd6078fbff0cb7`.
