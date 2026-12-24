@@ -60,3 +60,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 3. Do not implement ad asset storage or media lifecycle outside the approved media ADR/provider/cost decision.
 4. Do not invent Jobs & Recruitment, payment, wallet, refund or billing semantics; these require explicit product/domain contracts.
 5. Once the user says the foundational edits are complete, run the requested validation sequence against the exact main SHA, apply additive migrations to the authorized non-production target, then proceed only with explicit staging/production permissions.
+
+
+### Superseding corrections to older handoff text — 2026-12-24
+
+- The earlier handoff bullets claiming only Core had PWA assets and asking to run CI are historical and superseded. Use `docs/operations/PROJECT_STATE.md` as the current PWA inventory: all six apps have build-level PWA implementation/CI evidence; real-device acceptance remains open.
+- The user's later instruction pauses CI and all tests until the foundational edits are finished. Do not follow older handoff instructions to run CI now.
+- The Reels publication audit migration is `0023_reel_publication_audit.sql`; `0020_reel_publication_audit.sql` is only a placeholder comment preserving migration ordering. Outbox DLQ replay migration is `0021_outbox_dlq_replay.sql`. Neither migration has been applied.
