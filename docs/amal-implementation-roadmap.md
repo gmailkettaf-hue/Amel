@@ -467,3 +467,22 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 6. توجد Secret bindings لبيانات Mux في Worker الإنتاج؛ لم تُقرأ قيمها، ولا يعني وجودها اعتماد تفعيل Mux. يبقى حاجز التفعيل البرمجي مغلقاً افتراضياً.
 
 لم تُجرَ أي كتابة إلى قواعد D1، ولم تُطبق migrations أو تتغير إعدادات Cloudflare أو عمليات النشر. لم تُشغّل الاختبارات أو البناء أو CI.
+
+
+## تحديث لاحق: خريطة توافق مخطط الإنتاج وفجوات التحقق — 2026-12-24
+
+نتائج التدقيق الحي لقواعد D1 هي المرجع الأحدث، وت supersede أي حالة تاريخية أقدم في هذا السجل:
+
+- `0021_mux_media_assets.sql` مطبقة في Production وStaging وLoadtest؛ تطبيقها لا يفعّل Mux ولا يلغي تأجيل ADR-005.
+- `0021_outbox_dlq_replay.sql` مطبقة في Staging وLoadtest، لكنها غائبة عن Production.
+- `0022_advertising_event_integrity.sql` و`0023_reel_publication_audit.sql` مطبقتان في Staging؛ الأولى غائبة عن Production، والثانية غائبة عن Production وLoadtest.
+- مخطط Production يفتقد `_outbox_dlq.partition_key` و`advertising_events.event_nonce` وجدول `advertising_event_rate_limits` وجدول `reel_publication_audit`. Worker الإنتاج الحالي أقدم من تغييرات المصدر التي تعتمد عليها؛ الخطر هو نشر المصدر الحالي قبل ترحيل المخطط، وليس إثبات عطل حالي في Worker القديم.
+
+**المسارات المعرضة للفشل عند نشر المصدر الحالي دون migrations المطابقة:**
+- `0021_outbox_dlq_replay.sql`: مهمة `runMaintenance()` المجدولة كل خمس دقائق، وواجهتا Admin لعرض DLQ وإعادة الحدث.
+- `0022_advertising_event_integrity.sql`: `POST /api/v1/advertising/events`.
+- `0023_reel_publication_audit.sql`: كتابة سجل قرارات نشر Reels وقراءة `GET /api/v1/admin/reels/publication-audit`.
+
+**فجوات الاختبار التي تُغلق عند رفع تعليق الاختبارات:** تأكيد schema لكل migration، اختبار حدود rate limiting، اختبارات DLQ replay والسجلات القديمة التي لا تملك partition key، واختبارات كتابة/قراءة سجل نشر Reels والصلاحيات. اختبارات Advertising الحالية تغطي حدثاً ناجحاً وتكرار token، لكنها لا تغطي حد المعدل صراحة. لا تشغّل أو تضف تشغيل الاختبارات قبل موافقة المستخدم.
+
+لا تغيّر ملفات migrations المطبقة أو تعِد ترقيمها. ترتيب أي إصدار مصرح به: نسخة احتياطية قابلة للاستعادة، تطبيق migrations الناقصة فقط والتحقق من schema والledger، ثم نشر Worker المطابق والتحقق من المسارات أعلاه. هذا الترتيب توثيق للبوابة وليس إذناً بالتنفيذ.
