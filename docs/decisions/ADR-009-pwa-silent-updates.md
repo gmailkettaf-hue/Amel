@@ -35,3 +35,8 @@
 - لا يفقد المستخدم بيانات غير محفوظة بسبب التحديث.
 - يبقى الإصدار السابق عاملاً إذا لم يكتمل تنزيل الإصدار الجديد.
 - يثبت اختبار آلي أن الإصدار الجديد أصبح فعالاً بعد نقطة التفعيل الآمنة.
+
+
+## CSP compatibility correction — 2026-12-24
+
+The production Pages CSP uses `script-src 'self'` and blocks inline scripts. The build plugin previously injected Service Worker registration as an inline script, which meant the browser would reject registration under that policy. The build now emits a same-origin `pwa-register.js`, references it with a deferred external script tag, and includes it in the versioned precache. This keeps registration compatible with the restrictive CSP without adding `unsafe-inline` to `script-src`. Source-level verification only; the build and browser registration flow remain unverified while automated checks are paused.
