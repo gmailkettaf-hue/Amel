@@ -367,3 +367,13 @@ This read-only Cloudflare/D1 audit supersedes prior handoff notes that migration
 - No database writes/migrations or Cloudflare changes were made. No tests/build/CI/typecheck/lint were run.
 
 Next safe work: continue source-only review and documentation. Any production schema migration/deployment, observability setting change, secret change, or staging routing fix that triggers deployment requires separate authorization.
+
+
+### Schema-dependent release hazard audit — 2026-12-24
+
+- Re-read the current-main Advertising service/routes, Admin routes, Reels repository/routes, maintenance scheduler, and migrations `0021_outbox_dlq_replay.sql`, `0022_advertising_event_integrity.sql`, and `0023_reel_publication_audit.sql`.
+- Mapped production schema gaps to concrete call sites: five-minute maintenance plus Admin DLQ list/replay depend on `_outbox_dlq.partition_key`; Advertising event ingestion depends on the nonce column and rate-limit table; Admin Reel publication auditing depends on `reel_publication_audit`.
+- This is a next-release source/schema compatibility warning, not a claim of current live failures: production Worker version 12 predates the relevant main commits.
+- Updated Project State, Release Readiness and Deployment/Recovery Runbook with the exact dependency map and required migration-before-Worker sequence.
+- No source code, D1 data/schema, Cloudflare configuration, secrets, or deployment was changed. No tests, builds, typecheck, lint or CI were run.
+- Continue only with read-only source and documentation audits until the owner explicitly authorizes a release operation; retain the CI/test pause.
