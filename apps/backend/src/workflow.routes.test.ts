@@ -96,8 +96,8 @@ describe("MVP workflow routes", () => {
     expect((await customerServices.json() as { services: unknown[] }).services).toHaveLength(1);
     const service = await env.DB.prepare("SELECT id FROM service_orders WHERE quote_id=?").bind(quoteId).first<{ id: string }>();
     expect(service).not.toBeNull();
-    expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, artisanToken)).status).toBe(204);
-    expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "completed" }, customerToken)).status).toBe(204);
+    expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, artisanToken, ulid())).status).toBe(204);
+    expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "completed" }, customerToken, ulid())).status).toBe(204);
     await consumeOutboxNotifications(env.DB, 300);
     const progressNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.StatusChanged'").bind(customerId).first<{ id: string }>();
     const completionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.StatusChanged'").bind(artisanId).first<{ id: string }>();
