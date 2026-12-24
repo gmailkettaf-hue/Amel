@@ -421,3 +421,8 @@ These routes do not conform to Constitution §2's required auth → role → per
 
 
 - The disabled-by-default Mux upload and status routes were also updated to require `reels:publish` and explicit empty-input validation; the runtime feature flag remains disabled by default and was not changed.
+
+
+## Latest source-only review — 2026-12-24
+
+Completed a read-only review of the remaining Backend route families (Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging and Notifications), shared HTTP middleware, OTP/session repository logic, and the migration tail. Ownership and role guards were confirmed on inspected routes; public discovery/catalog/review surfaces remain intentionally public. No additional confirmed source defect justified a code change. Follow-up contract questions: dedicated permission names instead of reusing `accounts:read:self` for Messaging/Services/Notifications; whether blocking should hide/disable existing conversations rather than only prevent sending; and consistent ULID validation for route identifiers. Migration filenames contain duplicate numeric prefixes (0020 and 0021); retain exact names and ensure tooling tracks full filenames. Production OTP remains fail-closed; development/staging bypass conditions were source-verified without reading secrets. See the matching section in `docs/operations/PROJECT_STATE.md` for detail. No code, migrations, databases, Cloudflare settings, secrets, workflows or deployments changed. Tests, typecheck, lint, architecture validator, build and CI remain paused and were not run.
