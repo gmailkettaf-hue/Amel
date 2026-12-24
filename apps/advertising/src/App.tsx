@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
+const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+
 type Section = "overview" | "campaigns" | "creatives" | "reports" | "review" | "settings";
 type Campaign = {
   id: string; name: string; objective: "awareness" | "traffic" | "leads";
@@ -186,7 +188,7 @@ export default function App() {
   }
 
   if (!session) return <main className="auth-page" dir="rtl">
-    <a className="back-core" href="https://amal-core.pages.dev/">← العودة إلى أمال CORE</a>
+    <a className="back-core" href={coreAppUrl}>← العودة إلى أمال CORE</a>
     <section className="auth-card">
       <div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div>
       <span className="eyebrow">مساحة الأعمال والإعلان</span><h1>اجعل نشاطك<br/><em>أقرب إلى الناس.</em></h1>
@@ -203,7 +205,7 @@ export default function App() {
 
   return <main className="advertising-app" dir="rtl">
     <aside className="sidebar">
-      <a className="brand-lockup" href="https://amal-core.pages.dev/"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></a>
+      <a className="brand-lockup" href={coreAppUrl}><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></a>
       <div className="workspace-label">مساحة إدارة الإعلانات</div>
       <nav aria-label="قائمة الإعلانات">{sections.filter(item => item.id !== "review" || isAdmin).map(item =>
         <button type="button" key={item.id} className={section === item.id ? "side-link selected" : "side-link"} onClick={() => setSection(item.id)}><span className="side-icon">{item.mark}</span>{item.label}</button>
@@ -211,7 +213,7 @@ export default function App() {
       <div className="sidebar-bottom"><span className="account-avatar">{(session.user.displayName || "م").slice(0,1)}</span><div className="account-copy"><strong>{session.user.displayName || "حساب أمال"}</strong><small>{session.user.phone}</small></div><button type="button" className="logout-button" onClick={() => void signOut()} aria-label="تسجيل الخروج">↗</button></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href="https://amal-core.pages.dev/">الرئيسية ↗</a></div></header>
+      <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href={coreAppUrl}>الرئيسية ↗</a></div></header>
       <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أنشئ حملاتك، جهّز موادك الإعلانية، وأرسلها للمراجعة وتابع نتائجها.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
       {error && <div className="status-banner warning" role="alert">{error}</div>}
       {notice && <div className="status-banner info" role="status">{notice}</div>}
@@ -263,7 +265,7 @@ export default function App() {
         <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد الإبداعية</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)} · المعلن {item.owner_id}</small></td><td>{item.objective}</td><td><b>{item.creative_count}</b>{item.creatives.map(creative=><small className="table-subtitle" key={creative.id}>{creative.title} · {creative.asset_id} · <a href={creative.destination_url} target="_blank" rel="noopener noreferrer">الوجهة</a></small>)}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button type="button" disabled={busy||item.creative_count<1||item.creatives.length!==item.creative_count} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button type="button" disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
       </section>}
       {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>رقم الهاتف</dt><dd>{session.user.phone}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
-      <footer className="app-footer"><a href="https://amal-core.pages.dev/">أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
+      <footer className="app-footer"><a href={coreAppUrl}>أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
     </section>
   </main>;
 }
