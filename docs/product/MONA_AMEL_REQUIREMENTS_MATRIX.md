@@ -1,0 +1,101 @@
+# Mona → Amel Requirements Matrix
+
+**Purpose:** Track every approved Mona requirement against the existing Amel product without replacing Amel's current capabilities.
+**Source:** `MONA_Technical_Specification_v1.0.docx` and explicit Mona decisions retained in the user's project context.
+**Target:** `gmailkettaf-hue/Amel`, additive integration branch.
+**Evidence rule:** This matrix is a source-review baseline, not a claim that a feature is complete. Recheck the live source and tests before changing a status.
+
+## Status definitions
+
+- **EXISTS / VERIFY:** A related Amel domain or capability exists; exact Mona behavior still needs implementation-level verification.
+- **PARTIAL:** Some of the requirement is represented in current contracts or code, but material behavior is missing.
+- **GAP:** No matching capability was established in the inspected module contracts.
+- **CONFLICT:** Existing Amel behavior or an accepted ADR differs materially; do not silently replace it.
+- **OPEN:** Mona's own specification leaves implementation detail undecided.
+
+## Requirement matrix
+
+| Mona section | Requirement to add | Amel owner / existing evidence | Initial status |
+|---|---|---|---|
+| 1–2 | Social discovery, artisan portfolios, Reels, interactions, follows, favorites, messaging, ads and moderation, while retaining Amel marketplace functions | Existing six frontends and 13 backend modules; Requests, Quotes, Services and Reviews remain part of Amel | EXISTS / VERIFY |
+| 3 | Customer, Artisan and Admin roles with server-side authorization | Accounts, Customers, Artisans, Admin; fixed role guards | EXISTS / VERIFY |
+| 4 | Email/password account access, unique email, password recovery and profile settings; Mona says no SMS | Accounts currently documents phone/OTP identity and phone verification | CONFLICT |
+| 5 | One stable identity per person; one artisan profile per account; prevent duplicates | Accounts owns identity; Artisans owns artisan_profiles | PARTIAL |
+| 6 | Customer photo, first/last name, email; editable profile; private favorites/follows/activity history | Customers currently owns profile preferences and addresses | GAP / PARTIAL |
+| 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
+| 8 | Artisan name, profession, specialty, wilaya, municipality, phone, email; one profile Reel and up to 15 portfolio images | Artisans profile exists; ADR-005 defers media | PARTIAL / CONFLICT |
+| 9 | Public/private field-level profile visibility | Artisans and Accounts; exact field exposure needs audit | OPEN |
+| 10 | Artisan profile submission, Admin approval/rejection with reason and resubmission | Current Artisans module contract does not document approval state | GAP |
+| 11 | Deleting artisan profile removes dependent portfolio/Reel/comments consistently | Existing deletion behavior requires source and migration audit | OPEN |
+| 12–13 | Search by name, profession, wilaya, municipality and distance; manual location, optional customer GPS | ADR-004 allows optional coordinates but defers geocoding and distance ranking | CONFLICT / PARTIAL |
+| 14 | Reels from Artisans and Admin; one profile Reel plus a separate one-per-day artisan publishing limit | Reels module and current free active-Reel policy exist; daily quota requires verification | PARTIAL |
+| 15 | Full-screen vertical Reels, swipe up/down, autoplay on entry and pause on exit, publisher and engagement metadata | Reels app/API exists; standalone UX completion is a known release concern | PARTIAL |
+| 16 | Admin duration/priority/edit/delete/reactivate; feed ordering by admin priority, recency and sponsored placement | Reels moderation and Advertising inventory exist; exact ranking policy is not fully established | PARTIAL / OPEN |
+| 17 | Likes/comments on Reels and artisan photos; owner-only comment deletion; Admin moderation; prevent consecutive duplicate comments | Reels interactions exist; photo interactions and exact comment policy need verification | PARTIAL |
+| 18 | Follow and favorite are distinct relationships | Reels owns follows; customer favorite-artisan model not established in current module contracts | PARTIAL / GAP |
+| 19 | Home: Admin ad placement, compact horizontal Reels, featured artisans, recent portfolio photos, role-specific actions; no newest-artisans section | Core owns presentation; Advertising and Reels expose contracts; Constitution also specifies Core's 60/40 entry composition | PARTIAL / CONFLICT |
+| 20 | In-app and email notifications for likes, comments, follows, messages, moderation and ads; unread count | Notifications owns durable in-app notifications; email delivery is not established | PARTIAL |
+| 21–22 | Sponsored artisan Reels/photos; Admin home ads with image/video/link, duration, frequency cap and explicit sponsored label | Advertising owns campaigns, approval, inventory and signed tracking; payment, media and frequency controls are deferred | PARTIAL / CONFLICT |
+| 23 | Customer–artisan private messaging, text and image attachments only | Messaging currently documents text-only and request-linked conversations | CONFLICT |
+| 24 | Reports for account/Reel/photo/comment; automated pre-publication checks and temporary hiding | Admin moderation reports/cases exist; automated pre-publication media moderation not established | PARTIAL / GAP |
+| 25 | Admin user/profile/content/report/ad management, restrictions, moderator permissions and dashboard statistics | Admin/Advertising modules exist; exact dashboard and permission coverage needs audit | PARTIAL |
+| 26 | Deleted-content history, reason and traceable Admin decisions | Admin action log/audit exists; deleted-content retention coverage needs verification | PARTIAL |
+| 27 | Private support complaints with image attachment, status, Admin reply and user history | No distinct support domain established in inspected module contracts | GAP |
+| 28–29 | Password/email/photo settings, permanent account deletion, public-profile visibility, dark/light theme; Arabic primary and English additional | Accounts/Customers and frontends exist; complete UX parity not verified | PARTIAL / OPEN |
+| 30 | Defined media size/format/compression/storage/upload constraints | ADR-005 explicitly defers media uploads and storage provider | CONFLICT / OPEN |
+| 31 | Backups, encryption, login abuse protection, monitoring, recovery, weak-network performance and device compatibility | Operations/security foundations exist; full acceptance requires evidence | PARTIAL |
+| 32 | Logical backend domains for core, Reels, artisans, Admin, messaging/notifications and ads; test all critical flows | Amel is a Modular Monolith with domain modules, not independently deployed microservices | EXISTS / VERIFY |
+
+## Conflict register — decisions required before code changes
+
+### C-01 — Authentication and identity
+Mona's approved technical specification says email/password, unique email, password recovery, and explicitly no SMS verification. Amel's accepted Accounts design currently uses phone/OTP verification and has a production SMS-provider release gate. These are materially different identity and login models. Preserve Amel's current authentication until the product owner chooses whether Mona's email-first model is an additional login method or a replacement. Do not remove OTP or alter credential migrations by assumption.
+
+### C-02 — Geographic distance search
+Mona requires distance-based artisan discovery and optional customer GPS. Amel ADR-004 explicitly defers distance ranking and geocoding for MVP, while allowing optional coordinate storage. Implementing distance ranking changes the accepted MVP boundary. Keep manual wilaya/municipality discovery available and do not introduce a paid maps/geocoding provider without approval.
+
+### C-03 — Media and portfolio
+Mona requires up to 15 artisan portfolio images, profile photos, Reel publishing and media ads. Amel ADR-005 defers uploads and R2; Reels currently has provider-neutral metadata and no real media pipeline. Do not add Mux/R2 credentials, buckets, upload services, or pretend media playback is functional. A provider-neutral media design and explicit provider/cost decision are prerequisites for real uploads.
+
+### C-04 — Messaging model
+Mona requires one conversation per customer/artisan pair and text/image messages with per-user hide semantics. Amel currently links conversations to service requests and stores text-only messages. A pair-wide direct conversation and image attachments must be designed additively so existing request-linked conversations and Amel's marketplace flows continue to work. Do not collapse or delete request-linked conversations.
+
+### C-05 — Core navigation and home composition
+Mona describes a persistent bottom navigation and a home with Reels, featured artisans and recent portfolio photos. Amel Constitution defines Core as presentation/navigation only, with independent app boundaries and a 60/40 top composition. Put navigation in the owning app experience; do not mount sibling app runtimes in Core or move business logic there. The exact location of the bottom bar and home sections needs a UI mapping.
+
+### C-06 — Notifications
+Mona requires in-app and email notifications. Amel's Notifications module is durable in-app only in its current contract. Email needs a separate provider-neutral delivery design, consent/preferences, templates, retries and cost/privacy review; do not assume email delivery exists.
+
+### C-07 — Advertising and billing
+Mona requires sponsored content, budgets, duration and impression limits. Amel Advertising records planning budgets and signed impression/click events but does not charge or reserve funds. Preserve that boundary: do not add payments, wallets, billing or money movement without a separate explicit product decision.
+
+### C-08 — Support vs moderation reports
+Mona's private support complaints must not be conflated with public-content reports. Reuse Admin infrastructure only where semantics fit; define private visibility, attachments, history and retention before creating or reusing tables.
+
+### C-09 — Marketplace capabilities
+Mona's social scope excludes service requests, quotes, bookings and artisan reviews. Amel already contains Requests, Quotes, Services and Reviews as marketplace capabilities. These remain part of Amel and must not be removed or hidden globally. The Mona social experience is additive; navigation must make both domains coherent.
+
+### C-10 — Backend separation
+Mona's architecture document describes logical backend domains and says the number of deployed services is undecided. Amel's accepted architecture is one Modular Monolith Worker. Keep logical module boundaries; do not split Workers, databases or microservices without measured need and approval.
+
+## Safe implementation boundary
+
+Work may proceed without changing the above decisions on:
+- documenting the complete product mapping and ownership;
+- auditing current UI/API/schema/tests against each requirement;
+- implementing additive, non-conflicting UI and domain behavior that preserves Amel features;
+- adding tests and documentation for existing behavior;
+- preparing provider-neutral contracts without provisioning or claiming a live media/email/maps service.
+
+Pause only the code paths that require a choice from C-01 through C-10. Do not block unrelated, compatible work.
+
+## Required per-feature evidence
+
+Every row must eventually link to:
+1. owning frontend and route/screen;
+2. backend module and public API;
+3. schema/table and migration, if any;
+4. unit/integration/E2E tests;
+5. verification result and commit.
+
+No feature is COMPLETE merely because it is documented or a route exists.
