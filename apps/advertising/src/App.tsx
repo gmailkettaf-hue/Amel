@@ -46,32 +46,42 @@ export default function App() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [apiReady, setApiReady] = useState<boolean | null>(null);
+  const workspaceRequestRef = useRef(0);
   const isAdmin = Boolean(session?.user.roles.some(role => role === "admin" || role === "super_admin"));
 
-  const loadReviewQueue = useCallback(async () => {
-    if (!isAdmin) return;
+  const loadReviewQueue = useCallback(async (requestId: number) => {
+    if (!isAdmin) {
+      if (requestId === workspaceRequestRef.current) setReviewQueue([]);
+      return;
+    }
     const result = await api<{ campaigns: ReviewCampaign[] }>("/api/v1/advertising/admin/pending");
-    setReviewQueue(result.campaigns);
+    if (requestId === workspaceRequestRef.current) setReviewQueue(result.campaigns);
   }, [isAdmin]);
 
-  const loadReports = useCallback(async (items: Campaign[]) => {
+  const loadReports = useCallback(async (items: Campaign[], requestId: number) => {
     const result = await Promise.all(items.map(item =>
       api<Report>(`/api/v1/advertising/campaigns/${item.id}/report`).catch(() => null)
     ));
-    setReports(result.filter((item): item is Report => item !== null));
+    if (requestId === workspaceRequestRef.current) setReports(result.filter((item): item is Report => item !== null));
   }, []);
 
   const loadWorkspace = useCallback(async () => {
+    const requestId = ++workspaceRequestRef.current;
     setLoading(true); setError("");
     try {
       const result = await api<{ campaigns: Campaign[] }>("/api/v1/advertising/campaigns/me");
+      if (requestId !== workspaceRequestRef.current) return;
       setCampaigns(result.campaigns);
-      await Promise.all([loadReviewQueue(), loadReports(result.campaigns)]);
-      setApiReady(true);
+      await Promise.all([loadReviewQueue(requestId), loadReports(result.campaigns, requestId)]);
+      if (requestId === workspaceRequestRef.current) setApiReady(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الإعلانات");
-      setApiReady(false);
-    } finally { setLoading(false); }
+      if (requestId === workspaceRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الإعلانات");
+        setApiReady(false);
+      }
+    } finally {
+      if (requestId === workspaceRequestRef.current) setLoading(false);
+    }
   }, [loadReviewQueue, loadReports]);
 
   useEffect(() => {
@@ -106,6 +116,7 @@ export default function App() {
   }
 
   async function signOut() {
+    workspaceRequestRef.current += 1;
     creativesRequestRef.current += 1;
     updateSelectedId("");
     await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
