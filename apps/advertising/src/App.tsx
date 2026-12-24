@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Section = "overview" | "campaigns" | "creatives" | "reports" | "review" | "settings";
 type Campaign = {
@@ -74,7 +74,7 @@ export default function App() {
       setCampaigns(result.campaigns);
       await Promise.all([loadReviewQueue(requestId), loadReports(result.campaigns, requestId)]);
       if (requestId === workspaceRequestRef.current) setApiReady(true);
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId === workspaceRequestRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الإعلانات");
         setApiReady(false);
@@ -107,7 +107,7 @@ export default function App() {
         ...(value.includes("@") ? { email: value.toLowerCase() } : { phone: value }), password,
       }));
       setPassword("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول"); }
+    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول"); }
     finally { setBusy(false); }
   }
   function updateSelectedId(id: string) {
@@ -133,7 +133,7 @@ export default function App() {
         budgetMinor: Math.round(Number(form.get("budget")) * 100), startsAt, endsAt,
       }) });
       formElement.reset(); setNotice("تم إنشاء الحملة كمسودة."); await loadWorkspace();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
+    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
     finally { setBusy(false); }
   }
   async function addCreative(event: React.FormEvent<HTMLFormElement>) {
@@ -148,7 +148,7 @@ export default function App() {
       formElement.reset(); setNotice("تمت إضافة المادة الإعلانية.");
       if (selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
       await loadWorkspace();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
+    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
     finally { setBusy(false); }
   }
   async function loadCreatives(id: string) {
@@ -159,14 +159,14 @@ export default function App() {
     try {
       const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`);
       if (requestId === creativesRequestRef.current) setCreatives(result.creatives);
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId === creativesRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد");
     }
   }
   async function submitCampaign(id: string) {
     setBusy(true); setError(""); setNotice("");
     try { await api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }); setNotice("أُرسلت الحملة إلى المراجعة."); await loadWorkspace(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إرسال الحملة"); }
+    catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إرسال الحملة"); }
     finally { setBusy(false); }
   }
   async function reviewCampaign(id: string, decision: "approve" | "reject") {
@@ -175,7 +175,7 @@ export default function App() {
     try {
       await api(`/api/v1/advertising/admin/campaigns/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision, ...(note ? { note } : {}) }) });
       setNotice(decision === "approve" ? "تمت الموافقة على الحملة." : "تم رفض الحملة."); await loadWorkspace();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت مراجعة الحملة"); }
+    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذرت مراجعة الحملة"); }
     finally { setBusy(false); }
   }
 
