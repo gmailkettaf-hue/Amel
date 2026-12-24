@@ -37,6 +37,13 @@ export class ReelsRepository {
   async getPublic(id:string){
     return this.db.prepare("SELECT f.*,r.like_count,r.view_count,r.comment_count,m.playback_id FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN media_assets m ON m.id=f.media_asset_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<Record<string,unknown>>();
   }
+  async submitDraftForReview(id:string,now=Date.now()):Promise<boolean>{
+    const r=await this.db.batch([
+      this.db.prepare("UPDATE reels SET publication_state='processing',updated_at=? WHERE id=? AND publication_state='draft'").bind(now,id),
+      this.db.prepare("UPDATE reels SET publication_state='pending_review',updated_at=? WHERE id=? AND publication_state='processing' AND changes()=1").bind(now,id),
+    ]);
+    return r[1].meta.changes===1;
+  }
   async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,freeActiveLimit:number,now=Date.now(),actorId?:string):Promise<boolean>{
     const deleted=next==="deleted";
     const statements:D1PreparedStatement[]=[
