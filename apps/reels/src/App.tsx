@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
 import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
+const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+
 type Reel = {
   reel_id: string;
   publisher_id: string;
@@ -337,7 +339,7 @@ export default function App() {
   return (
     <main className="reels-app" dir="rtl">
       <header className="topbar">
-        <a className="brand" href="https://amal-core.pages.dev/" aria-label="العودة إلى أمال">
+        <a className="brand" href={coreAppUrl} aria-label="العودة إلى أمال">
           <span className="brand-mark">أ</span>
           <span>أمال <b>REELS</b></span>
         </a>
@@ -427,7 +429,7 @@ export default function App() {
         </section>
       )}
 
-      <footer><a href="https://amal-core.pages.dev/">أمال CORE</a><span>مساحة مستقلة لاكتشاف المهارات والأعمال</span><b>AMAL · REELS</b></footer>
+      <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة مستقلة لاكتشاف المهارات والأعمال</span><b>AMAL · REELS</b></footer>
 
       {showLogin && (
         <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowLogin(false); }}>
