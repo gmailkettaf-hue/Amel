@@ -18,6 +18,8 @@ Root identity module. Owns account registration, phone verification, credentials
 - registerAccountsRoutes(app)
 - accountsAuth (DI implementation registered by backend bootstrap)
 - getAccountById(userId)
+- getAccountMetrics(db), listAccountsForAdmin(db)
+- prepareAdminRoleChange(db, input), prepareAdminStatusChange(db, input) — prepared account-owned statements for atomic Admin orchestration
 - hasUserBlock(blockerUserId, blockedUserId)
 - blockUser(blockerUserId, blockedUserId, reason?)
 - unblockUser(blockerUserId, blockedUserId)
@@ -45,6 +47,8 @@ Queries: current account, account by ID, role set, block relationship.
 - Accounts.UserVerified
 - Accounts.UserBlocked
 - Accounts.UserUnblocked
+- Accounts.UserRolesChanged
+- Accounts.UserStatusChanged
 
 Events are appended through shared/events and committed in the same D1 batch as the state change.
 
