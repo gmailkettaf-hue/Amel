@@ -8,6 +8,10 @@
 7. DoD: admin role, permission guards, bounded list and audit trail.
 
 
-## Cross-module access audit — 2026-12-24
+## Cross-module access remediation — 2026-12-24
 
-The current `admin.routes.ts` still contains direct SQL against Accounts-owned tables (`users`, `user_roles`), Advertising-owned `advertising_campaigns`, and Reels-owned `reels`. This conflicts with Constitution §2's module-ownership rule and the public-API-only boundary. These queries support Admin metrics and super-admin account management; they must be moved behind explicit public APIs owned by Accounts, Advertising, and Reels before the architecture boundary can be considered conformant. Do not treat Admin's operational role as an implicit exception. The source-only audit did not perform this refactor because it requires defining stable cross-module command/query contracts and atomic audit/event ownership.
+- Admin metrics now call `getAccountMetrics`, `getAdvertisingMetrics`, and `getReelsMetrics` through the owning modules' public `index.ts` APIs.
+- Super-admin account listing uses Accounts' `listAccountsForAdmin` query. Role/status changes use Accounts-owned prepared command statements, composed with Admin's own audit-log insert in one D1 batch. Accounts remains the sole owner of `users` and `user_roles`; Admin remains the sole owner of `admin_actions_log`.
+- Dead-letter replay now uses `prepareOutboxReplay` from `@amal/events`; Admin no longer inserts directly into `_outbox`. The replay insert, DLQ deletion and Admin audit remain one D1 batch.
+- The Admin route source was re-fetched and inspected: no SQL references remain to Accounts-owned `users/user_roles`, Advertising-owned `advertising_campaigns`, or Reels-owned `reels`. No direct `INSERT INTO _outbox` remains in Admin.
+- This is source-level conformance only. Tests, typecheck, lint, architecture validator, build and CI remain paused and were not run. Do not claim runtime or validator verification until the hold is lifted.
