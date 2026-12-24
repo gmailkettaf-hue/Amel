@@ -67,7 +67,7 @@ async function signOut(){
  await logout();
  setSession(null);setCases([]);setNotifications([]);setPendingReels([]);setReelReports([]);
  setPublicationAudit([]);setPendingCampaigns([]);setUsers([]);setDeadLetters([]);setOutboxSummary(null);
- setCatalogCategories([]);setCatalogItems([]);setAuditLog([]);setMetrics(null);
+ setCatalogCategories([]);setCatalogItems([]);setAuditLog([]);setMetrics(null);setPhone("");setPassword("");setQuery("");setCategoryNameAr("");setCategoryNameFr("");setCategorySlug("");setItemCategoryId("");setItemNameAr("");setItemNameFr("");setItemSlug("");setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch(e){setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
 async function signIn(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const s=await authenticate("/api/v1/accounts/login",{...(phone.includes("@")?{email:phone.trim().toLowerCase()}:{phone:phone.trim()}),password});if(!s.user.roles.some(r=>r==="admin"||r==="super_admin")){await logout();throw new Error("هذا الحساب لا يملك صلاحية الإدارة.");}setSession(s);await load();}catch(e){setError(e instanceof Error?e.message:"تعذر تسجيل الدخول");}finally{setBusy(false);}}
