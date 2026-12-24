@@ -561,3 +561,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لا توجد D1/KV/R2/Queue/Service bindings ضمن إعدادات Pages الستة. KV وQueues وZones فارغة على مستوى الحساب. R2 ما زال غير مفعّل، وواجهته تطلب تفعيله من Dashboard؛ لم يتم تفعيله.
 - واجهة Worker usage-model أعادت HTTP 415؛ القيمة `standard` مؤكدة من Script Settings الناجح. تم إرسال بلاغ Cloudflare بالمعرّف `de4187ff-f2d1-400a-af1a-5650af1b4e8b`.
 - **لا تغيير إنتاجي:** لا تفعيل خدمات، ولا تعديل إعدادات، ولا نشر، ولا migrations، ولا D1 writes أو restores. تبقى قرارات Observability/Logpush وR2/domains وأي تعديل runtime معلقة على موافقة منفصلة ومراجعة الأثر.
+
+
+### المرحلة 8 — الإغلاق الفني للتدقيق (2026-12-24)
+
+- آخر HEAD تم التحقق منه قبل هذا التحديث: `d3e2a316d9ad99f80e28f9d67031c4edd7245b35`.
+- تمت إعادة قراءة إعدادات Pages الستة: `fail_open=true` في Production وPreview جميعاً. وفق توثيق Cloudflare، Fail open يستمر في تقديم الملفات الثابتة عند نفاد حصة Pages Functions، حتى عندما كان يفترض تنفيذ Function أولاً؛ Fail closed يعرض صفحة خطأ. لم يتغير الإعداد لأن قرار الأمان يتطلب فحص مسارات التطبيق التي تعتمد على Functions.
+- API أعاد `source=null` لمشاريع Pages الستة؛ لا يكفي هذا وحده للاستنتاج بأن ربط GitHub غير موجود.
+- compatibility dates المحفوظة في Pages ليست موحدة: Core/Reels ‏`2026-12-22`، Advertising ‏`2026-12-23`، وبقية المشاريع ‏`2024-12-01`. تم التسجيل فقط.
+- حالة Observability للحساب: الخطة Free، الحالة normal، حد الإدخال اليومي 500 MB، ومعدل العينة المعروض 1. لا توجد Logpush jobs على مستوى الحساب، وWorkers الثلاثة لديها `logpush=false` وObservability غير مضبوط صراحة.
+- Workers Logs لها احتفاظ أقصى 7 أيام وحد مجاني مشترك 500 MB يومياً؛ تجاوز حدود الخطط المدفوعة قد يترتب عليه تكلفة. Workers Trace Events Logpush يتطلب Workers Paid. لم يتم تفعيل أي منها.
+- أُكمل التدقيق للقراءات المتاحة في GitHub وCloudflare، ووُثقت القيود والفجوات في `docs/stage-8-readiness-audit.md`.
+- **الحالة:** التدقيق الفني للواجهات المتاحة مكتمل. لا يمكن إعلان تهيئة GitHub/Cloudflare بنسبة 100% لأن إعدادات GitHub الإدارية والأسرار/Environment غير متاحة عبر الاتصال الحالي، ولأن قرارات المستخدم حول Fail open وObservability وLogpush وR2 والنطاقات لم تصدر. لا يتم تجاوز هذه البوابات أو تفعيل خدمات/تغييرات إنتاجية تلقائياً.
