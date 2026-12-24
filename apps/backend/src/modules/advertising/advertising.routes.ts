@@ -46,17 +46,18 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/advertising";
   const auth = accountsAuth.requireAuth();
   const advertiser = accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]);
+  const manageCampaigns = accountsAuth.requirePermission("advertising:campaign:manage");
   const admin = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
-  app.post(base + "/campaigns", auth, advertiser, validateInput(advertisingCampaignInputSchema), async c => {
+  app.post(base + "/campaigns", auth, advertiser, manageCampaigns, validateInput(advertisingCampaignInputSchema), async c => {
     await activeUser(c);
     const v = c.get("validatedInput") as CampaignInput, now = Date.now(), id = ulid();
     await c.env.DB.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'draft',?,?)")
       .bind(id, c.get("auth").userId, v.name, v.objective, v.budgetMinor, v.startsAt, v.endsAt, now, now).run();
     return c.json({ id, status: "draft" }, 201);
   });
-  app.get(base + "/campaigns/me", auth, advertiser, async c => {
+  app.get(base + "/campaigns/me", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c);
     const result = await c.env.DB.prepare("SELECT id,name,objective,budget_minor,starts_at,ends_at,status,review_note,created_at,updated_at FROM advertising_campaigns WHERE owner_id=? ORDER BY created_at DESC LIMIT 100")
       .bind(c.get("auth").userId).all();
@@ -86,7 +87,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!submitted) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id: campaignId, status: "pending_review" });
   });
-  app.get(base + "/admin/pending", auth, admin, moderate, async c => {
+  app.get(base + "/admin/pending", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
     const rows = await c.env.DB.prepare("SELECT c.id,c.owner_id,c.name,c.objective,c.budget_minor,c.starts_at,c.ends_at,c.created_at,(SELECT COUNT(*) FROM advertising_creatives x WHERE x.campaign_id=c.id) AS creative_count FROM advertising_campaigns c WHERE c.status='pending_review' ORDER BY c.created_at ASC LIMIT 100").all<{
       id:string;owner_id:string;name:string;objective:string;budget_minor:number;starts_at:number;ends_at:number;created_at:number;creative_count:number;
     }>();
