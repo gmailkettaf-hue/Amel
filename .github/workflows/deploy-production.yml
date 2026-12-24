@@ -3,9 +3,14 @@ name: AMAL Production Deploy
 on:
   workflow_dispatch:
     inputs:
-      production_restore_drill_run_id:
-        description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
+      experimental_mode:
+        description: "Temporary experimental deployment: skips commercial approval and the pre-deploy restore-drill gate only. Encrypted backup, Production environment approval, and post-deploy health checks remain required."
         required: true
+        default: false
+        type: boolean
+      production_restore_drill_run_id:
+        description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit (required unless experimental mode is enabled)"
+        required: false
         type: string
   workflow_run:
     workflows: ["AMAL Production Backup Restore Drill"]
@@ -32,13 +37,14 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verify successful production restore drill for this exact commit
+        if: ${{ !inputs.experimental_mode }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RESTORE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.production_restore_drill_run_id }}
+          RESTORE_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.production_restore_drill_run_id || github.event.workflow_run.id }}
           EXPECTED_DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -Eeuo pipefail
-          [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required."; exit 1; }
+          [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required unless experimental mode is enabled."; exit 1; }
           RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
           jq -e --arg sha "$EXPECTED_DEPLOY_SHA" '
             .name == "AMAL Production Backup Restore Drill" and
@@ -46,13 +52,20 @@ jobs:
             .head_sha == $sha and
             .event == "workflow_run"
           ' <<< "$RUN" >/dev/null || {
-            echo "::error::Production restore drill must have succeeded for this exact commit after successful staging deployment."
+            echo "::error::Production restore drill must have succeeded for this exact commit."
             exit 1
           }
           echo "Verified production restore drill run $RESTORE_RUN_ID for $GITHUB_SHA."
 
       - name: Require commercial release approval and verified launch gates
+        if: ${{ !inputs.experimental_mode }}
         run: node scripts/check-commercial-release.mjs
+
+      - name: Mark deployment as experimental
+        if: ${{ inputs.experimental_mode }}
+        run: |
+          echo "::warning::EXPERIMENTAL PRODUCTION DEPLOYMENT: commercial approval and pre-deploy restore-drill gates were bypassed by explicit manual selection."
+          echo "::warning::Encrypted database backup, Production environment approval, and post-deploy health checks remain mandatory."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -90,10 +103,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           AMAL_JWT_SECRET: ${{ secrets.AMAL_PRODUCTION_JWT_SECRET }}
-          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$AMAL_JWT_SECRET" ]; then
-            echo "::error::Production deploy blocked: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_PRODUCTION_JWT_SECRET; a successful production restore drill for this exact commit is also required."
+            echo "::error::Production deploy blocked: configure CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and AMAL_PRODUCTION_JWT_SECRET."
             exit 1
           fi
           pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-production --remote --env production
