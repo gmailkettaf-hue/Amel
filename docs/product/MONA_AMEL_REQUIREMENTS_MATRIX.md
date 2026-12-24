@@ -151,3 +151,10 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 
 - Reels sign-in overlay now declares dialog/modal semantics and a labelled title; its close action is explicitly a non-submit button and authentication errors use alert semantics.
 - Status: source change re-fetched and verified. Focus management/trapping is not claimed complete; no automated tests/builds or runtime audit were run.
+
+
+### Accessibility follow-up — modal focus management and install help
+
+- Reels login modal now manages keyboard focus (initial focus, Tab/Shift+Tab trap, Escape close, focus restoration) and locks background scrolling while open. Its entry controls identify the dialog behavior.
+- Core install-help toggle now references its controlled help content using `aria-controls`.
+- Status: source re-fetched and verified; no automated tests/builds, browser/device checks, or screen-reader audit were run.
