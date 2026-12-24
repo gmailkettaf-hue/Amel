@@ -8,6 +8,18 @@ Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_fo
 ## Public API and behavior
 Routes are registered by the backend composition root. The API supports feed and public detail reads, owner draft/library operations, likes, unique views, comments, reports, follows, and admin review. Authenticated mutations require the existing Accounts guard and check current account status and current role membership. Artisan ownership is checked against the authenticated publisher.
 
+## Advertising integration
+Advertising owns ad inventory, approval, schedules, signed tracking tokens, and event recording. Reels must not query Advertising tables or construct event payload fields.
+
+- Fetch approved inventory from `GET /api/v1/advertising/inventory?surface=reels`.
+- Render only returned creatives and retain their `impressionToken` and `clickToken`.
+- Submit the matching token to `POST /api/v1/advertising/events` as `{ "trackingToken": "..." }`.
+- Never omit the surface for Reels: the backward-compatible default is `core`.
+- Tokens are short-lived and bound to `creativeId`, event type, and the `reels` surface. Do not persist them beyond the display interaction or manufacture/modify them.
+- Advertising validates signature, expiry, current approval/schedule, replay nonce, and rate limit; it records the event with `surface='reels'`.
+
+This is the backend API contract for the Reels client. The standalone Reels frontend remains a release blocker until it implements this consumer flow; documenting the contract does not claim that the UI integration is already shipped.
+
 ## Boundaries
 Accounts owns identity; Artisans owns professional profiles; Admin owns administrative authorization. Reels does not write other modules’ tables or own requests, quotes, services, messaging, or payments. The current Artisans schema has no professional approval/suspension state, so this implementation does not claim such a check.
 
