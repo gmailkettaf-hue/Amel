@@ -33,6 +33,8 @@ export default function App() {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsLoadFailed, setCommentsLoadFailed] = useState(false);
   const commentsRequestRef = useRef(0);
+  const libraryRequestRef = useRef(0);
+  const followingRequestRef = useRef(0);
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
   const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("");
@@ -50,13 +52,15 @@ export default function App() {
   const [uploadStatus, setUploadStatus] = useState("");
 
   async function loadFollowing() {
+    const requestId = ++followingRequestRef.current;
     try {
       const result = await api<{ items: Array<{ publisher_type: string; publisher_id: string }> }>("/api/v1/reels/following");
+      if (requestId !== followingRequestRef.current) return;
       const following: Record<string, boolean> = {};
       for (const item of result.items) following[`${item.publisher_type}:${item.publisher_id}`] = true;
       setFollowedPublishers(following);
     } catch {
-      setFollowedPublishers({});
+      if (requestId === followingRequestRef.current) setFollowedPublishers({});
     }
   }
 
@@ -227,6 +231,7 @@ export default function App() {
   }
 
   async function loadLibrary(currentSession: AmalSession | null = session) {
+    const requestId = ++libraryRequestRef.current;
     if (!currentSession) { setShowLogin(true); return; }
     if (!currentSession.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role))) {
       setLibrary([]);
@@ -235,9 +240,9 @@ export default function App() {
     }
     try {
       const result = await api<{ items: LibraryReel[] }>("/api/v1/reels/me/library");
-      setLibrary(result.items);
+      if (requestId === libraryRequestRef.current) setLibrary(result.items);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
+      if (requestId === libraryRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
     }
   }
 
@@ -314,7 +319,7 @@ export default function App() {
           <button type="button" className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button type="button" className="account-button" onClick={async () => { await logout(); setSession(null); setFollowedPublishers({}); setTab("feed"); }}>تسجيل الخروج</button>
+          <button type="button" className="account-button" onClick={async () => { libraryRequestRef.current += 1; followingRequestRef.current += 1; await logout(); setSession(null); setFollowedPublishers({}); setLibrary([]); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
