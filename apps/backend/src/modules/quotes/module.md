@@ -6,3 +6,4 @@
 5. Events: Quotes.Submitted, Quotes.Decided.
 6. Dependencies: Requests and Artisans.
 7. DoD: role guards, request ownership, unique quote, transactional Outbox.
+8. Sensitive submit/decision mutations require `Idempotency-Key` (ULID), scoped to the authenticated user and operation, with a 24-hour replay window.
