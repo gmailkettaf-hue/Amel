@@ -598,3 +598,12 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Updated Accounts and Admin module contracts to describe the public APIs and ownership boundaries.
 - No tests, typecheck, lint, architecture validator, build or CI were run under the active hold. No migration, database, Cloudflare resource, secret, or deployment was changed.
 - Status: **SOURCE REFACTORED / NOT AUTOMATED-VALIDATED**. The next safe source-only task is to inspect all other module files for cross-module SQL and direct shared Outbox inserts, then reconcile the remaining contracts.
+
+### Follow-up transactional and moderation hardening — 2026-12-24
+
+- Accounts role-change prepared statements were hardened for active, phone-verified accounts that currently have zero role rows: each requested role insert now rechecks the account invariant and super-admin exclusion rather than relying on the previous DELETE row count. Role changes, Accounts Outbox event, and Admin audit remain composed in one D1 batch.
+- Admin moderation decisions now allow transitions only while a case is `pending` or `reviewing`; resolved/dismissed cases are terminal. Repeating the current status is idempotent. The update is conditional on the previously read status, and the Admin audit plus Outbox event are conditional on the successful state change, preventing concurrent decisions from overwriting one another or emitting false events.
+- Customer address updates now clear other defaults only while the target address still exists, append `Customers.AddressUpdated` only when the target update succeeds, and return the actual update result. A concurrent delete can no longer create a ghost update event or clear another default address.
+- Compared the complete 25-file migration chain with `scripts/table-ownership.json`: all 46 created/altered application tables are now represented in the ownership map, including the newly added Accounts, Reels and Advertising mappings. No migration was edited or executed.
+- Re-fetched changed source files from `main` and statically inspected the relevant statements. Tests, typecheck, lint, architecture validator, build and CI remain paused and were not run. No D1/Cloudflare write, secret change or deployment occurred.
+- Status: **SOURCE HARDENING COMPLETE FOR THIS PASS / NOT AUTOMATED-VALIDATED**.
