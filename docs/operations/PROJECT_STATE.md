@@ -521,3 +521,17 @@ A route-by-route source listing confirms the validator blind spot is consequenti
 - The Admin routes inspected use explicit role/permission guards. Public Reels feed/detail/comment reads and Advertising inventory/event endpoints are intentionally unauthenticated and are not counted as protected routes here.
 
 This is a source-level mismatch with Constitution §2's required protected-route chain. The app-level checks inside handlers (such as `activeAccount()`) do not replace the prescribed explicit middleware contract. Before release, normalize protected routes to the agreed auth → role → permission → input-validation sequence, choosing permissions/roles consistent with product semantics, and make the architecture validator resolve aliases and fail closed. Do not apply a blanket role restriction to public reads or public advertising delivery. Tests/CI remain paused; no code was changed.
+
+
+### Authorization and route-guard remediation — 2026-12-24
+
+Source changes committed on `main`:
+
+1. Admin metrics now reads the canonical `moderation_queue` table instead of the nonexistent `moderation_cases`.
+2. Accounts role-permission map now explicitly grants `reels:interact` to customer/artisan/admin, `reels:publish` to artisan/admin, and `advertising:campaign:manage` to customer/artisan/admin; super-admin retains wildcard access.
+3. Reels interaction endpoints now require auth → supported role → `reels:interact` → input validation. Publisher operations require auth → publisher role → `reels:publish` → input validation. Admin moderation remains separately guarded.
+4. Advertising campaign and creative operations, submission, and owned reports now require auth → advertiser role → `advertising:campaign:manage` → input validation. Admin review remains admin + moderation permission. Public inventory and signed event ingestion remain public.
+5. `scripts/validate-architecture.ts` now resolves local const aliases for `requireAuth`, `requireRole`, and `requirePermission` when checking route middleware order, so the existing aliased route style is inspected rather than silently missed.
+6. Updated Reels and Advertising module contracts and Constitution permission matrix.
+
+**Validation status:** files were re-fetched from GitHub after updates and route declarations were inspected. Tests, typecheck, lint, architecture validator, build, and CI were not run because the owner's validation pause remains active. No deployment, migration, Cloudflare setting, or secret was changed. These changes must be validated before release.
