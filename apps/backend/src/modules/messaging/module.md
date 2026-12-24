@@ -12,3 +12,11 @@
 - Conversation history and message send verify that the current user is one of the conversation participants.
 - Message send checks block relationships in both directions.
 - Current route surface covers create/list/history/send. Per-user conversation hide/mute/delete semantics are not represented by these routes and must not be claimed as complete without an explicit product contract.
+
+
+## Atomic block enforcement on send — 2026-12-24
+
+- Sending a message now evaluates both block directions inside the same D1 batch as the message insert.
+- If either participant has blocked the other, the insert changes zero rows, the conversation timestamp and `Messaging.MessageSent` Outbox event are not written, and the route returns 403.
+- This removes the check-then-insert race where a block could be created after the route's separate preflight check but before message persistence.
+- Runtime validation remains paused; no tests were run.
