@@ -237,3 +237,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Customer, Artisan, Admin, Reels, and Advertising now clear account-specific form drafts and private UI state on logout. Customer public artisan search results are intentionally retained because discovery is public.
 - Commits: `a133d2ea2d340923b83cda9486eff6448c9d1a9b`, `cd16c6c8f378e3fc84b52f7f394f1d4731ae0c60`, `831d67b4da472cf87cc421a8058835ccf1f2f69f`, `7f2039781f3e028a66663385f68ec7931bd0ff17`, `7ad5f94157c5c93a7ae0afef0ca4e3cbbcc24e48`.
 - Automated validation remains unrun under the active test hold.
+
+
+### Reels session-bound action guards — 2026-12-24
+
+- Likes, follows, comments, Reel submission, and the multi-step video upload/poll/draft workflow now ignore results from an earlier login session. Sign-out increments the action generation, invalidates pending comment/library/follow reads, and resets upload state.
+- Commit: `d3559f7b3e32f8acca4b6628b719f84a25a42405`.
+- No automated checks or deployment were run.
