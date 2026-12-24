@@ -196,3 +196,10 @@ No automated checks were run for this update because the current test hold remai
 - Follow/comment controls have clearer accessible names and expanded/collapsed state semantics.
 - External links that open a new tab explicitly isolate the opener context using `noopener noreferrer` in CORE sponsored content and Advertising review destinations.
 - Status: code changes committed and source-level verification pending final re-fetch; no tests/build/CI or live assistive-technology checks run.
+
+## Messaging UI reliability — 2026-12-24
+
+- Customer and Artisan chat panels now protect against out-of-order message-history responses when users switch conversations. Old messages are cleared during the transition.
+- Sending a message is bound to the conversation and text captured at submission time; completion does not refresh a different conversation or erase a newer draft.
+- Customer artisan search results are protected from out-of-order responses when users rapidly change search/category filters.
+- These are reliability improvements to existing Amel functionality; no API contract or database behavior changed.
