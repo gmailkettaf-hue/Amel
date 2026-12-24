@@ -117,3 +117,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 
 - Added dialog semantics and modal announcement to the Reels sign-in overlay, made its close control an explicit non-submit button, and exposed sign-in errors as alerts.
 - Scope is semantic markup only; focus management and focus trapping remain unaudited. Source re-fetch verification completed; tests/build/CI/runtime checks were not run.
+
+
+### Latest accessibility completion — modal focus and install help
+
+- Reels sign-in dialog now moves focus into the dialog, traps Tab/Shift+Tab, closes on Escape, restores prior focus, and prevents background scrolling while open. Login triggers expose `aria-haspopup="dialog"`.
+- Core install-help toggle now uses `aria-controls` to reference the help panel.
+- Re-fetched source confirms the changes. No automated tests/build/CI or real assistive-technology/browser verification was run; continue with safe improvements and keep unresolved provider/schema work deferred.
