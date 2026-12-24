@@ -510,3 +510,14 @@ Read-only review of the current `main` source identified the following defects a
 4. **Authorization implementation observations.** Auth middleware rechecks account status and reloads role assignments from D1 for every authenticated request. Permission grants are a fixed role-to-permission map; `super_admin` receives wildcard permission. Admin account listing/status/role changes are super-admin guarded, while moderation and operational views require admin role plus moderation permission. This is source inspection only, not runtime security certification.
 
 Priority: fix the metrics table mismatch and validator blind spot before the next backend release; specify user reporting separately. The existing test/CI pause and production schema/deployment restrictions remain in force.
+
+
+### Route-guard conformance detail — 2026-12-24
+
+A route-by-route source listing confirms the validator blind spot is consequential, not merely theoretical:
+
+- Reels publisher routes pass aliased `auth` and `publisher` middleware but omit `requirePermission`; user interaction routes (like, unlike, view, comment, report and follow/unfollow) pass `auth` but do not pass an explicit role or permission guard.
+- Advertising campaign routes pass `auth` and `advertiser` role middleware but omit `requirePermission`. Several protected read/review routes also omit `validateInput` even when their request has no body/query schema.
+- The Admin routes inspected use explicit role/permission guards. Public Reels feed/detail/comment reads and Advertising inventory/event endpoints are intentionally unauthenticated and are not counted as protected routes here.
+
+This is a source-level mismatch with Constitution §2's required protected-route chain. The app-level checks inside handlers (such as `activeAccount()`) do not replace the prescribed explicit middleware contract. Before release, normalize protected routes to the agreed auth → role → permission → input-validation sequence, choosing permissions/roles consistent with product semantics, and make the architecture validator resolve aliases and fail closed. Do not apply a blanket role restriction to public reads or public advertising delivery. Tests/CI remain paused; no code was changed.
