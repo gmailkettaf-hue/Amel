@@ -363,3 +363,19 @@ This section supersedes earlier statements in this file that no migrations were 
 - Account rate-limit metadata now trusts only Cloudflare's edge-provided `CF-Connecting-IP`; it no longer accepts a client-supplied `X-Forwarded-For` value, which could be spoofed to evade IP-based throttling. Requests without the trusted header share the explicit `unknown` bucket.
 - Shared API response isolation now checks the session generation for every in-flight API call, not only calls that began with an access token. This also prevents anonymous/public requests started before sign-in or account replacement from applying stale results afterward.
 - Commit: `4ee39701dc118ed91cfc068120525e3776e7334d`; `7b10d93bd9f30b2274defc325682f09ce59a3c59`.
+
+
+## Frontend integration, async-state, and accessibility review — 2026-12-24
+
+Source review baseline: `8733be7ec992b4dac810dd8c7d41f06cba6c11a8` on `main`. This pass reviewed the six frontend application entry surfaces, shared API/session client, styling/accessibility conventions, and the frontend API paths against the registered backend routes.
+
+- Shared API client: re-check the session generation after parsing both successful and failed response bodies. A logout or account replacement during `response.json()` can no longer allow a stale payload/error to escape as if it belonged to the current session.
+- Customer and Artisan messaging: switching conversations clears the previous conversation's unsent draft. A delayed send response clears a draft only if its conversation and draft generation are still the same, preserving text entered after submission or in another conversation.
+- Customer: initial public discovery failures are surfaced instead of silently appearing as empty content; expected stale-session cancellations are suppressed. Private request/service loading now has an explicit status announcement.
+- Artisan: the initial dashboard load now exposes an accessible loading status rather than presenting empty-state content as if loading had completed.
+- Admin: failures in optional dashboard sections (Reels moderation/reports/audit, advertising review, user listing, Outbox, catalog, admin audit, and metrics) are collected and shown as a partial-load warning instead of being indistinguishable from genuinely empty datasets.
+- Advertising: failed per-campaign report requests are no longer silently dropped; partial reporting failures are surfaced while successful campaign reports remain available.
+- Customer, Artisan, and Admin: a restored session that lacks the app's required role is locally logged out rather than left resident behind a signed-out screen.
+- Static cross-checks: all inspected internal hash links resolve to an element ID; all inspected buttons declare an explicit type; external new-tab links include opener isolation; keyboard focus-visible and reduced-motion rules are present in the six app stylesheets. Frontend API paths reviewed in this pass correspond to registered backend route families; no route mismatch was identified in the inspected paths.
+
+Status: source changes committed directly to `main` and the edited files re-fetched from GitHub. No tests, typecheck, build, CI, browser/device checks, D1 changes, migrations, deployments, provider activation, or paid services were performed. Automated verification remains paused under the user's instruction. Treat these changes as **SOURCE UPDATED / NOT FUNCTIONALLY VERIFIED**.
