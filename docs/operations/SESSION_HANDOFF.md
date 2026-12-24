@@ -668,3 +668,13 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Re-fetched all affected files and confirmed there are no direct route-parameter reads left in those five route families (the only remaining `req.param` call is inside the shared validator itself).
 - **Status:** IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. No tests, typecheck, lint, architecture validation, build, CI, migrations, D1 writes, Cloudflare changes, secret operations, or deployments were run.
 - **Next:** continue only clearly additive fixes that preserve existing contracts. Keep automated validation paused, and leave permission naming, block/conversation semantics, media lifecycle, identity migration, email/SMS providers, financial services, and Jobs & Recruitment for explicit contract/provider decisions.
+
+
+## Backend route ULID validation consolidation — 2026-12-24
+
+- **Repository/branch:** `gmailkettaf-hue/Amel` / `main` only.
+- Added shared `requireUlidParam(context, field)` in `apps/backend/src/http.ts` and replaced duplicate route-ID validation in Accounts, Admin, Artisans, Catalog, Customers, Advertising and Reels. Applied it to the remaining unvalidated ID path reads in Messaging, Notifications, Services, Reviews, Quotes and Reels Mux.
+- Source commits: `ed3e427b9633d5a03d8b60fac8008a39c77ccb34`, `b65587db680fcf296521f414b9abbc5f04a9ff7a`, `31ef7f72a23c0a6d9c6b2f483f90a1fda6411422`, `37ff6c0da7f38ed3b38477acdc63474baef882f4`, `24db5a891dcf70eb019a1fb484be482c7a88cbfe`, `b26d3a1956ca256d7771e4740413aeb8f0b6a76e`, `2a077aa4bfe2b7949eb7c30571d950e173488248`, `8873f61bc8a7f380f2e0388871d1f3db54c71c76`.
+- Re-fetched all 14 Backend route files: remaining direct route-parameter reads are limited to Catalog slug validation and Reels follow type/ID validation, both already explicitly validated. No raw unvalidated path-ID access remains in the inspected route files.
+- **Status:** SOURCE-IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. No tests, typecheck, lint, architecture checks, build, CI, migrations, D1 writes, Cloudflare changes, secrets, or deployment were run.
+- **Next:** continue source-only work on the open Reels/CORE/Admin items; do not activate Mux or other deferred providers, and do not attempt financial, identity-schema or media-lifecycle changes without their required decisions.
