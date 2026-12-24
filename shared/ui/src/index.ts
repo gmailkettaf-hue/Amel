@@ -43,3 +43,34 @@ export async function logout(): Promise<void> {
   const token = getRefreshToken();
   try { if (token) await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) }); } finally { clearSession(); }
 }
+
+
+import React from "react";
+
+/** Prevents an uncaught React render error from leaving an app as a blank screen. */
+export class AppErrorBoundary extends React.Component<React.PropsWithChildren, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("AMAL app render failed:", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main dir="rtl" role="alert" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f3f8ff", color: "#203247", fontFamily: "Tahoma, sans-serif", textAlign: "center" }}>
+          <section>
+            <h1>تعذر تحميل التطبيق</h1>
+            <p>حدث خطأ أثناء عرض الصفحة. أعد المحاولة بعد تحديث الاتصال.</p>
+            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#315b82", color: "white", font: "inherit" }}>إعادة المحاولة</button>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
