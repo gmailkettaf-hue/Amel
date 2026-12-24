@@ -642,3 +642,10 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Safe source correction: check every transition result and raise ConflictError when it is false; preserve the existing conditional repository updates and audit behavior. Add focused regression tests when test execution is re-authorized.
 - Write hold: current main still has push-triggered workflows matching broad apps/** changes (staging-restore-drill.yml) and backend source paths (local-transaction-load-test.yml); loadtest-environment.yml also retains a push trigger for Wrangler/migration/Accounts paths. Therefore do not commit this backend route fix until these automatic triggers are safely disabled or gated. No workflow was run and no code was changed in this review.
 - Validation remains paused: no tests, typecheck, lint, architecture validator, build, CI, migrations, or deployment were run.
+
+
+### Correction to the Reels transition finding — 2026-12-24
+
+- Follow-up inspection of ReelsService confirmed that transitionPublication() returns void and throws NotFoundError/ConflictError whenever the repository's conditional transition fails. The route handlers therefore do not ignore a returned boolean, and the earlier statement that they return success after a failed transition was incorrect. Do not implement the previously proposed boolean checks.
+- The submit handler deliberately performs the allowed draft → processing → pending_review sequence; the publication policy does not permit a direct draft → pending_review transition. A possible partial-progress case (processing remains if the second transition fails) is not, by itself, evidence of incorrect success handling; retain it as a design consideration unless a reproducible product-level failure is established.
+- Re-fetched current workflow files confirm the previously noted push triggers have since been removed from staging restore drill, local transaction load test, loadtest environment, staging Pages deployment, production integration smoke, and staging load-test workflows. Each currently declares workflow_dispatch only. No workflow was run.
