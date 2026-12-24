@@ -10,6 +10,8 @@ export interface Env {
   STAGING_OTP_BYPASS?: string;
   MUX_TOKEN_ID?: string;
   MUX_TOKEN_SECRET?: string;
+  // Provider activation is denied unless a superseding media decision explicitly enables it.
+  MUX_UPLOADS_ENABLED?: string;
   CORS_ALLOWED_ORIGINS?: string;
 }
 
