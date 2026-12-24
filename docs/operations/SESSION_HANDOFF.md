@@ -6,7 +6,7 @@
 
 - **Recorded:** 2026-12-23.
 - **Repository:** `gmailkettaf-hue/Amel`; branch `main`.
-- **Purpose:** reconcile major contradictions between Constitution v6.15, accepted ADRs, source, workflows and status documentation.
+- **Purpose:** reconcile major contradictions between Constitution v6.16, accepted ADRs, source, workflows and status documentation.
 - **Changes committed in this reconciliation:**
   - `CONSTITUTION.md`: clarified one Worker codebase versus isolated per-environment D1 databases; marked Display as a future concept, not a seventh implemented app; recorded the 13 implemented backend modules versus the 14-domain target; corrected the stale current-inventory description in the target repository tree and version reference.
   - `apps/backend/wrangler.toml`: added Advertising Pages origin to staging, production and loadtest CORS allowlists. **Source only; remote Workers not deployed by this edit.**
@@ -34,7 +34,7 @@
 
 ## Current handoff
 
-Continue the reconciliation from the latest `main` HEAD; validate every change against Constitution v6.15 and record only evidence-backed completion.
+Continue the reconciliation from the latest `main` HEAD; validate every change against Constitution v6.16 and record only evidence-backed completion.
 
 **Goal:** eliminate implementation/documentation contradictions and close the highest-priority required gaps without production-risk changes.
 
@@ -385,3 +385,15 @@ Next safe work: continue source-only review and documentation. Any production sc
 - Advertising route coverage includes successful event recording and duplicate-token idempotency, but the inspected test file has no explicit rate-limit threshold test.
 - Repository search did not find focused Admin DLQ list/replay tests or Reel publication-audit endpoint/transition tests.
 - Treat these as coverage gaps only. Do not run or add/execute tests while the owner's test/CI pause remains active. When authorized, cover migration schema shape, rate-limit boundaries, DLQ replay and legacy rows, and publication audit authorization/transition outcomes.
+
+
+### Backend authorization and moderation follow-up — 2026-12-24
+
+Read-only source audit findings for the next safe source-maintenance pass:
+
+- `GET /api/v1/admin/metrics` selects from `moderation_cases`, but the canonical table is `moderation_queue` (migration `0013_admin.sql`, Admin module contract, ownership map, and the other Admin moderation handlers). No `moderation_cases` migration exists in the repository search. Expected result: Admin metrics fails on the missing table. Correct the query and add a focused route regression test once tests are re-enabled.
+- `POST /api/v1/admin/moderation` is protected by admin role plus `admin:moderation:manage`; it is not a public customer/artisan reporting endpoint. The separately found user-facing report route is `POST /api/v1/reels/:id/report` (authenticated). A general report API for accounts/photos/comments is not established by this inspection; define its contract and abuse/ownership controls before implementation.
+- `scripts/validate-architecture.ts` only recognizes inline literal guard calls in route middleware arguments. Routes that pass aliases (`auth`, `role`, `permission`) are not recognized as protected by that scanner, so the architecture check has a false-negative path. Resolve local aliases or adopt explicit route metadata and add validator fixtures when tests are authorized.
+- The auth guard itself reloads active status and current roles from D1 per authenticated request. The Admin account-management endpoints are super-admin guarded; moderation and operational endpoints require admin role and moderation permission.
+
+No source code was changed in this pass. Do not run tests/CI, deploy, apply migrations, or modify live settings under the current hold.
