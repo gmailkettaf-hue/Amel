@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import { ulid } from "ulid";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
@@ -54,7 +54,7 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
 
   app.get("/api/v1/reels/uploads/:id/status", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     assertMuxUploadsEnabled(c);
-    const account = await activePublisher(c), id = c.req.param("id") ?? "";
+    const account = await activePublisher(c), id = requireUlidParam(c, "id");
     const row = await c.env.DB.prepare(
       "SELECT id,provider_upload_id,status,provider_asset_id,playback_id,error_message FROM media_assets WHERE id=? AND owner_id=?",
     ).bind(id, account.user.id).first<{id:string;provider_upload_id:string;status:string;provider_asset_id:string|null;playback_id:string|null;error_message:string|null}>();
