@@ -16,15 +16,16 @@ export async function consumeOutboxNotifications(db: D1Database, now = Date.now(
   for (const event of rows.results) {
     try {
       const payload = JSON.parse(event.payload) as Record<string, unknown>;
-      const recipient = typeof payload.recipientId === "string"
+      // Only events with an explicit recipient are user-facing. Conversation creation
+      // is the sole derived-recipient case: notify the participant who did not create it.
+      const recipient = typeof payload.recipientId === "string" && payload.recipientId.length > 0
         ? payload.recipientId
-        : event.event_type === "Messaging.ConversationCreated" && typeof payload.createdById === "string"
-          ? (payload.createdById === payload.customerId
-            ? (typeof payload.artisanId === "string" ? payload.artisanId : null)
-            : (typeof payload.customerId === "string" ? payload.customerId : null))
-          : typeof payload.customerId === "string"
-            ? payload.customerId
-            : typeof payload.userId === "string" ? payload.userId : null;
+        : event.event_type === "Messaging.ConversationCreated" &&
+            typeof payload.createdById === "string" &&
+            typeof payload.customerId === "string" &&
+            typeof payload.artisanId === "string"
+          ? (payload.createdById === payload.customerId ? payload.artisanId : payload.customerId)
+          : null;
 
       const title = event.event_type.split(".").pop() ?? "Update";
       const statements: D1PreparedStatement[] = [];
