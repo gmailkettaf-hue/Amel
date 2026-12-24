@@ -544,3 +544,12 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - GitHub Actions API now reports workflow ID `461646108` with state `deleted`.
 - The workflow remains recoverable from Git history when the user authorizes restoring validation. No test or validation command was run.
 - Branch protection remains disabled and cannot be changed using the currently exposed GitHub actions (repository file operations are available, but repository settings mutation is not).
+
+
+### Post-removal verification and remaining release gate — 2026-12-24
+
+- Confirmed GitHub reports the deleted CI workflow as `state=deleted`.
+- Queried push-triggered workflow runs for both the CI deletion commit `b99dc0bbf373b7386fa30dc58f27623c81e68c18` and the following documentation commit `29e1a247c24832ff39057c19e7f187a6ca6f0487`; both returned zero workflow runs. The prior zero-job failures belong to commits before deletion.
+- Audited all 20 workflow files: no remaining push triggers or automatic workflow-run chains for deployment, restore drills, load tests, or live smoke checks. Encrypted D1 backup remains scheduled; all deployments, restore drills, smoke checks, and load tests are manual-only.
+- Reviewed `deploy-production.yml`: it still exposes an explicitly selected `experimental_mode` input that bypasses commercial approval and the pre-deploy restore-drill gate, while retaining Production environment approval, encrypted backup, and post-deploy checks. It is manual-only and was not invoked. This is a release-policy exception, not an automatic deployment path; left unchanged pending product-owner decision.
+- Branch protection remains disabled (`protected=false`). No tests/build/typecheck/lint/CI, migrations, deployment, or live smoke checks were run.
