@@ -161,3 +161,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - New-tab links in CORE sponsored content and Advertising review destinations explicitly include `noopener noreferrer`.
 - Commits: `ae2dbb688a8ba58961a220d66bb957f47eb0e7a8`, `ea1b20c5e1d9bf54c0b70a922aaa136b89584bed`, `8f901023303e67b7f1823ec792859cb44ddafa28`, `23d1825dd4e48eeed21ee539fa86391b1dbdc9d5`.
 - Source re-fetch verification remains the only validation performed. Automated checks remain on hold.
+
+## 2026-12-24 — Customer/Artisan chat and search race fixes
+
+- Added stale-response protection to Customer and Artisan conversation history loading. Switching conversations invalidates earlier requests and clears old messages until the selected chat loads.
+- Message sending now snapshots the target conversation and submitted text, only clears an unchanged draft, and refreshes history only when the same conversation remains active.
+- Customer search/category filtering now discards stale responses from older searches.
+- Commits: `c8484059be7ccccb40360dc98f5376f659abd4b3`, `be6689467b7fa78e9be02f311b1efd15e34954c7`.
+- Tests/build/CI remain intentionally unrun under the current test hold.
