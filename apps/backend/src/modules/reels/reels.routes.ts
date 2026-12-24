@@ -89,7 +89,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   await activeAccount(c,"admin");return c.json({items:await service(c).listPendingReview()});
  });
  app.patch("/api/v1/admin/reels/:id/review",auth,admin,moderate,validateInput(reelReviewSchema),async c=>{
-  await activeAccount(c,"admin");const id=reelId(c),r=await service(c).getById(id);if(!r||r.publication_state!=="pending_review")throw new NotFoundError("Pending Reel not found");
+  const a=await activeAccount(c,"admin"),id=reelId(c),r=await service(c).getById(id);if(!r||r.publication_state!=="pending_review")throw new NotFoundError("Pending Reel not found");
   const v=c.get("validatedInput") as ReelReviewInput;await service(c).transitionPublication(id,"pending_review",v.decision==="approve"?"published":"rejected",a.user.id);
   return c.json({id,state:v.decision==="approve"?"published":"rejected"});
  });
