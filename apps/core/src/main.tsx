@@ -24,7 +24,7 @@ class AppErrorBoundary extends React.Component<
           <section>
             <h1>تعذر تحميل أمال</h1>
             <p>حدث خطأ أثناء فتح الصفحة. أعد المحاولة بعد تحديث الاتصال.</p>
-            <button onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#315b82", color: "white", font: "inherit" }}>إعادة المحاولة</button>
+            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#315b82", color: "white", font: "inherit" }}>إعادة المحاولة</button>
           </section>
         </main>
       );
