@@ -34,13 +34,20 @@ export async function restoreSession(): Promise<AmalSession | null> {
   return refreshInFlight;
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const requestVersion = sessionVersion;
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  if (response.status === 401 && getRefreshToken() && path !== "/api/v1/accounts/refresh") {
-    try { const session = await restoreSession(); if (session) { headers.set("Authorization", `Bearer ${session.accessToken}`); response = await fetch(`${API_BASE}${path}`, { ...init, headers }); } } catch { /* the original 401 is returned below */ }
+  if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && path !== "/api/v1/accounts/refresh") {
+    try {
+      const session = await restoreSession();
+      if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
+        headers.set("Authorization", `Bearer ${session.accessToken}`);
+        response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+      }
+    } catch { /* the original 401 is returned below */ }
   }
   if (!response.ok) {
     let message = `تعذر إكمال الطلب (${response.status})`;
