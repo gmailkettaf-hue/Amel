@@ -356,3 +356,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - All six checked-in public service-worker fallbacks use a new cache namespace and cache same-origin shell/assets after successful fetches, enabling offline reuse of assets not present in the initial fallback precache. Production builds continue to generate their versioned worker through `scripts/amal-pwa-plugin.mjs`, which precaches the emitted build assets.
 - Commits include: `4aea7f237f1bcec32f75ad10ff54cab54db1a484`, `0e8093571343ba82c6bfbd6c70b678aea895fc91`, `edf1ebfc17fa2a62a9fbd7138978a94cfd1467a7`, `3a3b56464a483f35f2b01500f7d668476464699d`, `f4fee79cbf9cca4e58aa80e020541ae17f785784`, `a4cc7e297f9133fba546eda7b80b058471ea3efe`, `e52ba0b8603fa7c185629349e4aa9a652003819d`, `9f91783e9858922eb28393fe3a9949d2b9b3126b`, `4c4c0d721ca9183d9d1980d319ff6a1942f6cb15`, `c83687b7a4d09a5422c0be02aa14511ad62f64dc`, `7877ab7d690abdda860651a92ecc77701e3a978b`, `ae01e8e7291c9dd42b22a042264a0d5a41647c6e`, plus the six service-worker and six static-header commits from this review.
 - Source re-fetch verification only. Automated tests, typecheck, build, CI, and browser checks remain unrun under the active test hold. No API routes, database schemas, migrations, deployments, or paid services were changed.
+
+
+### Additional auth hardening — 2026-12-24
+
+- Account rate-limit metadata now trusts only Cloudflare's edge-provided `CF-Connecting-IP`; it no longer accepts a client-supplied `X-Forwarded-For` value, which could be spoofed to evade IP-based throttling. Requests without the trusted header share the explicit `unknown` bucket.
+- Shared API response isolation now checks the session generation for every in-flight API call, not only calls that began with an access token. This also prevents anonymous/public requests started before sign-in or account replacement from applying stale results afterward.
+- Commit: `4ee39701dc118ed91cfc068120525e3776e7334d`; `7b10d93bd9f30b2274defc325682f09ce59a3c59`.
