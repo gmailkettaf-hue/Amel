@@ -408,3 +408,13 @@ The route inventory confirms protected-route guard omissions beyond the validato
 - Admin routes inspected use explicit role and permission guards. Public Reels reads and public Advertising inventory/event routes are intentional unauthenticated surfaces.
 
 These routes do not conform to Constitution §2's required auth → role → permission → validation chain. Handler-level active-account checks are not a substitute for the explicit route contract. On the next authorized code pass, define least-privilege permissions for each protected operation, add the missing middleware and empty-input validation where required, and upgrade the architecture validator to resolve aliases. Do not make public read/delivery endpoints private. No code/tests/CI/deploy/database changes were made.
+
+
+### Completed source remediation — 2026-12-24
+
+- Fixed Admin metrics to query `moderation_queue`, the table created/owned by Admin.
+- Added fixed role permissions: `reels:interact` (customer/artisan/admin), `reels:publish` (artisan/admin), and `advertising:campaign:manage` (customer/artisan/admin); super-admin remains wildcard.
+- Added explicit role + permission + validation middleware to Reels interaction/publisher routes and all Advertising advertiser-owned routes. Kept explicitly public Reels reads and Advertising inventory/event ingestion public.
+- Updated the architecture validator to resolve local const aliases for the three authorization middleware factories.
+- Updated Constitution and Reels/Advertising module contracts with the permission matrix and required middleware order.
+- Re-fetched the changed route files and validator from `main`; inspected all route declarations. Tests/typecheck/lint/validator/build/CI remain unrun under the owner's pause. No migrations, deployment, Cloudflare configuration, or secrets changed.
