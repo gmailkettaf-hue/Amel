@@ -426,3 +426,14 @@ These routes do not conform to Constitution §2's required auth → role → per
 ## Latest source-only review — 2026-12-24
 
 Completed a read-only review of the remaining Backend route families (Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging and Notifications), shared HTTP middleware, OTP/session repository logic, and the migration tail. Ownership and role guards were confirmed on inspected routes; public discovery/catalog/review surfaces remain intentionally public. No additional confirmed source defect justified a code change. Follow-up contract questions: dedicated permission names instead of reusing `accounts:read:self` for Messaging/Services/Notifications; whether blocking should hide/disable existing conversations rather than only prevent sending; and consistent ULID validation for route identifiers. Migration filenames contain duplicate numeric prefixes (0020 and 0021); retain exact names and ensure tooling tracks full filenames. Production OTP remains fail-closed; development/staging bypass conditions were source-verified without reading secrets. See the matching section in `docs/operations/PROJECT_STATE.md` for detail. No code, migrations, databases, Cloudflare settings, secrets, workflows or deployments changed. Tests, typecheck, lint, architecture validator, build and CI remain paused and were not run.
+
+
+## Latest source-only work — 2026-12-24
+
+- Baseline before this pass: `main` HEAD `d551068317bc145177acfd560632bb7d26cd77ef`.
+- Completed a migration-to-ownership-map comparison. Added eight missing table mappings in `scripts/table-ownership.json`: Accounts owner-bootstrap tables; Reels media-assets/publication-audit tables; Advertising campaign, creative, event and rate-limit tables.
+- Updated Reels and Advertising module contracts to list their complete owned-table sets and clarify media/verification status.
+- Found and documented a concrete Constitution §2 violation: Admin routes directly access Accounts `users/user_roles`, Advertising `advertising_campaigns`, and Reels `reels`. The Admin module contract and Project State now record that these must move behind public module APIs. This is not an approved exception.
+- No product or live-resource decision was changed. No source runtime code, schema/migration, database, Cloudflare resource, secret, workflow or deployment was changed. Tests, typecheck, lint, architecture validator, build and CI were not run under the active hold.
+- Current-main validation remains paused. The architecture validator is expected to flag the documented Admin cross-module SQL once run; do not claim architecture conformance.
+- **Next action:** define and implement public query/command contracts for Admin's Accounts, Advertising and Reels dependencies, preserving Accounts-owned mutations and event/audit atomicity. Before changing code, inspect the latest Admin and module sources; avoid broadening scope. Keep tests/CI/deploy/migrations paused.
