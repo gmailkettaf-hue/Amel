@@ -164,3 +164,12 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 
 - Customer, Artisan, Admin, Advertising and Reels now declare explicit button types for all buttons: non-submit actions use `type="button"`; form submission controls use `type="submit"`.
 - Status: source re-fetched and scanned for all button tags in the five apps; no missing types found. No automated tests/builds or browser checks were run.
+
+
+## Incremental verification update — 2026-12-24
+
+| Requirement | Amel evidence / change | Status |
+|---|---|---|
+| Reels comment interaction should communicate request progress and recover from temporary load failures | `apps/reels/src/App.tsx`: separate comment loading/failure state, accessible loading announcement, and retry action; API contract unchanged | IMPROVED / VERIFY |
+
+No automated checks were run for this update because the current test hold remains in effect.
