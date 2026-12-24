@@ -485,3 +485,18 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
   - This is a confirmed documentation/implementation contract mismatch, not a runtime-verified delivery failure. No source edit was made because touching `apps/**` or `shared/**` would trigger the active Staging restore/deploy chain.
 - Validation remains paused: no tests, typecheck, lint, build, architecture validator, CI, remote request, migration, or deployment was run in this audit.
 - **Status:** READ-ONLY WORKFLOW AND OUTBOX AUDIT COMPLETE / SAFE SOURCE REMEDIATION BLOCKED BY ACTIVE PUSH TRIGGERS AND MISSING WORKFLOW-ADMIN ACTION.
+
+
+### Automatic workflow containment changes — 2026-12-24
+
+- Removed push triggers from nine workflows and verified the updated files were saved on `main`:
+  - `loadtest-environment.yml`: remote Load Test D1 migrations and Worker deploy are manual-only.
+  - `staging-restore-drill.yml`: remote restore drill is manual or follows a manually initiated CI completion; no source push trigger.
+  - `deploy-staging-pages.yml`: Pages preview deploy only follows a successful Staging Deploy; no source push trigger.
+  - `deploy-frontends.yml`: Core Pages deployment is manual-only (and retains its explicit approval input).
+  - `local-transaction-load-test.yml`, `staging-5000-vu-capacity.yml`, `staging-catalog-load-test.yml`, `staging-load-test.yml`: load tests are manual-only.
+  - `production-integration-smoke.yml`: removed its push trigger; scheduled, manual, and existing workflow-run triggers remain.
+- Verified the current contents of all nine workflows after writing. Current `main` HEAD at this audit: `990a942ed0966a9efadf42a6bff755fb023bb67d`.
+- GitHub created CI workflow runs on these pushes even though the current `ci.yml` declares only `workflow_dispatch`. The latest inspected run (`51630004689`) concluded `failure` with **zero jobs**; no tests or validation jobs ran. This unexpected GitHub trigger behavior remains an operational issue to investigate.
+- Branch protection remains disabled (`protected=false`). The connected GitHub tools still expose no branch-protection mutation or workflow-disable operation; no repository settings were changed.
+- These changes prevent source pushes from automatically launching the reviewed remote migration, restore, deployment, and load-test workflows. Manual dispatch and existing scheduled/workflow-run paths are intentionally retained. No D1 migration, Cloudflare deployment, secret change, test, build, typecheck, lint, or CI job was initiated by this work.
