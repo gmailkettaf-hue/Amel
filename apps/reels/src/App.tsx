@@ -29,6 +29,8 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const viewedReels = useRef(new Set<string>());
   const [comments, setComments] = useState<Comment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsLoadFailed, setCommentsLoadFailed] = useState(false);
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
   const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("");
@@ -139,16 +141,28 @@ export default function App() {
     }
   }
 
-  async function openComments(id: string) {
-    setActive((current) => current === id ? "" : id);
-    if (active === id) return;
+  async function loadComments(id: string) {
+    setCommentsLoading(true);
+    setCommentsLoadFailed(false);
     setComments([]);
     try {
       const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${id}/comments`);
       setComments(result.comments);
     } catch (cause) {
+      setCommentsLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
+    } finally {
+      setCommentsLoading(false);
     }
+  }
+
+  async function openComments(id: string) {
+    if (active === id) {
+      setActive("");
+      return;
+    }
+    setActive(id);
+    await loadComments(id);
   }
 
   async function like(id: string) {
@@ -193,8 +207,7 @@ export default function App() {
         body: JSON.stringify({ body }),
       });
       setBody("");
-      const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${active}/comments`);
-      setComments(result.comments);
+      await loadComments(active);
       await loadFeed();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
@@ -341,8 +354,10 @@ export default function App() {
                 </div>
                 {active === reel.reel_id && (
                   <div className="comments">
-                    {comments.length ? comments.map((item) => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
-                    <form onSubmit={comment}><input value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim()}>نشر</button></form>
+                    {commentsLoading ? <p className="no-comments" role="status" aria-live="polite">جارٍ تحميل التعليقات…</p> :
+                      commentsLoadFailed ? <div role="alert"><p className="no-comments">تعذر تحميل التعليقات.</p><button type="button" onClick={() => void loadComments(reel.reel_id)}>إعادة المحاولة</button></div> :
+                      comments.length ? comments.map((item) => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
+                    <form onSubmit={comment}><input value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim() || commentsLoading || commentsLoadFailed}>نشر</button></form>
                   </div>
                 )}
               </div>
