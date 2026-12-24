@@ -95,3 +95,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Continue with easy additive UI improvements before deferred high-risk work.
 
 - Follow-up: initial Reels feed failures now show a retry action; the true empty state appears only after a successful empty response.
+
+
+### Latest additive customer navigation improvement
+
+- Added an unread in-app notification badge to the Customer mobile Account navigation item, using the existing notifications state; it updates after marking notifications read and clears on sign-out.
+- Did not add a message unread badge because the inspected conversations API has no verified unread-count field. Defer that until the API contract supports it.
+- Source re-fetched and verified. Automated checks remain paused; no tests/build/CI run.
