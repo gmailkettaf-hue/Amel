@@ -4,6 +4,7 @@ import { ulid } from "ulid";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts/services/crypto";
+import { createAdvertisingTrackingToken } from "../services/advertising-tracking-token.service";
 
 const workerEnv: Env = {
   DB: env.DB,
@@ -41,6 +42,7 @@ describe("Advertising HTTP routes", () => {
     creativeId = "";
     await env.DB.batch([
       env.DB.prepare("DELETE FROM advertising_events"),
+      env.DB.prepare("DELETE FROM advertising_event_rate_limits"),
       env.DB.prepare("DELETE FROM advertising_creatives"),
       env.DB.prepare("DELETE FROM advertising_campaigns"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?)").bind(ownerId, otherId, adminId),
@@ -193,7 +195,7 @@ describe("Advertising HTTP routes", () => {
     expect(duplicate.status).toBe(409);
   });
 
-  it("serves approved inventory, records events and protects campaign reports", async () => {
+  it("serves surface-bound inventory tokens, records events and protects campaign reports", async () => {
     campaignId = await createCampaign();
     creativeId = await createCreative(campaignId);
     await env.DB.batch([
@@ -201,30 +203,57 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("UPDATE advertising_creatives SET status='approved' WHERE id=?").bind(creativeId),
     ]);
 
+    const invalidSurface = await app.request("/api/v1/advertising/inventory?surface=unknown", undefined, workerEnv);
+    expect(invalidSurface.status).toBe(422);
+
     const inventory = await app.request("/api/v1/advertising/inventory", undefined, workerEnv);
     expect(inventory.status).toBe(200);
-    expect((await inventory.json() as { items: { creative_id: string }[] }).items.some(item => item.creative_id === creativeId)).toBe(true);
+    const coreItems = (await inventory.json() as { items: { creative_id: string; impressionToken: string; clickToken: string }[] }).items;
+    const coreCreative = coreItems.find(item => item.creative_id === creativeId);
+    expect(coreCreative).toBeDefined();
 
-    const invalidEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
-      creativeId, event: "view", surface: "unknown",
-    });
-    expect(invalidEvent.status).toBe(422);
-
-    const missingEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
-      creativeId: ulid(), event: "click", surface: "core",
-    });
-    expect(missingEvent.status).toBe(404);
-
-    const event = await jsonRequest("/api/v1/advertising/events", "POST", {
+    const legacyEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
       creativeId, event: "impression", surface: "core",
     });
-    expect(event.status).toBe(201);
+    expect(legacyEvent.status).toBe(422);
+
+    const missingToken = await createAdvertisingTrackingToken(workerEnv.JWT_SECRET, {
+      creativeId: ulid(), event: "click", surface: "core",
+    });
+    const missingEvent = await jsonRequest("/api/v1/advertising/events", "POST", { trackingToken: missingToken });
+    expect(missingEvent.status).toBe(404);
+
+    const coreEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
+      trackingToken: coreCreative!.impressionToken,
+    });
+    expect(coreEvent.status).toBe(201);
+    expect((await coreEvent.json() as { recorded: boolean }).recorded).toBe(true);
+
+    const duplicateEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
+      trackingToken: coreCreative!.impressionToken,
+    });
+    expect(duplicateEvent.status).toBe(200);
+    expect((await duplicateEvent.json() as { duplicate: boolean }).duplicate).toBe(true);
+
+    const reelsInventory = await app.request("/api/v1/advertising/inventory?surface=reels", undefined, workerEnv);
+    expect(reelsInventory.status).toBe(200);
+    const reelsItems = (await reelsInventory.json() as { items: { creative_id: string; impressionToken: string; clickToken: string }[] }).items;
+    const reelsCreative = reelsItems.find(item => item.creative_id === creativeId);
+    expect(reelsCreative).toBeDefined();
+
+    const reelsEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
+      trackingToken: reelsCreative!.clickToken,
+    });
+    expect(reelsEvent.status).toBe(201);
 
     const report = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${ownerToken}` },
     }, workerEnv);
     expect(report.status).toBe(200);
-    expect((await report.json() as { events: { total: number }[] }).events.reduce((sum, item) => sum + item.total, 0)).toBe(1);
+    const reportEvents = (await report.json() as { events: { event_type: string; surface: string; total: number }[] }).events;
+    expect(reportEvents.reduce((sum, item) => sum + item.total, 0)).toBe(2);
+    expect(reportEvents.some(item => item.surface === "core" && item.event_type === "impression")).toBe(true);
+    expect(reportEvents.some(item => item.surface === "reels" && item.event_type === "click")).toBe(true);
 
     const foreignReport = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${otherToken}` },
