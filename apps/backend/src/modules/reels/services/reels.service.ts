@@ -21,6 +21,7 @@ export class ReelsService {
   listOpenReports(limit=100){return this.repository.listOpenReports(limit);}
   reviewReport(id:string,actorId:string,status:"reviewing"|"resolved"|"dismissed",note?:string){return this.repository.reviewReport(id,actorId,status,note);}
   listModerationAudit(limit=100){return this.repository.listModerationAudit(limit);}
+  listPublicationAudit(limit=100){return this.repository.listPublicationAudit(limit);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
   unfollow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.unfollow(userId,type,publisherId);}
   async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,actorId?:string){
