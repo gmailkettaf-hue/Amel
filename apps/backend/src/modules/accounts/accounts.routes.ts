@@ -22,10 +22,11 @@ import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
 
 function requestMeta(context: Context<AppEnv>) {
-  const forwarded = context.req.header("CF-Connecting-IP") ??
-    context.req.header("X-Forwarded-For")?.split(",")[0]?.trim();
+  // Cloudflare overwrites CF-Connecting-IP at the trusted edge. Do not fall back
+  // to X-Forwarded-For: clients can supply that header and evade IP rate limits.
+  const clientIp = context.req.header("CF-Connecting-IP")?.trim();
   return {
-    ip: forwarded || "unknown",
+    ip: clientIp || "unknown",
     userAgent: context.req.header("User-Agent") ?? null,
   };
 }
