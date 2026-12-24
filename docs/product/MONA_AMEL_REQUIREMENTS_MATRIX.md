@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1–2 | Social discovery, artisan portfolios, Reels, interactions, follows, favorites, messaging, ads and moderation, while retaining Amel marketplace functions | Existing six frontends and 13 backend modules; Requests, Quotes, Services and Reviews remain part of Amel | EXISTS / VERIFY |
 | 3 | Customer, Artisan and Admin roles with server-side authorization | Accounts, Customers, Artisans, Admin; fixed role guards | EXISTS / VERIFY |
-| 4 | Email/password account access, unique email, password recovery and profile settings; Mona says no SMS | Accounts currently documents phone/OTP identity and phone verification | CONFLICT |
+| 4 | Email/password account registration and login, unique email, password recovery, no SMS for Mona flow | Accounts requires phone/OTP registration; login accepts email or phone for existing accounts | CONFLICT / GAP |
 | 5 | One stable identity per person; one artisan profile per account; prevent duplicates | Accounts owns identity; Artisans owns artisan_profiles | PARTIAL |
 | 6 | Customer photo, first/last name, email; editable profile; private favorites/follows/activity history | Customers currently owns profile preferences and addresses | GAP / PARTIAL |
 | 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
@@ -49,7 +49,7 @@
 ## Conflict register — decisions required before code changes
 
 ### C-01 — Authentication and identity
-Mona's approved technical specification says email/password, unique email, password recovery, and explicitly no SMS verification. Amel's accepted Accounts design currently uses phone/OTP verification and has a production SMS-provider release gate. These are materially different identity and login models. Preserve Amel's current authentication until the product owner chooses whether Mona's email-first model is an additional login method or a replacement. Do not remove OTP or alter credential migrations by assumption.
+Mona section 4 explicitly requires email/password registration and login, unique email, password recovery, and no SMS verification. Amel currently requires a phone number and OTP at registration, while its login supports email or phone for already registered accounts. This is a material compatibility gap. The additive target is to support Mona's email/password path while preserving existing phone/OTP accounts and login compatibility; the schema and recovery flow must be designed carefully before implementation. Do not silently remove phone/OTP from existing accounts.
 
 ### C-02 — Geographic distance search
 Mona requires distance-based artisan discovery and optional customer GPS. Amel ADR-004 explicitly defers distance ranking and geocoding for MVP, while allowing optional coordinate storage. Implementing distance ranking changes the accepted MVP boundary. Keep manual wilaya/municipality discovery available and do not introduce a paid maps/geocoding provider without approval.
