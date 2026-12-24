@@ -69,3 +69,16 @@ Never use the unrelated Worker `amel` as the AMAL production service.
 - Do not deploy current main to production or apply the missing migrations without explicit user authorization and a coordinated migration/deployment plan.
 - Cloudflare currently reports Workers Logs and Traces disabled for staging and production, with `logpush=false`. Query-string redaction, external log export and alert delivery are not verified. Earlier instructions below that say native invocation logging is enabled are superseded.
 - Staging has a `STAGING_OTP_BYPASS` secret binding; its value cannot be read from Worker metadata. Confirm it is not `true` except for a controlled test.
+
+
+## Production schema compatibility hold — 2026-12-24
+
+Current `main` must not be deployed to the live production D1 schema as it stands. The read-only audit found these exact source dependencies on migrations absent from production:
+
+- `0021_outbox_dlq_replay.sql`: five-minute `runMaintenance()` scheduled path, Admin `GET /api/v1/admin/outbox/dead-letters`, and Admin `POST /api/v1/admin/outbox/dead-letters/:id/replay`.
+- `0022_advertising_event_integrity.sql`: `POST /api/v1/advertising/events`.
+- `0023_reel_publication_audit.sql`: Admin Reel publication transition audit writes and `GET /api/v1/admin/reels/publication-audit`.
+
+This is a predicted compatibility failure if the current source is deployed before its schema, not evidence that production Worker version 12 (which predates these source commits) is currently failing.
+
+For a separately authorized production change, use this order: verify the exact source SHA and live migration ledger; confirm a fresh recoverable backup; apply only the missing migrations without renaming existing migration files; verify the resulting schema objects and ledger; deploy the matching Worker; then smoke-test scheduled maintenance and each affected API using controlled test data. Stop on any ledger/schema mismatch. No migration or deployment is authorized by this runbook update.
