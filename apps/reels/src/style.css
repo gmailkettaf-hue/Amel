@@ -7,3 +7,5 @@
 /* Mux-powered Reels uploads and playback */
 .upload-panel{display:grid;gap:12px;padding:20px;margin:0 0 24px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.035)}
 .upload-panel h3{margin:0;font-size:1.1rem}.upload-panel label{display:grid;gap:7px}.upload-panel input{max-width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit}.upload-panel button{justify-self:start;padding:11px 18px;border:0;border-radius:10px;cursor:pointer}.upload-panel button:disabled{opacity:.55;cursor:not-allowed}.upload-panel p{margin:0;opacity:.8}.reel-media mux-player{display:block;width:100%;height:100%;min-height:420px;aspect-ratio:9/16;--media-object-fit:contain}
+
+.follow-button{margin-right:auto;border:1px solid #555044;border-radius:22px;background:transparent;color:#e5d4b2;padding:7px 12px;font-size:11px;white-space:nowrap}.follow-button:hover{background:#27271f;color:#f5e2bd}

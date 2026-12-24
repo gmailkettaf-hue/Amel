@@ -62,7 +62,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   return c.json({id,state:"pending_review"});
  });
  app.delete("/api/v1/reels/:id",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
- app.post("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({liked:await service(c).like(id,c.get("auth").userId)});});
+ app.post("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");const changed=await service(c).like(id,c.get("auth").userId);return c.json({liked:true,changed});});
  app.delete("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
  app.post("/api/v1/reels/:id/view",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});
  app.post("/api/v1/reels/:id/comments",auth,validateInput(reelCommentSchema),async c=>{
@@ -79,7 +79,8 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
   if(id===c.get("auth").userId)throw new BadRequestError("You cannot follow yourself");
   await assertFollowTarget(c,type,id);
-  return c.json({following:await service(c).follow(c.get("auth").userId,type,id)});
+  await service(c).follow(c.get("auth").userId,type,id);
+  return c.json({following:true});
  });
  app.delete("/api/v1/reels/follow/:type/:publisherId",auth,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";

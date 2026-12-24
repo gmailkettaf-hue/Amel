@@ -27,6 +27,8 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const viewedReels = useRef(new Set<string>());
   const [comments, setComments] = useState<Comment[]>([]);
+  const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
+  const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -88,11 +90,33 @@ export default function App() {
 
   async function like(id: string) {
     if (!session) { setShowLogin(true); return; }
+    const currentlyLiked = Boolean(likedReels[id]);
     try {
-      await api(`/api/v1/reels/${id}/like`, { method: "POST" });
-      await loadFeed();
+      if (currentlyLiked) {
+        const result = await api<{ changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "DELETE" });
+        setLikedReels(current => ({ ...current, [id]: false }));
+        if (result.changed) setFeed(items => items.map(item => item.reel_id === id ? { ...item, like_count: Math.max(0, item.like_count - 1) } : item));
+      } else {
+        const result = await api<{ liked: boolean; changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "POST" });
+        setLikedReels(current => ({ ...current, [id]: result.liked }));
+        if (result.changed) setFeed(items => items.map(item => item.reel_id === id ? { ...item, like_count: item.like_count + 1 } : item));
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تسجيل الإعجاب");
+    }
+  }
+
+  async function toggleFollow(type: string, publisherId: string) {
+    if (!session) { setShowLogin(true); return; }
+    const key = `${type}:${publisherId}`;
+    const currentlyFollowing = Boolean(followedPublishers[key]);
+    try {
+      const result = await api<{ following: boolean }>(`/api/v1/reels/follow/${type}/${publisherId}`, {
+        method: currentlyFollowing ? "DELETE" : "POST",
+      });
+      setFollowedPublishers(current => ({ ...current, [key]: result.following }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تحديث المتابعة");
     }
   }
 
@@ -245,10 +269,10 @@ export default function App() {
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
-                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div></div>
+                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button className="follow-button" onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
                 {reel.caption && <p className="caption">{reel.caption}</p>}
                 <div className="reel-actions">
-                  <button onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب">♡ <span>{reel.like_count}</span></button>
+                  <button onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
                   <button onClick={() => void openComments(reel.reel_id)}>التعليقات <span>{reel.comment_count}</span></button>
                   <span className="views">{reel.view_count} مشاهدة</span>
                 </div>
