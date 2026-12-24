@@ -25,7 +25,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
  const superAdmin=accountsAuth.requireRole(["super_admin"]),readAccounts=accountsAuth.requirePermission("accounts:read:any");
 
  app.get("/api/v1/admin/users",auth,superAdmin,readAccounts,validateInput(emptyInputSchema,"none"),async c=>{
-  const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles
+  const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles,EXISTS(SELECT 1 FROM artisan_profiles ap WHERE ap.user_id=u.id) AS has_artisan_profile
    FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`).all();
   return c.json({users:rows.results});
  });
