@@ -12,7 +12,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 | Customers | Customer profile preferences and saved addresses | `modules/customers/index.ts` | Verify full update/delete/default-address lifecycle and endpoint coverage. |
 | Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Verify complete profile/offerings lifecycle and ownership edge cases. |
 | Catalog | Service taxonomy, category/item administration, search | `modules/catalog/index.ts` | Verify cursor pagination and FTS maintenance behavior at scale. |
-| Requests | Customer service requests and artisan discovery | `modules/requests/index.ts` | Current route surface is create/list-own/list-open; detail, update, close/cancel, and cursor pagination are not present in the inspected route file. |
+| Requests | Customer service requests and artisan discovery | `modules/requests/index.ts` | Create/list-own/list-open and access-controlled detail are present. Update, customer withdrawal/closure, and cursor pagination remain unimplemented; detail access is limited to the owning customer or an artisan while the request is open/quoted. |
 | Quotes | Artisan quotes and customer decisions | `modules/quotes/index.ts` | Shared idempotency is now wired into submit/decision batches with 24-hour replay; focused tests and runtime verification remain pending. |
 | Services | Accepted service-order lifecycle | `modules/services/index.ts` | Shared idempotency is now wired into status-change batches with 24-hour replay; focused tests and runtime verification remain pending. Verify cancellation policy and complete history/pagination. |
 | Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Verify edit/delete policy, response/moderation policy and cursor pagination against product requirements. |
@@ -42,7 +42,8 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - [x] Source review confirms idempotency writes are appended to the same D1 batch as domain writes and Outbox events; runtime atomicity remains unverified until tests are re-enabled.
 
 ### P1 — complete business lifecycle coverage
-- [ ] Requests: define and implement detail/update/withdraw lifecycle if required by the approved product contract.
+- [x] Requests: add a read-only detail endpoint with owner/customer and open-request/artisan access checks.
+- [ ] Requests: define and implement update/withdraw lifecycle only after confirming the approved product rules; add cursor pagination.
 - [ ] Customers and Artisans: verify full profile/address/offerings CRUD and ownership boundaries.
 - [ ] Reviews: define moderation/edit/delete policy and implement only approved behavior.
 - [ ] Messaging: define per-user hide/mute semantics before adding routes.
