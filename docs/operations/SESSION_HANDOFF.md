@@ -500,3 +500,15 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - GitHub created CI workflow runs on these pushes even though the current `ci.yml` declares only `workflow_dispatch`. The latest inspected run (`51630004689`) concluded `failure` with **zero jobs**; no tests or validation jobs ran. This unexpected GitHub trigger behavior remains an operational issue to investigate.
 - Branch protection remains disabled (`protected=false`). The connected GitHub tools still expose no branch-protection mutation or workflow-disable operation; no repository settings were changed.
 - These changes prevent source pushes from automatically launching the reviewed remote migration, restore, deployment, and load-test workflows. Manual dispatch and existing scheduled/workflow-run paths are intentionally retained. No D1 migration, Cloudflare deployment, secret change, test, build, typecheck, lint, or CI job was initiated by this work.
+
+
+### Notification recipient correction — 2026-12-24
+
+- Removed the generic `customerId`/`userId` recipient fallback from `consumeOutboxNotifications`. Only a non-empty explicit `recipientId` now creates a notification, except `Messaging.ConversationCreated`, where the consumer derives the other participant only when `createdById` matches one of the conversation's two participants.
+- Unsupported domain events are still acknowledged as published without creating a user notification. This prevents events such as `Requests.Created` and profile/address updates from generating self-notifications merely because their payload contains a domain `customerId` or `userId`.
+- Updated `notifications/module.md` to make this recipient contract explicit.
+- Corrected the stale `maintenance.ts` comment: scheduled notification delivery is performed by `consumeOutboxNotifications` separately from retention/dead-letter maintenance.
+- Added a regression assertion to `workflow.routes.test.ts` that `Requests.Created` does not create a notification for its originating customer. Tests remain intentionally unexecuted under the validation hold.
+- Changed files were re-fetched from GitHub after each write and their saved contents verified.
+- Latest source change commit: `29a2041437bd93cde28c6e19a66ecd2993104a7a`.
+- No migrations, live D1 operations, Cloudflare deployments, tests, builds, typechecks, lint, or CI jobs were initiated.
