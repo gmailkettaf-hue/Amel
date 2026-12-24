@@ -463,3 +463,25 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Staging restore runs failed during typecheck before backup/restore. Staging Pages preview run #385 failed during build before deployment. Local transaction runs applied migrations only to ephemeral local D1, then failed Worker startup due missing `emptyInputSchema` import in Advertising routes; k6 was skipped.
 - Workflow-reported typecheck/build issues include React typings/ErrorBoundary errors, missing `emptyInputSchema` import in Advertising routes, and syntax/nullability errors in Artisan App. No manual tests were run; these automatic runs violated the hold and are documented accurately.
 - No successful Worker or Pages deployment is evidenced by the inspected runs. The live deployed Load Test Worker version/configuration remains unverified. Stop source changes that could trigger workflows until explicit authorization; read-only inspection and documentation outside workflow path filters may continue.
+
+### Workflow containment and Outbox contract audit — 2026-12-24
+
+- Reconfirmed live `main` HEAD: `995dcd53f47094e9ae67d0a24a9c8f0f2144e0b5`. Branch protection remains disabled (`protected=false`).
+- Read-only inspection confirms the critical workflows are still enabled in GitHub Actions:
+  - `loadtest-environment.yml` is active and has a `push` trigger for Wrangler config, migrations, and Accounts repository/service paths. It applies remote migrations to the isolated Load Test D1 and deploys the Load Test Worker.
+  - `staging-restore-drill.yml` is active and has broad `push` path filters over `apps/**`, `shared/**`, `packages/**`, and `scripts/**`. A successful run can trigger `deploy-staging.yml` through `workflow_run`; a successful staging deployment can then trigger the six-app Staging Pages preview workflow.
+  - `deploy-staging.yml` and `deploy-staging-pages.yml` are active. The former applies remote Staging migrations and deploys the Staging Worker; the latter deploys six Pages preview targets.
+  - `deploy-frontends.yml` is active with a `push` trigger for Core paths, but its deployment job is gated to manual dispatch with `approve_production_deploy=true`; a push alone skips that job.
+  - `deploy-production.yml` is active but manual-dispatch-only and includes production environment approval and release gates.
+  - `production-restore-drill.yml` can be triggered after Staging Deploy, but its production-deploy job is explicitly limited to `workflow_dispatch`; the automatic `workflow_run` path does not deploy Production.
+  - `production-integration-smoke.yml` is active and has an hourly schedule plus manual/workflow triggers; it performs read-only live smoke requests.
+  - `d1-backup.yml` is active and schedules encrypted exports of both Staging and Production D1 daily; this is data export activity, not a schema mutation.
+- The GitHub connection available here exposes workflow reads but no workflow-disable or Actions-settings mutation operation. No workflow, repository setting, branch protection, Cloudflare resource, D1 database, secret, or deployment was changed. Do not commit under the affected path filters until an authorized operator disables or safely gates these triggers.
+- Outbox/Notifications static audit:
+  - The scheduled Worker currently invokes `consumeOutboxNotifications` alongside `runMaintenance` on the five-minute schedule.
+  - `apps/backend/src/maintenance.ts` still contains a stale comment saying event delivery is not implemented and must be settled before Notifications. That comment contradicts the active scheduled consumer.
+  - The Notifications module contract says `customerId`/`userId` fallback is retained only for legacy payloads, but the consumer applies that fallback to every event without checking `schema_version` or event age. Current producers therefore cause generic self-notifications for events such as `Accounts.UserRegistered`, customer profile/address changes, artisan profile/offering changes, and `Requests.Created`; these are not enumerated in the module's intended recipient contract.
+  - Targeted recipient IDs are explicit for quote submission/decision, service creation/status changes, review creation and message delivery. Conversation creation derives the other participant from `createdById`. Events without a recognized recipient are marked `published` without a notification, as the consumer comment states.
+  - This is a confirmed documentation/implementation contract mismatch, not a runtime-verified delivery failure. No source edit was made because touching `apps/**` or `shared/**` would trigger the active Staging restore/deploy chain.
+- Validation remains paused: no tests, typecheck, lint, build, architecture validator, CI, remote request, migration, or deployment was run in this audit.
+- **Status:** READ-ONLY WORKFLOW AND OUTBOX AUDIT COMPLETE / SAFE SOURCE REMEDIATION BLOCKED BY ACTIVE PUSH TRIGGERS AND MISSING WORKFLOW-ADMIN ACTION.
