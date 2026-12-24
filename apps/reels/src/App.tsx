@@ -25,6 +25,7 @@ export default function App() {
   const [feed, setFeed] = useState<Reel[]>([]);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedLoadFailed, setFeedLoadFailed] = useState(false);
+  const feedRequestRef = useRef(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const viewedReels = useRef(new Set<string>());
@@ -60,19 +61,22 @@ export default function App() {
   }
 
   async function loadFeed(cursor?: string) {
+    const requestId = cursor ? feedRequestRef.current : ++feedRequestRef.current;
     if (!cursor) setFeedLoading(true);
     try {
       const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
       const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
+      if (requestId !== feedRequestRef.current) return;
       setFeed(current => cursor ? [...current, ...result.items] : result.items);
       setNextCursor(result.nextCursor);
       if (!cursor) setFeedLoadFailed(false);
       setError("");
     } catch (cause) {
+      if (requestId !== feedRequestRef.current) return;
       if (!cursor) setFeedLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
     } finally {
-      if (!cursor) setFeedLoading(false);
+      if (!cursor && requestId === feedRequestRef.current) setFeedLoading(false);
     }
   }
 
