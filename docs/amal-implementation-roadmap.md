@@ -425,3 +425,10 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Corrected `scripts/amal-pwa-plugin.mjs`: generated HTML now loads a same-origin deferred `/pwa-register.js` instead of an inline registration snippet, which production CSP (`script-src 'self'`) would block.
 - The generated registration file is explicitly included in the versioned Service Worker precache.
 - Source re-fetch confirms the plugin change. Build, tests, CI, browser/device validation, and deployment remain paused; PWA runtime acceptance is still open.
+
+
+## Atomic login-throttling correction — 2026-12-24
+
+- Replaced the separate account-failure count followed by IP-attempt insertion with one conditional D1 insert that checks both thresholds atomically. This closes a cross-IP concurrency window in the account lockout.
+- Added a regression test for concurrent failures from distinct IP addresses. The test has not been executed while automated checks are paused.
+- In-flight attempts are conservatively counted as provisional failures until a successful login marks the row successful. No schema migration is required.
