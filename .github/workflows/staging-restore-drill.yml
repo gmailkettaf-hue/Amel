@@ -1,20 +1,8 @@
 name: AMAL Staging Backup Restore Drill
 
 on:
+  # Restore drills can create/delete remote D1 resources; never run them on push.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "apps/**"
-      - "shared/**"
-      - "packages/**"
-      - "scripts/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".github/workflows/staging-restore-drill.yml"
-      - ".github/workflows/deploy-staging.yml"
-      - ".github/workflows/deploy-staging-pages.yml"
   workflow_run:
     workflows: ["AMAL CI"]
     types: [completed]
