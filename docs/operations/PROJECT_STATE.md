@@ -231,3 +231,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - Verification: source re-fetched after commit `7ba6ef33dbdbb3eeb8892b23f4a6ced8ec780fa6`; no test, typecheck, build, or CI was run under the current test hold.
 
 - The Reels comment composer input now has an explicit accessible name (`aria-label="اكتب تعليقاً"`). Source commit: `cf738ad1a813efc0514b98599dbd6078fbff0cb7`.
+
+## Authentication accessibility follow-up — 2026-12-24
+
+- Customer and Artisan sign-in forms now expose browser autofill semantics for account identifiers and context-sensitive password autocomplete (`current-password` for login, `new-password` for registration).
+- Customer and Artisan OTP fields identify one-time codes to supported password managers and mobile keyboards; registration name fields expose the name autocomplete token.
+- Customer, Artisan and Admin notification lists expose polite live-region semantics so asynchronous list updates can be announced by assistive technology.
+- Admin sign-in password field now identifies the current-password autocomplete purpose.
+- Source files were re-fetched from `main` after the updates. No API, database, deployment, or provider changes were made. Tests/build/CI and real screen-reader/device checks were not run.
