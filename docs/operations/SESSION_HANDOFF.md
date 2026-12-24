@@ -577,3 +577,11 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - The only remaining `schedule` trigger is `d1-backup.yml` for encrypted Staging and Production D1 exports. All other active workflows are `workflow_dispatch` only.
 - The deleted CI workflow is not present in the active workflow directory and GitHub reports its state as `deleted`.
 - This was a source/API read-only audit; no workflows were dispatched.
+
+### Source-only frontend/backend compile blockers corrected — 2026-12-24
+
+- Fixed a confirmed missing import in `apps/backend/src/modules/advertising/advertising.routes.ts`: the route file used `emptyInputSchema` without importing it from `@amal/schemas`. Commit: `b6e13f5012e08bb5850b5837084ab6668b12a55e`.
+- Fixed a malformed signed-out render guard in `apps/artisan/src/App.tsx`: the unread-notification count declaration had been placed after an invalid `if (!session)` token sequence, preventing valid TSX parsing. The count is now declared normally and the authentication page is returned only when no session exists. Commit: `16db9ef64cf211884875697e6556c154aaf00682`.
+- Both changed source files were re-fetched from `main` after their commits; the exact import and render-guard replacements were confirmed in saved content.
+- These are source-level corrections only. No tests, typecheck, lint, build, CI, migrations, D1 operations, Cloudflare changes, secrets, or deployments were run.
+- Continue static review for similarly concrete source defects. Keep validation and release operations paused until explicitly authorized.
