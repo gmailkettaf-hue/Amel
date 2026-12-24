@@ -247,3 +247,12 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 
 
 - Follow-up: failed comment submissions only show an error if the originating session and Reel comments panel are still active. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
+
+
+### Session-bound API responses and static-app hardening — 2026-12-24
+
+- Shared API calls now reject authenticated responses if the session changed while the request was in flight. A typed stale-session cancellation is suppressed in all five signed-in app surfaces so an old account's delayed failure does not overwrite the current session UI.
+- Fixed brand links that previously targeted a bare `#`; Customer/Artisan return to `#home`, Admin returns to its root.
+- Reels media now has an accessible title/label, feed/library buttons expose pressed state, and the Mux player script is deferred.
+- Added nosniff, strict-origin referrer, and deny-framing response headers to all six apps. Updated checked-in public service-worker fallback cache namespaces and runtime caching of same-origin shell/assets; production builds continue to use the generated precache worker from `scripts/amal-pwa-plugin.mjs`.
+- Automated checks remain on hold; no build, test, deployment, or migration was run.
