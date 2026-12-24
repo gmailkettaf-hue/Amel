@@ -159,6 +159,51 @@ describe("Quote decision transaction", () => {
       "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Services.Created'",
     ).bind(serviceOrder!.id).first<{ total: number }>();
     expect(serviceEvent?.total).toBe(1);
+
+    const serviceId = serviceOrder!.id;
+    const startService = () => app.request(`/api/v1/services/${serviceId}/status`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${artisan.accessToken}`,
+        "Idempotency-Key": "01ARZ3NDEKTSV4RRFFQ69G5FC0",
+      },
+      body: JSON.stringify({ status: "in_progress" }),
+    }, workerEnv);
+    const started = await startService();
+    expect(started.status).toBe(204);
+    const startedReplay = await startService();
+    expect(startedReplay.status).toBe(204);
+
+    const persistedStarted = await env.DB.prepare("SELECT status FROM service_orders WHERE id=?")
+      .bind(serviceId).first<{ status: string }>();
+    expect(persistedStarted?.status).toBe("in_progress");
+    const startedEvents = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Services.StatusChanged'",
+    ).bind(serviceId).first<{ total: number }>();
+    expect(startedEvents?.total).toBe(1);
+
+    const completeService = () => app.request(`/api/v1/services/${serviceId}/status`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${customer.accessToken}`,
+        "Idempotency-Key": "01ARZ3NDEKTSV4RRFFQ69G5FC1",
+      },
+      body: JSON.stringify({ status: "completed" }),
+    }, workerEnv);
+    const completed = await completeService();
+    expect(completed.status).toBe(204);
+    const completedReplay = await completeService();
+    expect(completedReplay.status).toBe(204);
+
+    const persistedCompleted = await env.DB.prepare("SELECT status FROM service_orders WHERE id=?")
+      .bind(serviceId).first<{ status: string }>();
+    expect(persistedCompleted?.status).toBe("completed");
+    const completedEvents = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Services.StatusChanged'",
+    ).bind(serviceId).first<{ total: number }>();
+    expect(completedEvents?.total).toBe(2);
   }, 30_000);
 
   it("does not persist an idempotency replay when the preceding mutation changed no rows", async () => {
