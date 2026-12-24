@@ -109,3 +109,11 @@ This entry resolves stale historical descriptions without deleting their history
 - **CORS:** the Advertising Pages origin was missing from staging/production/loadtest config and has now been added in source. Runtime behavior remains unverified until authorized deployment and preflight checks.
 - **Core deploy trigger:** shared package changes now trigger Core's Pages workflow because Core consumes shared workspace code.
 - **Status ledger:** `PROJECT_STATE.md` was replaced with a current inventory and explicit VERIFIED / PLANNED / NOT VERIFIED labels. Older snapshots in Git history are historical, not current operational truth.
+
+
+## Authentication rate-limit implementation — 2026-12-24
+
+- **R-004 (security correction):** Account failed-login and per-IP ceilings are now checked in the same conditional D1 insert. This removes the count-then-insert race that allowed concurrent requests from separate IPs to pass the account check together.
+- **Behavior:** each attempt is provisionally unsuccessful until credential verification marks it successful. Consequently, a burst of more than five simultaneous valid logins for one account may be temporarily throttled while successful attempts finish; this conservative behavior is explicit and should be measured in authorized concurrency tests.
+- **Schema:** no migration required. Regression coverage was added for six concurrent failed attempts from distinct IPs; it has not been run under the active check hold.
+- **Status:** source committed and re-fetched; runtime correctness remains unverified pending release of the test hold.
