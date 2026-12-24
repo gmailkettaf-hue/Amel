@@ -138,3 +138,10 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Status: source re-fetched and verified; automated tests/builds not run.
 
 - The same unread notification badge is now present in the Artisan mobile Profile destination, using existing notification state; sign-out clears the in-memory list.
+
+
+### Easy improvement — frontend accessibility baseline
+
+- Customer, Artisan, Reels, Advertising and Admin now provide visible keyboard focus and respect the operating-system reduced-motion preference. Core already had both behaviors.
+- Artisan and Admin sign-in errors now expose alert semantics to assistive technologies; Customer already had this behavior.
+- Status: source re-fetched and verified; no automated tests/builds or runtime accessibility audit were run.
