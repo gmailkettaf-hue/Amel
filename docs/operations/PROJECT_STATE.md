@@ -222,3 +222,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Declared explicit `type="button"` for action/navigation controls and `type="submit"` for form submission controls across Customer, Artisan, Admin, Advertising and Reels.
 - Re-fetched and scanned the five application entry files: every button now has an explicit supported type, and no non-action button inside a form was assigned `type="button"`.
 - This prevents browser-default submit behavior from triggering unintentionally when action buttons are used near forms. No tests/build/CI or browser runtime verification was run.
+
+
+## Incremental UI reliability update — 2026-12-24
+
+- Reels comment panels now distinguish loading, successful empty results, and request failure. A failed comment fetch exposes an explicit retry action; comment submission refreshes through the same loading/error-aware path.
+- This is a frontend resilience improvement only. It does not change the Reels API contract, persistence model, or authorization.
+- Verification: source re-fetched after commit `7ba6ef33dbdbb3eeb8892b23f4a6ced8ec780fa6`; no test, typecheck, build, or CI was run under the current test hold.
