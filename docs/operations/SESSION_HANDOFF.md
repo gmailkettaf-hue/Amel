@@ -67,3 +67,12 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - The earlier handoff bullets claiming only Core had PWA assets and asking to run CI are historical and superseded. Use `docs/operations/PROJECT_STATE.md` as the current PWA inventory: all six apps have build-level PWA implementation/CI evidence; real-device acceptance remains open.
 - The user's later instruction pauses CI and all tests until the foundational edits are finished. Do not follow older handoff instructions to run CI now.
 - The Reels publication audit migration is `0023_reel_publication_audit.sql`; `0020_reel_publication_audit.sql` is only a placeholder comment preserving migration ordering. Outbox DLQ replay migration is `0021_outbox_dlq_replay.sql`. Neither migration has been applied.
+
+
+### Latest continuation delta — 2026-12-24
+
+- Admin now includes Catalog list/create/activate/deactivate flows, Reels report queue, general action audit, DLQ summary/list/replay, and expanded campaign creative review details.
+- Customer UI now surfaces bilingual profile preferences and saved-address create/default/delete operations. Reels now restores followed-publisher state from the new authenticated endpoint.
+- Reels moderation audit migration is `0023_reel_publication_audit.sql` (the `0020` file is a placeholder); DLQ replay metadata migration is `0021_outbox_dlq_replay.sql`.
+- Artisan role assignment relies on the existing `user_roles` database trigger to create the profile; no manual profile precondition is imposed by Admin.
+- Source files were re-fetched after updates. No typecheck, lint, build, tests, CI, migration execution or deployment has occurred.
