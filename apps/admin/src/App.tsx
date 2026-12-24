@@ -27,15 +27,15 @@ async function load(){
   ]);
   if(!isCurrent())return;
   setCases(moderation.cases);setNotifications(notificationResult.notifications);
-  try{const result=await api<{items:PendingReel[]}>("/api/v1/admin/reels/pending");if(!isCurrent())return;setPendingReels(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setPendingReels([]);setPartialErrors(current=>[...current,"مراجعة Reels"]);}}}
+  try{const result=await api<{items:PendingReel[]}>("/api/v1/admin/reels/pending");if(!isCurrent())return;setPendingReels(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingReels([]);setPartialErrors(current=>[...current,"مراجعة Reels"]);}}
   if(!isCurrent())return;
-  try{const result=await api<{items:ReelReport[]}>("/api/v1/admin/reels/reports");if(!isCurrent())return;setReelReports(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setReelReports([]);setPartialErrors(current=>[...current,"بلاغات Reels"]);}}}
+  try{const result=await api<{items:ReelReport[]}>("/api/v1/admin/reels/reports");if(!isCurrent())return;setReelReports(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setReelReports([]);setPartialErrors(current=>[...current,"بلاغات Reels"]);}}
   if(!isCurrent())return;
-  try{const result=await api<{items:PublicationAudit[]}>("/api/v1/admin/reels/publication-audit");if(!isCurrent())return;setPublicationAudit(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setPublicationAudit([]);setPartialErrors(current=>[...current,"سجل نشر Reels"]);}}}
+  try{const result=await api<{items:PublicationAudit[]}>("/api/v1/admin/reels/publication-audit");if(!isCurrent())return;setPublicationAudit(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPublicationAudit([]);setPartialErrors(current=>[...current,"سجل نشر Reels"]);}}
   if(!isCurrent())return;
-  try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/pending");if(!isCurrent())return;setPendingCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setPendingCampaigns([]);setPartialErrors(current=>[...current,"مراجعة الإعلانات"]);}}}
+  try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/pending");if(!isCurrent())return;setPendingCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingCampaigns([]);setPartialErrors(current=>[...current,"مراجعة الإعلانات"]);}}
   if(!isCurrent())return;
-  try{const result=await api<{users:AdminUser[]}>("/api/v1/admin/users");if(!isCurrent())return;setUsers(result?.users??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setUsers([]);setPartialErrors(current=>[...current,"قائمة الحسابات"]);}}}
+  try{const result=await api<{users:AdminUser[]}>("/api/v1/admin/users");if(!isCurrent())return;setUsers(result?.users??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setUsers([]);setPartialErrors(current=>[...current,"قائمة الحسابات"]);}}
   if(!isCurrent())return;
   try{
    const [result,summary]=await Promise.all([
@@ -56,9 +56,9 @@ async function load(){
    setItemCategoryId(current=>categories.categories?.some(item=>item.id===current&&item.isActive)?current:categories.categories?.find(item=>item.isActive)?.id||"");
   }catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setCatalogCategories([]);setCatalogItems([]);setPartialErrors(current=>[...current,"الكتالوج"]);}}
   if(!isCurrent())return;
-  try{const result=await api<{items:AuditLog[]}>("/api/v1/admin/audit");if(!isCurrent())return;setAuditLog(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setAuditLog([]);setPartialErrors(current=>[...current,"سجل الإدارة"]);}}}
+  try{const result=await api<{items:AuditLog[]}>("/api/v1/admin/audit");if(!isCurrent())return;setAuditLog(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setAuditLog([]);setPartialErrors(current=>[...current,"سجل الإدارة"]);}}
   if(!isCurrent())return;
-  try{const result=await api<PlatformMetrics>("/api/v1/admin/metrics");if(!isCurrent())return;setMetrics(result);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent())if(isCurrent()){setMetrics(null);setPartialErrors(current=>[...current,"مؤشرات المنصة"]);}}}
+  try{const result=await api<PlatformMetrics>("/api/v1/admin/metrics");if(!isCurrent())return;setMetrics(result);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setMetrics(null);setPartialErrors(current=>[...current,"مؤشرات المنصة"]);}}
  }catch (cause) { if (isStaleSessionRequest(cause)) return;if(isCurrent())setError(cause instanceof Error?cause.message:"تعذر تحميل بيانات الإدارة");}
  finally{if(isCurrent())setBusy(false);}
 }
