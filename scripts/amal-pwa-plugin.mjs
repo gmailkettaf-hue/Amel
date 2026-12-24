@@ -9,12 +9,11 @@ export function amalPwaPlugin({ appId }) {
     apply: "build",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
     transformIndexHtml(html) {
-      const registration = `<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error)); }); }</script>`;
-      return html.replace("</body>", registration + "</body>");
+      return html.replace("</body>", `<script src="/pwa-register.js" defer></script></body>`);
     },
     generateBundle(_options, bundle) {
       const outputs = Object.keys(bundle).filter(name => !name.endsWith(".map") && name !== "sw.js");
-      precache = [...new Set(["/", "/index.html", "/manifest.webmanifest", "/icons/amal.svg", ...outputs.map(name => "/" + name)])];
+      precache = [...new Set(["/", "/index.html", "/manifest.webmanifest", "/icons/amal.svg", "/pwa-register.js", ...outputs.map(name => "/" + name)])];
     },
     async closeBundle() {
       const digest = createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 10);
@@ -43,6 +42,8 @@ self.addEventListener("fetch", event => {
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/")) event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)));
 });`;
       await mkdir(outDir, { recursive: true });
+      const registration = `if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error)); }); }`;
+      await writeFile(resolve(outDir, "pwa-register.js"), registration, "utf8");
       await writeFile(resolve(outDir, "sw.js"), source, "utf8");
     }
   };
