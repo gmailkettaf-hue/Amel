@@ -205,3 +205,5 @@ No automated checks were run for this update because the current test hold remai
 - These are reliability improvements to existing Amel functionality; no API contract or database behavior changed.
 
 - Admin-side external campaign destinations opened in new tabs now use `noopener noreferrer`; this is a security hardening of the existing review UI, with no product/API changes.
+
+- Customer-side request guards are initialized within the Customer app component; follow-up correction committed as `21d22e378edaf9857601c9cf6f164d93debdf4f7`.
