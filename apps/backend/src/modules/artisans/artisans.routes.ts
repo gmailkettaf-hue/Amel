@@ -1,13 +1,13 @@
 import { Hono, type Context } from "hono";
-import { ValidationError } from "@amal/errors";
+
 import { emptyInputSchema } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { ArtisansService } from "./services/artisans.service";
 import { artisanOfferingCreateSchema, artisanProfileUpdateSchema, artisanSearchSchema, type ArtisanOfferingCreateInput, type ArtisanProfileUpdateInput, type ArtisanSearchInput } from "./schema";
 function svc(c:Context<AppEnv>){return new ArtisansService(c.env.DB);}
-function idParam(c:Context<AppEnv>){const id=c.req.param("id")??"";if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);return id;}
+function idParam(c:Context<AppEnv>){return requireUlidParam(c, "id");}
 export function registerArtisanRoutes(app:Hono<AppEnv>){
   app.get("/api/v1/artisans", validateInput(artisanSearchSchema, "query"), async c => {
     const input = c.get("validatedInput") as ArtisanSearchInput;
