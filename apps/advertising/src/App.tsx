@@ -120,7 +120,7 @@ export default function App() {
     creativesRequestRef.current += 1;
     updateSelectedId("");
     await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
-    setApiReady(null); setSection("overview");
+    setIdentifier(""); setPassword(""); setError(""); setNotice(""); setApiReady(null); setSection("overview");
   }
   async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement);
