@@ -1,11 +1,8 @@
 name: AMAL Staging Pages Preview Deploy
 
 on:
-  # Pages deployment is only allowed after an explicitly initiated Staging Deploy.
-  workflow_run:
-    workflows: ["AMAL Staging Deploy"]
-    types: [completed]
-    branches: [main]
+  # Pages deployment is manual-only; no deployment follows another workflow automatically.
+  workflow_dispatch:
 
 permissions:
   contents: read
