@@ -368,3 +368,14 @@ Migration 0021_mux_media_assets.sql remains unapplied. This change does not esta
 | Conversation hide/delete semantics | Participant list/history/send are implemented; per-user hide/mute/delete semantics need product-contract reconciliation. | PARTIAL / DECISION CHECK |
 
 No migrations, deployments, tests, builds, or Cloudflare configuration changes were made.
+
+## Frontend environment-link and Edge protection review — 2026-12-24
+
+| Area | Source/provider finding | Status |
+|---|---|---|
+| Core links in Staging | Staging Pages workflow omits the five app destination variables consumed by Core; relative fallback paths do not target the independent staging Pages projects. | GAP — SOURCE CONFIRMED |
+| Advertising/Reels return navigation | Both applications hard-code the production Core origin, so staging previews navigate to production. | GAP — SOURCE CONFIRMED |
+| Pages CSP / Service Workers | Six apps have restrictive script CSP; Reels adds the jsDelivr player origin. Checked-in workers bypass API requests and do not force `skipWaiting`. | SOURCE REVIEWED / RUNTIME UNVERIFIED |
+| Cloudflare Edge Rate Limiting | Connected account has no Zones and no custom account ruleset; only the managed free ruleset is listed. | UNVERIFIED / BLOCKED BY NO CONNECTED ZONE |
+
+No app/workflow source was changed because doing so could trigger the push-based Staging deployment. No provider configuration, deployment, migration, build, test, typecheck, lint, or CI was run.
