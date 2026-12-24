@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError, ValidationError } from "@amal/errors";
+import { emptyInputSchema } from "@amal/schemas";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
