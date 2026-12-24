@@ -342,3 +342,6 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/reels/src/App.tsx`: likes, follows, comments, Reel submissions, and long-running video uploads now capture the active session-action generation. Responses from actions started under a prior session are ignored after sign-out or a subsequent login; stale errors and upload status cannot overwrite the next session's UI. Sign-out invalidates pending comments/library/follow requests and resets upload state.
 - Commits: `d3559f7b3e32f8acca4b6628b719f84a25a42405`.
 - Source review only; tests, typecheck, build, CI, and browser validation remain unrun under the active test hold.
+
+
+- Follow-up: comment submission errors are also scoped to the same active Reel and session generation; a failed request from a Reel that has since been closed or switched no longer displays an unrelated error in the new panel. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
