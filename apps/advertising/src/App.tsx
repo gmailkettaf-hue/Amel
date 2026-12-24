@@ -60,9 +60,15 @@ export default function App() {
 
   const loadReports = useCallback(async (items: Campaign[], requestId: number) => {
     const result = await Promise.all(items.map(item =>
-      api<Report>(`/api/v1/advertising/campaigns/${item.id}/report`).catch(() => null)
+      api<Report>(`/api/v1/advertising/campaigns/${item.id}/report`).catch(cause => {
+        if (isStaleSessionRequest(cause)) throw cause;
+        return null;
+      })
     ));
-    if (requestId === workspaceRequestRef.current) setReports(result.filter((item): item is Report => item !== null));
+    if (requestId === workspaceRequestRef.current) {
+      setReports(result.filter((item): item is Report => item !== null));
+      if (result.some(item => item === null)) setError("تعذر تحميل نتائج بعض الحملات؛ أعد تحديث مساحة الإعلانات.");
+    }
   }, []);
 
   const loadWorkspace = useCallback(async () => {
