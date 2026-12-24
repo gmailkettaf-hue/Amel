@@ -56,6 +56,9 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Typecheck the selected staging commit
+        run: pnpm typecheck
+
       - name: Create a fresh encrypted staging backup
         run: bash scripts/backup-d1-encrypted.sh staging amal-staging
 
