@@ -41,3 +41,22 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 **Tests:** inspect the exact-SHA GitHub Actions run; execute typecheck, lint, architecture validation, unit/integration, E2E and workspace builds through CI.
 
 **Next single action:** continue with the unresolved product/implementation gaps in `PROJECT_STATE.md`; do not relabel them as contradictions or complete them without tests and runtime evidence.
+
+
+## Continuation checkpoint — 2026-12-24
+
+- All new work in this checkpoint was committed directly to `main`; no other branch was created, modified, merged or deleted.
+- Implemented source changes: auth email normalization; Outbox retry/DLQ replay and Admin monitoring; Reels follow-target validation, 24-hour view deduplication, publication/distribution write guards, Mux request-origin CORS and publication moderation audit; Admin account status/role management and Advertising campaign review metadata; Customer profile/address UI.
+- Added migrations `0020_reel_publication_audit.sql` and `0021_outbox_dlq_replay.sql`. They have **not** been applied to any database. The Reels publication review path and DLQ replay need these migrations before runtime use.
+- Updated `docs/amal-implementation-roadmap.md` and `docs/operations/PROJECT_STATE.md` with completed source changes and explicit blockers.
+- Verification was limited to re-fetching committed source files and confirming expected content. No tests, typecheck, lint, build, CI, migration, Staging deploy or Production deploy was run.
+- CI remains intentionally disabled/manual-only at the user's request. Do not execute it until explicitly asked.
+- Production deploy and Production D1 changes remain prohibited without explicit approval.
+
+### Next safe implementation targets
+
+1. Finish the Customer/Artisan product surfaces and remaining admin catalog operations only against their existing domain contracts.
+2. Do not implement email verification/password reset until a real sending provider is selected/configured; do not fake OTP delivery.
+3. Do not implement ad asset storage or media lifecycle outside the approved media ADR/provider/cost decision.
+4. Do not invent Jobs & Recruitment, payment, wallet, refund or billing semantics; these require explicit product/domain contracts.
+5. Once the user says the foundational edits are complete, run the requested validation sequence against the exact main SHA, apply additive migrations to the authorized non-production target, then proceed only with explicit staging/production permissions.
