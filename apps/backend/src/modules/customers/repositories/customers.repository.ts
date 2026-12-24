@@ -57,11 +57,14 @@ export class CustomersRepository {
       isDefault: input.isDefault ?? Boolean(current.is_default),
     };
     const statements: D1PreparedStatement[] = [];
-    if (values.isDefault) statements.push(this.db.prepare("UPDATE customer_addresses SET is_default = 0, updated_at = ? WHERE customer_id = ? AND id != ?").bind(now, userId, id));
+    if (values.isDefault) statements.push(this.db.prepare(`UPDATE customer_addresses SET is_default = 0, updated_at = ?
+      WHERE customer_id = ? AND id != ?
+        AND EXISTS (SELECT 1 FROM customer_addresses WHERE customer_id = ? AND id = ?)`).bind(now, userId, id, userId, id));
+    const updateIndex = statements.length;
     statements.push(this.db.prepare("UPDATE customer_addresses SET label = ?, commune = ?, address_line = ?, latitude = ?, longitude = ?, is_default = ?, updated_at = ? WHERE customer_id = ? AND id = ?").bind(values.label, values.commune, values.addressLine, values.latitude, values.longitude, values.isDefault ? 1 : 0, now, userId, id));
-    statements.push(...publishOutbox(this.db, { id: ulid(), aggregateId: userId, aggregateType: "CustomerAddress", eventType: "Customers.AddressUpdated", schemaVersion: 1, partitionKey: userId, payload: { addressId: id, userId }, createdAt: now }));
-    await this.db.batch(statements);
-    return true;
+    statements.push(...publishOutboxIfChanged(this.db, { id: ulid(), aggregateId: userId, aggregateType: "CustomerAddress", eventType: "Customers.AddressUpdated", schemaVersion: 1, partitionKey: userId, payload: { addressId: id, userId }, createdAt: now }));
+    const results = await this.db.batch(statements);
+    return results[updateIndex].meta.changes === 1;
   }
 
   async deleteAddress(userId: string, id: string): Promise<boolean> {
