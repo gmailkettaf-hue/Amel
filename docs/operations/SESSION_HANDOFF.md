@@ -591,3 +591,14 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Updated `docs/operations/PROJECT_STATE.md` to reflect that `.github/workflows/ci.yml` is deleted, not merely manual-only, and that CI/tests/typecheck/lint/build/architecture validation remain paused until explicit owner authorization.
 - Re-fetched the canonical status file and confirmed the stale manual-only wording was removed.
 - Commit: `0536a7339bca51113409c49fcb9b01ef629b223c`. No validation or release operation was run.
+
+### Larger-batch continuation — 2026-12-24
+
+- Re-read the live `main` branch before continuing. Verified HEAD at the start of this batch: `d8a4d557582c2a323758b3793efefaf785e3fcb3`.
+- Reconciled the latest operational history: CI workflow is deleted; all active deployment, migration, restore-drill, load-test and smoke-test workflows are manual-only; encrypted D1 backup is the sole scheduled workflow.
+- Reconfirmed release gates added to every independent production frontend deploy job and removal of the Production `experimental_mode` bypass.
+- Static backend review covered Accounts, Customers, Artisans, Catalog, Requests, Quotes, Services, Reviews, Messaging and Notifications. Existing unresolved permission-contract and block-history questions remain deliberately unchanged because they require product-owner decisions; no assumptions were introduced.
+- The current Notifications outbox consumer requires an explicit recipient except for the narrowly defined conversation-created event, and unsupported event types are acknowledged without creating user-facing notifications.
+- No tests, typecheck, lint, build, CI, migrations, D1 writes, Cloudflare configuration changes, secret operations or deployments were performed.
+- Remaining governance blockers: `main` branch protection is disabled and cannot be changed with the available GitHub actions. Validation remains paused until explicit authorization.
+- Continue with larger, coherent static-review batches and only commit fixes when the defect and intended behavior are unambiguous.
