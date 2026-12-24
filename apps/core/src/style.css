@@ -150,3 +150,5 @@ a.app-card:hover .app-card-arrow { transform: translate(-3px, -3px); color: #477
 .install-help p { margin: 7px 0 12px; color: #71849a; font-size: 11px; line-height: 1.9; }
 .install-help button { padding: 6px 13px; border: 0; border-radius: 8px; color: #fff; background: #315b82; font: inherit; font-size: 10px; cursor: pointer; }
 @media (max-width: 680px) { .header-actions { gap: 6px; } .install-button { padding: 8px 10px; font-size: 10px; } .admin-link { padding: 8px 9px; } }
+.install-button:disabled { cursor: default; opacity: .72; transform: none; }
+.install-error { position: absolute; z-index: 11; top: calc(100% + 10px); inset-inline-end: 0; width: min(285px, calc(100vw - 36px)); margin: 0; padding: 12px 14px; border: 1px solid #f1caca; border-radius: 12px; color: #8a3030; background: #fff5f5; font-size: 11px; line-height: 1.8; }
