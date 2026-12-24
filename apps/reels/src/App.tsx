@@ -328,8 +328,8 @@ export default function App() {
 
       {showLogin && (
         <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowLogin(false); }}>
-          <section className="login-modal" aria-labelledby="login-title">
-            <button className="modal-close" onClick={() => setShowLogin(false)} aria-label="إغلاق">×</button>
+          <section className="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+            <button type="button" className="modal-close" onClick={() => setShowLogin(false)} aria-label="إغلاق">×</button>
             <span className="eyebrow">حساب أمال</span><h2 id="login-title">تابع التفاعل مع المجتمع</h2>
             <p>المشاهدة عامة. سجّل الدخول للإعجاب والتعليق والوصول إلى مكتبتك.</p>
             <form onSubmit={signIn}>
@@ -337,7 +337,7 @@ export default function App() {
               <label>كلمة المرور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
               <button className="submit-login" disabled={busy}>{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</button>
             </form>
-            {error && <p className="modal-error">{error}</p>}
+            {error && <p className="modal-error" role="alert">{error}</p>}
           </section>
         </div>
       )}
