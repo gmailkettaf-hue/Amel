@@ -207,3 +207,14 @@ No automated checks were run for this update because the current test hold remai
 - Admin-side external campaign destinations opened in new tabs now use `noopener noreferrer`; this is a security hardening of the existing review UI, with no product/API changes.
 
 - Customer-side request guards are initialized within the Customer app component; follow-up correction committed as `21d22e378edaf9857601c9cf6f164d93debdf4f7`.
+
+
+## Incremental reliability update — 2026-12-24
+
+| Existing Amel behavior | Change | Status |
+|---|---|---|
+| Advertising campaign creative selection and loading | Discard stale creative-list responses, invalidate pending loads when selection is cleared or session ends, and preserve the user's current selection after asynchronous creative creation | IMPROVED / VERIFY |
+| Advertising campaign and creative forms | Capture the form element before asynchronous submission and reset that exact form only after success | IMPROVED / VERIFY |
+| Reels feed refresh and pagination | Ignore stale feed responses when a newer feed reload has started, preventing old pages from replacing or contaminating the current feed | IMPROVED / VERIFY |
+
+These are client-side reliability changes to existing Amel features. No Mona product requirement, API contract, database schema, media provider, or deployment behavior was changed. Source re-fetch verification only; automated tests/build/CI and browser checks remain unrun under the current test hold.
