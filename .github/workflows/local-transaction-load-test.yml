@@ -70,7 +70,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p "$RUNNER_TEMP/amal-local-d1"
-          nohup pnpm exec wrangler dev --local --env loadtest --var "JWT_SECRET:$JWT_SECRET" --var "AUTH_PEPPER:$AUTH_PEPPER" --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/amal-local-d1" > "$RUNNER_TEMP/amal-local-worker.log" 2>&1 &
+          # This Worker is local-only and uses an ephemeral local D1. Override the loadtest deployment setting so the deterministic OTP sender is enabled only in this isolated test process.
+          nohup pnpm exec wrangler dev --local --env loadtest --var "APP_ENV:test" --var "JWT_SECRET:$JWT_SECRET" --var "AUTH_PEPPER:$AUTH_PEPPER" --ip 127.0.0.1 --port 8787 --persist-to "$RUNNER_TEMP/amal-local-d1" > "$RUNNER_TEMP/amal-local-worker.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/amal-local-worker.pid"
           for attempt in $(seq 1 45); do
             if curl --silent --fail http://127.0.0.1:8787/health > "$RUNNER_TEMP/amal-local-health.json"; then
