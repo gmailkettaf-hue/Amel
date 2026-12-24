@@ -345,3 +345,14 @@ This section supersedes earlier statements in this file that no migrations were 
 
 
 - Follow-up: comment submission errors are also scoped to the same active Reel and session generation; a failed request from a Reel that has since been closed or switched no longer displays an unrelated error in the new panel. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
+
+
+## Session isolation, navigation accessibility, and PWA hardening — 2026-12-24
+
+- `shared/ui/src/index.ts`: authenticated API responses are now bound to the session generation that initiated them. Responses from a replaced or signed-out session are rejected with the typed `StaleSessionRequestError`; Customer, Artisan, Admin, Reels, and Advertising suppress this expected cancellation rather than displaying a misleading error in the next session.
+- Customer and Artisan brand links now return to their actual `#home` section; Admin brand links return to its application root instead of a no-op `#` anchor.
+- Reels: the media player now exposes an accessible title/label, and its feed/library navigation buttons expose their selected state through `aria-pressed`. The external Mux player script is deferred to avoid blocking HTML parsing.
+- All six application static hosting header files now set `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`, while preserving existing cache directives.
+- All six checked-in public service-worker fallbacks use a new cache namespace and cache same-origin shell/assets after successful fetches, enabling offline reuse of assets not present in the initial fallback precache. Production builds continue to generate their versioned worker through `scripts/amal-pwa-plugin.mjs`, which precaches the emitted build assets.
+- Commits include: `4aea7f237f1bcec32f75ad10ff54cab54db1a484`, `0e8093571343ba82c6bfbd6c70b678aea895fc91`, `edf1ebfc17fa2a62a9fbd7138978a94cfd1467a7`, `3a3b56464a483f35f2b01500f7d668476464699d`, `f4fee79cbf9cca4e58aa80e020541ae17f785784`, `a4cc7e297f9133fba546eda7b80b058471ea3efe`, `e52ba0b8603fa7c185629349e4aa9a652003819d`, `9f91783e9858922eb28393fe3a9949d2b9b3126b`, `4c4c0d721ca9183d9d1980d319ff6a1942f6cb15`, `c83687b7a4d09a5422c0be02aa14511ad62f64dc`, `7877ab7d690abdda860651a92ecc77701e3a978b`, `ae01e8e7291c9dd42b22a042264a0d5a41647c6e`, plus the six service-worker and six static-header commits from this review.
+- Source re-fetch verification only. Automated tests, typecheck, build, CI, and browser checks remain unrun under the active test hold. No API routes, database schemas, migrations, deployments, or paid services were changed.
