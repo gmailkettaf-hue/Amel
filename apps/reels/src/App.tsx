@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; controls?: boolean; playsinline?: boolean }>;
+const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
 import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Reel = {
@@ -23,6 +23,9 @@ export default function App() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [feed, setFeed] = useState<Reel[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const viewedReels = useRef(new Set<string>());
   const [comments, setComments] = useState<Comment[]>([]);
   const [active, setActive] = useState("");
   const [body, setBody] = useState("");
@@ -36,10 +39,12 @@ export default function App() {
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
 
-  async function loadFeed() {
+  async function loadFeed(cursor?: string) {
     try {
-      const result = await api<{ items: Reel[] }>("/api/v1/reels/feed?limit=20");
-      setFeed(result.items);
+      const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
+      const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
+      setFeed(current => cursor ? [...current, ...result.items] : result.items);
+      setNextCursor(result.nextCursor);
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
@@ -121,6 +126,22 @@ export default function App() {
       setLibrary(result.items);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
+    }
+  }
+
+  async function submitReel(id: string) {
+    setUploadBusy(true);
+    setError("");
+    setUploadStatus("جارٍ إرسال المقطع إلى المراجعة…");
+    try {
+      await api(`/api/v1/reels/${id}/submit`, { method: "POST" });
+      setUploadStatus("تم إرسال المقطع للمراجعة الإدارية.");
+      await loadLibrary();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر إرسال المقطع للمراجعة");
+      setUploadStatus("");
+    } finally {
+      setUploadBusy(false);
     }
   }
 
@@ -213,7 +234,14 @@ export default function App() {
           {feed.map((reel, index) => (
             <article className="reel-card" key={reel.reel_id}>
               <div className="reel-media">
-                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} controls playsinline /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
+                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} controls playsinline onPlay={() => {
+                  if (session && !viewedReels.current.has(reel.reel_id)) {
+                    viewedReels.current.add(reel.reel_id);
+                    void api(`/api/v1/reels/${reel.reel_id}/view`, { method: "POST" }).then(() => {
+                      setFeed(items => items.map(item => item.reel_id === reel.reel_id ? { ...item, view_count: item.view_count + 1 } : item));
+                    }).catch(() => viewedReels.current.delete(reel.reel_id));
+                  }
+                }} /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
@@ -234,6 +262,7 @@ export default function App() {
             </article>
           ))}
           {!feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
+          {nextCursor && <div className="feed-more"><button disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
         </section>
       ) : (
         <section className="library">
@@ -245,7 +274,7 @@ export default function App() {
             {uploadStatus && <p role="status">{uploadStatus}</p>}
           </form>}
           {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button onClick={() => setShowLogin(true)}>تسجيل الدخول</button></div> :
-            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span></article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
+            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span>{(item.publication_state === "draft" || item.publication_state === "processing") && <button disabled={uploadBusy} onClick={() => void submitReel(item.id)}>إرسال للمراجعة</button>}</article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
               <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
         </section>
       )}

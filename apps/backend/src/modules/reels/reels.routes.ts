@@ -42,6 +42,16 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
  });
  app.get("/api/v1/reels/me/library",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
+ app.post("/api/v1/reels/:id/submit",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c);
+  const id=reelId(c),r=await ensureOwner(c,id);
+  if(r.publication_state!=="draft"&&r.publication_state!=="processing")throw new ConflictError("Reel is not eligible for review");
+  const media=await c.env.DB.prepare("SELECT id FROM media_assets WHERE id=? AND owner_id=? AND status='ready' LIMIT 1").bind(r.media_asset_id,c.get("auth").userId).first<{id:string}>();
+  if(!media)throw new ConflictError("A completed video upload is required before review");
+  if(r.publication_state==="draft")await service(c).transitionPublication(id,"draft","processing");
+  await service(c).transitionPublication(id,"processing","pending_review");
+  return c.json({id,state:"pending_review"});
+ });
  app.delete("/api/v1/reels/:id",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
  app.post("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({liked:await service(c).like(id,c.get("auth").userId)});});
  app.delete("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
