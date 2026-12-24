@@ -549,3 +549,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لا تزال إعدادات المراقبة/Logpush بحاجة إلى قرار يراعي التكلفة والخصوصية. لم يتم تفعيل أي خدمة مدفوعة أو تغيير إعدادات Cloudflare.
 - **الحالة: التدقيق الفني للإعدادات المتاحة مكتمل؛ التهيئة الإدارية غير مكتملة بسبب حدود أدوات الاتصال وقرارات لم تُعتمد.** لا تُفعّل R2 أو Logpush أو خدمات مدفوعة، ولا تغيّر حماية GitHub أو إعدادات الإنتاج، دون صلاحية/قرار مناسب.
 
+
+
+### المرحلة 8 — متابعة تدقيق Cloudflare (2026-12-24)
+
+- اكتملت قراءة توصيل Workers المنشورة: كل Worker مربوط بقاعدة D1 المنفصلة الخاصة ببيئته؛ الإنتاج وStaging لديهما جدولا Cron (`*/5 * * * *` و`0 3 * * *`)، بينما Loadtest بلا Cron.
+- Workers الثلاثة على `standard` وCompatibility Date `2024-12-01`، دون Compatibility Flags. Logs وTraces معطلة، وObservability غير مضبوط. لم تُغيّر هذه الإعدادات.
+- تمت مراجعة أسماء Secret bindings فقط دون قراءة القيم. وجود `STAGING_OTP_BYPASS` في Worker Staging يحتاج تحققاً مستقلاً من القيمة والسلوك؛ لا يمكن استنتاج أنه آمن أو مفعّل من الاسم وحده. أسرار Mux في Production لا تتجاوز بوابة التفعيل البرمجية.
+- قواعد D1 الثلاث: Production وStaging في EU، وLoadtest بلا Jurisdiction محدد؛ Read Replication معطلة للجميع. توجد Time Travel bookmarks عند الفحص، لكنها ليست دليلاً على نسخة احتياطية مستقلة أو اختبار استعادة ناجح.
+- لا توجد Custom Domains لأي Pages project؛ جميعها تعتمد على `pages.dev`. جميع المشاريع الستة تسجل `fail_open=true`. متغيرات Production وPreview المسجلة وأسماءها موثقة في تقرير التدقيق، دون إظهار القيم.
+- لا توجد D1/KV/R2/Queue/Service bindings ضمن إعدادات Pages الستة. KV وQueues وZones فارغة على مستوى الحساب. R2 ما زال غير مفعّل، وواجهته تطلب تفعيله من Dashboard؛ لم يتم تفعيله.
+- واجهة Worker usage-model أعادت HTTP 415؛ القيمة `standard` مؤكدة من Script Settings الناجح. تم إرسال بلاغ Cloudflare بالمعرّف `de4187ff-f2d1-400a-af1a-5650af1b4e8b`.
+- **لا تغيير إنتاجي:** لا تفعيل خدمات، ولا تعديل إعدادات، ولا نشر، ولا migrations، ولا D1 writes أو restores. تبقى قرارات Observability/Logpush وR2/domains وأي تعديل runtime معلقة على موافقة منفصلة ومراجعة الأثر.
