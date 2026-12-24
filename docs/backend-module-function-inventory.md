@@ -109,3 +109,10 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Service status transitions and customer quote decisions now use the conditional insert after their conditional Outbox chain. A failed/concurrently-lost state transition therefore cannot leave a successful-looking replay record.
 - Quote submission retains the unconditional idempotency insert because its quote row is inserted as the first statement in the same batch.
 - Added a regression test source case proving that a zero-row mutation does not persist an idempotency record. Test execution remains paused; this is source-level only.
+
+
+## Service lifecycle idempotency regression coverage — 2026-12-24
+
+- Extended the Quotes transaction integration test through the accepted service order: artisan scheduled → in_progress, then customer in_progress → completed.
+- Each transition is submitted twice with the same participant-scoped key; the test source asserts replayed 204 responses, final persisted state, and one Outbox event per transition.
+- This adds direct source coverage for the Services idempotency path without running the test. Runtime validation remains pending.
