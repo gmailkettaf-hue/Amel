@@ -279,3 +279,16 @@ These changes harden the existing session flow without changing login methods, r
 | Reels feed pagination | Prevent duplicate requests for the same cursor during rapid repeated activation | IMPROVED / VERIFY |
 
 No user-facing product capability or backend contract was changed. Automated validation remains pending under the active test hold.
+
+
+### Logout data isolation — 2026-12-24
+
+| Application | Logout behavior improvement | Status |
+|---|---|---|
+| Customer | Clear private profile, address, message, and authentication drafts while retaining public artisan discovery | IMPROVED / VERIFY |
+| Artisan | Clear profile, service, quote, message, and authentication drafts | IMPROVED / VERIFY |
+| Admin | Clear dashboard data, catalog drafts, search input, and authentication fields | IMPROVED / VERIFY |
+| Reels | Clear account-specific likes/follows, library, comment/upload drafts, selected file, and credentials | IMPROVED / VERIFY |
+| Advertising | Clear campaigns/reports/creative state, account identifier, password, and transient notices | IMPROVED / VERIFY |
+
+These changes prevent one account's private interface state from remaining visible after sign-out; they do not change public content or backend data.
