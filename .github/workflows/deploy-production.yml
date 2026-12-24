@@ -1,6 +1,7 @@
 name: AMAL Production Deploy
 
 on:
+  # Production deployment is deliberately manual; a restore drill never deploys production.
   workflow_dispatch:
     inputs:
       experimental_mode:
@@ -12,10 +13,6 @@ on:
         description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit (required unless experimental mode is enabled)"
         required: false
         type: string
-  workflow_run:
-    workflows: ["AMAL Production Backup Restore Drill"]
-    types: [completed]
-    branches: [main]
 permissions:
   contents: read
   actions: read
@@ -26,7 +23,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
