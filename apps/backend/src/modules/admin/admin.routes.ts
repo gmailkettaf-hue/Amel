@@ -46,9 +46,9 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const adminId=c.get("auth").userId,now=Date.now();
   const results=await executeAdminBatch(c.env.DB,[
    c.env.DB.prepare(`INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,metadata,created_at,status,attempts,last_error)
-    SELECT d.id,d.aggregate_id,d.aggregate_type,d.event_type,d.schema_version,d.partition_key,d.payload,d.metadata,d.created_at,'pending',0,NULL
+    SELECT d.id,d.aggregate_id,d.aggregate_type,d.event_type,d.schema_version,d.partition_key,d.payload,d.metadata,?,'pending',0,NULL
     FROM _outbox_dlq d WHERE d.id=? AND d.partition_key IS NOT NULL
-      AND NOT EXISTS(SELECT 1 FROM _outbox current WHERE current.id=d.id)`).bind(id),
+      AND NOT EXISTS(SELECT 1 FROM _outbox current WHERE current.id=d.id)`).bind(now,id),
    c.env.DB.prepare("DELETE FROM _outbox_dlq WHERE id=? AND changes()=1").bind(id),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'outbox.replayed','outbox_event',?,NULL,? WHERE changes()=1").bind(ulid(),adminId,id,now),
   ]);
