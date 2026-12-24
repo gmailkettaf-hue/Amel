@@ -23,6 +23,7 @@ export default function App() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [feed, setFeed] = useState<Reel[]>([]);
+  const [feedLoading, setFeedLoading] = useState(true);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const viewedReels = useRef(new Set<string>());
@@ -53,6 +54,7 @@ export default function App() {
   }
 
   async function loadFeed(cursor?: string) {
+    if (!cursor) setFeedLoading(true);
     try {
       const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
       const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
@@ -61,6 +63,8 @@ export default function App() {
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
+    } finally {
+      if (!cursor) setFeedLoading(false);
     }
   }
 
@@ -297,7 +301,8 @@ export default function App() {
               </div>
             </article>
           ))}
-          {!feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
+          {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
+          {!feedLoading && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
           {nextCursor && <div className="feed-more"><button disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
         </section>
       ) : (
