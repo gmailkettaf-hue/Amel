@@ -276,3 +276,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/reels/src/App.tsx`: feed requests now discard stale initial-feed and pagination responses after a newer feed reload begins, preventing an older page from replacing or appending to a newer feed.
 - Commits: `15bd18397170e6fc7bcf2a89623b621caa56defd`, `409aaf36518bb5813032643c90a9dca15ce16f71`, `5119a88395d66856b06a868ba7e85afa8bfbb350`.
 - Source-level verification only; tests, typecheck, build, CI, and browser validation remain intentionally unrun under the current test hold. No API, database, provider, or deployment changes were made.
+
+
+## Workspace and library request ordering — 2026-12-24
+
+- Advertising workspace refreshes now carry a request version across campaign, review-queue, and report loading. Responses and loading/error state from an older refresh are ignored; signing out invalidates pending workspace and creative requests.
+- Reels following and personal-library loads now discard stale responses. Signing out invalidates pending following/library requests and clears the personal library, preventing data from a previous session from repopulating the signed-out view.
+- Commits: `953b2fb9117679862a1e4ce164b6158972394eb9`, `9f766f8686d0ed40f22beac7aa68482a69a535df`.
+- Source-level review only; automated checks remain on hold. No API, database, provider, or deployment changes were made.
