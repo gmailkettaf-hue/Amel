@@ -324,3 +324,14 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/reels/src/App.tsx`: a comment submission is bound to the Reel and draft active at submission time. Switching or closing the comments panel prevents the delayed response from clearing a newer draft or refreshing the wrong comment panel. Pagination also blocks duplicate requests for the same cursor before React state updates.
 - Commits: `0c2981af4c7e84c0d5e95e28abcd694eda58a81f`, `41a45703072c16ca5db5c05df62570fc46bd2d5b`, `c67a73c6e9a9f219cf67ac06004fc350a51fbc71`.
 - Source review only; tests/typecheck/build/CI remain on hold.
+
+
+## Sign-out private-state cleanup — 2026-12-24
+
+- Customer sign-out now clears profile preferences, private form drafts, address inputs, message drafts, and authentication inputs while preserving public artisan discovery results.
+- Artisan sign-out clears profile fields, service/quote drafts, message drafts, and authentication inputs in addition to account data.
+- Admin sign-out clears authentication inputs, catalog form drafts, search text, and transient notices/errors alongside dashboard data.
+- Reels sign-out clears account-specific like/follow state, comment and upload drafts, selected upload file, and credentials.
+- Advertising sign-out clears the account identifier, password, notices, and workspace state.
+- Commits: `a133d2ea2d340923b83cda9486eff6448c9d1a9b`, `cd16c6c8f378e3fc84b52f7f394f1d4731ae0c60`, `831d67b4da472cf87cc421a8058835ccf1f2f69f`, `7f2039781f3e028a66663385f68ec7931bd0ff17`, `7ad5f94157c5c93a7ae0afef0ca4e3cbbcc24e48`.
+- This is client-side privacy cleanup; public discovery remains available after customer logout. Automated checks remain on hold.
