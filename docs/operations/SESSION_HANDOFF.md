@@ -553,3 +553,11 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Audited all 20 workflow files: no remaining push triggers or automatic workflow-run chains for deployment, restore drills, load tests, or live smoke checks. Encrypted D1 backup remains scheduled; all deployments, restore drills, smoke checks, and load tests are manual-only.
 - Reviewed `deploy-production.yml`: it still exposes an explicitly selected `experimental_mode` input that bypasses commercial approval and the pre-deploy restore-drill gate, while retaining Production environment approval, encrypted backup, and post-deploy checks. It is manual-only and was not invoked. This is a release-policy exception, not an automatic deployment path; left unchanged pending product-owner decision.
 - Branch protection remains disabled (`protected=false`). No tests/build/typecheck/lint/CI, migrations, deployment, or live smoke checks were run.
+
+
+### Per-job commercial deployment gate correction — 2026-12-24
+
+- Source review found two production frontend workflows where only one of the two independent jobs enforced `scripts/check-commercial-release.mjs`: Artisan in `deploy-customer-artisan.yml` and Admin in `deploy-advertising-admin.yml` could previously deploy without the commercial release gate.
+- Added the same fail-closed commercial release check to the Artisan and Admin jobs. Customer and Advertising already had the gate. Re-fetched both workflow files and confirmed each now contains two gate invocations (one per deploy job).
+- This closes a bypass in the production frontend release workflow without deploying anything. Manual dispatch and Production Environment approval remain required.
+- No workflow was run; no tests, builds, migrations, deployments, or live checks were initiated.
