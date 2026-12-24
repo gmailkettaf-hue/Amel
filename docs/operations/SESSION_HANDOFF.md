@@ -353,7 +353,7 @@ Reviewed the account/session guard and the Accounts, Requests, Quotes, Services,
 Next: when deployment is explicitly authorized, fix Core's staging app destinations and replace the Advertising/Reels hard-coded Core links with an environment-configured Core URL; add build-output assertions for the expected staging origins before deploying. Separately connect/identify the intended DNS Zone before configuring and verifying zone-level Edge Rate Limiting.
 
 
-### Live production/staging reconciliation — 2026-12-24 16:30 UTC
+### Live production/staging reconciliation — 2026-12-24
 
 This read-only Cloudflare/D1 audit supersedes prior handoff notes that migrations `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql` were not applied anywhere.
 
