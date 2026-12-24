@@ -122,3 +122,10 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Both bars use the device safe-area inset and are limited to mobile widths; desktop navigation remains unchanged.
 - This is an additive UI-only improvement. It does not change routes, backend contracts, data, or existing marketplace functions.
 - Status: source updated and re-fetched from `main`; automated tests/builds were not run in this pass.
+
+
+### Additional easy-improvement progress — Reels feed
+
+- Reels feed now displays a loading status during the initial feed request and only shows the empty-feed state after loading has completed.
+- This avoids confusing loading with an actually empty public feed and preserves the existing pagination behavior.
+- Status: source change verified by re-fetch from `main`; automated tests/builds not run.
