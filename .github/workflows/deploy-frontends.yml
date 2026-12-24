@@ -42,6 +42,7 @@ jobs:
       VITE_REELS_APP_URL: https://amal-reels.pages.dev
       VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
       VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
+      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
     steps:
       - name: Checkout
         uses: actions/checkout@v4

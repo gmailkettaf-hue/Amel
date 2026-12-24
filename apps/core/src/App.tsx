@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { api } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 
@@ -9,7 +11,15 @@ const appSymbols: Record<string, string> = {
   admin: "⌘",
 };
 
+type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string };
+
 export default function App() {
+  const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
+  useEffect(() => {
+    void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory")
+      .then(result => setSponsored(result.items))
+      .catch(() => setSponsored([]));
+  }, []);
   const publicApps = appEntries.filter((entry) => entry.id !== "admin");
   const adminApp = appEntries.find((entry) => entry.id === "admin");
 
@@ -111,9 +121,24 @@ export default function App() {
               <span className="art-word">AMAL</span>
             </div>
             <div className="ad-copy">
-              <span className="ad-overline">مساحة مخصصة للحملات</span>
-              <h3>أفكار جديدة.<br /><em>فرص أقرب.</em></h3>
-              <p>هنا تظهر الحملات الإعلانية الممولة بعد اعتمادها.</p>
+              {sponsored[0] ? (
+                <a href={sponsored[0].destination_url} target="_blank" rel="noreferrer" onClick={() => {
+                  void api("/api/v1/advertising/events", {
+                    method: "POST",
+                    body: JSON.stringify({ creativeId: sponsored[0].creative_id, event: "click", surface: "core" }),
+                  }).catch(() => undefined);
+                }}>
+                  <span className="ad-overline">إعلان ممول · حملة معتمدة</span>
+                  <h3>{sponsored[0].title}</h3>
+                  <p>اكتشف العرض من المعلن مباشرة.</p>
+                </a>
+              ) : (
+                <>
+                  <span className="ad-overline">مساحة مخصصة للحملات</span>
+                  <h3>أفكار جديدة.<br /><em>فرص أقرب.</em></h3>
+                  <p>ستظهر هنا الحملات الإعلانية بعد اعتمادها.</p>
+                </>
+              )}
             </div>
             <span className="ad-corner-mark" aria-hidden="true">أ</span>
             <span className="ad-index">01 / DISPLAY</span>
