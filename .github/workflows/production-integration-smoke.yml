@@ -1,15 +1,8 @@
 name: AMAL Production Integration Smoke
 
 on:
-  # Production smoke checks remain scheduled or manually initiated, not push-triggered.
+  # Live production smoke checks are manual-only while validation is paused.
   workflow_dispatch:
-  schedule:
-    - cron: "17 * * * *"
-  workflow_run:
-    workflows:
-      - AMAL Frontend Pages Deploy
-      - AMAL Production Backup Restore Drill
-    types: [completed]
 
 permissions:
   contents: read
