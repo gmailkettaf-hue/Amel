@@ -495,7 +495,7 @@ Protected endpoints must apply auth, role, permission, and input-validation midd
 
 ## 12. أمر التنفيذ للـ AI
 
- > "اعتمد `CONSTITUTION.md` (v6.15) كمرجع وحيد لبناء منصة AMAL النهائية الكاملة، لا نسخة MVP. ريلز والإعلانات ضمن النطاق الأساسي ولا يجوز تأجيلهما. نفّذ بالترتيب:
+ > "اعتمد `CONSTITUTION.md` (v6.16) كمرجع وحيد لبناء منصة AMAL النهائية الكاملة، لا نسخة MVP. ريلز والإعلانات ضمن النطاق الأساسي ولا يجوز تأجيلهما. نفّذ بالترتيب:
 >
 > 1. إنشاء هيكل Monorepo و`tsconfig.base.json` و`wrangler.toml`
 > 2. تنفيذ `MVP-FOUNDATION v1.2` (`0001_foundation.sql`, `0002_idempotency.sql`, `shared/errors`, `shared/logging`, `shared/auth` DI, `shared/events` مع Cron كل 5 دقائق وحذف `LIMIT 500`, CSP متكيّف حسب البيئة + Security Headers)
@@ -518,4 +518,4 @@ Protected endpoints must apply auth, role, permission, and input-validation midd
 |7|Token reuse detection|Post-MVP|Backend|`v1.1`|
 |8|Frontend application isolation|`ADR-007` معتمد؛ تبقى مطابقة التنفيذ (pipelines والاختبارات والتنقل) ضمن فحوص القبول المستمرة|Architecture|مستمر؛ لا يعاد فتح القرار دون ADR بديل|
 
-**نهاية الدستور — الإصدار 6.15 (تثبيت الفروع المحمية وتسوية الجرد التشغيلي)**
+**نهاية الدستور — الإصدار 6.16 (تثبيت الفروع المحمية وتسوية الجرد التشغيلي)**
