@@ -11,15 +11,64 @@ const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
   admin: ["accounts:read:self", "accounts:read:any", "accounts:block", "accounts:unblock", "catalog:manage", "admin:moderation:manage"],
   super_admin: ["*"],
 };
-function middleware(operation: (context: Context<AppEnv>, next: () => Promise<void>) => Promise<void>): Middleware { return operation as Middleware; }
+
+function middleware(operation: (context: Context<AppEnv>, next: () => Promise<void>) => Promise<void>): Middleware {
+  return operation as Middleware;
+}
+
 export const accountsAuth: AuthGuard = {
-  requireAuth() { return middleware(async (context, next) => {
-    const authorization=context.req.header("Authorization"),token=authorization?.startsWith("Bearer ")?authorization.slice(7).trim():"";
-    if(!token)throw new UnauthorizedError("Bearer access token is required");
-    if(!context.env.JWT_SECRET||context.env.JWT_SECRET.length<32)throw new ServiceUnavailableError("JWT_SECRET is not configured");
-    const auth=await verifyAccessToken(token,context.env.JWT_SECRET);if(!auth)throw new UnauthorizedError("Access token is invalid or expired");
-    context.set("auth",auth);await next();
-  });},
-  requireRole(roles:string[]){return middleware(async(context,next)=>{const auth=context.get("auth") as AuthContext|undefined;if(!auth)throw new UnauthorizedError();if(!auth.roles.some(role=>roles.includes(role)))throw new ForbiddenError("Role is not allowed");await next();});},
-  requirePermission(permission:string){return middleware(async(context,next)=>{const auth=context.get("auth") as AuthContext|undefined;if(!auth)throw new UnauthorizedError();const allowed=auth.roles.some(role=>ROLE_PERMISSIONS[role as Role]?.includes("*")||ROLE_PERMISSIONS[role as Role]?.includes(permission));if(!allowed)throw new ForbiddenError("Permission is not allowed");await next();});},
+  requireAuth() {
+    return middleware(async (context, next) => {
+      const authorization = context.req.header("Authorization");
+      const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      if (!token) throw new UnauthorizedError("Bearer access token is required");
+      if (!context.env.JWT_SECRET || context.env.JWT_SECRET.length < 32) {
+        throw new ServiceUnavailableError("JWT_SECRET is not configured");
+      }
+
+      const tokenAuth = await verifyAccessToken(token, context.env.JWT_SECRET);
+      if (!tokenAuth?.userId) throw new UnauthorizedError("Access token is invalid or expired");
+
+      // JWT claims may outlive an account suspension or a role change. Resolve both
+      // from the database on every authenticated request so revocation is immediate.
+      const account = await context.env.DB.prepare(
+        "SELECT status FROM users WHERE id = ? LIMIT 1",
+      ).bind(tokenAuth.userId).first<{ status: string }>();
+      if (!account || account.status !== "active") {
+        throw new UnauthorizedError("Account is unavailable");
+      }
+
+      const roleRows = await context.env.DB.prepare(
+        "SELECT role FROM user_roles WHERE user_id = ? ORDER BY role",
+      ).bind(tokenAuth.userId).all<{ role: string }>();
+      const roles = roleRows.results.map(row => row.role).filter((role): role is Role =>
+        role === "customer" || role === "artisan" || role === "admin" || role === "super_admin"
+      );
+      if (roles.length === 0) throw new ForbiddenError("Account has no active role");
+
+      const auth: AuthContext = { ...tokenAuth, roles };
+      context.set("auth", auth);
+      await next();
+    });
+  },
+  requireRole(roles: string[]) {
+    return middleware(async (context, next) => {
+      const auth = context.get("auth") as AuthContext | undefined;
+      if (!auth) throw new UnauthorizedError();
+      if (!auth.roles.some(role => roles.includes(role))) throw new ForbiddenError("Role is not allowed");
+      await next();
+    });
+  },
+  requirePermission(permission: string) {
+    return middleware(async (context, next) => {
+      const auth = context.get("auth") as AuthContext | undefined;
+      if (!auth) throw new UnauthorizedError();
+      const allowed = auth.roles.some(role =>
+        ROLE_PERMISSIONS[role as Role]?.includes("*") ||
+        ROLE_PERMISSIONS[role as Role]?.includes(permission)
+      );
+      if (!allowed) throw new ForbiddenError("Permission is not allowed");
+      await next();
+    });
+  },
 };
