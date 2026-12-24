@@ -218,3 +218,13 @@ No automated checks were run for this update because the current test hold remai
 | Reels feed refresh and pagination | Ignore stale feed responses when a newer feed reload has started, preventing old pages from replacing or contaminating the current feed | IMPROVED / VERIFY |
 
 These are client-side reliability changes to existing Amel features. No Mona product requirement, API contract, database schema, media provider, or deployment behavior was changed. Source re-fetch verification only; automated tests/build/CI and browser checks remain unrun under the current test hold.
+
+
+### Further client reliability improvements — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Advertising workspace refresh | Campaign, review-queue, and report results are applied only for the latest refresh; sign-out invalidates pending workspace loads | IMPROVED / VERIFY |
+| Reels following and personal library | Stale responses are discarded and pending requests are invalidated on sign-out; the library is cleared on logout | IMPROVED / VERIFY |
+
+These changes preserve current product behavior and do not alter Mona requirements, API contracts, database schema, or external services. Source-level review only; automated checks remain unrun.
