@@ -323,7 +323,7 @@ export default function App() {
           <button type="button" className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button type="button" className="account-button" onClick={async () => { libraryRequestRef.current += 1; followingRequestRef.current += 1; await logout(); setSession(null); setFollowedPublishers({}); setLibrary([]); setTab("feed"); }}>تسجيل الخروج</button>
+          <button type="button" className="account-button" onClick={async () => { libraryRequestRef.current += 1; followingRequestRef.current += 1; await logout(); setSession(null); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody(""); setPhone(""); setPassword(""); setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
