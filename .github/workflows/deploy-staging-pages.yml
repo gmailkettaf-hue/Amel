@@ -1,6 +1,19 @@
 name: AMAL Staging Pages Preview Deploy
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/core/**"
+      - "apps/customer/**"
+      - "apps/artisan/**"
+      - "apps/reels/**"
+      - "apps/advertising/**"
+      - "apps/admin/**"
+      - "shared/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-staging-pages.yml"
   workflow_run:
     workflows: ["AMAL Staging Deploy"]
     types: [completed]
@@ -15,7 +28,7 @@ concurrency:
 
 jobs:
   deploy-preview:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
