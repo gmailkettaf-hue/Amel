@@ -130,3 +130,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 
 - All buttons in Customer, Artisan, Admin, Advertising and Reels now declare an explicit type. Action buttons use `type="button"`; form submit controls use `type="submit"`.
 - Re-fetched source scan confirms no missing button types and no non-action form button incorrectly marked as a plain button. Automated tests/build/CI and browser runtime checks were not run.
+
+
+## 2026-12-24 continuation
+
+- On `main`, Reels comment loading now has explicit loading, empty, and failure states, with a retry action. Comment submission reuses the same fetch path.
+- Commit: `7ba6ef33dbdbb3eeb8892b23f4a6ced8ec780fa6` (`fix(reels): expose comment loading and retry states`).
+- No API/schema/provider/deployment changes. Tests, typecheck, build, and CI remain intentionally unrun under the current test hold.
+- Next: continue low-risk source review; defer major auth, media-provider, Jobs & Recruitment, and data-model changes.
