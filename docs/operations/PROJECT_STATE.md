@@ -92,7 +92,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## 6. Next execution order
 
-1. Run CI on the exact latest `main` SHA and fix any failures.
+1. **Validation hold:** do not run CI, tests, typecheck, lint, architecture validation or builds until the owner explicitly lifts the hold. The empty `.github/workflows/ci.yml` was deleted on 2026-12-24; restoring a validation workflow and executing it require explicit authorization.
 2. Complete real-device PWA update, interrupted-work, failed-install and rollback acceptance for all six apps; the build-level implementation and CI contract now pass.
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
 4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
@@ -133,7 +133,7 @@ The following additions were committed directly to `main` after the recorded bas
 - Admin: super-admin-only user listing, account suspension/reactivation and role assignment (excluding super_admin grants) were added with audit/outbox records. Campaign review queue now includes creative metadata. Admin UI includes campaign review, Reels publication audit, account management and Outbox DLQ tools.
 - Customer: profile preferences and saved-address management are now surfaced in the Customer UI.
 - At the earlier source-only review, migrations `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql` had not yet been applied. The 2026-12-24 live database audit below supersedes that snapshot.
-- By the user's explicit instruction, CI and all tests remain paused; `.github/workflows/ci.yml` is currently manual-only with no jobs and no push/pull_request triggers. Do not run it or tests until the user explicitly asks.
+- By the user's explicit instruction, CI and all tests remain paused. `.github/workflows/ci.yml` was deleted on 2026-12-24 because GitHub registered zero-job push runs despite its manual-only definition. Do not restore or run CI, tests, typecheck, lint, architecture validation or builds until the user explicitly authorizes validation.
 - No Staging or Production deployment occurred in this pass. Production remains separate and requires explicit approval.
 
 ### Still blocked or not implemented
