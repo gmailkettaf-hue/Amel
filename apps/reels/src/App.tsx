@@ -31,6 +31,7 @@ export default function App() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsLoadFailed, setCommentsLoadFailed] = useState(false);
+  const commentsRequestRef = useRef(0);
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
   const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("");
@@ -142,22 +143,27 @@ export default function App() {
   }
 
   async function loadComments(id: string) {
+    const requestId = ++commentsRequestRef.current;
     setCommentsLoading(true);
     setCommentsLoadFailed(false);
     setComments([]);
     try {
       const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${id}/comments`);
-      setComments(result.comments);
+      if (requestId === commentsRequestRef.current) setComments(result.comments);
     } catch (cause) {
-      setCommentsLoadFailed(true);
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
+      if (requestId === commentsRequestRef.current) {
+        setCommentsLoadFailed(true);
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
+      }
     } finally {
-      setCommentsLoading(false);
+      if (requestId === commentsRequestRef.current) setCommentsLoading(false);
     }
   }
 
   async function openComments(id: string) {
     if (active === id) {
+      commentsRequestRef.current += 1;
+      setCommentsLoading(false);
       setActive("");
       return;
     }
@@ -200,14 +206,15 @@ export default function App() {
   async function comment(event: React.FormEvent) {
     event.preventDefault();
     if (!session) { setShowLogin(true); return; }
-    if (!active || !body.trim()) return;
+    const targetReelId = active;
+    if (!targetReelId || !body.trim()) return;
     try {
-      await api(`/api/v1/reels/${active}/comments`, {
+      await api(`/api/v1/reels/${targetReelId}/comments`, {
         method: "POST",
         body: JSON.stringify({ body }),
       });
       setBody("");
-      await loadComments(active);
+      if (active === targetReelId) await loadComments(targetReelId);
       await loadFeed();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
@@ -345,11 +352,11 @@ export default function App() {
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
-                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button type="button" className="follow-button" onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
+                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button type="button" className="follow-button" aria-label={followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء متابعة الناشر" : "متابعة الناشر"} onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
                 {reel.caption && <p className="caption">{reel.caption}</p>}
                 <div className="reel-actions">
                   <button type="button" onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
-                  <button type="button" onClick={() => void openComments(reel.reel_id)}>التعليقات <span>{reel.comment_count}</span></button>
+                  <button type="button" onClick={() => void openComments(reel.reel_id)} aria-expanded={active === reel.reel_id} aria-label={`التعليقات، ${reel.comment_count}`}>التعليقات <span>{reel.comment_count}</span></button>
                   <span className="views">{reel.view_count} مشاهدة</span>
                 </div>
                 {active === reel.reel_id && (
