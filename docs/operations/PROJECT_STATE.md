@@ -190,3 +190,5 @@ This section supersedes earlier statements in this file that no migrations were 
 - The count derives from the existing notifications response and updates when a notification is marked read. Customer sign-out clears the in-memory notification list.
 - No conversation unread count was added: the current conversations API response inspected for this change does not expose a verified per-user unread count.
 - Source-only; no tests/build/CI/runtime validation was run.
+
+- Follow-up: the Artisan mobile Profile destination now displays the same unread in-app notification count, and sign-out clears its in-memory notification list. Both Customer and Artisan badges use existing notification data; neither invents a message unread count.
