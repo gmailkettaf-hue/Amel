@@ -58,7 +58,7 @@ The approved additive target is email/password registration and login without SM
 
 Current blocker: migration `0003_accounts.sql` defines `users.phone` as `NOT NULL UNIQUE`; `0019_user_email.sql` only adds nullable email and its unique index. The user row, repository types, account response, login throttling, and owner-bootstrap logic still assume a phone value. Do not use synthetic phone values or remove legacy phone/OTP behavior.
 
-The migration and implementation prerequisites are documented in [Email/Password Registration — Safe Migration Assessment](../../../../docs/architecture/email-password-registration-migration.md). Email-only registration remains BLOCKED until the schema strategy is proven against an isolated database containing the complete migration chain and representative dependent rows.
+The migration and implementation prerequisites are documented in [Email/Password Registration — Safe Migration Assessment](../../../../../docs/architecture/email-password-registration-migration.md). Email-only registration remains BLOCKED until the schema strategy is proven against an isolated database containing the complete migration chain and representative dependent rows.
 
 ## 8. Test plan and Definition of Done
 - Existing tests: password hash/verify, JWT sign/verify, phone normalization, rate limits and role guards.
