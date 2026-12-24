@@ -90,7 +90,8 @@ test("customer can sign in and submit a service request", async ({ page }) => {
   await page.getByLabel("نوع الخدمة").selectOption("cat-1");
   await page.getByLabel("عنوان الطلب").fill("إصلاح تسرب ماء");
   await page.locator("#request textarea").fill("تسرب في المطبخ يحتاج إلى إصلاح");
-  await page.getByLabel("البلدية", { exact: false }).last().fill("العلمة");
+  await page.locator("#request").getByLabel("البلدية").fill("العلمة");
   await page.getByRole("button", { name: "إرسال الطلب" }).click();
+  expect(submitted).toBe(true);
   await expect(page.getByText(/تم إرسال طلبك بنجاح/)).toBeVisible();
 });
