@@ -22,6 +22,7 @@ export const advertisingCreativeInputSchema = z.object({
 }).strict();
 export const advertisingReviewInputSchema = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
 export const advertisingEventInputSchema = z.object({ trackingToken: z.string().min(40).max(2048) }).strict();
+export const advertisingInventoryQuerySchema = z.object({ surface: z.enum(["core", "reels"]).default("core") }).strict();
 type CampaignInput = z.infer<typeof advertisingCampaignInputSchema>;
 type CreativeInput = z.infer<typeof advertisingCreativeInputSchema>;
 
@@ -120,7 +121,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id, status });
   });
-  app.get(base + "/inventory", async c => {
+  app.get(base + "/inventory", validateInput(advertisingInventoryQuerySchema, "query"), async c => {
+    const { surface } = c.get("validatedInput") as z.infer<typeof advertisingInventoryQuerySchema>;
     const secret = c.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
     const now = Date.now();
@@ -128,8 +130,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(now, now).all();
     const items = await Promise.all((rows.results as Array<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>).map(async row => ({
       ...row,
-      impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface: "core" }, now),
-      clickToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "click", surface: "core" }, now),
+      impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface }, now),
+      clickToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "click", surface }, now),
     })));
     return c.json({ items, generatedAt: now, contractVersion: 2 });
   });
