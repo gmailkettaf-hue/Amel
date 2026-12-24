@@ -430,6 +430,21 @@ export function getAuth(): AuthGuard {
 - **لا حاجة لجداول صلاحيات ديناميكية (`permissions` / `role_permissions`) في MVP** — تُنفذ وفق متطلبات الحوكمة النهائية.
 - **الجداول الأساسية (6):** `users`, `user_credentials`, `sessions`, `user_roles`, `verification_tokens`, `login_attempts` (مع `user_blocks` للحظر العام).
 
+
+
+### 9.1 Feature permissions — 2026-12-24
+
+The fixed role-to-permission map in `apps/backend/src/modules/accounts/auth.guard.ts` includes these feature permissions:
+
+| Permission | Customer | Artisan | Admin | Super-admin |
+|---|---:|---:|---:|---:|
+| `reels:interact` | Yes | Yes | Yes | Wildcard |
+| `reels:publish` | No | Yes | Yes | Wildcard |
+| `advertising:campaign:manage` | Yes | Yes | Yes | Wildcard |
+| `admin:moderation:manage` | No | No | Yes | Wildcard |
+
+Protected endpoints must apply auth, role, permission, and input-validation middleware in that order. Public reads and public advertising delivery/event ingestion remain public only where explicitly defined by their module contracts.
+
 ## 10. معايير الاختبار والـ CI
 
 - **Unit:** Vitest | **Integration:** Vitest + `vitest-pool-workers` | **E2E:** Playwright.
@@ -504,17 +519,3 @@ export function getAuth(): AuthGuard {
 |8|Frontend application isolation|`ADR-007` معتمد؛ تبقى مطابقة التنفيذ (pipelines والاختبارات والتنقل) ضمن فحوص القبول المستمرة|Architecture|مستمر؛ لا يعاد فتح القرار دون ADR بديل|
 
 **نهاية الدستور — الإصدار 6.15 (تثبيت الفروع المحمية وتسوية الجرد التشغيلي)**
-
-
-### 9.1 Feature permissions — 2026-12-24
-
-The fixed role-to-permission map in `apps/backend/src/modules/accounts/auth.guard.ts` includes these feature permissions:
-
-| Permission | Customer | Artisan | Admin | Super-admin |
-|---|---:|---:|---:|---:|
-| `reels:interact` | Yes | Yes | Yes | Wildcard |
-| `reels:publish` | No | Yes | Yes | Wildcard |
-| `advertising:campaign:manage` | Yes | Yes | Yes | Wildcard |
-| `admin:moderation:manage` | No | No | Yes | Wildcard |
-
-Protected endpoints must apply auth, role, permission, and input-validation middleware in that order. Public reads and public advertising delivery/event ingestion remain public only where explicitly defined by their module contracts.
