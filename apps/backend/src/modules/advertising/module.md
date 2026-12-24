@@ -32,3 +32,8 @@ No payment provider, wallet, billing, ad auction, targeting profile, media uploa
 - Public inventory and signed event-ingestion endpoints remain public by design and validate their query/body schemas.
 - `advertising:campaign:manage` is granted to customer, artisan, and admin roles. Super-admin retains wildcard permission.
 - Protected routes follow auth → role → permission → input validation.
+
+
+## Database ownership
+
+Advertising owns `advertising_campaigns`, `advertising_creatives`, `advertising_events`, and `advertising_event_rate_limits`. The event-integrity migration adds the nonce and IP-window rate-limit records; other modules must consume Advertising through its public HTTP contract or exported module API, not query these tables directly.
