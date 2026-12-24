@@ -379,3 +379,18 @@ No migrations, deployments, tests, builds, or Cloudflare configuration changes w
 | Cloudflare Edge Rate Limiting | Connected account has no Zones and no custom account ruleset; only the managed free ruleset is listed. | UNVERIFIED / BLOCKED BY NO CONNECTED ZONE |
 
 No app/workflow source was changed because doing so could trigger the push-based Staging deployment. No provider configuration, deployment, migration, build, test, typecheck, lint, or CI was run.
+
+
+## Live deployment/schema parity and operational controls — 2026-12-24
+
+| Area | Live evidence | Status |
+|---|---|---|
+| Production Worker parity | Production Worker version 12 was created 09:28 UTC; the current main changes for Advertising event integrity, Outbox DLQ replay metadata and Reel publication audit were committed later. | BLOCKED — DEPLOYED VERSION STALE RELATIVE TO MAIN |
+| Production D1 schema | 21 migration records; missing Advertising event integrity, Outbox DLQ replay metadata and Reel publication audit schema. Direct schema reads confirm missing `advertising_event_rate_limits`, `event_nonce`, `_outbox_dlq.partition_key` and `reel_publication_audit`. | BLOCKED — SCHEMA DRIFT |
+| Staging D1 schema | 25 migration records and all four schema elements above. | SCHEMA PRESENT / RUNTIME ACCEPTANCE NOT RUN |
+| Loadtest D1 schema | 24 migration records; Reel publication audit migration is absent. | PARTIAL |
+| Worker observability | Cloudflare API reports Workers Logs and Traces disabled for production and staging; `logpush=false`. | GAP — CONFIGURATION NOT ENABLED/VERIFIED |
+| Staging OTP bypass | Secret binding exists; its value is not visible through read-only metadata. | VERIFY SECRET VALUE / KEEP FAIL-CLOSED |
+| Mux credentials | Production Worker has Mux secret bindings; no credential values were read. Upload activation remains guarded off by default in source. | CREDENTIALS PRESENT / FEATURE NOT APPROVED |
+
+Production migration/deployment is not authorized by this audit. No database or Cloudflare configuration was changed.
