@@ -1,11 +1,8 @@
 name: AMAL Production Backup Restore Drill
 
 on:
+  # Restore drill creates/deletes disposable D1 resources; manual dispatch only.
   workflow_dispatch:
-  workflow_run:
-    workflows: ["AMAL Staging Deploy"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
