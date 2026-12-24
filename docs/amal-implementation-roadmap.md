@@ -369,6 +369,7 @@
 - نجح نشر Worker على Staging وفحوصات الصحة.
 - نجح فحص CORS على واجهات Staging، والتحقق من عقد مخزون الإعلانات contractVersion: 2، ورفض رمز إعلان غير صالح بالاستجابة 403.
 - نجح بناء ونشر تطبيقات Pages الست على فرع Cloudflare Preview staging، وتأكدت حالة النشر success لكل مشروع، مع تضمين عنوان API الخاص بـ Staging في ملفات البناء.
+- مرجع النسخة المنشورة: commit `8f3f607b1c0a13985e18dde0af3f848faa39643d`. سجلات GitHub Actions: Restore Drill `51586545788`، Staging Deploy `51586744881`، Pages Preview `51586856559`، CORS Smoke `51586856745`؛ وجميعها اكتملت بنجاح.
 
 روابط Staging الحالية:
 
