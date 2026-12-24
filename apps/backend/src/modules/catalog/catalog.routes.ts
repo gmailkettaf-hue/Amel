@@ -44,6 +44,17 @@ function itemIdParam(context: Context<AppEnv>): string {
 export function registerCatalogRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/catalog";
 
+  const admin = accountsAuth.requireRole(["admin", "super_admin"]);
+  const manageCatalog = accountsAuth.requirePermission("catalog:manage");
+
+  app.get(`${base}/admin/categories`, accountsAuth.requireAuth(), admin, manageCatalog, validateInput(emptyInputSchema, "none"), async context =>
+    context.json({ categories: await service(context).listAdminCategories() }, 200),
+  );
+
+  app.get(`${base}/admin/items`, accountsAuth.requireAuth(), admin, manageCatalog, validateInput(emptyInputSchema, "none"), async context =>
+    context.json({ items: await service(context).listAdminItems() }, 200),
+  );
+
   app.get(`${base}/categories`, validateInput(emptyInputSchema, "none"), async context =>
     context.json({ categories: await service(context).listCategories() }, 200),
   );
