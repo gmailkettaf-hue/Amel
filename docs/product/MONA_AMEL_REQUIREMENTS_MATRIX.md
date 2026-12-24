@@ -183,3 +183,9 @@ No automated checks were run for this update because the current test hold remai
 - Customer, Artisan and Admin notification collections use polite live regions for asynchronous updates.
 - These changes improve assistive-technology and mobile autofill behavior without altering account rules, API contracts, or stored data.
 - Status: source re-fetched from `main`; automated tests/build/CI and real assistive-technology checks were not run.
+
+## PWA installation UX — 2026-12-24
+
+- Install flow now handles native browser prompt errors, presents an accessible error with a manual fallback, and offers manual instructions after a dismissed prompt. The install action is disabled after installation is confirmed.
+- Evidence: `apps/core/src/InstallButton.tsx` and `apps/core/src/style.css`; commits `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
+- Status: source-level change and re-fetch verification complete; browser behavior and automated checks remain unverified under the current test hold.
