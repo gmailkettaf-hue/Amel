@@ -25,6 +25,9 @@ export class ReelsService {
   listFollowing(userId:string){return this.repository.listFollowing(userId);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
   unfollow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.unfollow(userId,type,publisherId);}
+  async submitDraftForReview(id:string){
+    if(!await this.repository.submitDraftForReview(id))throw new ConflictError("Reel is not eligible for review or its state changed");
+  }
   async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,actorId?:string){
     if(!canTransitionPublicationState(current,next))throw new ConflictError(`Invalid Reel publication transition: ${current} -> ${next}`);
     if(!await this.repository.transitionPublication(id,current,next,this.policy.freeActiveReelsPerArtisan,Date.now(),actorId)){
