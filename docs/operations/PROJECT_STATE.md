@@ -587,3 +587,14 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Source-only review; no code runtime behavior, migrations, database, Cloudflare configuration, secrets, workflows or deployments changed. No tests, typecheck, lint, architecture validator, build or CI were run under the active hold.
 - Status: **OWNERSHIP MAP UPDATED / ADMIN MODULE BOUNDARY NONCONFORMANT / NOT FUNCTIONALLY VERIFIED**.
 
+
+
+### Admin cross-module SQL remediation — 2026-12-24
+
+- Refactored Admin's cross-domain queries and account commands behind owning public module APIs: Accounts now exposes admin account listing/metrics and prepared role/status command statements; Advertising and Reels expose their own metrics queries.
+- Admin still composes account-owned statements with its own `admin_actions_log` statement in one D1 batch, preserving atomic state-change + audit + Outbox behavior without issuing SQL against Accounts-owned tables.
+- Added `prepareOutboxReplay` to `shared/events`; Admin now loads the DLQ record and delegates the `_outbox` insert statement to the shared Outbox owner, then atomically deletes the DLQ row and writes the Admin audit entry. Admin no longer contains a direct `_outbox` insert.
+- Re-fetched the changed source files from `main`; static inspection confirms `admin.routes.ts` no longer references Accounts-owned `users/user_roles`, Advertising-owned `advertising_campaigns`, or Reels-owned `reels`, and no longer contains `INSERT INTO _outbox`.
+- Updated Accounts and Admin module contracts to describe the public APIs and ownership boundaries.
+- No tests, typecheck, lint, architecture validator, build or CI were run under the active hold. No migration, database, Cloudflare resource, secret, or deployment was changed.
+- Status: **SOURCE REFACTORED / NOT AUTOMATED-VALIDATED**. The next safe source-only task is to inspect all other module files for cross-module SQL and direct shared Outbox inserts, then reconcile the remaining contracts.
