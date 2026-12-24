@@ -184,6 +184,26 @@ describe("Accounts service", () => {
       .rejects.toBeInstanceOf(TooManyRequestsError);
   });
 
+  it("enforces the account failure ceiling atomically across concurrent IPs", async () => {
+    const accounts = service();
+    const attempts = await Promise.all(Array.from({ length: 6 }, async (_, index) => {
+      try {
+        await accounts.login({ phone: "0551234567", password }, {
+          ...meta,
+          ip: `198.51.100.${index + 1}`,
+        });
+        return "success";
+      } catch (error) {
+        if (error instanceof TooManyRequestsError) return "limited";
+        if (error instanceof UnauthorizedError) return "unauthorized";
+        throw error;
+      }
+    }));
+
+    expect(attempts.filter(result => result === "unauthorized")).toHaveLength(5);
+    expect(attempts.filter(result => result === "limited")).toHaveLength(1);
+  });
+
   it("creates and removes global user blocks with ownership-scoped queries", async () => {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)")
