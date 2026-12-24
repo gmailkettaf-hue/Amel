@@ -21,7 +21,7 @@ async function token(userId: string, roles: string[]) {
   return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET)).token;
 }
 
-function headers(accessToken?: string) {
+function headers(accessToken?: string): Record<string, string> {
   return accessToken ? { Authorization: "Bearer " + accessToken } : {};
 }
 
