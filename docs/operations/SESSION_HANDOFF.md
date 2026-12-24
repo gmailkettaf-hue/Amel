@@ -147,3 +147,9 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Added polite live-region semantics to notification lists in Customer, Artisan and Admin; Admin password field now declares `current-password`.
 - Verified the updated source by re-fetching all three frontend files from `main`.
 - Automated tests, typecheck, build, CI, and screen-reader/device validation remain unrun under the current hold. Continue with additive UI-only improvements; do not change authentication contracts or schema in this pass.
+
+## 2026-12-24 — PWA installation recovery
+
+- Hardened the shared install control against rejected browser install prompts, exposed a readable error state, and show manual installation instructions after dismissal. The install button becomes disabled after installation; the browser `appinstalled` event clears stale error state.
+- Updated core styles for disabled and error states. Commits: `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
+- Source re-fetch verification only. No tests, typecheck, build, CI, or live browser install test was performed.
