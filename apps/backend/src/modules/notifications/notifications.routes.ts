@@ -2,7 +2,7 @@ import { executeNotificationBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { emptyInputSchema } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
 
@@ -69,7 +69,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>) {
   app.patch(base + "/:id/read", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     await c.env.DB.prepare(
       "UPDATE notifications SET read_at=? WHERE id=? AND user_id=?",
-    ).bind(Date.now(), c.req.param("id"), c.get("auth").userId).run();
+    ).bind(Date.now(), requireUlidParam(c, "id"), c.get("auth").userId).run();
     return c.body(null, 204);
   });
 }
