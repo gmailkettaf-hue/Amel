@@ -246,3 +246,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/core/src/style.css`: added disabled-state and error-message presentation.
 - Commits: `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
 - Verification: source files re-fetched from `main`; no test/build/CI or real browser installation flow was run.
+
+## Reels concurrency and external-link hardening — 2026-12-24
+
+- `apps/reels/src/App.tsx`: added request-version guards to comment loading so a slower response for a previously opened Reel cannot overwrite the currently selected Reel's comments or loading/error state. Closing the active comments view invalidates the pending request. Comment submission captures its target Reel and refreshes its comments only if the comments view has not changed while the request was in flight.
+- Reels follow controls now expose an explicit accessible name, and comment toggles expose `aria-expanded` plus a count-aware accessible name.
+- `apps/core/src/App.tsx` and `apps/advertising/src/App.tsx`: external links opened in a new tab now explicitly use `rel="noopener noreferrer"`.
+- Commits: `ae2dbb688a8ba58961a220d66bb957f47eb0e7a8`, `ea1b20c5e1d9bf54c0b70a922aaa136b89584bed`, `8f901023303e67b7f1823ec792859cb44ddafa28`, `23d1825dd4e48eeed21ee539fa86391b1dbdc9d5`.
+- Verification is source-level only; tests/build/CI and browser/screen-reader validation were not run.
