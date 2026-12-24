@@ -69,7 +69,10 @@ export async function verifyAdvertisingTrackingToken(
       payload.expiresAt <= now ||
       payload.expiresAt > now + 6 * 60 * 1000
     ) return null;
-    const valid = await crypto.subtle.verify("HMAC", await hmacKey(secret), decodeBase64Url(signature), encoder.encode(encoded));
+    const signatureBytes = decodeBase64Url(signature);
+    const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
+    new Uint8Array(signatureBuffer).set(signatureBytes);
+    const valid = await crypto.subtle.verify("HMAC", await hmacKey(secret), signatureBuffer, encoder.encode(encoded));
     return valid ? payload as AdvertisingTrackingPayload : null;
   } catch {
     return null;
