@@ -357,7 +357,7 @@ export default function App() {
                     {commentsLoading ? <p className="no-comments" role="status" aria-live="polite">جارٍ تحميل التعليقات…</p> :
                       commentsLoadFailed ? <div role="alert"><p className="no-comments">تعذر تحميل التعليقات.</p><button type="button" onClick={() => void loadComments(reel.reel_id)}>إعادة المحاولة</button></div> :
                       comments.length ? comments.map((item) => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
-                    <form onSubmit={comment}><input value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim() || commentsLoading || commentsLoadFailed}>نشر</button></form>
+                    <form onSubmit={comment}><input aria-label="اكتب تعليقاً" value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim() || commentsLoading || commentsLoadFailed}>نشر</button></form>
                   </div>
                 )}
               </div>
