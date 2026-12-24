@@ -311,3 +311,11 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - `AccountsRepository.recordLoginAttempt` now atomically checks the IP ceiling (10/15m) and account-failure ceiling (5/30m) while inserting one provisional attempt. Successful authentication marks that attempt successful; failed attempts remain counted.
 - Added a concurrency regression test covering six simultaneous failures from distinct IPs. It is committed but not run because the automated-check hold remains active.
 - Conservative behavior: in-flight attempts temporarily count as failures until successful login marks them successful. No migration, test execution, build, CI, deployment, or D1 operation.
+
+
+### Media-provider fail-closed guard — 2026-12-24
+
+- Both legacy Mux upload creation and status polling now require MUX_UPLOADS_ENABLED=true; credentials alone cannot activate those routes.
+- The binding is optional and unset by default. No provider credentials/bindings were configured and no provider API was called.
+- This preserves ADR-005's media deferral. Do not set the flag, apply migration 0021_mux_media_assets.sql, provision storage, or deploy media functionality without a superseding media decision and explicit cost approval.
+- Source re-fetch only; no tests/build/CI/runtime checks, deployment, or D1 operation.
