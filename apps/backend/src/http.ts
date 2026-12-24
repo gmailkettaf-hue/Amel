@@ -59,7 +59,7 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
 
 export function requireUlidParam(context: Context<AppEnv>, field: string): string {
   const value = context.req.param(field) ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(value)) {
+  if (!/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value)) {
     throw new ValidationError([{ field, code: "invalid_format" }]);
   }
   return value;
