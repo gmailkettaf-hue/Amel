@@ -48,3 +48,11 @@ Constitution 6.7: no paid media provider is connected or provisioned during curr
 - Admin review, report triage, and audit endpoints continue to require admin role plus `admin:moderation:manage`.
 - `reels:interact` is granted to customer, artisan, and admin roles; `reels:publish` is granted to artisan and admin. Super-admin retains wildcard permission.
 - Protected routes must use the canonical middleware order: auth → role → permission → input validation.
+
+
+## Atomic review submission — 2026-12-24
+
+- Submitting a ready draft now moves `draft → processing → pending_review` through one D1 batch rather than two independent transactions.
+- The second state update is conditional on the first update changing exactly one row, preventing a concurrent state change from interleaving between the two transitions.
+- Existing `processing → pending_review` retry path remains available for records already in processing.
+- Service-level regression coverage was added; tests remain unexecuted under the active validation hold.
