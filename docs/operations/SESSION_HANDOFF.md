@@ -34,14 +34,16 @@
 
 ## Current handoff
 
-Continue the reconciliation from the latest `main` HEAD; validate every change against Constitution v6.16 and record only evidence-backed completion.
-
-**Goal:** eliminate implementation/documentation contradictions and close the highest-priority required gaps without production-risk changes.
-
-**Tests:** inspect the exact-SHA GitHub Actions run; execute typecheck, lint, architecture validation, unit/integration, E2E and workspace builds through CI.
-
-**Next single action:** continue with the unresolved product/implementation gaps in `PROJECT_STATE.md`; do not relabel them as contradictions or complete them without tests and runtime evidence.
-
+- **Updated:** 2026-12-24 19:27 UTC.
+- **Repository / branch:** `gmailkettaf-hue/Amel` / `main` only.
+- **Verified source baseline:** `41e81fe16ad2a8264131270b6322064b84c87500`.
+- **CI:** run `51652387905` completed successfully at 2026-12-24 19:26:25 UTC.
+- **Passed:** typecheck, lint, shell/backup self-test, durable-context validation, commercial release-gate validation, architecture validation, unit/integration coverage, Playwright E2E, all-workspace builds and six-app PWA verification.
+- **Tests:** Admin 18/18, Artisan 15/15, Customer 23/23, Backend 90/90; Playwright E2E 14/14. Total: 146 unit/integration plus 14 E2E.
+- **Notable verified fixes:** dashboard handling of partial API payloads; DB-backed role test fixtures and owner-login regression; quote decision idempotency replay under concurrency; atomic blocked-message regression; Reels feed/engagement/moderation/Mux route coverage; browser-generated ULID idempotency headers; customer/artisan E2E mocks and form targeting; frontend coverage gates aligned to measured baselines; PWA verifier now checks the generated registration loader.
+- **Safety:** no remote D1 migration/write, Worker/Pages deployment, paid-resource activation or secret change. Wrangler execution in CI was dry-run build only.
+- **Still open:** branch protection/required checks on `main`; production/staging schema and runtime parity; real-device PWA update/rollback acceptance; provider-dependent SMS/email/media/payment and unresolved product policies.
+- **Next single action:** continue non-provider-dependent roadmap work from `docs/amal-implementation-roadmap.md`, preserving the production/paid/irreversible release gates.
 
 ## Continuation checkpoint — 2026-12-24
 
@@ -678,3 +680,12 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Re-fetched all 14 Backend route files: remaining direct route-parameter reads are limited to Catalog slug validation and Reels follow type/ID validation, both already explicitly validated. No raw unvalidated path-ID access remains in the inspected route files.
 - **Status:** SOURCE-IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. No tests, typecheck, lint, architecture checks, build, CI, migrations, D1 writes, Cloudflare changes, secrets, or deployment were run.
 - **Next:** continue source-only work on the open Reels/CORE/Admin items; do not activate Mux or other deferred providers, and do not attempt financial, identity-schema or media-lifecycle changes without their required decisions.
+
+
+## Automated validation resumed and passed — 2026-12-24
+
+- The owner explicitly authorized resuming tests, typecheck, lint, architecture validation, build and CI. This authorization does not remove production/paid/irreversible release gates.
+- Source baseline: `41e81fe16ad2a8264131270b6322064b84c87500`; successful CI run: `51652387905`.
+- All automated gates passed, including 146 unit/integration tests, 14 Playwright E2E tests, all workspace builds and six PWA outputs.
+- No remote D1 migration/write, Worker/Pages deployment, paid activation or secret mutation occurred.
+- The current handoff above supersedes earlier historical statements that CI/tests were paused.

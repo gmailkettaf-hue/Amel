@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-24; source/CI baseline `450984b62537f3332bcd9ce22574936e0d4d7964` (CI run `51366890317` passed); current documentation commit follows in `docs/release-readiness.md`  
+**Last reconciled:** 2026-12-24; source baseline `41e81fe16ad2a8264131270b6322064b84c87500` (CI run `51652387905` passed); current documentation reconciliation follows on `main`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.16 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -61,7 +61,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## 3. Important verified gaps and contradictions
 
-1. **PWA implementation:** all six apps now have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51366890317` verified all six built outputs. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
+1. **PWA implementation:** all six apps now have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51652387905` verified all six built outputs. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
 2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
 3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
 4. **CORS runtime:** repository source includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run `51337069471`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
@@ -660,3 +660,17 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - The shared validator preserves the established structured `ValidationError` shape and the same canonical 26-character Crockford ULID alphabet. Catalog slugs retain their dedicated schema validation; Reels follow publisher type/ID retain their existing explicit validation and error behavior.
 - Re-fetched all 14 Backend route files from GitHub. No unvalidated raw route-ID reads remain in those files.
 - **Status:** SOURCE-IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. Tests, typecheck, lint, architecture checks, build, CI, D1 changes, migrations, Cloudflare mutations, secrets and deployment were not run.
+
+
+## Automated validation resumed and passed — 2026-12-24
+
+- **Owner authorization:** the owner explicitly resumed automated validation and authorized the previously paused checks and source fixes. This does not authorize production deployment, remote D1 migrations/writes, paid provisioning, secret rotation or irreversible actions.
+- **Verified source baseline:** `41e81fe16ad2a8264131270b6322064b84c87500` on `main`.
+- **CI evidence:** GitHub Actions run `51652387905`, completed successfully at 2026-12-24 19:26:25 UTC.
+- **Passed gates:** locked dependency installation; TypeScript typecheck; lint; D1 backup-encryption self-test; durable-context validation; commercial-release-gate validation; architecture validation; unit/integration tests with coverage; Playwright E2E; all-workspace builds; and six-app PWA output verification.
+- **Test counts:** Admin 18, Artisan 15, Customer 23 and Backend 90 tests passed (146 unit/integration tests); Playwright E2E passed 14/14.
+- **PWA evidence:** all six apps (Core, Customer, Artisan, Reels, Advertising, Admin) passed manifest, icon, service-worker safety and registration-loader checks. Registration is injected through the generated `/pwa-register.js` loader; the verifier now checks the loader rather than expecting inline registration code in `index.html`.
+- **Source corrections in this validation batch:** resilient empty/partial API payload handling in Customer/Admin dashboards; DB-role-aligned route fixtures and owner-login regression coverage; quote-decision concurrent idempotency replay; blocked-message atomicity regression coverage; Reels/Mux route integration coverage; ULID `Idempotency-Key` generation for browser mutation requests; completed Customer/Artisan E2E API mocks and selectors; realistic per-app frontend coverage thresholds; and the PWA registration-loader verifier correction.
+- **No remote mutation:** Wrangler steps were dry-run builds only. No D1 migration was applied, no remote D1 data was written, no Worker or Pages deployment occurred, no paid service was activated, and no secret was changed.
+- **Remaining release/governance gaps:** branch protection and required status checks on `main` remain unverified/disabled per the last live repository inspection; production/staging schema parity and runtime behavior remain unverified; PWA real-device update/rollback acceptance remains open; provider-dependent SMS/email/media/payment and unapproved business policies remain deferred.
+- **Next:** continue the remaining non-provider-dependent roadmap work. Keep production deployment, remote migrations, paid services and irreversible operations behind their explicit release approvals.
