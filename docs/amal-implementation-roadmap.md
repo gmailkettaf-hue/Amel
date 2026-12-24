@@ -512,3 +512,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Remaining backend-foundation closure items: execute the migration suite and static checks only after the test/CI hold is lifted; verify staging schema against the current migration ledger before any authorized staging release; complete the separately specified idempotency contract for sensitive Quotes/Services mutations. No test, build, CI run, migration, D1 write, Cloudflare change, or deployment was performed in this update.
 
 **Stage 2 status:** source foundation and schema assertions are implemented; **not marked 100%** because automated validation is paused and idempotency implementation/runtime evidence remain open.
+
+
+## المرحلة 3 — وظائف ووحدات Backend (تحديث 2026-12-24)
+
+- بدأ تدقيق المرحلة وفق جرد وحدات Backend الفعلية، وليس وفق ترقيم مراحل Reels/Advertising في خطة المنتج.
+- أُضيف الملف `docs/backend-module-function-inventory.md` ليكون سجل الوظائف والوحدات والفجوات ذات الأولوية.
+- تم التحقق من وجود 13 وحدة أعمال مع ملفات `module.md` ونقاط تسجيلها في composition root.
+- كشف فحص مسارات Quotes وServices أن عقد `Idempotency-Key` المحدد في الدستور غير موصول بالـhandlers رغم وجود جدول `_idempotency` وتنظيف 24 ساعة. وجود الجدول وحده لا يحقق العقد.
+- توجد فجوات دورة ووظائف موثقة في Requests وMessaging وAccounts وغيرها؛ لا تُعلن الوحدات مكتملة لمجرد وجود ملفاتها.
+- **الحالة:** المرحلة 3 قيد التنفيذ. الأولوية التالية تنفيذ idempotency مشتركة وآمنة لـ Quotes وServices ثم تغطية دورة الأعمال المتكاملة.
+- لم تُشغّل الاختبارات أو typecheck أو lint أو build أو CI، ولم تُطبق migrations أو تُجرَ أي كتابة على D1 أو نشر.
