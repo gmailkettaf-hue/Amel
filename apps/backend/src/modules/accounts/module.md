@@ -1,7 +1,7 @@
 # Accounts Module
 
 ## 1. Purpose and ownership
-Root identity module. Owns account registration, phone verification, credentials, sessions, roles, login throttling and global user blocks.
+Root identity module. Owns account registration, phone verification, credentials, sessions, roles, atomic IP/account login throttling and global user blocks.
 
 ## 2. Owned database tables
 - users
@@ -33,6 +33,7 @@ Current verified authentication behavior:
 - Email is nullable on `users` and protected by a unique partial index.
 - Registration still requires phone/password and phone OTP verification.
 - Logout revokes the refresh-token session supplied by the caller.
+- Login attempts are reserved atomically against the per-IP and per-account ceilings in one D1 statement; successful attempts are marked after credential verification.
 - Password recovery and account-profile editing routes are not yet implemented.
 
 The preconfigured owner identity is promoted to `super_admin` only after a successful password login. Promotion is restricted by the repository to the configured owner phone, an active account, a verified phone, and the singleton bootstrap lock; ordinary accounts cannot receive this role through login. Owner promotion is audited.
