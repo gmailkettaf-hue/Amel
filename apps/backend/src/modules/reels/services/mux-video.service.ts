@@ -25,11 +25,11 @@ export class MuxVideoService {
     return await response.json() as T;
   }
 
-  async createDirectUpload(recordId: string, ownerId: string) {
+  async createDirectUpload(recordId: string, ownerId: string, corsOrigin = "https://amal-reels.pages.dev") {
     const result = await this.request<{ data: MuxUpload }>("/uploads", {
       method: "POST",
       body: JSON.stringify({
-        cors_origin: "https://amal-reels.pages.dev",
+        cors_origin: corsOrigin,
         timeout: 3600,
         new_asset_settings: {
           playback_policies: ["public"],
