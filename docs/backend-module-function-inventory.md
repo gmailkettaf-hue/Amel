@@ -9,15 +9,15 @@ This document tracks source-backed module ownership and gaps. It does not certif
 | Module | Responsibility | Public entry point | Current known gaps |
 |---|---|---|---|
 | Accounts | Identity, credentials, sessions, roles, OTP, blocks, login throttling | `modules/accounts/index.ts` | Email-only registration, password recovery, account profile editing, provider-backed OTP remain incomplete or blocked. |
-| Customers | Customer profile preferences and saved addresses | `modules/customers/index.ts` | Verify full update/delete/default-address lifecycle and endpoint coverage. |
-| Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Verify complete profile/offerings lifecycle and ownership edge cases. |
+| Customers | Customer profile preferences and saved addresses | `modules/customers/index.ts` | Profile read/update and address list/create/update/delete are present with customer-scoped repository predicates; first address defaults automatically and deleting the default selects a replacement. Source-reviewed only; transaction/race behavior and cursor pagination remain unverified. |
+| Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Own-profile read/update and offering list/create/deactivate are present; mutations are scoped by artisan ID. Public discovery is bounded but returns offering-level rows and has no cursor contract. Source-reviewed only; runtime and edge-case verification remain pending. |
 | Catalog | Service taxonomy, category/item administration, search | `modules/catalog/index.ts` | Verify cursor pagination and FTS maintenance behavior at scale. |
 | Requests | Customer service requests and artisan discovery | `modules/requests/index.ts` | Create/list-own/list-open and access-controlled detail are present. Update, customer withdrawal/closure, and cursor pagination remain unimplemented; detail access is limited to the owning customer or an artisan while the request is open/quoted. |
 | Quotes | Artisan quotes and customer decisions | `modules/quotes/index.ts` | Shared idempotency is now wired into submit/decision batches with 24-hour replay; focused tests and runtime verification remain pending. |
 | Services | Accepted service-order lifecycle | `modules/services/index.ts` | Shared idempotency is now wired into status-change batches with 24-hour replay; focused tests and runtime verification remain pending. Verify cancellation policy and complete history/pagination. |
-| Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Verify edit/delete policy, response/moderation policy and cursor pagination against product requirements. |
+| Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Customer create is restricted to a completed service; own and public artisan lists are bounded to 100. Edit/delete, moderation, response policy and cursor pagination remain undefined or unimplemented. |
 | Messaging | Participant-only conversations and messages | `modules/messaging/index.ts` | Per-user hide/mute/delete semantics are not exposed by the inspected routes; cursor pagination and attachment support are not claimed. |
-| Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Verify pagination/read-state lifecycle and retention policy. |
+| Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Own-notification list is bounded to 100 and mark-read is user-scoped. Cursor pagination, unread-count API, retention policy and runtime verification remain open. |
 | Reels | Feed, drafts, engagement, reports and moderation | `modules/reels/index.ts` | Approved media provider and end-to-end upload/processing/playback remain deferred; do not enable Mux/R2 without an approved decision. |
 | Advertising | Campaigns, creatives, approval, inventory and event tracking | `modules/advertising/index.ts` | Asset existence/ownership/scanning is not verified; billing, wallet, targeting and fraud controls remain deferred. |
 | Admin | Moderation, account administration, metrics and audit | `modules/admin/index.ts` | Verify complete administrative coverage and authorization/audit tests for every sensitive action. |
@@ -44,14 +44,14 @@ This document tracks source-backed module ownership and gaps. It does not certif
 ### P1 — complete business lifecycle coverage
 - [x] Requests: add a read-only detail endpoint with owner/customer and open-request/artisan access checks.
 - [ ] Requests: define and implement update/withdraw lifecycle only after confirming the approved product rules; add cursor pagination.
-- [ ] Customers and Artisans: verify full profile/address/offerings CRUD and ownership boundaries.
-- [ ] Reviews: define moderation/edit/delete policy and implement only approved behavior.
+- [x] Customers and Artisans: source review confirms profile/address and profile/offerings CRUD routes plus owner-scoped mutation predicates; runtime verification remains pending.
+- [ ] Reviews: define moderation/edit/delete policy before adding mutations; current source supports completed-service creation and bounded reads only.
 - [ ] Messaging: define per-user hide/mute semantics before adding routes.
-- [ ] Notifications: complete cursor pagination and read-state behavior.
+- [ ] Notifications: add cursor pagination only after selecting a stable cursor contract; current source supports bounded own-list and user-scoped mark-read.
 - [ ] Admin: maintain explicit role/permission/audit coverage for every sensitive operation.
 
 ### P2 — integration and operational readiness
-- [ ] Replace unbounded or fixed-window list responses with cursor pagination where required.
+- [ ] Replace bounded/fixed-window list responses with cursor pagination where required by product/API contracts; candidates confirmed in this review: artisan discovery, reviews, messaging, notifications, requests.
 - [ ] Add integration coverage for cross-module workflows: request → quote → accepted service → status lifecycle → review → notification.
 - [ ] Verify all module exports and table ownership with the architecture validator.
 - [ ] Run tests, typecheck, lint and build only after the owner lifts the current validation hold.
@@ -82,3 +82,14 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Current known gaps remain: Requests lifecycle endpoints; product-approved customer/artisan lifecycle edge cases; review edit/delete/moderation policy; messaging per-user hide/mute policy; notification cursor pagination/read-state; and Admin permission/audit coverage.
 - Jobs & Recruitment is a planned target only and has no backend module implementation.
 - This inventory is a source-level map, not runtime certification. Tests, typecheck, lint, architecture validation, and builds must be run on one exact commit after the validation hold is lifted.
+
+
+## Source review update — 2026-12-24 (read-only route audit)
+
+- Customers: own-profile GET/PATCH and address GET/POST/PATCH/DELETE are present. Address writes are scoped by `customer_id`; create auto-selects the first address as default; deleting the default selects the newest remaining address. This confirms source coverage, not race-safety or runtime behavior.
+- Artisans: own-profile GET/PATCH and offerings GET/POST/DELETE are present. Offering mutations are scoped by both offering ID and artisan ID. Public discovery is bounded by `input.limit`, but SQL emits one row per offering rather than a distinct artisan aggregate and has no cursor. Treat result-shape/pagination as an API-contract review item.
+- Reviews: creation verifies a completed service for the requesting customer; own and public artisan lists are each limited to 100. No edit/delete/moderation route was found in the inspected route file.
+- Messaging: conversation creation is request/service-linked; list and message history are bounded to 100; membership is checked before reading/sending and bidirectional blocks prevent sending. Per-user hide/mute/delete and image attachments are absent from inspected routes; product contract is required before implementation.
+- Notifications: own-list is limited to 100 and mark-read includes both notification ID and authenticated user ID. No cursor or unread-count endpoint is present. Retention remains a policy decision.
+- Admin: moderation, audit, outbox/DLQ operations and super-admin account role/status management are present in source. This is source coverage only; per-action authorization/audit acceptance remains unverified.
+- No tests, typecheck, lint, architecture validation, build, CI, migrations, database writes or deployment were run. The validation hold remains active.
