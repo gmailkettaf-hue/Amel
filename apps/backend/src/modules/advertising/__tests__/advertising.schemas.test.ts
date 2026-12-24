@@ -14,9 +14,10 @@ describe("Advertising input contracts", () => {
     expect(advertisingCreativeInputSchema.safeParse({ ...valid, destinationUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(advertisingCreativeInputSchema.safeParse({ ...valid, destinationUrl: "http://example.com" }).success).toBe(false);
   });
-  it("restricts measurement to known app surfaces and event types", () => {
-    const valid = { creativeId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", event: "impression", surface: "core" };
+  it("requires a signed tracking token and rejects client-authored event metadata", () => {
+    const valid = { trackingToken: "t".repeat(40) };
     expect(advertisingEventInputSchema.safeParse(valid).success).toBe(true);
-    expect(advertisingEventInputSchema.safeParse({ ...valid, surface: "unknown" }).success).toBe(false);
+    expect(advertisingEventInputSchema.safeParse({ trackingToken: "short" }).success).toBe(false);
+    expect(advertisingEventInputSchema.safeParse({ creativeId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", event: "impression", surface: "core" }).success).toBe(false);
   });
 });

@@ -85,6 +85,6 @@ describe("ReelsService", () => {
     vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(true);
     await expect(service.transitionPublication("reel", "pending_review", "published"))
       .resolves.toBeUndefined();
-    expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith("reel", "pending_review", "published", 1);
+    expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith("reel", "pending_review", "published", 1, expect.any(Number), undefined);
   });
 });
