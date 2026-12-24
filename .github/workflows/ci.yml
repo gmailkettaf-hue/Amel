@@ -1,9 +1,0 @@
-name: AMAL CI
-
-on:
-  # CI is paused during foundational product changes.
-  # Manual trigger is retained but no validation jobs run until explicitly re-enabled.
-  workflow_dispatch:
-
-permissions:
-  contents: read
