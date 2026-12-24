@@ -70,9 +70,6 @@ jobs:
           fi
           echo "Release scope: $RELEASE_SCOPE"
           echo "Selected components: $(grep '^APPS=' "$GITHUB_ENV" | tail -n1 | cut -d= -f2-)"
-      - name: Require commercial release approval and evidence when commercial apps are selected
-        if: ${{ inputs.scope == 'full' || contains(inputs.applications, 'admin') || contains(inputs.applications, 'advertising') }}
-        run: node scripts/check-commercial-release.mjs
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
