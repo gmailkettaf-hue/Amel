@@ -125,6 +125,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
     .bind(id).first<{target_type:string;target_id:string;status:string}>();
   if(!current)return c.json({status:404,title:"Moderation case not found"},404);
   if(current.status!=="pending"&&current.status!=="reviewing")throw new ConflictError("Moderation case is already closed");
+  if(current.status===v.status)return c.body(null,204);
   const results=await executeAdminBatch(c.env.DB,[
     c.env.DB.prepare("UPDATE moderation_queue SET status=?,assigned_admin_id=?,updated_at=? WHERE id=? AND status=?")
       .bind(v.status,userId,now,id,current.status),
