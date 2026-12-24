@@ -292,3 +292,12 @@ No user-facing product capability or backend contract was changed. Automated val
 | Advertising | Clear campaigns/reports/creative state, account identifier, password, and transient notices | IMPROVED / VERIFY |
 
 These changes prevent one account's private interface state from remaining visible after sign-out; they do not change public content or backend data.
+
+
+### Reels account-session isolation — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Reels likes, follows, comments, submissions, and video upload workflow | Ignore delayed action results after sign-out or a different login so one account's responses cannot repopulate another account's UI | IMPROVED / VERIFY |
+
+This is client-side session isolation; Reel APIs and publishing rules are unchanged. Automated validation remains pending.
