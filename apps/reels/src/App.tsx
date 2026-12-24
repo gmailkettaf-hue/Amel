@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
-import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Reel = {
   reel_id: string;
@@ -61,7 +61,7 @@ export default function App() {
       const following: Record<string, boolean> = {};
       for (const item of result.items) following[`${item.publisher_type}:${item.publisher_id}`] = true;
       setFollowedPublishers(following);
-    } catch {
+    } catch (error) { if (isStaleSessionRequest(error)) return;
       if (requestId === followingRequestRef.current) setFollowedPublishers({});
     }
   }
@@ -77,7 +77,7 @@ export default function App() {
       setNextCursor(result.nextCursor);
       if (!cursor) setFeedLoadFailed(false);
       setError("");
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId !== feedRequestRef.current) return;
       if (!cursor) setFeedLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
@@ -146,7 +146,7 @@ export default function App() {
       void loadFollowing();
       setShowLogin(false);
       if (tab === "library") await loadLibrary(current);
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول");
     } finally {
       setBusy(false);
@@ -161,7 +161,7 @@ export default function App() {
     try {
       const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${id}/comments`);
       if (requestId === commentsRequestRef.current) setComments(result.comments);
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId === commentsRequestRef.current) {
         setCommentsLoadFailed(true);
         setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
@@ -198,7 +198,7 @@ export default function App() {
         setLikedReels(current => ({ ...current, [id]: result.liked }));
         if (result.changed) setFeed(items => items.map(item => item.reel_id === id ? { ...item, like_count: item.like_count + 1 } : item));
       }
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر تسجيل الإعجاب");
     }
   }
@@ -214,7 +214,7 @@ export default function App() {
       });
       if (actionVersion !== sessionActionRef.current) return;
       setFollowedPublishers(current => ({ ...current, [key]: result.following }));
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحديث المتابعة");
     }
   }
@@ -238,7 +238,7 @@ export default function App() {
         await loadComments(targetReelId);
       }
       await loadFeed();
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (actionVersion === sessionActionRef.current && requestVersion === commentsRequestRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
       }
@@ -256,7 +256,7 @@ export default function App() {
     try {
       const result = await api<{ items: LibraryReel[] }>("/api/v1/reels/me/library");
       if (requestId === libraryRequestRef.current) setLibrary(result.items);
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId === libraryRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المكتبة");
     }
   }
@@ -271,7 +271,7 @@ export default function App() {
       if (actionVersion !== sessionActionRef.current) return;
       setUploadStatus("تم إرسال المقطع للمراجعة الإدارية.");
       await loadLibrary();
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (actionVersion === sessionActionRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر إرسال المقطع للمراجعة");
         setUploadStatus("");
@@ -324,7 +324,7 @@ export default function App() {
       setUploadCaption("");
       setUploadStatus("اكتمل رفع الفيديو وحُفظ كمسودة للمراجعة.");
       await loadLibrary();
-    } catch (cause) {
+    } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (actionVersion === sessionActionRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
         setUploadStatus("");
