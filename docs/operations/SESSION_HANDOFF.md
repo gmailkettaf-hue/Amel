@@ -35,6 +35,7 @@
 ## Current handoff
 
 - **Updated:** 2026-12-24 19:27 UTC.
+- **Goal:** continue Amel implementation from the canonical roadmap while maintaining evidence-backed validation and release safety.
 - **Repository / branch:** `gmailkettaf-hue/Amel` / `main` only.
 - **Verified source baseline:** `41e81fe16ad2a8264131270b6322064b84c87500`.
 - **CI:** run `51652387905` completed successfully at 2026-12-24 19:26:25 UTC.
