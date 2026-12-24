@@ -62,7 +62,7 @@ Current blocker: migration `0003_accounts.sql` defines `users.phone` as `NOT NUL
 The migration and implementation prerequisites are documented in [Email/Password Registration — Safe Migration Assessment](../../../../../docs/architecture/email-password-registration-migration.md). Email-only registration remains BLOCKED until the schema strategy is proven against an isolated database containing the complete migration chain and representative dependent rows.
 
 ## 8. Test plan and Definition of Done
-- Existing tests: password hash/verify, JWT sign/verify, phone normalization, rate limits and role guards.
+- Existing tests: password hash/verify, JWT sign/verify, phone normalization, rate limits, concurrent cross-IP account throttling and role guards.
 - Existing D1 integration: registration atomicity, duplicate phone conflict, OTP expiry/attempt lock, session rotation/revocation, block uniqueness.
 - Existing endpoint tests: success and 400/401/403/404/409/422/429 paths where applicable.
 - D1 tests use isolated Workers test storage and apply all migrations before each test file.
