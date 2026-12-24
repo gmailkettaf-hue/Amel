@@ -1,7 +1,8 @@
 import { executeServiceBatch } from "./services/transaction.service";
+import { ConflictError } from "@amal/errors";
 import { Hono } from "hono";
 import { ulid } from "ulid";
-import { publishOutbox } from "@amal/events";
+import { publishOutboxIfChanged } from "@amal/events";
 import { emptyInputSchema, serviceStatusSchema } from "@amal/schemas";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
@@ -20,15 +21,29 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
   app.patch(base + "/:id/status", auth, role, permission, validateInput(serviceStatusSchema), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = c.req.param("id") ?? "";
-    const service = await c.env.DB.prepare("SELECT id,customer_id,artisan_id FROM service_orders WHERE id=? AND (customer_id=? OR artisan_id=?)").bind(id, userId, userId).first<{ id: string; customer_id: string; artisan_id: string }>();
+    const service = await c.env.DB.prepare("SELECT id,customer_id,artisan_id,status FROM service_orders WHERE id=? AND (customer_id=? OR artisan_id=?)").bind(id, userId, userId).first<{ id: string; customer_id: string; artisan_id: string; status: string }>();
     if (!service) return c.json({ status: 404, title: "Service not found" }, 404);
     const status = (c.get("validatedInput") as { status: string }).status;
-    if ((status === "in_progress" && service.artisan_id !== userId) || (status === "completed" && service.customer_id !== userId)) return c.json({ status: 403, title: "Forbidden" }, 403);
+    const isArtisan = service.artisan_id === userId;
+    const isCustomer = service.customer_id === userId;
+    const expectedStatus =
+      status === "in_progress" && isArtisan ? "scheduled" :
+      status === "completed" && isCustomer ? "in_progress" :
+      status === "cancelled" && (isArtisan || isCustomer) && ["scheduled", "in_progress"].includes(service.status) ? service.status :
+      null;
+    if (!expectedStatus) {
+      if ((status === "in_progress" && !isArtisan) || (status === "completed" && !isCustomer)) {
+        return c.json({ status: 403, title: "Forbidden" }, 403);
+      }
+      throw new ConflictError("Invalid service status transition");
+    }
     const now = Date.now();
-    await executeServiceBatch(c.env.DB,[
-      c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=?").bind(status, now, status, now, status, now, id),
-      ...publishOutbox(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: service.artisan_id === userId ? service.customer_id : service.artisan_id }, createdAt: now }),
+    const results = await executeServiceBatch(c.env.DB, [
+      c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=? AND status=?")
+        .bind(status, now, status, now, status, now, id, expectedStatus),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, createdAt: now }),
     ]);
+    if (results[0]?.meta.changes !== 1) throw new ConflictError("Service was updated concurrently; reload before trying again");
     return c.body(null, 204);
   });
 }

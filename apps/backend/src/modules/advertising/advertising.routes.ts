@@ -80,7 +80,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const count = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM advertising_creatives WHERE campaign_id=?").bind(campaignId).first<{total:number}>();
     if (!count || count.total < 1) throw new BadRequestError("At least one creative is required");
     const now = Date.now();
-    await new AdvertisingService(c.env.DB).submitCampaign(campaignId, c.get("auth").userId, now);
+    const submitted = await new AdvertisingService(c.env.DB).submitCampaign(campaignId, c.get("auth").userId, now);
+    if (!submitted) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id: campaignId, status: "pending_review" });
   });
   app.get(base + "/admin/pending", auth, admin, moderate, async c => {
@@ -93,11 +94,13 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!current) throw new NotFoundError("Campaign not found");
     if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
     const status = v.decision === "approve" ? "approved" : "rejected";
-    const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending_review'")
-      .bind(status, v.note ?? null, adminId, now, now, id).run();
-    if (result.meta.changes !== 1) throw new ConflictError("Campaign was reviewed concurrently");
-    await c.env.DB.prepare("UPDATE advertising_creatives SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE campaign_id=? AND status='pending_review'")
-      .bind(status, v.note ?? null, adminId, now, now, id).run();
+    const results = await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE advertising_campaigns SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending_review' AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='pending_review') AND NOT EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status!='pending_review')")
+        .bind(status, v.note ?? null, adminId, now, now, id, id, id),
+      c.env.DB.prepare("UPDATE advertising_creatives SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE campaign_id=? AND status='pending_review' AND changes()=1")
+        .bind(status, v.note ?? null, adminId, now, now, id),
+    ]);
+    if (results[0]?.meta.changes !== 1) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id, status });
   });
   app.get(base + "/inventory", async c => {
