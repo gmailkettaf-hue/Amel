@@ -1,5 +1,7 @@
 import { Hono, type Context } from "hono";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
+import { emptyInputSchema } from "@amal/schemas";
+import { validateInput } from "../../http";
 import { ulid } from "ulid";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
@@ -23,8 +25,9 @@ function assertMuxUploadsEnabled(c: Context<AppEnv>): void {
 export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
   const auth = accountsAuth.requireAuth();
   const publisher = accountsAuth.requireRole(["artisan", "admin", "super_admin"]);
+  const publish = accountsAuth.requirePermission("reels:publish");
 
-  app.post("/api/v1/reels/uploads", auth, publisher, async c => {
+  app.post("/api/v1/reels/uploads", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     assertMuxUploadsEnabled(c);
     const account = await activePublisher(c);
     if (!c.env.MUX_TOKEN_ID || !c.env.MUX_TOKEN_SECRET) {
@@ -49,7 +52,7 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
     }
   });
 
-  app.get("/api/v1/reels/uploads/:id/status", auth, publisher, async c => {
+  app.get("/api/v1/reels/uploads/:id/status", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     assertMuxUploadsEnabled(c);
     const account = await activePublisher(c), id = c.req.param("id") ?? "";
     const row = await c.env.DB.prepare(
