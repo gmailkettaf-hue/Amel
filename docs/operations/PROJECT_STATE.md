@@ -419,3 +419,22 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Added an explicit MUX_UPLOADS_ENABLED=true gate to both route handlers. The default (unset/false) is fail-closed and returns service unavailable, even if Mux credentials exist.
 - Added the optional binding to the backend environment type and documented the requirement in the Reels module. No environment binding or secret was configured; no provider call, D1 write, migration, deployment, build, test, or CI was performed.
 - This is a source-level safety guard, not a completed media lifecycle. Migration 0021_mux_media_assets.sql remains unapplied and the ADR-005 deferral remains authoritative.
+
+
+## Backend authorization source audit — 2026-12-24
+
+Reviewed the account/session guard and the Accounts, Requests, Quotes, Services, Messaging, Reels, Advertising, Customers, Artisans, and Admin route families. This was a source review only.
+
+### Controls confirmed in source
+- Every authenticated request verifies the bearer token, then reloads the account's active status and current role assignments from D1; stale JWT role claims therefore do not independently grant access after suspension or role changes.
+- Refresh-token rotation deletes the prior session and inserts the replacement in one D1 batch; logout deletes by token hash. Existing route tests cover single-use rotation and logout revocation, but remain unexecuted under the test hold.
+- Request reads are scoped to the owning customer; quote listing/decisions verify request ownership; conversation history and sending verify participant membership; service reads and status changes scope the service to one of its two participants.
+- Messaging send checks blocks in both directions. Reels publisher management checks publisher ownership, while moderation routes require admin role and moderation permission. Admin account changes require super-admin access and are audited.
+- Advertising campaign and report reads are owner-scoped; campaign moderation requires admin role and moderation permission.
+
+### Remaining limitations / unresolved decisions
+- Cloudflare edge rate-limiting rules were not verified against the live Cloudflare account. D1 application throttles are present, but do not claim that edge protection is configured.
+- Production OTP delivery remains unconfigured and fails closed. The fixed development OTP is available only in dev/test or with the explicit staging bypass; staging bypass must remain disabled outside controlled testing.
+- Advertising creative input currently accepts an opaque assetId without proving that the referenced asset exists, belongs to the campaign owner, or passed media review. Campaign approval is present, but this does not constitute media ownership/scan validation. Keep advertising media delivery disabled until a complete media-lifecycle decision and asset ownership contract exist.
+- Messaging currently exposes participant history/send/list routes; conversation hiding/mute lifecycle and per-user deletion semantics require a separate product-contract check before being described as implemented.
+- No automated checks, builds, runtime tests, Cloudflare configuration changes, migrations, or deployment were performed. This audit does not certify runtime security.
