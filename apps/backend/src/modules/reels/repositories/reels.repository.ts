@@ -77,7 +77,14 @@ export class ReelsRepository {
   }
   async recordView(reelId:string,userId:string,now=Date.now()):Promise<boolean>{
     const r=await this.db.batch([
-      this.db.prepare("INSERT OR IGNORE INTO reel_interactions(reel_id,user_id,kind,created_at) SELECT ?,?,'view',? WHERE EXISTS(SELECT 1 FROM reels_feed WHERE reel_id=?)").bind(reelId,userId,now,reelId),
+      this.db.prepare(`INSERT INTO reel_interactions(reel_id,user_id,kind,created_at)
+        SELECT ?,?,'view',? WHERE EXISTS(
+          SELECT 1 FROM reels_feed f JOIN reels reel ON reel.id=f.reel_id
+          WHERE f.reel_id=? AND reel.publication_state='published' AND reel.distribution_state='active'
+            AND reel.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)
+        )
+        ON CONFLICT(reel_id,user_id,kind) DO UPDATE SET created_at=excluded.created_at
+        WHERE reel_interactions.created_at < ?`).bind(reelId,userId,now,reelId,now,now-24*60*60*1000),
       this.db.prepare("UPDATE reels SET view_count=view_count+1 WHERE id=? AND changes()=1").bind(reelId),
     ]);return r[0].meta.changes===1;
   }
