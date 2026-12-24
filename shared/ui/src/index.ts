@@ -1,21 +1,36 @@
 import React from "react";
 export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string; displayName: string; roles: string[] } };
 let accessToken: string | null = null;
+let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
-export function setSession(session: AmalSession): void { accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
-export function clearSession(): void { accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ } }
+export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
+export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ } }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
 export async function restoreSession(): Promise<AmalSession | null> {
   const token = getRefreshToken();
   if (!token) return null;
-  if (!refreshInFlight) refreshInFlight = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
-    .then(async response => { if (!response.ok) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مجدداً"); const session = await response.json() as AmalSession; setSession(session); return session; })
-    .catch(error => { clearSession(); throw error; })
-    .finally(() => { refreshInFlight = null; });
+  if (!refreshInFlight) {
+    const requestVersion = sessionVersion;
+    let request: Promise<AmalSession | null>;
+    request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
+      .then(async response => {
+        if (!response.ok) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مجدداً");
+        const session = await response.json() as AmalSession;
+        if (sessionVersion !== requestVersion || getRefreshToken() !== token) return null;
+        setSession(session);
+        return session;
+      })
+      .catch(error => {
+        if (sessionVersion === requestVersion && getRefreshToken() === token) clearSession();
+        throw error;
+      })
+      .finally(() => { if (refreshInFlight === request) refreshInFlight = null; });
+    refreshInFlight = request;
+  }
   return refreshInFlight;
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -42,7 +57,8 @@ export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/acc
 }
 export async function logout(): Promise<void> {
   const token = getRefreshToken();
-  try { if (token) await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) }); } finally { clearSession(); }
+  clearSession();
+  if (token) await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) });
 }
 
 
