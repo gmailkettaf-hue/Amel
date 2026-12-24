@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "@amal/errors";
 import type { AppEnv } from "./types";
@@ -55,6 +55,14 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
       trace_id: crypto.randomUUID(),
     }, status);
   });
+}
+
+export function requireUlidParam(context: Context<AppEnv>, field: string): string {
+  const value = context.req.param(field) ?? "";
+  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(value)) {
+    throw new ValidationError([{ field, code: "invalid_format" }]);
+  }
+  return value;
 }
 
 export function validateInput(
