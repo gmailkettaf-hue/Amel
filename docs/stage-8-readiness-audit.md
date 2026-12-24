@@ -92,3 +92,22 @@ Six Pages projects exist: `amal-core`, `amal-customer`, `amal-artisan`, `amal-re
 **Audit: completed for the settings exposed by the connected APIs. Configuration: incomplete.**
 
 Remaining work requires access to GitHub Settings to inspect/adjust repository rules and the `production` Environment, and an explicit decision for any Cloudflare observability, storage, queues, KV, or custom-domain provisioning. This report does not imply those settings are configured.
+## Additional Worker settings verification — 2026-12-24
+
+A second read-only inspection of the three active `amal-*` Workers' script settings confirmed:
+
+| Worker | APP_ENV | Logpush | Observability setting | Usage model |
+|---|---|---:|---|---|
+| `amal-backend` | production | off | unset (`null`) | standard |
+| `amal-backend-staging` | staging | off | unset (`null`) | standard |
+| `amal-backend-loadtest` | test | off | unset (`null`) | standard |
+
+- The configured D1 bindings still match the intended Production, Staging, and Load-test databases.
+- Cloudflare returns secret-binding names for the Workers, but secret values are not readable and were not requested or exposed. This confirms bindings are attached, not that their values are valid.
+- `observability` is not explicitly configured on any of the three Workers. No observability or Logpush setting was changed.
+- The Worker settings API's usage-model endpoint returned HTTP 415 for this session; the usage model above is taken from the successful script-settings response, not from that failed endpoint.
+- Compatibility date remains `2024-12-01` on all three active Workers. This was recorded, not changed; changing runtime compatibility can affect application behavior and requires a separate code/runtime review.
+
+## Access boundary confirmed
+
+The available GitHub connector exposes repository and ruleset reads but no administrative write operation for branch protection, rulesets, Actions settings, or Environment protection. It also does not expose the sensitive Actions secrets API. Therefore those GitHub settings cannot be completed through the currently connected GitHub interface. Cloudflare's API can mutate Worker settings, but observability/Logpush changes are intentionally left untouched until their data-retention, privacy, and potential cost implications are approved.
