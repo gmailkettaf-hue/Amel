@@ -94,13 +94,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!current) throw new NotFoundError("Campaign not found");
     if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
     const status = v.decision === "approve" ? "approved" : "rejected";
-    const results = await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE advertising_campaigns SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending_review' AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='pending_review') AND NOT EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status!='pending_review')")
-        .bind(status, v.note ?? null, adminId, now, now, id, id, id),
-      c.env.DB.prepare("UPDATE advertising_creatives SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE campaign_id=? AND status='pending_review' AND changes()=1")
-        .bind(status, v.note ?? null, adminId, now, now, id),
-    ]);
-    if (results[0]?.meta.changes !== 1) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
+    const reviewed = await new AdvertisingService(c.env.DB).reviewCampaign(id, adminId, status, v.note ?? null, now);
+    if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id, status });
   });
   app.get(base + "/inventory", async c => {
