@@ -1,21 +1,239 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
-type Section = "overview" | "campaigns" | "creatives" | "reports" | "settings";
-const sections: {id:Section;label:string;mark:string}[] = [
-{id:"overview",label:"نظرة عامة",mark:"◫"},{id:"campaigns",label:"الحملات",mark:"▤"},{id:"creatives",label:"المواد الإعلانية",mark:"▧"},{id:"reports",label:"النتائج والقياس",mark:"⌁"},{id:"settings",label:"إعدادات الحساب",mark:"⚙"}];
-export default function App(){
- const [session,setSession]=useState<AmalSession|null>(null),[phone,setPhone]=useState(""),[password,setPassword]=useState(""),[section,setSection]=useState<Section>("overview"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[apiReady,setApiReady]=useState<boolean|null>(null);
- useEffect(()=>{void restoreSession().then(current=>{if(current)setSession(current)}).catch(()=>undefined)},[]);
- useEffect(()=>{if(!session)return;let cancelled=false;void api<{name:string;version:string}>("/api/v1").then(()=>{if(!cancelled)setApiReady(true)}).catch(()=>{if(!cancelled)setApiReady(false)});return()=>{cancelled=true}},[session]);
- async function signIn(event:React.FormEvent){event.preventDefault();setBusy(true);setError("");try{setSession(await authenticate("/api/v1/accounts/login",{phone,password}))}catch(cause){setError(cause instanceof Error?cause.message:"تعذر تسجيل الدخول")}finally{setBusy(false)}}
- async function signOut(){await logout();setSession(null);setApiReady(null)}
- if(!session)return <main className="auth-page" dir="rtl"><a className="back-core" href="https://amal-core.pages.dev/">← العودة إلى أمال CORE</a><section className="auth-card"><div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div><span className="eyebrow">مساحة الأعمال والإعلان</span><h1>اجعل نشاطك<br/><em>أقرب إلى الناس.</em></h1><p>بوابة إدارة الحملات الإعلانية ومتابعة أدائها داخل منصة أمال.</p><form onSubmit={signIn}><label>رقم الهاتف<input value={phone} onChange={e=>setPhone(e.target.value)} required autoComplete="tel" inputMode="tel"/></label><label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label><button className="primary-button" disabled={busy}>{busy?"جارٍ تسجيل الدخول…":"دخول إلى مساحة الإعلانات"}</button></form>{error&&<p className="error-message" role="alert">{error}</p>}<small className="auth-footnote">تسجيل الدخول يستخدم حساب أمال نفسه.</small></section></main>;
- return <main className="advertising-app" dir="rtl"><aside className="sidebar"><a className="brand-lockup" href="https://amal-core.pages.dev/"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></a><div className="workspace-label">مساحة إدارة الإعلانات</div><nav aria-label="قائمة الإعلانات">{sections.map(item=><button key={item.id} className={section===item.id?"side-link selected":"side-link"} onClick={()=>setSection(item.id)}><span className="side-icon">{item.mark}</span>{item.label}</button>)}</nav><div className="sidebar-bottom"><span className="account-avatar">{(session.user.displayName||"م").slice(0,1)}</span><div className="account-copy"><strong>{session.user.displayName||"حساب أمال"}</strong><small>{session.user.phone}</small></div><button className="logout-button" onClick={()=>void signOut()} aria-label="تسجيل الخروج">↗</button></div></aside>
- <section className="main-area"><header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(x=>x.id===section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">حساب موحد</span><a href="https://amal-core.pages.dev/">الرئيسية ↗</a></div></header>
- <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أنشئ حملاتك، جهّز موادك الإعلانية، وتابع الوصول والتفاعل من مكان واحد.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
- <div className="section-title-row"><div><span className="eyebrow">WORKSPACE</span><h2>{section==="overview"?"ملخص نشاطك الإعلاني":sections.find(x=>x.id===section)?.label}</h2></div><span className="live-state"><i/> مساحة مستقلة</span></div>
- {apiReady===false&&<div className="status-banner warning" role="status">تعذر الاتصال بخدمة أمال حالياً. لم نعرض أرقاماً أو حملات تجريبية.</div>}{apiReady===true&&<div className="status-banner info" role="status">تم الاتصال بواجهة أمال. واجهة إدارة الحملات لم تُربط بعد بواجهات API المتاحة؛ خدمة الإعلانات الخلفية موجودة لكن تكامل الواجهة لم يكتمل.</div>}
- <section className="metrics-grid" aria-label="مؤشرات الإعلانات"><article className="metric-card"><span>الحملات</span><strong>—</strong><small>بانتظار ربط الواجهة بالخدمة</small></article><article className="metric-card"><span>مرات الظهور</span><strong>—</strong><small>لا توجد بيانات قياس متاحة بعد</small></article><article className="metric-card"><span>التفاعلات</span><strong>—</strong><small>لا توجد بيانات قياس متاحة بعد</small></article><article className="metric-card"><span>حالة الرصيد</span><strong>—</strong><small>لا توجد مدفوعات أو محفظة مفعّلة</small></article></section>
- <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">CAMPAIGN CENTER</span><h2>{section==="campaigns"?"حملاتك الإعلانية":section==="creatives"?"مكتبة المواد الإعلانية":section==="reports"?"تقارير الأداء":section==="settings"?"إعدادات الحساب":"ابدأ من هنا"}</h2></div><span className="panel-number">0{sections.findIndex(x=>x.id===section)+1}</span></div><div className="empty-workspace"><div className="empty-symbol">◈</div><h3>{section==="campaigns"?"إدارة الحملات قيد البناء":section==="creatives"?"مكتبة الإعلانات قيد البناء":section==="reports"?"قياس الأداء قيد البناء":section==="settings"?"إعدادات المعلن قيد البناء":"مساحة الإعلانات جاهزة للانطلاق"}</h3><p>واجهات الحملات والمواد الإعلانية والمراجعة والقياس متاحة في الخادم؛ يجري استكمال ربط هذه الشاشة بها. لن نعرض بيانات تجريبية.</p><span className="planned-tag">لا توجد بيانات تجريبية أو معاملات مالية مفعّلة</span></div></section>
- <footer className="app-footer"><a href="https://amal-core.pages.dev/">أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer></section></main>;
+
+type Section = "overview" | "campaigns" | "creatives" | "reports" | "review" | "settings";
+type Campaign = {
+  id: string; name: string; objective: "awareness" | "traffic" | "leads";
+  budget_minor: number; starts_at: number; ends_at: number; status: string;
+  review_note?: string | null; created_at: number;
+};
+type Creative = {
+  id: string; title: string; asset_id: string; destination_url: string;
+  status: string; review_note?: string | null; created_at: number;
+};
+type ReviewCampaign = Campaign & { owner_id: string; creative_count: number };
+type Report = { campaignId: string; events: { event_type: string; surface: string; total: number }[] };
+const sections: { id: Section; label: string; mark: string }[] = [
+  { id: "overview", label: "نظرة عامة", mark: "◫" },
+  { id: "campaigns", label: "الحملات", mark: "▤" },
+  { id: "creatives", label: "المواد الإعلانية", mark: "▧" },
+  { id: "reports", label: "النتائج والقياس", mark: "⌁" },
+  { id: "review", label: "مراجعة الحملات", mark: "✓" },
+  { id: "settings", label: "إعدادات الحساب", mark: "⚙" },
+];
+const statusLabels: Record<string, string> = {
+  draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة",
+  rejected: "مرفوضة", paused: "متوقفة", completed: "مكتملة",
+};
+const money = (minor: number) => new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(minor / 100) + " دج";
+const date = (value: number) => new Intl.DateTimeFormat("ar-DZ", { dateStyle: "medium" }).format(new Date(value));
+
+export default function App() {
+  const [session, setSession] = useState<AmalSession | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [section, setSection] = useState<Section>("overview");
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [reviewQueue, setReviewQueue] = useState<ReviewCampaign[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [creatives, setCreatives] = useState<Creative[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [apiReady, setApiReady] = useState<boolean | null>(null);
+  const isAdmin = Boolean(session?.user.roles.some(role => role === "admin" || role === "super_admin"));
+
+  const loadReviewQueue = useCallback(async () => {
+    if (!isAdmin) return;
+    const result = await api<{ campaigns: ReviewCampaign[] }>("/api/v1/advertising/admin/pending");
+    setReviewQueue(result.campaigns);
+  }, [isAdmin]);
+
+  const loadReports = useCallback(async (items: Campaign[]) => {
+    const result = await Promise.all(items.map(item =>
+      api<Report>(`/api/v1/advertising/campaigns/${item.id}/report`).catch(() => null)
+    ));
+    setReports(result.filter((item): item is Report => item !== null));
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const result = await api<{ campaigns: Campaign[] }>("/api/v1/advertising/campaigns/me");
+      setCampaigns(result.campaigns);
+      await Promise.all([loadReviewQueue(), loadReports(result.campaigns)]);
+      setApiReady(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الإعلانات");
+      setApiReady(false);
+    } finally { setLoading(false); }
+  }, [loadReviewQueue, loadReports]);
+
+  useEffect(() => {
+    void restoreSession().then(current => { if (current) setSession(current); }).catch(() => undefined);
+  }, []);
+  useEffect(() => { if (session) void loadWorkspace(); }, [session, loadWorkspace]);
+
+  const selectedCampaign = campaigns.find(item => item.id === selectedId) ?? null;
+  const selectedReport = reports.find(item => item.campaignId === selectedId);
+  const totals = useMemo(() => reports.reduce((sum, report) => {
+    for (const event of report.events) {
+      if (event.event_type === "impression") sum.impressions += event.total;
+      if (event.event_type === "click") sum.clicks += event.total;
+    }
+    return sum;
+  }, { impressions: 0, clicks: 0 }), [reports]);
+
+  async function signIn(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const value = identifier.trim();
+      setSession(await authenticate("/api/v1/accounts/login", {
+        ...(value.includes("@") ? { email: value.toLowerCase() } : { phone: value }), password,
+      }));
+      setPassword("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول"); }
+    finally { setBusy(false); }
+  }
+  async function signOut() {
+    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]);
+    setApiReady(null); setSection("overview");
+  }
+  async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const form = new FormData(event.currentTarget);
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const startsAt = new Date(String(form.get("startsAt"))).getTime();
+      const endsAt = new Date(String(form.get("endsAt"))).getTime();
+      await api("/api/v1/advertising/campaigns", { method: "POST", body: JSON.stringify({
+        name: String(form.get("name")), objective: String(form.get("objective")),
+        budgetMinor: Math.round(Number(form.get("budget")) * 100), startsAt, endsAt,
+      }) });
+      event.currentTarget.reset(); setNotice("تم إنشاء الحملة كمسودة."); await loadWorkspace();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
+    finally { setBusy(false); }
+  }
+  async function addCreative(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selectedCampaign) return;
+    const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
+    try {
+      await api(`/api/v1/advertising/campaigns/${selectedCampaign.id}/creatives`, {
+        method: "POST", body: JSON.stringify({ title: String(form.get("title")), assetId: String(form.get("assetId")), destinationUrl: String(form.get("destinationUrl")) }),
+      });
+      event.currentTarget.reset(); setNotice("تمت إضافة المادة الإعلانية."); await loadCreatives(selectedCampaign.id); await loadWorkspace();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
+    finally { setBusy(false); }
+  }
+  async function loadCreatives(id: string) {
+    setSelectedId(id);
+    if (!id) { setCreatives([]); return; }
+    try { const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`); setCreatives(result.creatives); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد"); }
+  }
+  async function submitCampaign(id: string) {
+    setBusy(true); setError(""); setNotice("");
+    try { await api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }); setNotice("أُرسلت الحملة إلى المراجعة."); await loadWorkspace(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر إرسال الحملة"); }
+    finally { setBusy(false); }
+  }
+  async function reviewCampaign(id: string, decision: "approve" | "reject") {
+    const note = decision === "reject" ? window.prompt("سبب الرفض (اختياري):") ?? "" : "";
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api(`/api/v1/advertising/admin/campaigns/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision, ...(note ? { note } : {}) }) });
+      setNotice(decision === "approve" ? "تمت الموافقة على الحملة." : "تم رفض الحملة."); await loadWorkspace();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت مراجعة الحملة"); }
+    finally { setBusy(false); }
+  }
+
+  if (!session) return <main className="auth-page" dir="rtl">
+    <a className="back-core" href="https://amal-core.pages.dev/">← العودة إلى أمال CORE</a>
+    <section className="auth-card">
+      <div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div>
+      <span className="eyebrow">مساحة الأعمال والإعلان</span><h1>اجعل نشاطك<br/><em>أقرب إلى الناس.</em></h1>
+      <p>بوابة إدارة الحملات الإعلانية ومتابعة أدائها داخل منصة أمال.</p>
+      <form onSubmit={signIn}>
+        <label>رقم الهاتف أو البريد الإلكتروني<input value={identifier} onChange={event => setIdentifier(event.target.value)} required autoComplete="username"/></label>
+        <label>كلمة المرور<input type="password" value={password} onChange={event => setPassword(event.target.value)} required autoComplete="current-password"/></label>
+        <button className="primary-button" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "دخول إلى مساحة الإعلانات"}</button>
+      </form>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <small className="auth-footnote">يستخدم الدخول حساب أمال نفسه. يتطلب الدخول بالبريد ربط البريد بحساب موثّق.</small>
+    </section>
+  </main>;
+
+  return <main className="advertising-app" dir="rtl">
+    <aside className="sidebar">
+      <a className="brand-lockup" href="https://amal-core.pages.dev/"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></a>
+      <div className="workspace-label">مساحة إدارة الإعلانات</div>
+      <nav aria-label="قائمة الإعلانات">{sections.filter(item => item.id !== "review" || isAdmin).map(item =>
+        <button key={item.id} className={section === item.id ? "side-link selected" : "side-link"} onClick={() => setSection(item.id)}><span className="side-icon">{item.mark}</span>{item.label}</button>
+      )}</nav>
+      <div className="sidebar-bottom"><span className="account-avatar">{(session.user.displayName || "م").slice(0,1)}</span><div className="account-copy"><strong>{session.user.displayName || "حساب أمال"}</strong><small>{session.user.phone}</small></div><button className="logout-button" onClick={() => void signOut()} aria-label="تسجيل الخروج">↗</button></div>
+    </aside>
+    <section className="main-area">
+      <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href="https://amal-core.pages.dev/">الرئيسية ↗</a></div></header>
+      <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أنشئ حملاتك، جهّز موادك الإعلانية، وأرسلها للمراجعة وتابع نتائجها.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
+      {error && <div className="status-banner warning" role="alert">{error}</div>}
+      {notice && <div className="status-banner info" role="status">{notice}</div>}
+      {apiReady === false && <div className="status-banner warning" role="status">تعذر تحميل بيانات الإعلانات من الخادم.</div>}
+      <div className="section-title-row"><div><span className="eyebrow">WORKSPACE</span><h2>{section === "overview" ? "ملخص نشاطك الإعلاني" : sections.find(item => item.id === section)?.label}</h2></div><button className="secondary-button" disabled={loading} onClick={() => void loadWorkspace()}>{loading ? "جارٍ التحديث…" : "تحديث البيانات"}</button></div>
+      {section === "overview" && <>
+        <section className="metrics-grid">
+          <article className="metric-card"><span>الحملات</span><strong>{campaigns.length}</strong><small>إجمالي حملات حسابك</small></article>
+          <article className="metric-card"><span>مرات الظهور</span><strong>{totals.impressions.toLocaleString("ar-DZ")}</strong><small>الأحداث المسجلة</small></article>
+          <article className="metric-card"><span>النقرات</span><strong>{totals.clicks.toLocaleString("ar-DZ")}</strong><small>الأحداث المسجلة</small></article>
+          <article className="metric-card"><span>بانتظار المراجعة</span><strong>{campaigns.filter(item => item.status === "pending_review").length}</strong><small>حملات قيد المراجعة</small></article>
+        </section>
+        <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">LATEST CAMPAIGNS</span><h2>أحدث الحملات</h2></div></div><CampaignTable items={campaigns.slice(0,5)} onSelect={id => { void loadCreatives(id); setSection("creatives"); }}/></section>
+      </>}
+      {section === "campaigns" && <section className="content-panel">
+        <div className="panel-heading"><div><span className="eyebrow">CAMPAIGN CENTER</span><h2>إنشاء حملة وإدارتها</h2></div></div>
+        <form className="data-form" onSubmit={createCampaign}>
+          <label>اسم الحملة<input name="name" required minLength={3} maxLength={120}/></label>
+          <label>الهدف<select name="objective"><option value="awareness">زيادة الوعي</option><option value="traffic">زيارات</option><option value="leads">عملاء محتملون</option></select></label>
+          <label>الميزانية المخططة (دج)<input name="budget" type="number" min="0" step="0.01" required/></label>
+          <label>تاريخ البداية<input name="startsAt" type="datetime-local" required/></label>
+          <label>تاريخ النهاية<input name="endsAt" type="datetime-local" required/></label>
+          <button className="primary-button" disabled={busy}>إنشاء مسودة الحملة</button>
+        </form>
+        <CampaignTable items={campaigns} onSelect={id => { void loadCreatives(id); setSection("creatives"); }}/>
+      </section>}
+      {section === "creatives" && <section className="content-panel">
+        <div className="panel-heading"><div><span className="eyebrow">CREATIVE LIBRARY</span><h2>المواد الإعلانية</h2></div></div>
+        <label className="field-inline">اختر الحملة<select value={selectedId} onChange={event => void loadCreatives(event.target.value)}><option value="">اختر حملة</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {selectedCampaign && <><p className="muted-copy">حالة الحملة: {statusLabels[selectedCampaign.status] ?? selectedCampaign.status}</p>
+          <form className="data-form" onSubmit={addCreative}>
+            <label>عنوان المادة<input name="title" required minLength={2} maxLength={120}/></label>
+            <label>معرّف الأصل الإعلامي<input name="assetId" required maxLength={160}/></label>
+            <label>رابط الوجهة (HTTPS)<input name="destinationUrl" type="url" required placeholder="https://example.com"/></label>
+            <button className="primary-button" disabled={busy || !["draft","rejected"].includes(selectedCampaign.status)}>إضافة المادة</button>
+          </form>
+          <div className="table-wrap"><table><thead><tr><th>العنوان</th><th>الحالة</th><th>ملاحظات المراجعة</th></tr></thead><tbody>{creatives.map(item => <tr key={item.id}><td>{item.title}</td><td>{statusLabels[item.status] ?? item.status}</td><td>{item.review_note || "—"}</td></tr>)}{creatives.length === 0 && <tr><td colSpan={3}>لا توجد مواد لهذه الحملة.</td></tr>}</tbody></table></div>
+          <button className="primary-button" disabled={busy || creatives.length === 0 || !["draft","rejected"].includes(selectedCampaign.status)} onClick={() => void submitCampaign(selectedCampaign.id)}>إرسال الحملة للمراجعة</button>
+        </>}
+      </section>}
+      {section === "reports" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">PERFORMANCE</span><h2>تقارير الحملات</h2></div></div>
+        <label className="field-inline">الحملة<select value={selectedId} onChange={event => setSelectedId(event.target.value)}><option value="">اختر حملة</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {selectedCampaign && <><p className="muted-copy">{selectedCampaign.name} · {statusLabels[selectedCampaign.status] ?? selectedCampaign.status}</p>
+          <div className="metrics-grid"><article className="metric-card"><span>مرات الظهور</span><strong>{(selectedReport?.events.filter(item => item.event_type === "impression").reduce((n,item) => n + item.total,0) ?? 0).toLocaleString("ar-DZ")}</strong></article><article className="metric-card"><span>النقرات</span><strong>{(selectedReport?.events.filter(item => item.event_type === "click").reduce((n,item) => n + item.total,0) ?? 0).toLocaleString("ar-DZ")}</strong></article></div>
+          <div className="table-wrap"><table><thead><tr><th>الحدث</th><th>المساحة</th><th>العدد</th></tr></thead><tbody>{selectedReport?.events.map((item,index) => <tr key={index}><td>{item.event_type === "impression" ? "ظهور" : "نقرة"}</td><td>{item.surface === "core" ? "CORE" : "Reels"}</td><td>{item.total}</td></tr>)}</tbody></table></div>
+        </>}
+      </section>}
+      {section === "review" && isAdmin && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER REVIEW</span><h2>الحملات المنتظرة</h2></div></div>
+        <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)}</small></td><td>{item.objective}</td><td>{item.creative_count}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button disabled={busy} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
+      </section>}
+      {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>رقم الهاتف</dt><dd>{session.user.phone}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
+      <footer className="app-footer"><a href="https://amal-core.pages.dev/">أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
+    </section>
+  </main>;
+}
+
+function CampaignTable({ items, onSelect }: { items: Campaign[]; onSelect: (id: string) => void }) {
+  return <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>الميزانية المخططة</th><th>الحالة</th><th>الفترة</th><th></th></tr></thead><tbody>
+    {items.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.objective}</td><td>{money(item.budget_minor)}</td><td><span className={`status-pill status-${item.status}`}>{statusLabels[item.status] ?? item.status}</span>{item.review_note && <small className="table-subtitle">{item.review_note}</small>}</td><td>{date(item.starts_at)} – {date(item.ends_at)}</td><td><button className="table-action" onClick={() => onSelect(item.id)}>فتح</button></td></tr>)}
+    {items.length === 0 && <tr><td colSpan={6}>لا توجد حملات بعد. أنشئ أول حملة من قسم الحملات.</td></tr>}
+  </tbody></table></div>;
 }

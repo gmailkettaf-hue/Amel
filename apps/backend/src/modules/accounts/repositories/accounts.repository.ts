@@ -189,7 +189,7 @@ export class AccountsRepository {
         INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at)
         SELECT 1, id, ?
         FROM users
-        WHERE phone = ? AND status = 'active'
+        WHERE phone = ? AND status = 'active' AND phone_verified_at IS NOT NULL
           AND (email IS NULL OR email = ?)
           AND NOT EXISTS (SELECT 1 FROM users WHERE email = ? AND phone <> ?)
           AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_lock WHERE singleton = 1)
@@ -221,7 +221,7 @@ export class AccountsRepository {
       `).bind(now, email),
     ]));
     return results[0].meta.changes === 1 && results[1].meta.changes === 1 &&
-      results[2].meta.changes === 1 && results[3].meta.changes === 1;
+      results[3].meta.changes === 1;
   }
 
   async updatePasswordHash(userId: string, passwordHash: string, now: number): Promise<void> {

@@ -6,6 +6,8 @@ export interface Env {
   JWT_SECRET: string;
   AUTH_PEPPER: string;
   OWNER_BOOTSTRAP_SECRET?: string;
+  MUX_TOKEN_ID?: string;
+  MUX_TOKEN_SECRET?: string;
   CORS_ALLOWED_ORIGINS?: string;
 }
 
