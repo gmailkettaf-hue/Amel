@@ -44,7 +44,9 @@ export default function App() {
   async function loadFollowing() {
     try {
       const result = await api<{ items: Array<{ publisher_type: string; publisher_id: string }> }>("/api/v1/reels/following");
-      setFollowedPublishers(Object.fromEntries(result.items.map(item => [`${item.publisher_type}:${item.publisher_id}`, true])));
+      const following: Record<string, boolean> = {};
+      for (const item of result.items) following[`${item.publisher_type}:${item.publisher_id}`] = true;
+      setFollowedPublishers(following);
     } catch {
       setFollowedPublishers({});
     }
