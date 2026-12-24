@@ -471,7 +471,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 
 ## تحديث لاحق: خريطة توافق مخطط الإنتاج وفجوات التحقق — 2026-12-24
 
-نتائج التدقيق الحي لقواعد D1 هي المرجع الأحدث، وت supersede أي حالة تاريخية أقدم في هذا السجل:
+نتائج التدقيق الحي لقواعد D1 هي المرجع الأحدث، وتحل محل أي حالة تاريخية أقدم في هذا السجل:
 
 - `0021_mux_media_assets.sql` مطبقة في Production وStaging وLoadtest؛ تطبيقها لا يفعّل Mux ولا يلغي تأجيل ADR-005.
 - `0021_outbox_dlq_replay.sql` مطبقة في Staging وLoadtest، لكنها غائبة عن Production.
