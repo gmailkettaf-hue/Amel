@@ -343,3 +343,12 @@ Source review baseline: `8733be7ec992b4dac810dd8c7d41f06cba6c11a8` on `main`. Th
 - Static cross-checks: all inspected internal hash links resolve to an element ID; all inspected buttons declare an explicit type; external new-tab links include opener isolation; keyboard focus-visible and reduced-motion rules are present in the six app stylesheets. Frontend API paths reviewed in this pass correspond to registered backend route families; no route mismatch was identified in the inspected paths.
 
 Status: source changes committed directly to `main` and the edited files re-fetched from GitHub. No tests, typecheck, build, CI, browser/device checks, D1 changes, migrations, deployments, provider activation, or paid services were performed. Automated verification remains paused under the user's instruction. Treat these changes as **SOURCE UPDATED / NOT FUNCTIONALLY VERIFIED**.
+
+
+## Media lifecycle decision enforcement — 2026-12-24
+
+| Requirement / decision | Amel source evidence | Status |
+|---|---|---|
+| Keep media upload unavailable until ADR-005 is superseded and provider cost is approved | Existing Mux upload and status routes now require the explicit MUX_UPLOADS_ENABLED=true opt-in; unset/false fails closed even if credentials are present. No flag or credentials were configured. | ENFORCED IN SOURCE / RUNTIME NOT VERIFIED |
+
+Migration 0021_mux_media_assets.sql remains unapplied. This change does not establish a complete media lifecycle or authorize Mux/R2 activation. No automated checks or deployment were run.
