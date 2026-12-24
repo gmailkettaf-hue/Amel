@@ -5,8 +5,10 @@ Advertising owns advertiser campaigns, creative records, approval decisions, pub
 ## API
 - Advertiser (active customer/artisan): create/list owned campaigns, add creatives, submit a campaign for review, and read owned campaign reports.
 - Admin/super-admin with moderation permission: inspect pending campaigns and approve/reject them.
-- Public consumers: read only approved, currently scheduled creatives from `GET /api/v1/advertising/inventory`.
-- CORE/Reels delivery clients: record impression/click events with a `surface` discriminator through `POST /api/v1/advertising/events`.
+- Public consumers: read only approved, currently scheduled creatives from `GET /api/v1/advertising/inventory`. The response includes short-lived signed impression and click tracking tokens bound to the creative, event type, and delivery surface.
+- CORE/Reels delivery clients: submit the corresponding signed token as `{ "trackingToken": "..." }` to `POST /api/v1/advertising/events`. The signed token carries the `surface` discriminator (`core` or `reels`); clients must not construct or override event, creative, or surface fields. Invalid or expired tokens are rejected. The endpoint validates current campaign/creative eligibility and records the event inside Advertising.
+
+CORE's permitted integration is presentation-only: read the public inventory, render an approved creative, and submit its issued tracking token for impression/click measurement. CORE must not access Advertising tables, implement campaign rules, or create/update/review campaigns. Reels follows the same public contract.
 
 Campaign and creative ownership is checked on every advertiser operation. Unapproved content is never returned by inventory. Budget is stored as a planning amount in minor currency units only; this module does not charge, reserve, transfer, or store funds. Asset bytes/storage are external to this migration; `assetId` is a reference only.
 
