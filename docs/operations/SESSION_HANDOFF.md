@@ -303,3 +303,11 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Found and corrected a source-level conflict between the restrictive Pages CSP (`script-src 'self'`) and the Vite PWA plugin's inline Service Worker registration snippet. The inline script would be blocked by CSP, preventing registration of the generated worker.
 - `scripts/amal-pwa-plugin.mjs` now emits a same-origin deferred `/pwa-register.js`, injects that external file into the built HTML, and adds it to the generated worker's precache list. No weakening of `script-src` was made.
 - Re-fetch the plugin, built output, and CSP headers when validation is authorized. Do not run build/tests/CI or browser checks during the active hold. No deployment or migration.
+
+
+### Atomic login-throttling race correction — 2026-12-24
+
+- Fixed a source-level TOCTOU gap between `countFailedLogins` and the later IP-attempt insert. Concurrent login requests from different IPs could all pass the account check before failures were recorded.
+- `AccountsRepository.recordLoginAttempt` now atomically checks the IP ceiling (10/15m) and account-failure ceiling (5/30m) while inserting one provisional attempt. Successful authentication marks that attempt successful; failed attempts remain counted.
+- Added a concurrency regression test covering six simultaneous failures from distinct IPs. It is committed but not run because the automated-check hold remains active.
+- Conservative behavior: in-flight attempts temporarily count as failures until successful login marks them successful. No migration, test execution, build, CI, deployment, or D1 operation.
