@@ -16,7 +16,7 @@ type SponsoredCreative = { campaign_id: string; creative_id: string; title: stri
 export default function App() {
   const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
   useEffect(() => {
-    void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory")
+    void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory?surface=core")
       .then(result => {
         setSponsored(result.items);
         const first = result.items[0];
