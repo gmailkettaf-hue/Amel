@@ -35,6 +35,7 @@
  .mobile-bottom-nav{position:fixed;z-index:50;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dfe7de;box-shadow:0 -6px 22px #173f3412}
  .mobile-bottom-nav a{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#52645a;text-decoration:none;font-size:10px;white-space:nowrap;padding:3px 1px}
  .mobile-bottom-nav a span{font-size:18px;line-height:1.1;color:#174b3c}
+ .mobile-bottom-nav a .notification-count{display:inline-flex;min-width:16px;height:16px;align-items:center;justify-content:center;padding:0 4px;border-radius:999px;background:#b42318;color:#fff;font-size:9px;font-weight:700;line-height:1}
  body{padding-bottom:68px}
  html{scroll-padding-bottom:78px}
 }
