@@ -125,7 +125,7 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, {
           "section",
           null,
           React.createElement("h1", null, "تعذر تحميل التطبيق"),
-          React.createElement("p", null, "حدث خطأ أثناء عرض الصفحة. أعد المحاولة بعد تحديث الاتصال."),
+          React.createElement("p", null, "حدث خطأ غير متوقع أثناء عرض التطبيق. أعد تحميل الصفحة للمحاولة مجدداً."),
           React.createElement(
             "button",
             {
