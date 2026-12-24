@@ -104,3 +104,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Source re-fetched and verified. Automated checks remain paused; no tests/build/CI run.
 
 - Extended the unread-notification navigation badge to Artisan's mobile Profile destination as well; sign-out clears its notification state. The message unread badge remains deferred until the conversation API exposes a verified per-user count.
+
+
+### Latest batch — frontend accessibility
+
+- Keyboard focus visibility and reduced-motion preferences are now handled across all six frontend apps. Core already met these two requirements and was not changed.
+- Artisan and Admin sign-in errors now use `role="alert"`; Customer already did.
+- Files re-fetched from `main` to verify the source edits. No tests/build/CI or runtime checks were run; continue with safe additive gaps and defer provider/schema/identity blockers.
