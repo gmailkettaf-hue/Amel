@@ -153,3 +153,11 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Hardened the shared install control against rejected browser install prompts, exposed a readable error state, and show manual installation instructions after dismissal. The install button becomes disabled after installation; the browser `appinstalled` event clears stale error state.
 - Updated core styles for disabled and error states. Commits: `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
 - Source re-fetch verification only. No tests, typecheck, build, CI, or live browser install test was performed.
+
+## 2026-12-24 — Reels race-condition and external-link fixes
+
+- Reels comment requests now use a monotonically increasing request version to discard stale responses after switching/closing comment panels. Comment posting is tied to the Reel active at submit time and avoids refreshing a panel that has since changed.
+- Follow and comment controls expose clearer accessible state/name metadata.
+- New-tab links in CORE sponsored content and Advertising review destinations explicitly include `noopener noreferrer`.
+- Commits: `ae2dbb688a8ba58961a220d66bb957f47eb0e7a8`, `ea1b20c5e1d9bf54c0b70a922aaa136b89584bed`, `8f901023303e67b7f1823ec792859cb44ddafa28`, `23d1825dd4e48eeed21ee539fa86391b1dbdc9d5`.
+- Source re-fetch verification remains the only validation performed. Automated checks remain on hold.
