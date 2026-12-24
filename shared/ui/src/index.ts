@@ -65,7 +65,13 @@ export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/acc
 export async function logout(): Promise<void> {
   const token = getRefreshToken();
   clearSession();
-  if (token) await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) });
+  if (token) {
+    try {
+      await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) });
+    } catch {
+      // Local credentials are already cleared; a network failure must not block local sign-out.
+    }
+  }
 }
 
 
