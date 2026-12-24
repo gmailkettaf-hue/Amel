@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { ulid } from "ulid";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth, hasUserBlock } from "../accounts";
 import { getServiceForConversation } from "../services";
 import type { AppEnv } from "../../types";
@@ -38,7 +38,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
 
   app.get(base + "/:id/messages", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
-    const id = c.req.param("id") ?? "";
+    const id = requireUlidParam(c, "id");
     const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string; artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const rows = await c.env.DB.prepare("SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all();
