@@ -129,3 +129,10 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Reels feed now displays a loading status during the initial feed request and only shows the empty-feed state after loading has completed.
 - This avoids confusing loading with an actually empty public feed and preserves the existing pagination behavior.
 - Status: source change verified by re-fetch from `main`; automated tests/builds not run.
+
+
+### Easy improvement — unread notification indicator
+
+- Customer mobile navigation now displays the unread in-app notification count on the Account destination, using the existing `/api/v1/notifications` data and marking-read state.
+- A message unread badge remains open because the current conversation response does not expose a verified unread count; no client-side guesswork was introduced.
+- Status: source re-fetched and verified; automated tests/builds not run.
