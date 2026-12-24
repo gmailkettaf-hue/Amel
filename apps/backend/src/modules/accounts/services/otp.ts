@@ -25,8 +25,12 @@ class UnconfiguredOtpSender implements OtpSender {
   }
 }
 
-export function createOtpSender(env: Pick<Env, "APP_ENV">): OtpSender {
-  return env.APP_ENV === "dev" || env.APP_ENV === "test"
+export function createOtpSender(
+  env: Pick<Env, "APP_ENV" | "STAGING_OTP_BYPASS">,
+): OtpSender {
+  const localDevelopment = env.APP_ENV === "dev" || env.APP_ENV === "test";
+  const explicitStagingBypass = env.APP_ENV === "staging" && env.STAGING_OTP_BYPASS === "true";
+  return localDevelopment || explicitStagingBypass
     ? new DevelopmentOtpSender()
     : new UnconfiguredOtpSender();
 }

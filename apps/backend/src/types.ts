@@ -6,6 +6,8 @@ export interface Env {
   JWT_SECRET: string;
   AUTH_PEPPER: string;
   OWNER_BOOTSTRAP_SECRET?: string;
+  // Explicit development-only bypass. It is honored only when APP_ENV is staging.
+  STAGING_OTP_BYPASS?: string;
   MUX_TOKEN_ID?: string;
   MUX_TOKEN_SECRET?: string;
   CORS_ALLOWED_ORIGINS?: string;
