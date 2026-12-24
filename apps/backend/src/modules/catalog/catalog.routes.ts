@@ -16,7 +16,7 @@ import {
   type ItemCreateInput,
   type ItemUpdateInput,
 } from "./schema";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { CatalogService } from "./services/catalog.service";
@@ -26,19 +26,11 @@ function service(context: Context<AppEnv>): CatalogService {
 }
 
 function categoryIdParam(context: Context<AppEnv>): string {
-  const id = context.req.param("id") ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) {
-    throw new ValidationError([{ field: "id", code: "invalid_format" }]);
-  }
-  return id;
+  return requireUlidParam(context, "id");
 }
 
 function itemIdParam(context: Context<AppEnv>): string {
-  const id = context.req.param("id") ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) {
-    throw new ValidationError([{ field: "id", code: "invalid_format" }]);
-  }
-  return id;
+  return requireUlidParam(context, "id");
 }
 
 export function registerCatalogRoutes(app: Hono<AppEnv>): void {
