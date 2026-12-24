@@ -197,3 +197,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Admin dashboard refresh now discards stale results across its moderation, notifications, Reels, advertising, users, outbox, catalog, audit, and metrics loads. Signing out invalidates the active refresh and clears session-scoped dashboard data.
 - Commit: `7e25ae37e7371da166df988a74bc4e7d5ed59dab`.
 - Automated checks remain on hold; verify the source by re-fetching only. Do not run tests/build/CI or deploy.
+
+
+### Artisan dashboard async load guard — 2026-12-24
+
+- Artisan's multi-resource dashboard refresh now discards stale responses after a newer refresh starts. Sign-out invalidates the pending dashboard and conversation-history requests and clears session data.
+- Commit: `1556d5644ff0b91794b0d55184b4f30591340134`.
+- Automated checks remain on hold; source re-fetch verification only.
