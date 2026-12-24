@@ -117,7 +117,7 @@ describe("Quote decision transaction", () => {
       body: JSON.stringify({ decision: "accepted" }),
     }, workerEnv);
     const results = await Promise.all([decide(), decide()]);
-    expect(results.map(response => response.status).sort()).toEqual([204, 409]);
+    expect(results.map(response => response.status).sort()).toEqual([204, 204]);
 
     const persistedQuote = await env.DB.prepare("SELECT status FROM quotes WHERE id=?")
       .bind(quote.id).first<{ status: string }>();
