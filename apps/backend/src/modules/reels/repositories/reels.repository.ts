@@ -37,20 +37,24 @@ export class ReelsRepository {
   async getPublic(id:string){
     return this.db.prepare("SELECT f.*,r.like_count,r.view_count,r.comment_count,m.playback_id FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN media_assets m ON m.id=f.media_asset_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<Record<string,unknown>>();
   }
-  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,freeActiveLimit:number,now=Date.now()):Promise<boolean>{
+  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,freeActiveLimit:number,now=Date.now(),actorId?:string):Promise<boolean>{
     const deleted=next==="deleted";
-    const statements=[
+    const statements:D1PreparedStatement[]=[
       this.db.prepare(`UPDATE reels SET publication_state=?,is_active=CASE WHEN ?='published' THEN 1 WHEN ?=1 THEN 0 ELSE is_active END,
         deleted_at=CASE WHEN ?=1 THEN ? ELSE deleted_at END,published_at=CASE WHEN ?='published' THEN ? ELSE published_at END,
         distribution_state=CASE WHEN ?='published' THEN 'active' ELSE distribution_state END,updated_at=?
         WHERE id=? AND publication_state=? AND (?!='published' OR publisher_type!='artisan' OR is_free=0 OR
         (SELECT COUNT(*) FROM reels active WHERE active.publisher_type='artisan' AND active.publisher_id=reels.publisher_id AND active.is_free=1 AND active.is_active=1 AND active.distribution_state='active' AND (active.distribution_ends_at IS NULL OR active.distribution_ends_at>?) ) < ?)`)
         .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,now,freeActiveLimit),
-      this.db.prepare(`INSERT OR REPLACE INTO reels_feed(reel_id,publisher_type,publisher_id,media_asset_id,caption,published_at,distribution_ends_at,created_at)
-        SELECT id,publisher_type,publisher_id,media_asset_id,caption,COALESCE(published_at,?),distribution_ends_at,created_at
-        FROM reels WHERE id=? AND ?='published' AND publication_state='published'`).bind(now,id,next),
-      this.db.prepare("DELETE FROM reels_feed WHERE reel_id=? AND ?='deleted'").bind(id,next),
     ];
+    if(actorId){
+      statements.push(this.db.prepare(`INSERT INTO reel_publication_audit(id,reel_id,actor_id,from_status,to_status,created_at)
+        SELECT ?,?,?,?,?,? WHERE changes()=1`).bind(ulid(),id,actorId,current,next,now));
+    }
+    statements.push(this.db.prepare(`INSERT OR REPLACE INTO reels_feed(reel_id,publisher_type,publisher_id,media_asset_id,caption,published_at,distribution_ends_at,created_at)
+      SELECT id,publisher_type,publisher_id,media_asset_id,caption,COALESCE(published_at,?),distribution_ends_at,created_at
+      FROM reels WHERE id=? AND ?='published' AND publication_state='published' AND changes()=1`).bind(now,id,next));
+    statements.push(this.db.prepare("DELETE FROM reels_feed WHERE reel_id=? AND ?='deleted' AND changes()=1").bind(id,next));
     const r=await this.db.batch(statements);return r[0].meta.changes===1;
   }
   async updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null,now=Date.now()):Promise<boolean>{
