@@ -1,10 +1,7 @@
 name: AMAL Staging CORS Smoke
 
 on:
-  workflow_run:
-    workflows: ["AMAL Staging Deploy"]
-    types: [completed]
-    branches: [main]
+  # Live staging smoke checks are manual-only while validation is paused.
   workflow_dispatch:
 
 permissions:
