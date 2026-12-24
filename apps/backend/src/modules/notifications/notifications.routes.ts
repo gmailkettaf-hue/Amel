@@ -75,7 +75,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>) {
 
   app.patch(base + "/:id/read", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     await c.env.DB.prepare(
-      "UPDATE notifications SET read_at=? WHERE id=? AND user_id=?",
+      "UPDATE notifications SET read_at=? WHERE id=? AND user_id=? AND read_at IS NULL",
     ).bind(Date.now(), requireUlidParam(c, "id"), c.get("auth").userId).run();
     return c.body(null, 204);
   });
