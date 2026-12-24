@@ -99,3 +99,17 @@ Every row must eventually link to:
 5. verification result and commit.
 
 No feature is COMPLETE merely because it is documented or a route exists.
+
+## C-01 implementation audit update — 2026-12-24
+
+Current source inspection confirms:
+- Email/password login already exists alongside legacy phone/password login.
+- Email uniqueness is enforced by the partial unique index added in migration `0019_user_email.sql`.
+- Registration still requires a phone number and phone OTP; it is not yet the approved email-only registration flow.
+- Logout already revokes the supplied refresh-token session.
+- Password recovery and account-profile editing endpoints are not present in the inspected Accounts routes.
+- The base `users.phone` column remains `NOT NULL UNIQUE` from migration `0003_accounts.sql`. Email-only registration therefore requires a carefully verified schema evolution; placeholder phone values are not acceptable.
+
+**Implementation status:** email login and unique-email storage exist; email-only registration, password recovery, and account editing remain GAP/BLOCKED. Legacy phone/OTP behavior remains in place. No Accounts code or D1 migration was changed in this audit.
+
+See [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) for the required migration proof and implementation sequence.
