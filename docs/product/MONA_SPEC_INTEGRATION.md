@@ -23,9 +23,12 @@
 
 - Authentication is required before entering the authenticated platform experience.
 - Support customer and artisan experiences. An artisan can use customer-facing discovery and interaction capabilities as well as artisan-owned account/profile functions.
-- One artisan profile per verified person/account.
-- The artisan profile is linked to a stable account identity, not to a mutable phone number.
-- Phone verification is required for the identity check. Changing a verified phone number must not create a second identity or a second artisan profile.
+- Registration and login use email address and password.
+- Each email address may belong to only one account; enforce uniqueness in the database as well as the API.
+- Password recovery, account-data editing, and logout are required account capabilities.
+- Do not require SMS or phone verification for registration, login, or account recovery.
+- Preserve existing Amel phone/OTP accounts and their existing access paths during the additive transition; do not force existing users to recreate accounts.
+- One artisan profile per account identity. The account identity must remain stable when the user edits contact/profile data.
 - Admin-only entry points must not be exposed to ordinary customers or artisans.
 
 ### 2.2 Language and location
