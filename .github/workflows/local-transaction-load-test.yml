@@ -1,14 +1,7 @@
 name: AMAL Local Transaction Lifecycle Test
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tests/load/amal-staging-transaction-load-test.js"
-      - ".github/workflows/local-transaction-load-test.yml"
-      - "apps/backend/migrations/**"
-      - "apps/backend/src/**"
-      - "apps/backend/wrangler.toml"
+  # Load tests run only when explicitly requested.
   workflow_dispatch:
 
 permissions:
