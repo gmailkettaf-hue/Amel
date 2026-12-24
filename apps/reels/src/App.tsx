@@ -28,6 +28,7 @@ export default function App() {
   const feedRequestRef = useRef(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const paginationCursorRef = useRef<string | null>(null);
   const viewedReels = useRef(new Set<string>());
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -386,7 +387,7 @@ export default function App() {
           {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
           {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button type="button" onClick={() => void loadFeed()}>إعادة المحاولة</button></div>}
           {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
-          {nextCursor && <div className="feed-more"><button type="button" disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
+          {nextCursor && <div className="feed-more"><button type="button" disabled={loadingMore} onClick={async () => { if (paginationCursorRef.current === nextCursor) return; const cursor = nextCursor; paginationCursorRef.current = cursor; setLoadingMore(true); try { await loadFeed(cursor); } finally { if (paginationCursorRef.current === cursor) { paginationCursorRef.current = null; setLoadingMore(false); } } }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
         </section>
       ) : (
         <section className="library">
