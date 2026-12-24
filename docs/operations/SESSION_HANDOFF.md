@@ -76,3 +76,12 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Reels moderation audit migration is `0023_reel_publication_audit.sql` (the `0020` file is a placeholder); DLQ replay metadata migration is `0021_outbox_dlq_replay.sql`.
 - Artisan role assignment relies on the existing `user_roles` database trigger to create the profile; no manual profile precondition is imposed by Admin.
 - Source files were re-fetched after updates. No typecheck, lint, build, tests, CI, migration execution or deployment has occurred.
+
+
+### Next execution order — supersedes blocker-first sequencing
+
+- Do not stop the project on the email-only registration schema issue. Defer the risky identity/schema migration to the final phase.
+- First implement easy additive improvements that use existing APIs and schemas: mobile navigation, UI affordances, missing links, simple validation and small compatible domain improvements.
+- Then complete moderate-complexity work that preserves Amel's existing contracts.
+- Leave schema rebuilds, identity migration, provider-dependent email/media/maps, direct-message model changes, billing and other high-risk conflicts until the end; handle each separately.
+- Customer and Artisan mobile bottom navigation has now been added on main. No tests/builds were run; this is source-only.
