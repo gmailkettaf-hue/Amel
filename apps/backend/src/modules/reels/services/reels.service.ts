@@ -23,9 +23,9 @@ export class ReelsService {
   listModerationAudit(limit=100){return this.repository.listModerationAudit(limit);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
   unfollow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.unfollow(userId,type,publisherId);}
-  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState){
+  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,actorId?:string){
     if(!canTransitionPublicationState(current,next))throw new ConflictError(`Invalid Reel publication transition: ${current} -> ${next}`);
-    if(!await this.repository.transitionPublication(id,current,next,this.policy.freeActiveReelsPerArtisan)){
+    if(!await this.repository.transitionPublication(id,current,next,this.policy.freeActiveReelsPerArtisan,Date.now(),actorId)){
       if(next==="published")throw new ConflictError("Reel cannot be published: free active limit may have been reached or state changed");
       throw new NotFoundError("Reel not found or publication state changed");
     }
