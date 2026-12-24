@@ -628,3 +628,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أُضيف اختبار مصدر regression لحالة التحديث الذي لا يغير أي صف، ويتأكد من عدم إنشاء سجل Idempotency.
 - تم حفظ التعديلات على `main` والتحقق من ملفات المصدر لاحقاً. لم تُشغّل الاختبارات أو typecheck أو lint أو architecture validation أو build أو CI، ولم تُنفذ migrations أو كتابة إلى D1 أو نشر.
 - الحالة: **إصلاح مصدر الكود مضاف؛ التحقق الآلي والتشغيلي مؤجل بسبب تعليق الفحوصات.**
+
+
+### تغطية إعادة طلب انتقالات دورة Services — 2026-12-24
+
+- وُسّع اختبار تكامل Quotes الحالي ليتابع الخدمة الناتجة عن قبول العرض: يبدأ الحرفي الخدمة (scheduled → in_progress) ثم يؤكد العميل اكتمالها (in_progress → completed).
+- يعيد الاختبار إرسال كل انتقال بالمفتاح نفسه ويتحقق من استجابة 204 المعادة، وحالة الخدمة النهائية، وعدم تكرار حدث Services.StatusChanged في Outbox.
+- هذا تحديث لمصدر الاختبار فقط؛ لم يتم تشغيله أو تشغيل أي فحص آخر بسبب تعليق التحقق. لا migrations أو كتابة D1 أو نشر.
+- الحالة: تغطية مصدرية لدورة Quotes → Service lifecycle → Idempotency أضيفت؛ إثبات runtime مؤجل.
