@@ -338,3 +338,16 @@ Reviewed the account/session guard and the Accounts, Requests, Quotes, Services,
 - Advertising creative input currently accepts an opaque assetId without proving that the referenced asset exists, belongs to the campaign owner, or passed media review. Campaign approval is present, but this does not constitute media ownership/scan validation. Keep advertising media delivery disabled until a complete media-lifecycle decision and asset ownership contract exist.
 - Messaging currently exposes participant history/send/list routes; conversation hiding/mute lifecycle and per-user deletion semantics require a separate product-contract check before being described as implemented.
 - No automated checks, builds, runtime tests, Cloudflare configuration changes, migrations, or deployment were performed. This audit does not certify runtime security.
+
+### Frontend delivery and Cloudflare read-only audit — 2026-12-24
+
+- Inspected the six Pages CSP headers and checked-in service workers. The baseline policy is consistent; Reels has the additional jsDelivr script origin for its external player. Service workers precache the shell, bypass API requests, use a cached navigation fallback, retain versioned app-specific caches, and do not force `skipWaiting`. Runtime/device behavior remains unverified.
+- Found two staging navigation defects in source:
+  1. The staging Pages workflow does not set Core's five `VITE_*_APP_URL` values, although Core consumes them. Staging Core consequently uses relative fallback paths rather than the independent staging app origins.
+  2. Advertising and Reels hard-code the production Core URL, so their staging previews link users into production.
+- Do not fix these by changing app/workflow files during the current no-deployment hold: the staging Pages workflow is push-triggered and app changes can initiate deployment. Keep the findings open until a deployment-authorized window.
+- Cloudflare read-only account inventory: zero Zones; account rulesets contain only the Cloudflare Managed Free Ruleset and no custom account ruleset. Edge rate limiting remains unverified and blocked by the lack of a connected Zone.
+- Worker inventory also showed a separate Worker named `amel`; it was not inspected or modified.
+- No Cloudflare changes, deployments, migrations, tests, builds, typecheck, lint, or CI were performed.
+
+Next: when deployment is explicitly authorized, fix Core's staging app destinations and replace the Advertising/Reels hard-coded Core links with an environment-configured Core URL; add build-output assertions for the expected staging origins before deploying. Separately connect/identify the intended DNS Zone before configuring and verifying zone-level Edge Rate Limiting.
