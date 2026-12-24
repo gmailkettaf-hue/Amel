@@ -5,6 +5,12 @@ on:
     branches: [main, dev, staging]
   pull_request:
     branches: [main, dev, staging]
+  # Documentation-only commits do not need a full install, test, browser, and build cycle.
+  paths-ignore:
+    - "docs/**"
+    - "**/*.md"
+    - "README*"
+    - "LICENSE*"
 
 permissions:
   contents: read
@@ -74,7 +80,7 @@ jobs:
             apps/artisan/coverage/coverage-final.json
             apps/admin/coverage/coverage-final.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
       - name: Install Playwright browser
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm exec playwright install --with-deps chromium
