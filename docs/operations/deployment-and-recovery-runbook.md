@@ -54,9 +54,18 @@ The production restore workflow is the workflow that performed the deployment: i
 - The three frontend builds passed, but deployment was blocked because the GitHub Actions Cloudflare API token lacks Pages deployment permission (Cloudflare API error 10000). Add `Cloudflare Pages: Edit` to the token stored as `CLOUDFLARE_API_TOKEN` in GitHub Actions, preserving Workers Scripts and D1 permissions, then rerun `.github/workflows/deploy-frontends.yml`.
 - Custom domains are not configured because this Cloudflare account currently has no zones. Exact Pages origins are committed in the Worker CORS allowlist and will become active after the pending Worker deployment; do not use wildcard origins.
 - Verify production CSP and HSTS against the actual hosted frontend/API topology.
-- Configure Cloudflare Edge rate-limit rules, external log export and alert delivery. Native Worker observability and query-string redaction are enabled.
+- Configure Cloudflare Edge rate-limit rules, external log export and alert delivery. Cloudflare currently reports Workers Logs and Traces disabled; query-string redaction is not verified.
 - Select and implement an Algeria-capable SMS/OTP provider through a superseding ADR-002. Do not enable the development OTP in staging or production.
 - Run production API smoke checks for API version and anonymous denial, then authenticated workflow acceptance using safe test accounts.
 - Verify alerts, incident ownership and recovery contacts.
 
 Never use the unrelated Worker `amel` as the AMAL production service.
+
+
+## Live deployment parity update — 2026-12-24
+
+- Production Worker version 12 (09:28 UTC) predates the current main-branch Advertising event integrity, Outbox DLQ replay and Reel publication audit changes. Staging Worker version 72 (15:06 UTC) is newer, but no exact Git SHA attestation was available.
+- Production D1 has 21 migration records and is missing schema introduced by `0022_advertising_event_integrity.sql`, `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql`. Staging has all corresponding objects (25 migration records); loadtest has 24 and lacks the Reel audit migration.
+- Do not deploy current main to production or apply the missing migrations without explicit user authorization and a coordinated migration/deployment plan.
+- Cloudflare currently reports Workers Logs and Traces disabled for staging and production, with `logpush=false`. Query-string redaction, external log export and alert delivery are not verified. Earlier instructions below that say native invocation logging is enabled are superseded.
+- Staging has a `STAGING_OTP_BYPASS` secret binding; its value cannot be read from Worker metadata. Confirm it is not `true` except for a controlled test.
