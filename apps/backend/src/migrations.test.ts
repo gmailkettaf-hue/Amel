@@ -48,4 +48,54 @@ describe("foundation D1 migrations", () => {
       "INSERT INTO _outbox (id, aggregate_id, aggregate_type, event_type, partition_key, payload, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind("bad-status", "a1", "User", "Test.Event", "a1", "{}", Date.now(), "unknown").run()).rejects.toThrow();
   });
+
+  it("keeps the complete migration chain referentially consistent", async () => {
+    const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
+      table: string;
+      rowid: number | null;
+      parent: string;
+      fkid: number;
+    }>();
+    expect(violations.results).toEqual([]);
+  });
+
+  it("installs the additive identity and event-integrity schema", async () => {
+    const userColumns = await env.DB.prepare("PRAGMA table_info(users)").all<{
+      name: string;
+      notnull: number;
+    }>();
+    const userColumnNames = userColumns.results.map(column => column.name);
+    expect(userColumnNames).toContain("phone");
+    expect(userColumnNames).toContain("email");
+
+    const emailIndexes = await env.DB.prepare("PRAGMA index_list(users)").all<{
+      name: string;
+      unique: number;
+      partial: number;
+    }>();
+    expect(emailIndexes.results).toContainEqual(
+      expect.objectContaining({ name: "idx_users_email", unique: 1, partial: 1 }),
+    );
+
+    const dlqColumns = await env.DB.prepare("PRAGMA table_info(_outbox_dlq)").all<{ name: string }>();
+    expect(dlqColumns.results.map(column => column.name)).toContain("partition_key");
+
+    const advertisingColumns = await env.DB.prepare("PRAGMA table_info(advertising_events)").all<{ name: string }>();
+    expect(advertisingColumns.results.map(column => column.name)).toContain("event_nonce");
+
+    const integrityObjects = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE name IN (?, ?, ?, ?)",
+    ).bind(
+      "advertising_event_rate_limits",
+      "idx_advertising_events_nonce",
+      "reel_publication_audit",
+      "idx_reel_publication_audit_reel",
+    ).all<{ name: string }>();
+    expect(integrityObjects.results.map(row => row.name).sort()).toEqual([
+      "advertising_event_rate_limits",
+      "idx_advertising_events_nonce",
+      "idx_reel_publication_audit_reel",
+      "reel_publication_audit",
+    ]);
+  });
 });
