@@ -134,6 +134,7 @@ export default function App() {
   }
   async function loadCreatives(id: string) {
     setSelectedId(id);
+    if (!id) { setCreatives([]); return; }
     try { const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`); setCreatives(result.creatives); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد"); }
   }
