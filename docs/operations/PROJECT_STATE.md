@@ -180,3 +180,5 @@ This section supersedes earlier statements in this file that no migrations were 
 - A loading status is shown while the first page is being fetched; the empty-feed message appears only after a successful empty result (or after loading has ended with no items).
 - Refreshing the first page reuses the loading state; pagination retains its separate loading indicator.
 - Source-only UI change. No API, database, media provider, migration, test, build, CI or deployment was changed/run.
+
+- Follow-up: failed initial feed requests now show a retry action instead of presenting a false empty-feed state. Verified in source; tests/builds not run.
