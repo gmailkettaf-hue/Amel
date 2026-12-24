@@ -24,7 +24,8 @@ async function ensureOwner(c:Context<AppEnv>,id:string){
 }
 async function assertFollowTarget(c:Context<AppEnv>,type:ReelPublisherType,publisherId:string){
  if(type==="artisan"){
-  if(!await getArtisanProfile(c.env.DB,publisherId))throw new NotFoundError("Publisher not found");
+  const target=await getAccountById(c.env.DB,publisherId);
+  if(!target||target.user.status!=="active"||!target.roles.includes("artisan")||!await getArtisanProfile(c.env.DB,publisherId))throw new NotFoundError("Publisher not found");
   return;
  }
  const target=await getAccountById(c.env.DB,publisherId);
