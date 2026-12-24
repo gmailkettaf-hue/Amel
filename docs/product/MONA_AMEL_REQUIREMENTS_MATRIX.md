@@ -304,3 +304,16 @@ This is client-side session isolation; Reel APIs and publishing rules are unchan
 
 
 - Follow-up reliability detail: comment failure messages are scoped to the originating active Reel and session, preventing stale errors from appearing in another Reel's comments panel. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
+
+
+### Session-bound responses and PWA safeguards — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Authenticated API requests across Customer, Artisan, Admin, Reels, and Advertising | Discard responses belonging to a session that was replaced or signed out; suppress the typed cancellation in UI error handlers | IMPROVED / VERIFY |
+| Brand navigation in Customer, Artisan, and Admin | Replace no-op hash links with real home/root destinations | IMPROVED / VERIFY |
+| Reels media and in-app tab navigation | Provide accessible media title/label and explicit selected state for feed/library buttons; defer external player script | IMPROVED / VERIFY |
+| Static delivery across all six applications | Add baseline MIME, referrer, and frame-embedding security headers | IMPROVED / VERIFY |
+| PWA offline shell | Improve checked-in service-worker fallback asset caching; generated production worker continues to precache emitted assets | IMPROVED / VERIFY |
+
+No Mona product rules or backend contracts were changed. Automated validation remains pending under the active test hold.
