@@ -351,7 +351,7 @@ Status: source changes committed directly to `main` and the edited files re-fetc
 |---|---|---|
 | Keep media upload unavailable until ADR-005 is superseded and provider cost is approved | Existing Mux upload and status routes now require the explicit MUX_UPLOADS_ENABLED=true opt-in; unset/false fails closed even if credentials are present. No flag or credentials were configured. | ENFORCED IN SOURCE / RUNTIME NOT VERIFIED |
 
-Migration 0021_mux_media_assets.sql remains unapplied. This change does not establish a complete media lifecycle or authorize Mux/R2 activation. No automated checks or deployment were run.
+Migration `0021_mux_media_assets.sql` is recorded as applied in production, staging and loadtest in the live 2026-12-24 ledger. This change does not establish a complete media lifecycle or authorize Mux/R2 activation. No automated checks or deployment were run.
 
 
 ## Backend authorization and media-reference review — 2026-12-24
