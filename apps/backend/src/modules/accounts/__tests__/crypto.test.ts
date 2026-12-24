@@ -78,6 +78,11 @@ describe("OTP sender boundary", () => {
     const testing = createOtpSender({ APP_ENV: "test" });
     expect(testing.available).toBe(true);
 
+    const remoteLoadtest = createOtpSender({ APP_ENV: "loadtest" });
+    expect(remoteLoadtest.available).toBe(false);
+    await expect(remoteLoadtest.send("+213551234567", "000000"))
+      .rejects.toThrow("A production OTP provider must be configured before release");
+
     const stagingEnabled = createOtpSender({ APP_ENV: "staging", STAGING_OTP_BYPASS: "true" });
     expect(stagingEnabled.available).toBe(true);
     await expect(stagingEnabled.send("+213551234567", "000000")).resolves.toBe("000000");
