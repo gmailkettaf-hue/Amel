@@ -231,6 +231,7 @@ describe("Email login", () => {
   it("bootstraps the fixed owner once and enables email and phone login", async () => {
     const ownerEnv: Env = { ...workerEnv, OWNER_BOOTSTRAP_SECRET: "test-owner-bootstrap-secret-32-characters" };
     const owner = await registerAndVerify("0552165182");
+    await env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'super_admin', 1)").bind(owner.user.id).run();
     const request = () => app.request("/api/v1/accounts/bootstrap-owner", {
       method: "POST",
       headers: { "x-owner-bootstrap-secret": ownerEnv.OWNER_BOOTSTRAP_SECRET! },
