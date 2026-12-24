@@ -9,6 +9,7 @@ const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vites
 const customerId = "01ARZ3NDEKTSV4RRFFQ69G5FC1";
 const artisanId = "01ARZ3NDEKTSV4RRFFQ69G5FC2";
 const adminId = "01ARZ3NDEKTSV4RRFFQ69G5FC3";
+const outsiderId = "01ARZ3NDEKTSV4RRFFQ69G5FC7";
 const categoryId = "01ARZ3NDEKTSV4RRFFQ69G5F01";
 
 async function token(userId: string, roles: string[]) {
@@ -26,6 +27,7 @@ describe("MVP workflow routes", () => {
   beforeEach(async () => {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM notifications"),
+      env.DB.prepare("DELETE FROM user_blocks"),
       env.DB.prepare("DELETE FROM moderation_queue"),
       env.DB.prepare("DELETE FROM admin_actions_log"),
       env.DB.prepare("DELETE FROM messages"),
@@ -39,15 +41,17 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM artisan_service_offerings"),
       env.DB.prepare("DELETE FROM artisan_profiles"),
       env.DB.prepare("DELETE FROM _outbox"),
-      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?)").bind(customerId, artisanId, adminId),
-      env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?)").bind(customerId, artisanId, adminId),
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
+      env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Customer','active',1,1)").bind(customerId, "+213550000001"),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Artisan','active',1,1)").bind(artisanId, "+213550000002"),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Admin','active',1,1)").bind(adminId, "+213550000003"),
+      env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Outsider','active',1,1)").bind(outsiderId, "+213550000007"),
       env.DB.prepare("INSERT INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,'Artisan','El Eulma',1,1)").bind(artisanId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',1)").bind(customerId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',1)").bind(artisanId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'admin',1)").bind(adminId),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',1)").bind(outsiderId),
     ]);
     customerToken = await token(customerId, ["customer"]);
     artisanToken = await token(artisanId, ["artisan"]);
@@ -130,9 +134,16 @@ describe("MVP workflow routes", () => {
     const artisanMessages = await get("/api/v1/conversations/" + conversationId + "/messages", artisanToken);
     expect((await artisanMessages.json() as { messages: Array<{ sender_id: string; body: string }> }).messages)
       .toEqual(expect.arrayContaining([expect.objectContaining({ sender_id: customerId, body: "Bonjour" })]));
+    const messageEventsBeforeBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
+    await env.DB.prepare("INSERT INTO user_blocks(id,blocker_user_id,blocked_user_id,reason,created_at) VALUES(?,?,?,?,?)")
+      .bind("01ARZ3NDEKTSV4RRFFQ69G5FC8", customerId, artisanId, "test", Date.now()).run();
+    const blockedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Blocked message" }, artisanToken);
+    expect(blockedMessage.status).toBe(403);
+    const messageEventsAfterBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
+    expect(messageEventsAfterBlock?.total).toBe(messageEventsBeforeBlock?.total);
     const outsider = await token(adminId, ["admin"]);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", outsider)).status).toBe(403);
-    const unrelatedCustomer = await token("01ARZ3NDEKTSV4RRFFQ69G5FC7", ["customer"]);
+    const unrelatedCustomer = await token(outsiderId, ["customer"]);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", unrelatedCustomer)).status).toBe(404);
 
     await env.DB.batch([
