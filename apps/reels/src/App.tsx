@@ -24,6 +24,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [feed, setFeed] = useState<Reel[]>([]);
   const [feedLoading, setFeedLoading] = useState(true);
+  const [feedLoadFailed, setFeedLoadFailed] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const viewedReels = useRef(new Set<string>());
@@ -60,8 +61,10 @@ export default function App() {
       const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
       setFeed(current => cursor ? [...current, ...result.items] : result.items);
       setNextCursor(result.nextCursor);
+      if (!cursor) setFeedLoadFailed(false);
       setError("");
     } catch (cause) {
+      if (!cursor) setFeedLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
     } finally {
       if (!cursor) setFeedLoading(false);
@@ -302,7 +305,8 @@ export default function App() {
             </article>
           ))}
           {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
-          {!feedLoading && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
+          {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button onClick={() => void loadFeed()}>إعادة المحاولة</button></div>}
+          {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
           {nextCursor && <div className="feed-more"><button disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
         </section>
       ) : (
