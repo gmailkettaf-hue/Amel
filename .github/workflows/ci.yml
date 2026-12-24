@@ -2,7 +2,7 @@ name: AMAL CI
 
 on:
   push:
-    branches: [main, dev, staging]
+    branches: [main]
     # Documentation-only commits do not need a full install, test, browser, and build cycle.
     paths-ignore:
       - "docs/**"
@@ -10,7 +10,7 @@ on:
       - "README*"
       - "LICENSE*"
   pull_request:
-    branches: [main, dev, staging]
+    branches: [main]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
