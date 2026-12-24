@@ -63,7 +63,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(c.get("auth").userId).all();
     return c.json({ campaigns: result.results });
   });
-  app.post(base + "/campaigns/:id/creatives", auth, advertiser, validateInput(advertisingCreativeInputSchema), async c => {
+  app.post(base + "/campaigns/:id/creatives", auth, advertiser, manageCampaigns, validateInput(advertisingCreativeInputSchema), async c => {
     await activeUser(c);
     const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
     if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Creatives can only be changed while the campaign is a draft or rejected");
@@ -72,12 +72,12 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(id, campaignId, c.get("auth").userId, v.title, v.assetId, v.destinationUrl, now, now).run();
     return c.json({ id, status: "draft" }, 201);
   });
-  app.get(base + "/campaigns/:id/creatives", auth, advertiser, async c => {
+  app.get(base + "/campaigns/:id/creatives", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const campaignId = idParam(c); await ownedCampaign(c, campaignId);
     const result = await c.env.DB.prepare("SELECT id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id=? ORDER BY created_at DESC").bind(campaignId).all();
     return c.json({ creatives: result.results });
   });
-  app.post(base + "/campaigns/:id/submit", auth, advertiser, async c => {
+  app.post(base + "/campaigns/:id/submit", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
     if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Campaign is not eligible for review");
     const count = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM advertising_creatives WHERE campaign_id=?").bind(campaignId).first<{total:number}>();
@@ -158,7 +158,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (result.rateLimited) return c.json({ recorded: false, reason: "rate_limited" }, 429);
     return c.json({ recorded: result.recorded, duplicate: !result.recorded }, result.recorded ? 201 : 200);
   });
-  app.get(base + "/campaigns/:id/report", auth, advertiser, async c => {
+  app.get(base + "/campaigns/:id/report", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const id = idParam(c); await ownedCampaign(c,id);
     const rows = await c.env.DB.prepare("SELECT event_type,surface,COUNT(*) AS total FROM advertising_events WHERE campaign_id=? GROUP BY event_type,surface").bind(id).all();
     return c.json({ campaignId:id, events:rows.results });
