@@ -1,11 +1,7 @@
 name: AMAL Staging Load Test
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tests/load/amal-staging-load-test.js"
-      - ".github/workflows/staging-load-test.yml"
+  # Load tests run only when explicitly requested.
   workflow_dispatch:
 
 permissions:
