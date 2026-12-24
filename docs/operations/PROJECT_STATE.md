@@ -284,3 +284,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Reels following and personal-library loads now discard stale responses. Signing out invalidates pending following/library requests and clears the personal library, preventing data from a previous session from repopulating the signed-out view.
 - Commits: `953b2fb9117679862a1e4ce164b6158972394eb9`, `9f766f8686d0ed40f22beac7aa68482a69a535df`.
 - Source-level review only; automated checks remain on hold. No API, database, provider, or deployment changes were made.
+
+
+## Admin dashboard refresh isolation — 2026-12-24
+
+- `apps/admin/src/App.tsx`: dashboard loads now carry a request version. The sequential moderation, notification, Reels, advertising, user, outbox, catalog, audit, and metrics responses are applied only while that refresh remains current. A newer refresh supersedes the older one, and sign-out invalidates pending loads and clears all session-scoped dashboard data.
+- Commit: `7e25ae37e7371da166df988a74bc4e7d5ed59dab`.
+- Source review only; no tests/typecheck/build/CI or browser validation. No API or database changes.
