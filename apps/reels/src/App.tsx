@@ -216,14 +216,17 @@ export default function App() {
     if (!session) { setShowLogin(true); return; }
     const targetReelId = active;
     const requestVersion = commentsRequestRef.current;
-    if (!targetReelId || !body.trim()) return;
+    const commentToSend = body.trim();
+    if (!targetReelId || !commentToSend) return;
     try {
       await api(`/api/v1/reels/${targetReelId}/comments`, {
         method: "POST",
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body: commentToSend }),
       });
-      setBody("");
-      if (requestVersion === commentsRequestRef.current) await loadComments(targetReelId);
+      if (requestVersion === commentsRequestRef.current) {
+        setBody(current => current === body ? "" : current);
+        await loadComments(targetReelId);
+      }
       await loadFeed();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
