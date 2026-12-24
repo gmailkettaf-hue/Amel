@@ -39,6 +39,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   const more=rows.length>q.limit,items=more?rows.slice(0,q.limit):rows,last=items[items.length-1] as Record<string,unknown>|undefined;
   return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+String(last.reel_id):null});
  });
+ app.get("/api/v1/reels/following",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
  app.get("/api/v1/reels/:id",validateInput(emptyInputSchema,"none"),async c=>{const r=await service(c).getPublic(reelId(c));if(!r)throw new NotFoundError("Reel not found");return c.json({reel:r});});
  app.get("/api/v1/reels/:id/comments",validateInput(emptyInputSchema,"none"),async c=>{const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({comments:await service(c).listComments(id)});});
  app.post("/api/v1/reels/drafts",auth,publisher,validateInput(reelDraftSchema),async c=>{
