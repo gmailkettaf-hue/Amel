@@ -317,3 +317,13 @@ This is client-side session isolation; Reel APIs and publishing rules are unchan
 | PWA offline shell | Improve checked-in service-worker fallback asset caching; generated production worker continues to precache emitted assets | IMPROVED / VERIFY |
 
 No Mona product rules or backend contracts were changed. Automated validation remains pending under the active test hold.
+
+
+### Account security boundary — 2026-12-24
+
+| Area | Current behavior | Status |
+|---|---|---|
+| IP-based account throttling | Trusts Cloudflare `CF-Connecting-IP` only; does not accept spoofable `X-Forwarded-For` fallback | IMPROVED / VERIFY |
+| Session transition race protection | Rejects stale results from any in-flight API request when the authenticated session generation changes | IMPROVED / VERIFY |
+
+These are implementation hardening changes and do not alter Mona's product requirements or authentication migration decisions.
