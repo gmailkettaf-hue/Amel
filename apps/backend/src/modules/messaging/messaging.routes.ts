@@ -1,7 +1,7 @@
 import { executeMessagingBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
-import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
+import { publishOutboxIfChanged } from "@amal/events";
 import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";

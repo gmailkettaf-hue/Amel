@@ -25,8 +25,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
   if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
-    let request: Promise<AmalSession | null>;
-    request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
+    const request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
       .then(async response => {
         if (!response.ok) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مجدداً");
         const session = await response.json() as AmalSession;
