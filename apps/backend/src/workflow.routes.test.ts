@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { ulid } from "ulid";
 import { env } from "cloudflare:test";
 import { app } from "./index";
 import type { Env } from "./types";
@@ -41,6 +42,7 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM artisan_service_offerings WHERE artisan_id=?").bind(artisanId),
       env.DB.prepare("DELETE FROM artisan_profiles WHERE user_id=?").bind(artisanId),
       env.DB.prepare("DELETE FROM _outbox"),
+      env.DB.prepare("DELETE FROM _idempotency WHERE key LIKE ? OR key LIKE ?").bind(customerId + ":%", artisanId + ":%"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Customer','active',1,1)").bind(customerId, "+213550000001"),
@@ -71,10 +73,10 @@ describe("MVP workflow routes", () => {
     await consumeOutboxNotifications(env.DB, 50);
     expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).results).toHaveLength(0);
 
-    const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken, "01ARZ3NDEKTSV4RRFFQ69G5FCD");
+    const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken, ulid());
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
-    const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, "01ARZ3NDEKTSV4RRFFQ69G5FCE");
+    const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, ulid());
     expect(duplicateQuote.status).toBe(409);
     await consumeOutboxNotifications(env.DB, 100);
     const submittedNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Submitted'").bind(customerId).first<{ id: string }>();
@@ -83,8 +85,8 @@ describe("MVP workflow routes", () => {
     expect(listed.status).toBe(200);
     expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
 
-    const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, "01ARZ3NDEKTSV4RRFFQ69G5FCF");
-    expect(decision.status).toBe(204);
+    const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
+    expect(decision.status, await decision.clone().text()).toBe(204);
     await consumeOutboxNotifications(env.DB, 200);
     const decisionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Decided'").bind(artisanId).first<{ id: string }>();
     const serviceNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.Created'").bind(artisanId).first<{ id: string }>();

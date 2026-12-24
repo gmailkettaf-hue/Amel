@@ -178,7 +178,7 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
     expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
-    expect(await screen.findByText(/تعذر تحميل بعض أقسام الإدارة/)).toBeTruthy();
+    expect(await screen.findByText("تعذر تحميل بيانات الإدارة")).toBeTruthy();
   });
 
   it("waits for dashboard readiness and executes notification and moderation fallback handlers", async () => {
@@ -196,7 +196,7 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
     await waitFor(() => expect((screen.getAllByRole("button", { name: "تحديث" })[0] as HTMLButtonElement).disabled).toBe(false));
     await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
-    expect(await screen.findByText(/تعذر تحميل بعض أقسام الإدارة/)).toBeTruthy();
+    expect(await screen.findByText("تعذر تحميل بيانات الإدارة")).toBeTruthy();
   });
 
   it("covers Error-object moderation and notification failures plus all filter and refresh controls", async () => {
