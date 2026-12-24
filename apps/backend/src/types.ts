@@ -2,7 +2,7 @@ import type { AuthContext } from "@amal/auth";
 
 export interface Env {
   DB: D1Database;
-  APP_ENV: "dev" | "test" | "staging" | "production";
+  APP_ENV: "dev" | "test" | "staging" | "production" | "loadtest";
   JWT_SECRET: string;
   AUTH_PEPPER: string;
   OWNER_BOOTSTRAP_SECRET?: string;
