@@ -39,11 +39,15 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM artisan_service_offerings"),
       env.DB.prepare("DELETE FROM artisan_profiles"),
       env.DB.prepare("DELETE FROM _outbox"),
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?)").bind(customerId, artisanId, adminId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?)").bind(customerId, artisanId, adminId),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Customer','active',1,1)").bind(customerId, "+213550000001"),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Artisan','active',1,1)").bind(artisanId, "+213550000002"),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Admin','active',1,1)").bind(adminId, "+213550000003"),
       env.DB.prepare("INSERT INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,'Artisan','El Eulma',1,1)").bind(artisanId),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',1)").bind(customerId),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',1)").bind(artisanId),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'admin',1)").bind(adminId),
     ]);
     customerToken = await token(customerId, ["customer"]);
     artisanToken = await token(artisanId, ["artisan"]);
