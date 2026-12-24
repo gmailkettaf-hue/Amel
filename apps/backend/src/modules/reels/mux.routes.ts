@@ -37,7 +37,7 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
       ).bind(id, account.user.id, upload.id, now, now).run();
       return c.json({ mediaAssetId: id, uploadId: upload.id, uploadUrl: upload.url, status: "waiting" }, 201);
     } catch (error) {
-      if (error instanceof ServiceUnavailableError) throw error;
+      if (error instanceof ServiceUnavailableError || error instanceof ForbiddenError) throw error;
       throw new ServiceUnavailableError("Unable to create a Mux upload. Check the Mux Video token permissions and try again.");
     }
   });
