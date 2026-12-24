@@ -54,6 +54,7 @@ test("artisan can sign in and submit a quote for an open request", async ({ page
   await page.route("**/api/v1/services/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ services: [] }) }));
   await page.route("**/api/v1/conversations", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ conversations: [] }) }));
   await page.route("**/api/v1/notifications", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ notifications: [] }) }));
+  await page.route("**/api/v1/notifications/unread-count", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ count: 0 }) }));
   await page.route("**/api/v1/quotes", async route => {
     expect(route.request().method()).toBe("POST");
     expect(route.request().postDataJSON()).toEqual({ requestId: "request-1", amount: 4500, estimatedDays: 2 });

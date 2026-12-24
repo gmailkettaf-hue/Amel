@@ -70,6 +70,10 @@ test("customer can sign in and submit a service request", async ({ page }) => {
   await page.route("**/api/v1/reviews/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reviews: [] }) }));
   await page.route("**/api/v1/conversations", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ conversations: [] }) }));
   await page.route("**/api/v1/notifications", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ notifications: [] }) }));
+  await page.route("**/api/v1/artisans?*", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ artisans: [] }) }));
+  await page.route("**/api/v1/customers/me", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ preferredLanguage: "ar", bio: null }) }));
+  await page.route("**/api/v1/customers/me/addresses", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ addresses: [] }) }));
+  await page.route("**/api/v1/notifications/unread-count", async route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ count: 0 }) }));
   await page.route("**/api/v1/requests", async route => {
     if (route.request().method() !== "POST") return route.continue();
     const payload = route.request().postDataJSON() as { categoryId: string; title: string; description: string; commune: string };

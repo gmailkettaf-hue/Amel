@@ -42,11 +42,37 @@ export async function restoreSession(): Promise<AmalSession | null> {
   }
   return refreshInFlight;
 }
+function createIdempotencyKey(): string {
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let timestamp = Date.now();
+  let timePart = "";
+  for (let index = 0; index < 10; index += 1) {
+    timePart = alphabet[timestamp % 32] + timePart;
+    timestamp = Math.floor(timestamp / 32);
+  }
+  const random = new Uint8Array(10);
+  globalThis.crypto.getRandomValues(random);
+  let randomPart = "";
+  for (let group = 0; group < 16; group += 1) {
+    let value = 0;
+    for (let bit = 0; bit < 5; bit += 1) {
+      const bitIndex = group * 5 + bit;
+      value = (value << 1) | ((random[bitIndex >> 3] >> (7 - (bitIndex & 7))) & 1);
+    }
+    randomPart += alphabet[value];
+  }
+  return timePart + randomPart;
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const requestVersion = sessionVersion;
   let expectedSessionVersion = requestVersion;
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  const method = (init.method ?? "GET").toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", createIdempotencyKey());
+  }
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response = await fetch(`${API_BASE}${path}`, { ...init, headers });
