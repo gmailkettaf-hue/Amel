@@ -189,3 +189,10 @@ No automated checks were run for this update because the current test hold remai
 - Install flow now handles native browser prompt errors, presents an accessible error with a manual fallback, and offers manual instructions after a dismissed prompt. The install action is disabled after installation is confirmed.
 - Evidence: `apps/core/src/InstallButton.tsx` and `apps/core/src/style.css`; commits `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
 - Status: source-level change and re-fetch verification complete; browser behavior and automated checks remain unverified under the current test hold.
+
+## Reels interaction reliability and link isolation — 2026-12-24
+
+- Comment loading now rejects stale asynchronous responses when users switch between Reel comment panels or close a panel; comment submission refreshes only the still-current panel.
+- Follow/comment controls have clearer accessible names and expanded/collapsed state semantics.
+- External links that open a new tab explicitly isolate the opener context using `noopener noreferrer` in CORE sponsored content and Advertising review destinations.
+- Status: code changes committed and source-level verification pending final re-fetch; no tests/build/CI or live assistive-technology checks run.
