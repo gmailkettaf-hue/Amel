@@ -221,7 +221,7 @@ export class AccountsRepository {
       `).bind(now, email),
     ]));
     return results[0].meta.changes === 1 && results[1].meta.changes === 1 &&
-      results[2].meta.changes === 1 && results[3].meta.changes === 1;
+      results[3].meta.changes === 1;
   }
 
   async updatePasswordHash(userId: string, passwordHash: string, now: number): Promise<void> {
