@@ -124,3 +124,9 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Reels sign-in dialog now moves focus into the dialog, traps Tab/Shift+Tab, closes on Escape, restores prior focus, and prevents background scrolling while open. Login triggers expose `aria-haspopup="dialog"`.
 - Core install-help toggle now uses `aria-controls` to reference the help panel.
 - Re-fetched source confirms the changes. No automated tests/build/CI or real assistive-technology/browser verification was run; continue with safe improvements and keep unresolved provider/schema work deferred.
+
+
+### Form-control semantics follow-up
+
+- All buttons in Customer, Artisan, Admin, Advertising and Reels now declare an explicit type. Action buttons use `type="button"`; form submit controls use `type="submit"`.
+- Re-fetched source scan confirms no missing button types and no non-action form button incorrectly marked as a plain button. Automated tests/build/CI and browser runtime checks were not run.
