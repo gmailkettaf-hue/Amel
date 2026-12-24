@@ -228,3 +228,12 @@ These are client-side reliability changes to existing Amel features. No Mona pro
 | Reels following and personal library | Stale responses are discarded and pending requests are invalidated on sign-out; the library is cleared on logout | IMPROVED / VERIFY |
 
 These changes preserve current product behavior and do not alter Mona requirements, API contracts, database schema, or external services. Source-level review only; automated checks remain unrun.
+
+
+### Admin workspace reliability — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Admin dashboard refresh across moderation, notifications, Reels, advertising, accounts, outbox, catalog, audit, and metrics | Version each refresh, discard stale responses after a newer load, invalidate pending loads on sign-out, and clear session-scoped dashboard state | IMPROVED / VERIFY |
+
+This protects the existing administration experience without changing authorization, API contracts, or stored data. Source-level review only; automated checks remain unrun.
