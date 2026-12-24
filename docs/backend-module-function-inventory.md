@@ -29,7 +29,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 3. Mutations that change domain state and emit an event must commit both in one D1 batch.
 4. Every endpoint validates path, query and body input; authenticated routes follow auth → role → permission → validation.
 5. List endpoints must be bounded and use a documented cursor contract where the product requires pagination.
-6. Sensitive Quotes and Services mutations must require a valid ULID `Idempotency-Key`, scope the key to the authenticated principal and operation, retain results for 24 hours, and replay the original status/body for a duplicate request. Reusing a key for a different operation or payload must be rejected. The current route handlers do not yet satisfy this contract.
+6. Sensitive Quotes and Services mutations require a valid ULID `Idempotency-Key`, scoped to the authenticated principal and operation, retained for 24 hours, with original status/body replay. Reuse for a different operation or payload is rejected. Source integration exists for quote submission, quote decisions, and service status transitions; runtime verification remains pending.
 7. Do not claim a module complete from source presence alone. Completion requires implementation review, targeted tests, typecheck, lint, architecture validation and build. These checks remain paused by owner instruction until explicitly re-enabled.
 
 ## Priority implementation queue
@@ -55,14 +55,9 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - [ ] Verify all module exports and table ownership with the architecture validator.
 - [ ] Run tests, typecheck, lint and build only after the owner lifts the current validation hold.
 
-## Current evidence checkpoint — 2026-12-24
+## Historical evidence checkpoint — 2026-12-24 (superseded below)
 
-- Thirteen business modules are present under the backend module directory, each with a `module.md` ownership document.
-- The composition root registers the module route handlers.
-- The inspected Quotes route creates quotes and decides them transactionally with request/service/outbox statements, but does not read or persist an `Idempotency-Key`.
-- The inspected Services route performs conditional status transitions and Outbox publication in one D1 batch, but does not read or persist an `Idempotency-Key`.
-- The existing `_idempotency` table and 24-hour cleanup exist, but their presence does not mean Quotes/Services use them.
-- This inventory is source inspection only. No tests, typecheck, lint, build, CI, migrations, D1 writes, provider activation or deployment were run.
+The initial checkpoint recorded the pre-integration state of Quotes and Services. It is retained as history only; the later idempotency implementation checkpoint below is authoritative for current source status.
 
 
 ### P0 implementation update — 2026-12-24
@@ -78,3 +73,11 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - D1 batch includes business mutation, Outbox statements and idempotency result. Duplicate concurrent requests attempt the same unique key; after a batch conflict, handlers read and replay the committed result when the payload matches.
 - Test source covers quote submission replay, changed-payload rejection, missing-key rejection, and concurrent quote decision replay. Runtime validation is intentionally pending.
 - Known remaining work: direct service idempotency test, negative cross-operation/key tests, static analysis, and broader workflow lifecycle gaps listed above.
+
+
+## Stage 8 readiness reconciliation — 2026-12-24
+
+- The current source integrates shared idempotency into quote submission, quote decision, and service status transition. The earlier pre-integration evidence checkpoint above is historical and must not be read as current state.
+- Current known gaps remain: Requests lifecycle endpoints; product-approved customer/artisan lifecycle edge cases; review edit/delete/moderation policy; messaging per-user hide/mute policy; notification cursor pagination/read-state; and Admin permission/audit coverage.
+- Jobs & Recruitment is a planned target only and has no backend module implementation.
+- This inventory is a source-level map, not runtime certification. Tests, typecheck, lint, architecture validation, and builds must be run on one exact commit after the validation hold is lifted.
