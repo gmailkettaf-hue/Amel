@@ -254,3 +254,12 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/core/src/App.tsx` and `apps/advertising/src/App.tsx`: external links opened in a new tab now explicitly use `rel="noopener noreferrer"`.
 - Commits: `ae2dbb688a8ba58961a220d66bb957f47eb0e7a8`, `ea1b20c5e1d9bf54c0b70a922aaa136b89584bed`, `8f901023303e67b7f1823ec792859cb44ddafa28`, `23d1825dd4e48eeed21ee539fa86391b1dbdc9d5`.
 - Verification is source-level only; tests/build/CI and browser/screen-reader validation were not run.
+
+## Messaging request-race protection — 2026-12-24
+
+- Customer and Artisan conversation panels now track the active conversation and a monotonically increasing request version. A delayed message-history response from a previously selected conversation is discarded instead of replacing the currently open chat.
+- Switching conversations clears the previous message list while the new history is loading, preventing messages from the previous conversation from appearing under the newly selected conversation.
+- Message submission captures the conversation ID and message text at submit time. Completion clears only the same unchanged draft and refreshes the conversation only if it is still active; switching chats while sending no longer redirects the refresh to another conversation.
+- Customer artisan search and category-filter requests now use a request version so older responses cannot overwrite newer search results or clear the newer request's loading state.
+- Commits: `c8484059be7ccccb40360dc98f5376f659abd4b3`, `be6689467b7fa78e9be02f311b1efd15e34954c7`.
+- Automated checks remain on hold; no tests/build/CI or browser validation were run.
