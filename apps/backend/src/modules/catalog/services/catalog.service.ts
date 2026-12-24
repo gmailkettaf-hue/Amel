@@ -59,6 +59,16 @@ export class CatalogService {
     this.repository = new CatalogRepository(db);
   }
 
+  async listAdminCategories() {
+    const result = await this.repository.listAllCategories();
+    return result.results.map(categoryView);
+  }
+
+  async listAdminItems(limit=500) {
+    const result = await this.repository.listAllItems(limit);
+    return result.results.map(itemView);
+  }
+
   async listCategories() {
     const result = await this.repository.listCategories();
     return result.results.map(categoryView);
