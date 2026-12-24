@@ -7,6 +7,7 @@ import { emptyInputSchema, serviceStatusSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
+import { findIdempotencyReplay, idempotencyInsert, readIdempotencyKey } from "../../idempotency";
 
 export function registerServiceRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/services";
@@ -21,9 +22,13 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
   app.patch(base + "/:id/status", auth, role, permission, validateInput(serviceStatusSchema), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
+    const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
+    const statusInput = c.get("validatedInput") as { status: string };
+    const replay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput });
+    if (replay) return c.body(null, replay.statusCode as 204);
     const service = await c.env.DB.prepare("SELECT id,customer_id,artisan_id,status FROM service_orders WHERE id=? AND (customer_id=? OR artisan_id=?)").bind(id, userId, userId).first<{ id: string; customer_id: string; artisan_id: string; status: string }>();
     if (!service) return c.json({ status: 404, title: "Service not found" }, 404);
-    const status = (c.get("validatedInput") as { status: string }).status;
+    const status = statusInput.status;
     const isArtisan = service.artisan_id === userId;
     const isCustomer = service.customer_id === userId;
     const expectedStatus =
@@ -42,6 +47,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=? AND status=?")
         .bind(status, now, status, now, status, now, id, expectedStatus),
       ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, createdAt: now }),
+      idempotencyInsert(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput, response: null, statusCode: 204, now }),
     ]);
     if (results[0]?.meta.changes !== 1) throw new ConflictError("Service was updated concurrently; reload before trying again");
     return c.body(null, 204);
