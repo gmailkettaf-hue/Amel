@@ -87,7 +87,7 @@ Work may proceed without changing the above decisions on:
 - adding tests and documentation for existing behavior;
 - preparing provider-neutral contracts without provisioning or claiming a live media/email/maps service.
 
-Pause only the code paths that require a choice from C-01 through C-10. Do not block unrelated, compatible work.
+**Execution priority:** do the easy, additive and non-conflicting work first. Continue with compatible work of moderate complexity next. Defer risky schema rebuilds, identity migration, external-provider integration, messaging model changes, billing, and other conflict-bound work to the final phase. A blocker in one requirement must never stop unrelated compatible improvements.
 
 ## Required per-feature evidence
 
@@ -113,3 +113,12 @@ Current source inspection confirms:
 **Implementation status:** email login and unique-email storage exist; email-only registration, password recovery, and account editing remain GAP/BLOCKED. Legacy phone/OTP behavior remains in place. No Accounts code or D1 migration was changed in this audit.
 
 See [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) for the required migration proof and implementation sequence.
+
+
+## Easy-improvement progress — 2026-12-24
+
+- Customer mobile experience: added a fixed bottom navigation bar linking to Home, Discover, Service Request, Messages, and Account.
+- Artisan mobile workspace: added a fixed bottom navigation bar linking to Home, Requests, Services, Messages, and Professional Profile.
+- Both bars use the device safe-area inset and are limited to mobile widths; desktop navigation remains unchanged.
+- This is an additive UI-only improvement. It does not change routes, backend contracts, data, or existing marketplace functions.
+- Status: source updated and re-fetched from `main`; automated tests/builds were not run in this pass.
