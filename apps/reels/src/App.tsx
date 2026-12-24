@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
+const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
 import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 type Reel = {
@@ -342,8 +342,8 @@ export default function App() {
           <span>أمال <b>REELS</b></span>
         </a>
         <nav aria-label="التنقل الرئيسي">
-          <button type="button" className={tab === "feed" ? "nav-active" : ""} onClick={() => { setTab("feed"); void loadFeed(); }}>اكتشف</button>
-          <button type="button" className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
+          <button type="button" className={tab === "feed" ? "nav-active" : ""} aria-pressed={tab === "feed"} onClick={() => { setTab("feed"); void loadFeed(); }}>اكتشف</button>
+          <button type="button" className={tab === "library" ? "nav-active" : ""} aria-pressed={tab === "library"} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
           <button type="button" className="account-button" onClick={async () => { sessionActionRef.current += 1; libraryRequestRef.current += 1; followingRequestRef.current += 1; commentsRequestRef.current += 1; setCommentsLoading(false); await logout(); setSession(null); setUploadBusy(false); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody(""); setPhone(""); setPassword(""); setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
@@ -378,7 +378,7 @@ export default function App() {
           {feed.map((reel, index) => (
             <article className="reel-card" key={reel.reel_id}>
               <div className="reel-media">
-                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} controls playsinline onPlay={() => {
+                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} title={reel.caption?.trim() || "مقطع من مجتمع أمال"} aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"} controls playsinline onPlay={() => {
                   if (session && !viewedReels.current.has(reel.reel_id)) {
                     viewedReels.current.add(reel.reel_id);
                     void api(`/api/v1/reels/${reel.reel_id}/view`, { method: "POST" }).then(() => {
