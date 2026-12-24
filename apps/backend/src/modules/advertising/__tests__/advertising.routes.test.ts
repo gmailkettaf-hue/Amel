@@ -28,6 +28,7 @@ describe("Advertising HTTP routes", () => {
   let ownerId = "";
   let otherId = "";
   let adminId = "";
+  let noRoleId = "";
   let ownerToken = "";
   let otherToken = "";
   let adminToken = "";
@@ -38,6 +39,7 @@ describe("Advertising HTTP routes", () => {
     ownerId = ulid();
     otherId = ulid();
     adminId = ulid();
+    noRoleId = ulid();
     campaignId = "";
     creativeId = "";
     await env.DB.batch([
@@ -45,11 +47,12 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("DELETE FROM advertising_event_rate_limits"),
       env.DB.prepare("DELETE FROM advertising_creatives"),
       env.DB.prepare("DELETE FROM advertising_campaigns"),
-      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?)").bind(ownerId, otherId, adminId),
-      env.DB.prepare("DELETE FROM users WHERE id IN (?, ?, ?)").bind(ownerId, otherId, adminId),
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
+      env.DB.prepare("DELETE FROM users WHERE id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Owner test','active',1,1,1)").bind(ownerId, "+21355" + ownerId.slice(-8)),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Other test','active',1,1,1)").bind(otherId, "+21355" + otherId.slice(-8)),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Admin test','active',1,1,1)").bind(adminId, "+21355" + adminId.slice(-8)),
+      env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'No Role test','active',1,1,1)").bind(noRoleId, "+21355" + noRoleId.slice(-8)),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(ownerId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(otherId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'super_admin',1)").bind(adminId),
@@ -77,7 +80,7 @@ describe("Advertising HTTP routes", () => {
 
   it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
-    const forbiddenToken = (await signAccessToken(adminId, ["unknown"], workerEnv.JWT_SECRET)).token;
+    const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET)).token;
     expect((await jsonRequest("/api/v1/advertising/campaigns", "POST", {}, forbiddenToken)).status).toBe(403);
 
     const invalid = await jsonRequest("/api/v1/advertising/campaigns", "POST", {
@@ -154,7 +157,7 @@ describe("Advertising HTTP routes", () => {
       name: "Inactive campaign", objective: "traffic", budgetMinor: 0,
       startsAt: Date.now() + 1000, endsAt: Date.now() + 2000,
     }, ownerToken);
-    expect(inactive.status).toBe(403);
+    expect(inactive.status).toBe(401);
   });
 
   it("lets super admins review pending campaigns and prevents duplicate decisions", async () => {
