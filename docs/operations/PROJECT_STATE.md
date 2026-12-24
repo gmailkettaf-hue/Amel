@@ -229,3 +229,5 @@ This section supersedes earlier statements in this file that no migrations were 
 - Reels comment panels now distinguish loading, successful empty results, and request failure. A failed comment fetch exposes an explicit retry action; comment submission refreshes through the same loading/error-aware path.
 - This is a frontend resilience improvement only. It does not change the Reels API contract, persistence model, or authorization.
 - Verification: source re-fetched after commit `7ba6ef33dbdbb3eeb8892b23f4a6ced8ec780fa6`; no test, typecheck, build, or CI was run under the current test hold.
+
+- The Reels comment composer input now has an explicit accessible name (`aria-label="اكتب تعليقاً"`). Source commit: `cf738ad1a813efc0514b98599dbd6078fbff0cb7`.
