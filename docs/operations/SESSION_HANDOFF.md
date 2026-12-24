@@ -140,3 +140,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Next: continue low-risk source review; defer major auth, media-provider, Jobs & Recruitment, and data-model changes.
 
 - Follow-up accessibility fix: Reels comment input now has an explicit accessible name. Commit `cf738ad1a813efc0514b98599dbd6078fbff0cb7`.
+
+## 2026-12-24 — authentication and notification accessibility
+
+- Added `autocomplete` tokens to Customer and Artisan identity, name, password, and OTP controls; password autocomplete switches between login and registration mode.
+- Added polite live-region semantics to notification lists in Customer, Artisan and Admin; Admin password field now declares `current-password`.
+- Verified the updated source by re-fetching all three frontend files from `main`.
+- Automated tests, typecheck, build, CI, and screen-reader/device validation remain unrun under the current hold. Continue with additive UI-only improvements; do not change authentication contracts or schema in this pass.
