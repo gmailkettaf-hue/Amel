@@ -4,6 +4,7 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/register", "/api/v1/accounts/verify-otp", "/api/v1/accounts/refresh"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
@@ -40,7 +41,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && path !== "/api/v1/accounts/refresh") {
+  if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
     try {
       const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
