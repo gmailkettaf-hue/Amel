@@ -1,0 +1,5 @@
+{
+  "modules/messaging/messaging.routes.ts": {
+    "user_blocks": "Read-only predicate in the message INSERT enforces both Accounts-owned block directions atomically with message persistence; Accounts retains all block mutations. Moving this check to a separate query reintroduces a check-then-insert race."
+  }
+}

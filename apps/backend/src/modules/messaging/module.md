@@ -20,3 +20,10 @@
 - If either participant has blocked the other, the insert changes zero rows, the conversation timestamp and `Messaging.MessageSent` Outbox event are not written, and the route returns 403.
 - This removes the check-then-insert race where a block could be created after the route's separate preflight check but before message persistence.
 - Runtime validation remains paused; no tests were run.
+
+
+## Cross-module block guard exception — 2026-12-24
+
+- Messaging performs a read-only `user_blocks` predicate in the message INSERT statement so both block directions are evaluated atomically with message persistence.
+- Accounts remains the sole owner of block creation/removal and the `user_blocks` lifecycle. Messaging cannot mutate this table.
+- This single source-level exception is registered with a rationale in `scripts/table-access-exceptions.json` and enforced by the architecture validator; it exists to prevent a check-then-insert race.

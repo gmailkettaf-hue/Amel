@@ -25,7 +25,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 ## Shared implementation rules
 
 1. Each module owns its tables, repositories and domain rules.
-2. Cross-module work uses the owning module's exported API, an HTTP contract, or shared domain events; never query another module's tables directly.
+2. Cross-module work uses the owning module's exported API, an HTTP contract, or shared domain events. Direct cross-module SQL is forbidden except for a narrowly scoped, rationale-backed entry in `scripts/table-access-exceptions.json`; the current sole exception is Messaging's read-only atomic block predicate on Accounts-owned `user_blocks`.
 3. Mutations that change domain state and emit an event must commit both in one D1 batch.
 4. Every endpoint validates path, query and body input; authenticated routes follow auth → role → permission → validation.
 5. List endpoints must be bounded and use a documented cursor contract where the product requires pagination.

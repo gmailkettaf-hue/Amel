@@ -7,7 +7,22 @@ const backend = join(root, "apps/backend/src");
 const shared = join(root, "shared");
 const modulesRoot = join(backend, "modules");
 const ownership = JSON.parse(readFileSync(join(root, "scripts/table-ownership.json"), "utf8")) as Record<string, string>;
+const tableAccessExceptions = JSON.parse(readFileSync(join(root, "scripts/table-access-exceptions.json"), "utf8")) as Record<string, Record<string, string>>;
 const failures: string[] = [];
+
+for (const [file, tables] of Object.entries(tableAccessExceptions)) {
+  const absolutePath = join(backend, file);
+  if (!existsSync(absolutePath)) failures.push(`table-access exception references missing file ${file}`);
+  for (const [table, rationale] of Object.entries(tables)) {
+    if (!ownership[table]) failures.push(`table-access exception references unknown table ${table}`);
+    if (typeof rationale !== "string" || rationale.trim().length < 20) {
+      failures.push(`table-access exception for ${file}:${table} requires a specific rationale`);
+    }
+    if (existsSync(absolutePath) && !new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+${table}\\b`, "i").test(readFileSync(absolutePath, "utf8"))) {
+      failures.push(`stale table-access exception for ${file}:${table}`);
+    }
+  }
+}
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -103,6 +118,7 @@ for (const file of sourceFiles) {
     for (const [table, owner] of Object.entries(ownership)) {
       if (!backendRel.endsWith(".test.ts") && !backendRel.endsWith(".spec.ts") &&
           owner !== "shared" && !backendRel.startsWith(`modules/${owner}/`) &&
+          !tableAccessExceptions[backendRel]?.[table] &&
           new RegExp(`\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+${table}\\b`, "i").test(source)) {
         failures.push(`${backendRel}: SQL access to ${table} owned by ${owner}`);
       }
