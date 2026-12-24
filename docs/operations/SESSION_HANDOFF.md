@@ -377,3 +377,11 @@ Next safe work: continue source-only review and documentation. Any production sc
 - Updated Project State, Release Readiness and Deployment/Recovery Runbook with the exact dependency map and required migration-before-Worker sequence.
 - No source code, D1 data/schema, Cloudflare configuration, secrets, or deployment was changed. No tests, builds, typecheck, lint or CI were run.
 - Continue only with read-only source and documentation audits until the owner explicitly authorizes a release operation; retain the CI/test pause.
+
+
+### Targeted test-gap inventory — 2026-12-24
+
+- Read `apps/backend/src/migrations.test.ts`: it validates foundation/Accounts/Catalog schema but has no explicit assertions for the DLQ replay column, Advertising event-integrity objects, or Reel publication audit table.
+- Advertising route coverage includes successful event recording and duplicate-token idempotency, but the inspected test file has no explicit rate-limit threshold test.
+- Repository search did not find focused Admin DLQ list/replay tests or Reel publication-audit endpoint/transition tests.
+- Treat these as coverage gaps only. Do not run or add/execute tests while the owner's test/CI pause remains active. When authorized, cover migration schema shape, rate-limit boundaries, DLQ replay and legacy rows, and publication audit authorization/transition outcomes.
