@@ -432,3 +432,10 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Replaced the separate account-failure count followed by IP-attempt insertion with one conditional D1 insert that checks both thresholds atomically. This closes a cross-IP concurrency window in the account lockout.
 - Added a regression test for concurrent failures from distinct IP addresses. The test has not been executed while automated checks are paused.
 - In-flight attempts are conservatively counted as provisional failures until a successful login marks the row successful. No schema migration is required.
+
+
+## Media-provider fail-closed correction — 2026-12-24
+
+- Added an explicit opt-in gate (MUX_UPLOADS_ENABLED=true) to both existing Mux upload and status endpoints. Missing/false is fail-closed; configured credentials alone do not activate provider calls.
+- The gate is not configured. ADR-005 remains authoritative, migration 0021_mux_media_assets.sql remains unapplied, and no media service is approved for use.
+- Source-level verification only. Automated checks and deployment remain paused.
