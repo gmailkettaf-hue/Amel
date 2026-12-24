@@ -291,3 +291,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/admin/src/App.tsx`: dashboard loads now carry a request version. The sequential moderation, notification, Reels, advertising, user, outbox, catalog, audit, and metrics responses are applied only while that refresh remains current. A newer refresh supersedes the older one, and sign-out invalidates pending loads and clears all session-scoped dashboard data.
 - Commit: `7e25ae37e7371da166df988a74bc4e7d5ed59dab`.
 - Source review only; no tests/typecheck/build/CI or browser validation. No API or database changes.
+
+
+## Artisan dashboard refresh isolation — 2026-12-24
+
+- `apps/artisan/src/App.tsx`: the main artisan dashboard load now uses a request version and discards stale multi-resource responses. A newer refresh supersedes the previous load; signing out invalidates the pending load and conversation-history request and clears session-scoped artisan data.
+- Commit: `1556d5644ff0b91794b0d55184b4f30591340134`.
+- Source review only; no tests/typecheck/build/CI or browser validation. No API, database, or deployment changes.
