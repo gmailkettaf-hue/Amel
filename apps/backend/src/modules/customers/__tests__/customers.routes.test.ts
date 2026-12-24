@@ -15,8 +15,10 @@ async function setupCustomer(userId: string) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM customer_addresses WHERE customer_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM customer_profiles WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
     env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Customer Test', 'active', 1, 1)").bind(userId, "+213551234567"),
+    env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', 1)").bind(userId),
   ]);
   const token = await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET);
   return token.token;

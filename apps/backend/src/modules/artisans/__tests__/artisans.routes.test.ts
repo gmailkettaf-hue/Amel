@@ -13,8 +13,10 @@ describe("Artisans routes", () => {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM artisan_service_offerings"),
       env.DB.prepare("DELETE FROM artisan_profiles"),
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
       env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Artisan Test', 'active', 1, 1)").bind(userId, "+213551234568"),
+      env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'artisan', 1)").bind(userId),
       env.DB.prepare("INSERT INTO artisan_profiles (user_id, display_name, commune, created_at, updated_at) VALUES (?, 'Artisan Test', 'El Eulma', 1, 1)").bind(userId),
     ]);
     token = (await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET)).token;
@@ -38,9 +40,12 @@ describe("Artisans routes", () => {
   });
 
   it("enforces artisan role and validates offerings", async () => {
+    await env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId).run();
+    await env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', 1)").bind(userId).run();
     const customer = (await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET)).token;
     const denied = await app.request("/api/v1/artisans/me", { headers: { Authorization: "Bearer " + customer } }, workerEnv);
     expect(denied.status).toBe(403);
+    await env.DB.prepare("UPDATE user_roles SET role = 'artisan' WHERE user_id = ?").bind(userId).run();
     const invalid = await app.request("/api/v1/artisans/me/offerings", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: "bad", title: "x" }) }, workerEnv);
     expect(invalid.status).toBe(422);
   });

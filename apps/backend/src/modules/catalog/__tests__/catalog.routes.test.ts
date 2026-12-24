@@ -34,7 +34,17 @@ function jsonRequest(path: string, method: string, body: unknown, token?: string
 }
 
 describe("Catalog HTTP routes", () => {
-  beforeEach(clearDynamicCatalogRows);
+  beforeEach(async () => {
+    await clearDynamicCatalogRows();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"),
+      env.DB.prepare("DELETE FROM users WHERE id IN (?, ?)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"),
+      env.DB.prepare("INSERT INTO users (id,phone,display_name,status,created_at,updated_at) VALUES (?,?,'Catalog Customer','active',1,1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "+213550000041"),
+      env.DB.prepare("INSERT INTO users (id,phone,display_name,status,created_at,updated_at) VALUES (?,?,'Catalog Admin','active',1,1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAW", "+213550000042"),
+      env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?, 'customer', 1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
+      env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?, 'admin', 1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAW"),
+    ]);
+  });
 
   it("serves bilingual categories, items and bounded search", async () => {
     const categories = await app.request("/api/v1/catalog/categories", undefined, workerEnv);
