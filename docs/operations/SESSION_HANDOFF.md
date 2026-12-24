@@ -102,3 +102,5 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Added an unread in-app notification badge to the Customer mobile Account navigation item, using the existing notifications state; it updates after marking notifications read and clears on sign-out.
 - Did not add a message unread badge because the inspected conversations API has no verified unread-count field. Defer that until the API contract supports it.
 - Source re-fetched and verified. Automated checks remain paused; no tests/build/CI run.
+
+- Extended the unread-notification navigation badge to Artisan's mobile Profile destination as well; sign-out clears its notification state. The message unread badge remains deferred until the conversation API exposes a verified per-user count.
