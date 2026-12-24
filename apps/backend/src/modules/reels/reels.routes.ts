@@ -1,14 +1,14 @@
 import {Hono,type Context} from "hono";
-import {BadRequestError,ConflictError,ForbiddenError,NotFoundError,ValidationError} from "@amal/errors";
+import {BadRequestError,ConflictError,ForbiddenError,NotFoundError} from "@amal/errors";
 import {emptyInputSchema,reelCommentSchema,reelDraftSchema,reelReportSchema,reelsFeedQuerySchema,reelReviewSchema,reelReportReviewSchema,type ReelCommentInput,type ReelDraftInput,type ReelReportInput,type ReelReviewInput,type ReelReportReviewInput,type ReelsFeedQuery} from "@amal/schemas";
-import {validateInput} from "../../http";
+import {requireUlidParam,validateInput} from "../../http";
 import type {AppEnv} from "../../types";
 import {accountsAuth,getAccountById} from "../accounts";
 import {getArtisanProfile} from "../artisans";
 import {ReelsService} from "./services/reels.service";
 import type {ReelPublisherType} from "./repositories/reels.repository";
 const service=(c:Context<AppEnv>)=>new ReelsService(c.env.DB);
-function reelId(c:Context<AppEnv>){const id=c.req.param("id")??"";if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);return id;}
+function reelId(c:Context<AppEnv>){return requireUlidParam(c, "id");}
 async function activeAccount(c:Context<AppEnv>,role?:"artisan"|"admin"){
  const a=await getAccountById(c.env.DB,c.get("auth").userId);
  if(!a||a.user.status!=="active")throw new ForbiddenError("Active account required");
