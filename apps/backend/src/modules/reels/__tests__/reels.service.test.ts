@@ -24,6 +24,7 @@ describe("ReelsService", () => {
     vi.spyOn(ReelsRepository.prototype, "follow").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "unfollow").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "transitionPublication").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "submitDraftForReview").mockResolvedValue(true);
   });
 
   it("validates the publishing policy before creating the repository", () => {
@@ -57,6 +58,15 @@ describe("ReelsService", () => {
     await expect(service.listModerationAudit(20)).resolves.toEqual([{ id: "audit-id" }]);
     await expect(service.follow("user", "artisan", "publisher")).resolves.toBe(true);
     await expect(service.unfollow("user", "artisan", "publisher")).resolves.toBe(true);
+  });
+
+  it("delegates draft submission to the atomic repository operation", async () => {
+    const service = new ReelsService({} as D1Database);
+    await expect(service.submitDraftForReview("reel-id")).resolves.toBeUndefined();
+    expect(ReelsRepository.prototype.submitDraftForReview).toHaveBeenCalledWith("reel-id");
+
+    vi.mocked(ReelsRepository.prototype.submitDraftForReview).mockResolvedValueOnce(false);
+    await expect(service.submitDraftForReview("reel-id")).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("validates publication transitions and reports failed state changes", async () => {
