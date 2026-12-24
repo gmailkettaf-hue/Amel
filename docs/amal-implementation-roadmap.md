@@ -585,3 +585,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - تم التحقق من وجود الكود والوثائق على `main` بعد الحفظ. لم تُشغّل اختبارات أو typecheck أو lint أو build أو CI، ولم يحدث نشر أو تغيير D1.
 - HEAD بعد الدفعة: `55f9f66561a9c0465bbb5b4e756d28ec6dc99d15`.
 - **الحالة:** إغلاق جزئي لفجوة Requests؛ لا تُعد دورة الطلبات مكتملة قبل اعتماد سياسة التعديل والسحب والترقيم واختبارها.
+
+
+### مراجعة نتائج التدقيق المرحلية — تصحيح ملاحظة Staging URLs (2026-12-24)
+
+- أُعيد فحص `.github/workflows/deploy-staging-pages.yml` ومصدر روابط التطبيقات بعد ظهور ملاحظة قديمة عن غياب متغيرات روابط Staging.
+- الملف الحالي يمرر صراحةً `VITE_CUSTOMER_APP_URL` و`VITE_ARTISAN_APP_URL` و`VITE_REELS_APP_URL` و`VITE_ADVERTISING_APP_URL` و`VITE_ADMIN_APP_URL` و`VITE_CORE_APP_URL` إلى بناء التطبيقات الستة.
+- يتضمن workflow فحصاً قبل النشر يؤكد وجود رابط CORE الخاص بـ Staging في حزم Reels وAdvertising، وروابط التطبيقات الخمسة في حزمة CORE، وعنوان Worker Staging في حزم التطبيقات الستة.
+- لذلك فإن الادعاء السابق بأن workflow لا يمرر هذه القيم أو لا يتحقق منها أصبح قديماً، ولا يلزم تعديل مصدر أو workflow لهذه النقطة حالياً.
+- هذا تحقق من المصدر فقط في هذه الدفعة؛ لم أشغّل workflow ولم أنفذ بناءً أو نشرًا.
