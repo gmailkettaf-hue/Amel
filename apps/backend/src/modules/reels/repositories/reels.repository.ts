@@ -54,7 +54,7 @@ export class ReelsRepository {
     statements.push(this.db.prepare(`INSERT OR REPLACE INTO reels_feed(reel_id,publisher_type,publisher_id,media_asset_id,caption,published_at,distribution_ends_at,created_at)
       SELECT id,publisher_type,publisher_id,media_asset_id,caption,COALESCE(published_at,?),distribution_ends_at,created_at
       FROM reels WHERE id=? AND ?='published' AND publication_state='published' AND changes()=1`).bind(now,id,next));
-    statements.push(this.db.prepare("DELETE FROM reels_feed WHERE reel_id=? AND ?='deleted' AND changes()=1").bind(id,next));
+    statements.push(this.db.prepare("DELETE FROM reels_feed WHERE reel_id=? AND ?='deleted' AND EXISTS(SELECT 1 FROM reels WHERE id=? AND publication_state='deleted' AND updated_at=?)").bind(id,next,id,now));
     const r=await this.db.batch(statements);return r[0].meta.changes===1;
   }
   async updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null,now=Date.now()):Promise<boolean>{
