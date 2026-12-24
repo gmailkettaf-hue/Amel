@@ -36,5 +36,13 @@
   "reel_comments": "reels",
   "reel_follows": "reels",
   "reel_reports": "reels",
-  "reel_moderation_audit": "reels"
+  "reel_moderation_audit": "reels",
+  "owner_bootstrap_lock": "accounts",
+  "owner_bootstrap_audit": "accounts",
+  "media_assets": "reels",
+  "reel_publication_audit": "reels",
+  "advertising_campaigns": "advertising",
+  "advertising_creatives": "advertising",
+  "advertising_events": "advertising",
+  "advertising_event_rate_limits": "advertising"
 }
