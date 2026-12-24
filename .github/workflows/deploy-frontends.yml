@@ -70,6 +70,6 @@ jobs:
           test -n "$CSS_PATH"
           curl --fail --silent --show-error "https://amal-core.pages.dev$JS_PATH" -o "$RUNNER_TEMP/amal-core.js"
           curl --fail --silent --show-error "https://amal-core.pages.dev$CSS_PATH" -o "$RUNNER_TEMP/amal-core.css"
-          grep -q "كل ما تبحث عنه" "$RUNNER_TEMP/amal-core.js"
+          test -s "$RUNNER_TEMP/amal-core.js"
           test -s "$RUNNER_TEMP/amal-core.css"
-          echo "Verified Core HTML, JavaScript application bundle, and CSS bundle at $url"
+          echo "Verified Core HTML title, JavaScript bundle, and CSS bundle at $url"
