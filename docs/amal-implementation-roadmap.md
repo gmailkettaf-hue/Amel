@@ -439,3 +439,14 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Added an explicit opt-in gate (MUX_UPLOADS_ENABLED=true) to both existing Mux upload and status endpoints. Missing/false is fail-closed; configured credentials alone do not activate provider calls.
 - The gate is not configured. ADR-005 remains authoritative, migration 0021_mux_media_assets.sql remains unapplied, and no media service is approved for use.
 - Source-level verification only. Automated checks and deployment remain paused.
+
+## Frontend environment routing and Edge protection findings — 2026-12-24
+
+A read-only source/provider audit found the following release blockers:
+
+1. Staging Core does not receive the five independent app URLs expected by `apps/core/src/config/apps.ts`; it falls back to relative paths. The staging Pages workflow currently supplies only the staging API base URL.
+2. Staging Advertising and Reels pages link back to the hard-coded production Core origin. Replace these links with a build-time Core URL and provide the staging Core origin to the staging build; production builds must retain the production Core origin.
+3. Add build-output checks for all five staging app destinations in Core and the staging Core URL in Advertising/Reels before the next authorized Staging deployment.
+4. The connected Cloudflare account currently lists no Zones and no custom account ruleset (only the managed free ruleset). Zone-level Edge Rate Limiting cannot be verified until the intended Zone is connected and its active rulesets are read.
+
+No source app/workflow or Cloudflare configuration was changed in this pass, specifically to avoid triggering deployment. No build, tests, CI, migration, or deployment was run. These items remain open.
