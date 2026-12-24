@@ -111,3 +111,14 @@ A second read-only inspection of the three active `amal-*` Workers' script setti
 ## Access boundary confirmed
 
 The available GitHub connector exposes repository and ruleset reads but no administrative write operation for branch protection, rulesets, Actions settings, or Environment protection. It also does not expose the sensitive Actions secrets API. Therefore those GitHub settings cannot be completed through the currently connected GitHub interface. Cloudflare's API can mutate Worker settings, but observability/Logpush changes are intentionally left untouched until their data-retention, privacy, and potential cost implications are approved.
+## GitHub Actions workflow configuration review — 2026-12-24
+
+Read all 19 workflow files currently present under `.github/workflows/` on `main`:
+
+- All 19 define explicit workflow-level `permissions`; 18 use `contents: read`, and `deploy-production.yml` uses `contents: read` plus `actions: read`. No workflow requests write-scoped `GITHUB_TOKEN` permissions.
+- 18 workflows are manually dispatched with `workflow_dispatch`. `d1-backup.yml` additionally has a daily scheduled trigger (`25 3 * * *`).
+- No workflow in the reviewed set declares `push` or `pull_request` triggers. Therefore there is no automatic push/PR validation pipeline in this set; this is distinct from the scheduled D1 backup.
+- Production deployment jobs explicitly target the GitHub `production` Environment in the deployment workflows. The Environment's reviewer/branch restrictions and secret configuration remain unreadable through this connection.
+- The authenticated GitHub identity has repository `admin` permission on `gmailkettaf-hue/Amel`. Despite that repository permission, the connected GitHub tool exposes no administrative write operation for branch protection, rulesets, repository Actions settings, or Environment protection. No GitHub setting was changed.
+- Explicit workflow permissions are least-privilege at the workflow token level. The repository-wide Actions default token permission setting remains unverified.
+
