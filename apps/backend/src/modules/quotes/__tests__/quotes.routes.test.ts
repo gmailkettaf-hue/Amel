@@ -106,6 +106,20 @@ describe("Quote decision transaction", () => {
     }, artisan.accessToken, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
     expect(replayedQuoteResponse.status).toBe(201);
     expect(await replayedQuoteResponse.json()).toEqual(quote);
+    const mismatchedReplay = await jsonRequest("/api/v1/quotes", {
+      requestId: request.id,
+      amount: 4600,
+      description: "Different payload with the same key",
+      estimatedDays: 2,
+    }, artisan.accessToken, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
+    expect(mismatchedReplay.status).toBe(409);
+    const missingKey = await jsonRequest("/api/v1/quotes", {
+      requestId: request.id,
+      amount: 4700,
+      description: "Missing idempotency key",
+      estimatedDays: 2,
+    }, artisan.accessToken);
+    expect(missingKey.status).toBe(409);
 
     const decide = () => app.request(`/api/v1/quotes/${quote.id}/decision`, {
       method: "PATCH",
