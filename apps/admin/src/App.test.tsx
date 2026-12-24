@@ -261,4 +261,18 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByText("تعذر مراجعة المقطع")).toBeTruthy();
   });
 
+
+  it("keeps the admin dashboard available when the Reels queue fails", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) throw new Error("queue unavailable");
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+    expect(screen.getByText("لا توجد مقاطع بانتظار المراجعة.")).toBeTruthy();
+  });
+
 });
