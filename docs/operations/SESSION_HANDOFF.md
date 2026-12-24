@@ -351,3 +351,19 @@ Reviewed the account/session guard and the Accounts, Requests, Quotes, Services,
 - No Cloudflare changes, deployments, migrations, tests, builds, typecheck, lint, or CI were performed.
 
 Next: when deployment is explicitly authorized, fix Core's staging app destinations and replace the Advertising/Reels hard-coded Core links with an environment-configured Core URL; add build-output assertions for the expected staging origins before deploying. Separately connect/identify the intended DNS Zone before configuring and verifying zone-level Edge Rate Limiting.
+
+
+### Live production/staging reconciliation — 2026-12-24 16:30 UTC
+
+This read-only Cloudflare/D1 audit supersedes prior handoff notes that migrations `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql` were not applied anywhere.
+
+- Production Worker `amal-backend`: version 12, created 09:28 UTC. Staging Worker `amal-backend-staging`: version 72, created 15:06 UTC. Do not assume these versions correspond to current Git SHA without an attestation.
+- D1 applied migration counts: production 21, staging 25, loadtest 24; repository migration file count 25.
+- Production is missing functional schema from `0022_advertising_event_integrity.sql`, `0021_outbox_dlq_replay.sql`, and `0023_reel_publication_audit.sql`. Direct read-only schema checks confirm missing `advertising_event_rate_limits`, `advertising_events.event_nonce`, `_outbox_dlq.partition_key`, and `reel_publication_audit`. Staging has all four; loadtest is missing the Reel audit migration.
+- Current main source references those missing production objects. The latest production Worker version predates the corresponding source commits. **Do not deploy current main to production or apply migrations without explicit user authorization and a coordinated sequence.**
+- Cloudflare reports Workers Logs and Traces disabled for both production and staging; `logpush=false`. Older documentation claims that invocation logs were enabled are superseded. Query-string redaction and external alert delivery remain unverified.
+- Staging has a `STAGING_OTP_BYPASS` secret binding; its value is not visible via metadata. Verify it is not `true` except for a controlled test. Production has no such binding.
+- Production Mux token secret bindings exist, but their values were not read. The integration remains disabled by the source-side default guard; do not activate it.
+- No database writes/migrations or Cloudflare changes were made. No tests/build/CI/typecheck/lint were run.
+
+Next safe work: continue source-only review and documentation. Any production schema migration/deployment, observability setting change, secret change, or staging routing fix that triggers deployment requires separate authorization.
