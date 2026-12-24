@@ -156,3 +156,11 @@ This section supersedes earlier statements in this file that no migrations were 
 
 - Admin now exposes Reels reports, the general Admin action log, catalog category/item creation, and Advertising campaign creative metadata in review screens. Reels now loads the authenticated user's followed-publisher state on session restore/sign-in.
 - These are source-only additions; no tests, CI, builds, migrations or deployments were run. The remaining provider/domain/device acceptance blockers listed above still apply.
+
+
+### Further product-surface additions — 2026-12-24
+
+- Admin now has Reels report review, a general admin-action audit view, and catalog category/item listing, creation, activation and deactivation through protected Catalog APIs.
+- Reels now loads the authenticated user's followed publishers through a new read endpoint. Reels publication transition feed cleanup was corrected so soft-deleted reels are removed after the state transition even when no audit statement follows it.
+- Advertising campaign review screens show creative metadata and prevent approval when the creative list does not match the stored count.
+- All of the above remain source-only and untested; no migration, CI, build, Staging or Production deployment was run.
