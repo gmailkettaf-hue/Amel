@@ -2,6 +2,10 @@
 
 **Status:** Reels schema, publication policy, repository, service, and HTTP API are present on `main`. This is a source-presence statement only: current-main tests/build/CI are paused and the media pipeline and standalone frontend are not release-ready.
 
+## Public module API
+- `registerReelsRoutes(app)`
+- `getReelsMetrics(db)` — bounded Admin dashboard aggregate, queried inside Reels.
+
 ## Ownership
 Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` adds provider metadata. The presence of `media_assets` and legacy Mux integration does not mean uploads are enabled or a complete media service is approved.
 
