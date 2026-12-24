@@ -512,3 +512,12 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Changed files were re-fetched from GitHub after each write and their saved contents verified.
 - Latest source change commit: `29a2041437bd93cde28c6e19a66ecd2993104a7a`.
 - No migrations, live D1 operations, Cloudflare deployments, tests, builds, typechecks, lint, or CI jobs were initiated.
+
+
+### Final verification after containment and notification fix — 2026-12-24
+
+- Confirmed the nine workflow trigger changes and all four notification/maintenance/test-file changes are present on `main`.
+- The CI workflow definition on `main` contains only `workflow_dispatch` and no jobs, but GitHub nevertheless recorded a `push` run for each commit. Latest observed run: `51630213720`, conclusion `failure`, with zero jobs. This is not evidence of tests running; it is an unexplained GitHub Actions trigger/run-state behavior. Workflow state is `active`; disabling it requires a GitHub Actions write capability not exposed by the current connection.
+- Branch protection is still off. Enabling required reviews/status checks is another GitHub repository-settings action unavailable through the connected tool.
+- Final verified source/documentation head before this handoff append: `d6834e26506b1a5e1b8054dad31fd33ebc0df17f`.
+- Outstanding manual controls: disable the CI workflow or correct its unexplained push invocation in GitHub Actions; enable `main` branch protection. All reviewed migration/deployment/load-test workflows are now free of push triggers, while scheduled backups and scheduled production smoke checks remain enabled.
