@@ -8,17 +8,6 @@ on:
         required: true
         default: false
         type: boolean
-  push:
-    branches:
-      - main
-    paths:
-      - "apps/core/public/icons/**"
-      - "apps/core/public/manifest.webmanifest"
-      - "apps/core/public/sw.js"
-      - "apps/core/public/_headers"
-      - "apps/core/index.html"
-      - "apps/core/src/**"
-      - ".github/workflows/deploy-frontends.yml"
 
 permissions:
   contents: read
