@@ -1,81 +1,94 @@
-# AMAL — Stage 8 Application and Remaining-Function Readiness Audit
+# AMAL — Stage 8: GitHub and Cloudflare Settings Audit
 
-**Audit date:** 2026-12-24  
+**Date:** 2026-12-24  
 **Repository:** `gmailkettaf-hue/Amel`  
-**Branch:** `main`  
-**Scope:** final readiness review of the six deployable applications, remaining backend/product functions, CI/deployment paths, and known release blockers.
+**Git branch:** `main`  
+**Scope:** account/repository settings and live Cloudflare resources. This stage is not an application-readiness review.
 
-## Status
+## GitHub — verified
 
-**PARTIAL — not release-ready and not closed.**
+- Repository visibility: **public**.
+- Default branch: `main`.
+- Current branch head at audit: `77eb00a22fc47e1b0285a52751b1da0446ccfe70`.
+- Branch protection on `main`: **disabled**; required status checks enforcement is off.
+- Repository rulesets: **none**.
+- The repository's workflows are manually triggered (`workflow_dispatch`); no automatic push/PR validation workflow is currently present.
+- Workflow source references these GitHub Actions settings:
+  - Variables: `CLOUDFLARE_ACCOUNT_ID`.
+  - Secrets: `CLOUDFLARE_API_TOKEN`, `AMAL_BACKUP_ENCRYPTION_KEY`, `AMAL_STAGING_JWT_SECRET`, `AMAL_PRODUCTION_JWT_SECRET`, `AMAL_LOADTEST_JWT_SECRET`.
+  - GitHub Environment: `production` is referenced by production deployment/restore jobs.
 
-This stage is a source/configuration and GitHub evidence review. It does not certify runtime behavior where the required current-commit checks have not run.
+## GitHub — not verifiable through the available connection
 
-## Verified application inventory
+- Whether each referenced Actions secret and variable is actually configured.
+- Whether the `production` Environment has required reviewers, branch restrictions, or environment-scoped secrets.
+- Repository Actions default token permissions and other administrative settings.
+- The connected GitHub interface in this session can read repository/branch/ruleset metadata but does not expose write operations for branch protection, rulesets, Environment reviewers, or Actions settings. No such settings were changed.
 
-Six independent frontend applications exist:
+## Cloudflare — verified live inventory
 
-- Core
-- Customer
-- Artisan
-- Reels
-- Advertising
-- Admin
+Account has one accessible account. The active account's Workers subdomain is `wissal-algeria.workers.dev`.
 
-Each has its own package and build script. Customer, Artisan, and Admin currently declare Vitest test scripts and test configuration. Core, Reels, and Advertising do not declare app-level test scripts/configuration in their package manifests. This is a measurable test-parity gap, not proof that those applications are defective.
+### Workers
 
-The root workspace exposes development commands for all six applications, workspace-wide typecheck/build, architecture validation, and Playwright E2E. The presence of a command is not evidence that it passed on the current commit.
+| Worker | workers.dev | Logpush | Usage model |
+|---|---|---:|---|
+| `amal-backend` | enabled | off | standard |
+| `amal-backend-staging` | enabled | off | standard |
+| `amal-backend-loadtest` | enabled | off | standard |
+| `amel` (legacy/unrelated) | disabled | off | standard |
 
-## Backend/function readiness
+The legacy `amel` Worker is explicitly outside this stage's scope and was not modified.
 
-- Thirteen backend business modules are present with module ownership documentation and public entry points.
-- Jobs & Recruitment remains a planned target; no `apps/backend/src/modules/jobs` implementation was found in the reviewed inventory.
-- The current function inventory records unresolved lifecycle coverage in Requests, Customers, Artisans, Reviews, Messaging, Notifications, and Admin. These gaps must be resolved only against approved product contracts; do not invent cancellation, hide/mute, moderation, or deletion semantics.
-- Quotes and Services idempotency has source implementation, but runtime verification and the complete business workflow remain outstanding.
+### D1 databases
 
-## CI and deployment findings
+| Database | Environment |
+|---|---|
+| `amal-staging` | Staging |
+| `amal-production` | Production |
+| `amal-loadtest-2026` | Load test |
 
-### Fixed in this stage
+The three database UUIDs match the corresponding bindings in `apps/backend/wrangler.toml`. This inventory check did not read or write database rows and did not apply migrations.
 
-The manual-only Staging Worker workflow had a job-level condition requiring `github.event.workflow_run.conclusion == 'success'`, despite being triggered by `workflow_dispatch`. A manual dispatch does not supply `workflow_run`, so the job would be skipped.
+### Pages projects
 
-Corrected `.github/workflows/deploy-staging.yml` to:
-- run for its declared manual `workflow_dispatch` trigger;
-- check out the exact manually dispatched commit via `github.sha`;
-- name the backup artifact with the current workflow run ID rather than a missing workflow-run ID.
+Six Pages projects exist: `amal-core`, `amal-customer`, `amal-artisan`, `amal-reels`, `amal-advertising`, and `amal-admin`.
 
-The updated workflow file was re-fetched from `main` and its contents verified. No deployment was triggered.
+- All six have production branch `main`.
+- Each has its expected `*.pages.dev` domain.
+- Each has a Staging alias `staging.amal-*.pages.dev`.
+- The latest Staging preview deployment reported success for commit `c4a3fbe74b842d03ecafeceb4da8f4a21426c215`.
+- Latest production deployments reported success, but they are older commits and do not represent the current `main` head.
+- Some Pages projects show empty Preview environment variables in their saved project settings. The manual Pages deployment workflow supplies the relevant `VITE_*` values at build time, so this alone does not prove the deployed preview bundle is misconfigured.
+- Core's saved Production Pages variables include app URLs but not every possible app URL. The manual deployment workflow also injects its own build-time values; inspect the actual workflow/build contract before changing project settings.
 
-### Still unverified / blocked
+### Other services and account resources
 
-- The latest successful isolated transaction lifecycle run observed during this audit was run `51634269204`, on commit `ea7e9fbf29da6fb3fec907c7152c3ce391176d39`, not the current `main` head. It is useful historical evidence, not current-head verification.
-- No successful full CI/build/test result for the current `main` head was established during this audit.
-- Core, Reels, and Advertising need meaningful app-level component/interaction tests and all six apps need app-specific smoke/E2E coverage.
-- The Staging Pages workflow contains build-output assertions for all six app destinations and API URL injection, but it was not run as part of this audit.
-- The main branch currently reports branch protection disabled. No protection settings were changed; changing repository governance requires an explicit owner decision.
-- The Staging Worker workflow remains manual and includes remote D1 migrations and deployment. Fixing its trigger does not authorize running it.
+- No KV namespaces were returned.
+- No Queues were returned.
+- No Zones/custom domains were returned for the account.
+- R2 is not enabled; the API reports that R2 must be enabled through the Cloudflare Dashboard.
+- No paid subscription or service was activated.
 
-## External and production blockers
+## Settings gaps and decisions
 
-- Production D1 schema is behind the current source migration chain. The previously verified missing production migrations/schema include Outbox DLQ partition data, Advertising event integrity/rate-limit schema, and Reel publication audit. Do not deploy current backend source to Production until a backup/restore-verified migration plan is approved and applied in the correct order.
-- Media lifecycle remains unresolved. Existing Mux source and credentials do not authorize enabling uploads; the fail-closed gate and ADR-005 deferral remain in force. Advertising asset upload/preview/scanning is not complete.
-- Production-capable email, SMS/OTP, and payment providers are not configured/verified. Password recovery, verified messaging flows, actual payment collection, wallet/ledger, invoices/refunds, and advanced ad spend controls remain blocked or deferred.
-- Operational alert delivery, incident ownership, and verified edge rate limiting remain incomplete.
+1. **GitHub branch protection:** `main` is unprotected and no rulesets exist. Any change must preserve the agreed direct-work-on-`main` workflow; a blanket PR-required rule would conflict with that workflow. No change was made because this session's GitHub connection lacks settings-write capability.
+2. **GitHub production Environment:** reviewer requirements and environment restrictions remain unknown and need verification in GitHub Settings.
+3. **GitHub Actions secrets/variables:** names are confirmed from workflow source; actual presence/validity cannot be confirmed without exposing or testing them. Never display secret values.
+4. **Cloudflare observability:** Worker Logpush is off. Do not turn on Logpush or paid analytics without an explicit cost/privacy decision.
+5. **R2/media storage:** R2 is not enabled. Do not enable a paid plan or provision storage without explicit cost approval and an accepted media architecture.
+6. **Queues/KV:** none currently exist. Do not provision them unless an approved module/workflow requires them.
+7. **Domains/DNS:** no Cloudflare Zone/custom domain is attached to this account; current Pages/Worker subdomains are in use. Do not register, transfer, or change DNS without an explicit domain decision.
 
-## Closure criteria
+## Actions taken
 
-Stage 8 can be marked complete only after all of the following have evidence:
+- Read the live Cloudflare account inventory, Worker settings/subdomain status, D1 inventory, and all six Pages project configurations.
+- Read GitHub repository metadata, `main` branch protection status, rulesets, and workflow source references for Actions secrets/variables/environments.
+- Corrected the Stage 8 roadmap scope to GitHub and Cloudflare settings.
+- No Cloudflare settings were mutated. No GitHub administrative settings were mutated. No deployment, D1 migration, D1 write, paid activation, or secret rotation was performed.
 
-1. Six applications have independent build/typecheck and meaningful app-level test coverage; all six critical journeys have smoke/E2E coverage.
-2. Backend function inventory is reconciled against approved product requirements, with each required lifecycle implemented and tested or explicitly marked blocked/deferred.
-3. Architecture validation, tests, typecheck, lint, and all six builds pass on the exact current `main` commit after the owner lifts the validation hold.
-4. Staging deployment and post-deploy smoke checks pass for that exact commit, without applying unreviewed schema changes.
-5. Production schema/source compatibility and rollback evidence are reconciled before any separately authorized Production release.
-6. Provider-dependent features remain disabled until their provider, security controls, cost, and lifecycle are explicitly approved and verified.
+## Completion status
 
-## Actions taken in this audit
+**Audit: completed for the settings exposed by the connected APIs. Configuration: incomplete.**
 
-- Fixed and verified the manual Staging Worker workflow dispatch guard and commit/artifact references.
-- Did not run tests, typecheck, lint, build, CI, migrations, D1 writes, Cloudflare changes, or deployments.
-- Did not enable paid services or external providers.
-- Did not change branch protection or production configuration.
+Remaining work requires access to GitHub Settings to inspect/adjust repository rules and the `production` Environment, and an explicit decision for any Cloudflare observability, storage, queues, KV, or custom-domain provisioning. This report does not imply those settings are configured.
