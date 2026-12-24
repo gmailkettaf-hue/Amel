@@ -659,3 +659,12 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - **Evidence:** all three changed source files were re-fetched from `main`; the staging workflow remains manual-only. No build, tests, CI, workflow dispatch, Pages deployment, browser check, migration, D1 write, Cloudflare setting change, secret operation, or production action was performed.
 - **Status:** **IMPLEMENTED / SOURCE-VERIFIED / RUNTIME-UNVERIFIED**.
 - **Next action:** continue the remaining additive, low-risk source work from the canonical roadmap; keep identity/schema rebuilds and provider-dependent email, SMS, media, maps, billing, and Jobs & Recruitment work deferred until their required decisions and providers exist. Keep automated validation paused unless explicitly authorized; the successful isolated local transaction lifecycle is a separate verified workflow and does not lift the general validation hold.
+
+
+## Route identifier validation hardening — 2026-12-24
+
+- **Source baseline:** `fe28826df14c7c85eace42b72988b514b7bf66a3`; source changes are on `main` through `4bd965a2547264c74825868a520ce0e16fefa75f`; the Project State update is `7b3b927ece14834ee546c58a60fd2b5b2e767bb9`.
+- Added shared `requireUlidParam` validation and applied it to Messaging conversation routes, Services status, public Reviews artisan route, Quotes request/decision routes, and Reels Mux upload-status route.
+- Re-fetched all affected files and confirmed there are no direct route-parameter reads left in those five route families (the only remaining `req.param` call is inside the shared validator itself).
+- **Status:** IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. No tests, typecheck, lint, architecture validation, build, CI, migrations, D1 writes, Cloudflare changes, secret operations, or deployments were run.
+- **Next:** continue only clearly additive fixes that preserve existing contracts. Keep automated validation paused, and leave permission naming, block/conversation semantics, media lifecycle, identity migration, email/SMS providers, financial services, and Jobs & Recruitment for explicit contract/provider decisions.
