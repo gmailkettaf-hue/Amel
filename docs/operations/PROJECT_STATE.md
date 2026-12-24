@@ -192,3 +192,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Source-only; no tests/build/CI/runtime validation was run.
 
 - Follow-up: the Artisan mobile Profile destination now displays the same unread in-app notification count, and sign-out clears its in-memory notification list. Both Customer and Artisan badges use existing notification data; neither invents a message unread count.
+
+
+### Accessibility improvements — 2026-12-24
+
+- Added consistent visible keyboard-focus outlines and `prefers-reduced-motion` handling to Customer, Artisan, Reels, Advertising and Admin styles. Core already had both patterns; it was inspected and left unchanged.
+- Added alert semantics to the Artisan and Admin sign-in error messages so assistive technologies announce authentication failures. Customer sign-in errors already had alert semantics.
+- Source files were re-fetched from `main` and the changes confirmed. No tests, build, CI, browser/device acceptance or deployment was run.
