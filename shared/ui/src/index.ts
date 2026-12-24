@@ -67,10 +67,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     let message = `تعذر إكمال الطلب (${response.status})`;
     try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
+    if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
-  return await response.json() as T;
+  const result = await response.json() as T;
+  if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
+  return result;
 }
 export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/accounts/verify-otp", body: unknown): Promise<AmalSession> {
   const session = await api<AmalSession>(path, { method: "POST", body: JSON.stringify(body) });
