@@ -177,3 +177,8 @@ Before calling this integration complete, verify all of the following:
 ## 8. Current status
 
 This specification records approved Mona requirements and integration constraints. It does not claim that any of these behaviors are already implemented in Amel. Each requirement must be marked VERIFIED, IMPLEMENTED-NOT-VERIFIED, PLANNED, UNKNOWN, or BLOCKED based on current source and test evidence.
+
+
+## 9. Detailed implementation map
+
+The full requirement-by-requirement status map and expanded conflict register are maintained in [MONA_AMEL_REQUIREMENTS_MATRIX.md](./MONA_AMEL_REQUIREMENTS_MATRIX.md). Read that matrix together with this specification before changing product behavior. The matrix records the initial source-review status and identifies the decisions that must remain unchanged until explicitly resolved.
