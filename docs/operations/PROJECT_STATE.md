@@ -239,3 +239,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Customer, Artisan and Admin notification lists expose polite live-region semantics so asynchronous list updates can be announced by assistive technology.
 - Admin sign-in password field now identifies the current-password autocomplete purpose.
 - Source files were re-fetched from `main` after the updates. No API, database, deployment, or provider changes were made. Tests/build/CI and real screen-reader/device checks were not run.
+
+## PWA installation resilience — 2026-12-24
+
+- `apps/core/src/InstallButton.tsx`: the install action now handles browser prompt failures without an unhandled rejected promise, provides a clear accessible error, and falls back to manual installation instructions when the user dismisses the native prompt. The control is disabled once installation is confirmed, and the `appinstalled` event clears stale errors.
+- `apps/core/src/style.css`: added disabled-state and error-message presentation.
+- Commits: `eec1fc584007b0060e2637502a8d2da96044a6ef`, `74ff8fd7cdbdcfb9dfdf7390f4bf941a48e11aae`, `8286e3ca7432e9ea9d8bb23e8f03b7deb1811aa8`.
+- Verification: source files re-fetched from `main`; no test/build/CI or real browser installation flow was run.
