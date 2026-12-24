@@ -643,3 +643,12 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Reels and Advertising now resolve their Core navigation link from `VITE_CORE_APP_URL`, with localhost fallback in development and the existing production Core URL as the production fallback.
 - The staging Pages workflow checks that the staging Core backlink is embedded in the Reels and Advertising bundles and that all five staging app destinations are embedded in the Core bundle. It remains `workflow_dispatch` only.
 - Exact source re-fetch on `main` confirmed the three changes. **IMPLEMENTED / NOT RUNTIME-VERIFIED**: no build, workflow dispatch, Pages deployment, tests, or browser check was run. Production was not touched.
+
+
+## Route identifier validation hardening — 2026-12-24
+
+- Source baseline: `fe28826df14c7c85eace42b72988b514b7bf66a3` on `main`.
+- Added a shared `requireUlidParam` boundary validator in `apps/backend/src/http.ts` and applied it to conversation IDs, service IDs, public review artisan IDs, quote request/quote IDs, and Reels media-upload status IDs.
+- The validator accepts the repository's canonical 26-character Crockford ULID alphabet and returns the existing structured `ValidationError` response for malformed path identifiers. SQL ownership checks and parameterized queries remain unchanged.
+- Re-fetched all six affected files from `main`; confirmed the targeted routes now use the shared validator and no longer read their path IDs directly. **IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED**.
+- No tests, typecheck, lint, architecture validator, build, CI, migration, D1 write, Cloudflare mutation, secret operation, or deployment was run. Production and Staging were not touched.
