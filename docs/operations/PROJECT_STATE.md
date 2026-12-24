@@ -652,3 +652,11 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - The validator accepts the repository's canonical 26-character Crockford ULID alphabet and returns the existing structured `ValidationError` response for malformed path identifiers. SQL ownership checks and parameterized queries remain unchanged.
 - Re-fetched all six affected files from `main`; confirmed the targeted routes now use the shared validator and no longer read their path IDs directly. **IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED**.
 - No tests, typecheck, lint, architecture validator, build, CI, migration, D1 write, Cloudflare mutation, secret operation, or deployment was run. Production and Staging were not touched.
+
+
+## Backend route ULID validation consolidation — 2026-12-24
+
+- Added shared `requireUlidParam(context, field)` in `apps/backend/src/http.ts` and replaced duplicated route-ID regex implementations across Accounts, Admin, Artisans, Catalog, Customers, Advertising, Reels, plus the remaining raw ID path reads in Messaging, Notifications, Services, Reviews, Quotes and Reels Mux.
+- The shared validator preserves the established structured `ValidationError` shape and the same canonical 26-character Crockford ULID alphabet. Catalog slugs retain their dedicated schema validation; Reels follow publisher type/ID retain their existing explicit validation and error behavior.
+- Re-fetched all 14 Backend route files from GitHub. No unvalidated raw route-ID reads remain in those files.
+- **Status:** SOURCE-IMPLEMENTED / SOURCE-VERIFIED / NOT AUTOMATED-VALIDATED. Tests, typecheck, lint, architecture checks, build, CI, D1 changes, migrations, Cloudflare mutations, secrets and deployment were not run.
