@@ -204,3 +204,13 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Artisan's multi-resource dashboard refresh now discards stale responses after a newer refresh starts. Sign-out invalidates the pending dashboard and conversation-history requests and clears session data.
 - Commit: `1556d5644ff0b91794b0d55184b4f30591340134`.
 - Automated checks remain on hold; source re-fetch verification only.
+
+
+### Customer session safety and app render recovery — 2026-12-24
+
+- Customer async loaders now discard stale responses across requests, profile, addresses, notifications, conversations, and per-request quotes; sign-out invalidates pending requests and clears private state while retaining public discovery results.
+- Shared auth refresh now uses a session generation guard. A refresh that resolves after logout or a newer login cannot resurrect or overwrite credentials. Logout invalidates refresh work and clears local credentials immediately.
+- Added shared `AppErrorBoundary` to Customer, Artisan, Admin, Reels, and Advertising. Core already had a boundary; its retry button now explicitly declares `type="button"`.
+- Core sponsored inventory now ignores stale fetch results and avoids duplicate impression events during Strict Mode effect replay.
+- Commits: `fd24bbb19dd0ff042b634b794b269cbddb3baade`, `3e44a391d09b691eebf32337541e5558eeb7d8db`, `2d4f1cfb2f8ec329ded0ac424eac6735b10c6b95`, `60f8c0c1f85fdb7d781356a51af129ca668a5954`, `d266067df3cd6b71da065b1febcbd7087bcd49c6`, `102fc3d586d620faf59b02e97d4a9032fb1764de`, `7c0b0ce2bc5950ccc784ca99a2671a5437bd06a8`, `ef20d0e7a68c67e7d7ab7c6eeb32bab569abc4d2`, `302a37bae65986eb79aa8c63bb1426cf2a2bb194`, `cab13730586b8ad8cac6f52ba8ddb260067edef1`, `1a322df4f543ded483eeae6397f6113496570298`.
+- Keep automated checks on hold. No tests/typecheck/build/CI or deployment were run. The shared boundary is implemented with `React.createElement` because its source module is `.ts`, not `.tsx`.
