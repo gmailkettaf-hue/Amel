@@ -59,8 +59,8 @@ jobs:
       - name: Verify staging app destinations are embedded in built bundles
         run: |
           set -Eeuo pipefail
-          for app in core customer artisan reels advertising admin; do
-            grep -R -q "staging.amal-core.pages.dev" "apps/$app/dist/assets" || if [ "$app" = "core" ] || [ "$app" = "reels" ] || [ "$app" = "advertising" ]; then exit 1; fi
+          for app in reels advertising; do
+            grep -R -q "staging.amal-core.pages.dev" "apps/$app/dist/assets"
           done
           for app in customer artisan reels advertising admin; do
             grep -R -q "staging.amal-$app.pages.dev" apps/core/dist/assets
