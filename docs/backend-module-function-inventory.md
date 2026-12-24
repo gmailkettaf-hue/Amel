@@ -130,3 +130,10 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - The Reels client now increments its displayed view count only when `POST /api/v1/reels/:id/view` returns `recorded: true`.
 - A server-side duplicate inside the 24-hour per-user window no longer inflates the client count. Failed requests clear the local deduplication marker so a later playback can retry.
 - Source-only change; no frontend tests/build were run.
+
+
+## Messaging block/send race correction — 2026-12-24
+
+- Replaced the separate block preflight reads with a conditional `INSERT ... SELECT ... WHERE NOT EXISTS` that checks both `user_blocks` directions as part of the message-write batch.
+- Conversation activity timestamp and `Messaging.MessageSent` Outbox publication are conditional on the message insert changing one row. A blocked send returns 403 and creates neither message nor event.
+- This closes the block-check/message-insert race at the persistence boundary. Tests and runtime validation remain paused.
