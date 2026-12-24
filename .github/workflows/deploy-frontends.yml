@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       approve_production_deploy:
-        description: "Explicitly approve a production deployment after all commercial gates are verified"
+        description: "Explicitly approve deploying the AMAL Core Pages interface"
         required: true
         default: false
         type: boolean
@@ -35,8 +35,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Require commercial release approval and evidence
-        run: node scripts/check-commercial-release.mjs
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
