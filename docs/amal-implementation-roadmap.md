@@ -408,7 +408,7 @@
 A source/decision cross-check found an unresolved conflict that must not be silently treated as approved:
 
 - Accepted ADR-005 says image/file uploads and storage are deferred for MVP and requires a superseding media-lifecycle decision.
-- The current source tree nevertheless contains a Mux-backed Reels direct-upload/status-polling path (`apps/backend/src/modules/reels/mux.routes.ts`, `mux-video.service.ts`, and `apps/reels/index.html`) plus migration `0021_mux_media_assets.sql`. Migration 0021 remains unapplied per the current state ledger.
+- The current source tree nevertheless contains a Mux-backed Reels direct-upload/status-polling path (`apps/backend/src/modules/reels/mux.routes.ts`, `mux-video.service.ts`, and `apps/reels/index.html`) plus migration `0021_mux_media_assets.sql`. The live 2026-12-24 ledger confirms this migration is applied in production, staging and loadtest; this does not enable Mux or supersede ADR-005.
 - This code presence is not approval to enable Mux in a release, and it is not a complete media platform: image portfolios, advertising assets, moderation/scanning, retention/deletion, orphan cleanup, provider-cost approval, and full lifecycle operations remain unresolved.
 - Keep the source path and ADR conflict visible; do not add credentials, provision R2, apply migration 0021, or claim production media readiness without an explicit superseding decision and verification.
 
@@ -437,7 +437,7 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 ## Media-provider fail-closed correction — 2026-12-24
 
 - Added an explicit opt-in gate (MUX_UPLOADS_ENABLED=true) to both existing Mux upload and status endpoints. Missing/false is fail-closed; configured credentials alone do not activate provider calls.
-- The gate is not configured. ADR-005 remains authoritative, migration 0021_mux_media_assets.sql remains unapplied, and no media service is approved for use.
+- The gate is not configured. ADR-005 remains authoritative; `0021_mux_media_assets.sql` is already applied in production, staging and loadtest, but no media service is approved for use.
 - Source-level verification only. Automated checks and deployment remain paused.
 
 ## Frontend environment routing and Edge protection findings — 2026-12-24
