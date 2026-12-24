@@ -93,3 +93,5 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Pagination continues to use its existing `loadingMore` state.
 - Re-fetched the file from `main` and confirmed the loading state, `finally` reset, and empty-state guard are present. No automated tests/builds were run.
 - Continue with easy additive UI improvements before deferred high-risk work.
+
+- Follow-up: initial Reels feed failures now show a retry action; the true empty state appears only after a successful empty response.
