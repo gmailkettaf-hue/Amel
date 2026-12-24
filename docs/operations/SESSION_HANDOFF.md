@@ -190,3 +190,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Reels personal-library and following requests now reject stale responses. Sign-out invalidates both request streams and clears the library.
 - Commits: `953b2fb9117679862a1e4ce164b6158972394eb9`, `9f766f8686d0ed40f22beac7aa68482a69a535df`.
 - No tests/typecheck/build/CI or browser validation were run under the active test hold.
+
+
+### Admin dashboard async refresh guard — 2026-12-24
+
+- Admin dashboard refresh now discards stale results across its moderation, notifications, Reels, advertising, users, outbox, catalog, audit, and metrics loads. Signing out invalidates the active refresh and clears session-scoped dashboard data.
+- Commit: `7e25ae37e7371da166df988a74bc4e7d5ed59dab`.
+- Automated checks remain on hold; verify the source by re-fetching only. Do not run tests/build/CI or deploy.
