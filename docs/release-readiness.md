@@ -89,3 +89,14 @@ The backend workflow integration test covers the request → quote → service �
 A successful CI run validates repository code; it does not provision Cloudflare resources or prove a remote release. The staging Worker was successfully deployed and smoke-tested in run `50943493526` on commit `2a8078b3ea210a326a21b519bb3114a02d1b84fb`. Subsequent CORS configuration changes are committed but await the latest successful CI → staging restore → staging deploy → production restore/deploy chain. The most recent CI run on commit `c6297dad4327676a881cd8b3f111819aa4388092` was still in progress at the last check.
 
 > **Live provider/database audit — 2026-12-24 (supersedes conflicting status claims below):** Cloudflare reports production Worker version 12 (created 09:28 UTC) and staging Worker version 72 (created 15:06 UTC). Production D1 has 21 migration records, staging 25, and loadtest 24; the repository contains 25 migration files. Production is missing `0022_advertising_event_integrity.sql`, `0021_outbox_dlq_replay.sql` and `0023_reel_publication_audit.sql` schema, while current main source references the affected objects. Staging has the required schema; loadtest lacks the Reel audit migration. **Production deployment and migration are blocked until an explicitly approved, coordinated sequence is defined.** Cloudflare reports Workers Logs and Traces disabled on both production and staging (`logpush=false`); earlier checked boxes claiming enabled native invocation logs are not current. Staging has a `STAGING_OTP_BYPASS` secret binding whose value is not visible through metadata and must be verified fail-closed. No live data was written and no migrations/configuration/deployments were changed in this audit.
+
+
+## Source-to-schema compatibility gate — 2026-12-24
+
+The live production D1 audit is now mapped to exact current-main call sites. Do not deploy the current backend source against the 21-record production schema:
+
+- `0021_outbox_dlq_replay.sql` is required by the five-minute `runMaintenance()` cron path and the Admin dead-letter list/replay endpoints.
+- `0022_advertising_event_integrity.sql` is required by `POST /api/v1/advertising/events`.
+- `0023_reel_publication_audit.sql` is required by Admin Reel publication transitions and `GET /api/v1/admin/reels/publication-audit`.
+
+These are source-level deployment hazards; production Worker version 12 predates the relevant main commits, so this audit does not assert that the older deployed version is already failing. Before any authorized rollout, verify backup/restore readiness, apply and verify the missing schema changes first, then deploy the matching Worker and smoke-test each affected path. Preserve the already-applied `0021_mux_media_assets.sql` migration name and do not rename/renumber migration files. This section grants no deployment or migration approval.
