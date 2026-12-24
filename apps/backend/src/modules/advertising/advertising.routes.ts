@@ -1,9 +1,9 @@
 import { Hono, type Context } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError, ValidationError } from "@amal/errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 import { AdvertisingService } from "./services/advertising.service";
@@ -28,9 +28,7 @@ type CampaignInput = z.infer<typeof advertisingCampaignInputSchema>;
 type CreativeInput = z.infer<typeof advertisingCreativeInputSchema>;
 
 function idParam(c: Context<AppEnv>, key = "id"): string {
-  const id = c.req.param(key) ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) throw new ValidationError([{ field: key, code: "invalid_format" }]);
-  return id;
+  return requireUlidParam(c, key);
 }
 async function activeUser(c: Context<AppEnv>) {
   const account = await getAccountById(c.env.DB, c.get("auth").userId);
