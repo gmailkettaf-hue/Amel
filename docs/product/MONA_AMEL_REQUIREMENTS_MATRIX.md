@@ -268,3 +268,14 @@ These are reliability and recovery improvements to existing Amel experiences. Th
 | Logout and server-side token revocation | Clear local credentials immediately and complete local logout even when the revocation request fails due to network unavailability | IMPROVED / VERIFY |
 
 These changes harden the existing session flow without changing login methods, roles, or API contracts. Automated validation remains pending under the current test hold.
+
+
+### Account entry and Reels interaction reliability — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Login, registration, and OTP verification through shared API client | Exclude account-entry endpoints from automatic 401 session refresh/replay | IMPROVED / VERIFY |
+| Reels comment composition | Preserve a newer draft and avoid refreshing an inactive Reel after a delayed comment submission | IMPROVED / VERIFY |
+| Reels feed pagination | Prevent duplicate requests for the same cursor during rapid repeated activation | IMPROVED / VERIFY |
+
+No user-facing product capability or backend contract was changed. Automated validation remains pending under the active test hold.
