@@ -7,7 +7,6 @@ import { emptyInputSchema, moderationCreateSchema, moderationDecisionSchema, typ
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@amal/errors";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
-import { getArtisanProfile } from "../artisans";
 import type { AppEnv } from "../../types";
 
 const accountRolesSchema = z.object({
@@ -56,7 +55,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   return c.json({id,status:"pending"});
  });
  app.get("/api/v1/admin/users",auth,superAdmin,readAccounts,validateInput(emptyInputSchema,"none"),async c=>{
-  const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles,EXISTS(SELECT 1 FROM artisan_profiles ap WHERE ap.user_id=u.id) AS has_artisan_profile
+  const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles
    FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`).all();
   return c.json({users:rows.results});
  });
@@ -71,7 +70,6 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const currentRows=await c.env.DB.prepare("SELECT role FROM user_roles WHERE user_id=? ORDER BY role").bind(id).all<{role:string}>();
   const current=currentRows.results.map(row=>row.role);
   if(current.includes("super_admin"))throw new ForbiddenError("The super administrator role is immutable here");
-  if(input.roles.includes("artisan")&&!await getArtisanProfile(c.env.DB,id))throw new ConflictError("Create the artisan profile before assigning the artisan role");
   if([...input.roles].sort().join(",")===current.join(","))return c.json({id,roles:current,changed:false});
   const statements=[
    c.env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(id),
