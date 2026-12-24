@@ -437,3 +437,15 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - No product or live-resource decision was changed. No source runtime code, schema/migration, database, Cloudflare resource, secret, workflow or deployment was changed. Tests, typecheck, lint, architecture validator, build and CI were not run under the active hold.
 - Current-main validation remains paused. The architecture validator is expected to flag the documented Admin cross-module SQL once run; do not claim architecture conformance.
 - **Next action:** define and implement public query/command contracts for Admin's Accounts, Advertising and Reels dependencies, preserving Accounts-owned mutations and event/audit atomicity. Before changing code, inspect the latest Admin and module sources; avoid broadening scope. Keep tests/CI/deploy/migrations paused.
+
+
+## Latest source-only changes — 2026-12-24
+
+- Completed the Admin public-API refactor and shared Outbox replay helper. Admin no longer issues SQL against Accounts-owned `users/user_roles`, Advertising-owned `advertising_campaigns`, or Reels-owned `reels`, and no longer inserts directly into `_outbox`.
+- Hardened Accounts' prepared role-change statements for accounts with zero current role rows while retaining active/verified/non-super-admin checks and same-batch audit/event composition.
+- Admin moderation now has terminal closed states, idempotent same-state requests, conditional updates, and conditional audit/Outbox writes.
+- Customer address updates now guard default-clearing against a concurrently deleted target and emit the update event only when the target row is updated.
+- Ownership map was compared against the full migration chain; 46 application tables are represented. Reels/Advertising/Accounts/Admin module contracts and Project State were updated.
+- Current HEAD before handoff update: source commit `55cb75db0903f5e631b9ee3aba2a23507e07afa9`; follow-up documentation commits are in this same `main` history.
+- No tests, typecheck, lint, architecture validator, build, CI, D1 operation, migration, Cloudflare setting, secret change or deployment was performed.
+- **Next action:** continue static boundary audit across the remaining backend and shared packages, including event consumer semantics and schema/API consistency. Keep automated checks and release operations paused.
