@@ -65,7 +65,7 @@ export class ReelsRepository {
   }
   async like(reelId:string,userId:string,now=Date.now()):Promise<boolean>{
     const r=await this.db.batch([
-      this.db.prepare("INSERT OR IGNORE INTO reel_interactions(reel_id,user_id,kind,created_at) SELECT ?,?,'like',? WHERE EXISTS(SELECT 1 FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1)").bind(reelId,userId,now,reelId),
+      this.db.prepare("INSERT OR IGNORE INTO reel_interactions(reel_id,user_id,kind,created_at) SELECT ?,?,'like',? WHERE EXISTS(SELECT 1 FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?))").bind(reelId,userId,now,reelId,now),
       this.db.prepare("UPDATE reels SET like_count=like_count+1 WHERE id=? AND changes()=1").bind(reelId),
     ]);return r[0].meta.changes===1;
   }
