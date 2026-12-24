@@ -257,7 +257,6 @@ export class AccountsService {
     if (!user || user.status !== "pending_verification") {
       throw new UnauthorizedError("Invalid or expired verification code");
     }
-    await this.repository.ensurePreconfiguredOwnerRole(user.id);
     const roles = await this.repository.getRoles(user.id);
     const session = await this.createSessionInput(user.id, meta, now);
     const verified = await this.repository.verifyAndCreateSession({
@@ -293,6 +292,9 @@ export class AccountsService {
       await this.repository.updatePasswordHash(user.id, await hashPassword(input.password, this.env.AUTH_PEPPER), now);
     }
 
+// Promote only the preconfigured owner identity after successful password verification.
+    // The repository requires an active, phone-verified account before assigning super_admin.
+    await this.repository.ensurePreconfiguredOwnerRole(user.id);
     const roles = await this.repository.getRoles(user.id);
     const session = await this.createSessionInput(user.id, meta, now);
     await this.repository.createSession(session.input);
