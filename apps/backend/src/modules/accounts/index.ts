@@ -9,6 +9,28 @@ export async function getAccountById(db: D1Database, userId: string) {
   return new AccountsRepository(db).getAccount(userId);
 }
 
+export async function getAccountMetrics(db: D1Database) {
+  return new AccountsRepository(db).getAdminMetrics();
+}
+
+export async function listAccountsForAdmin(db: D1Database) {
+  return new AccountsRepository(db).listAccountsForAdmin();
+}
+
+export function prepareAdminRoleChange(
+  db: D1Database,
+  input: { userId: string; roles: readonly ("customer" | "artisan" | "admin")[]; adminId: string; now: number },
+) {
+  return new AccountsRepository(db).prepareAdminRoleChange(input.userId,input.roles,input.adminId,input.now);
+}
+
+export function prepareAdminStatusChange(
+  db: D1Database,
+  input: { userId: string; expectedStatus: "active" | "suspended"; nextStatus: "active" | "suspended"; adminId: string; now: number },
+) {
+  return new AccountsRepository(db).prepareAdminStatusChange(input.userId,input.expectedStatus,input.nextStatus,input.adminId,input.now);
+}
+
 export async function hasUserBlock(
   db: D1Database,
   blockerUserId: string,
