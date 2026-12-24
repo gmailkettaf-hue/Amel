@@ -60,7 +60,7 @@ export class ReelsRepository {
   async updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null,now=Date.now()):Promise<boolean>{
     const r=await this.db.batch([
       this.db.prepare("UPDATE reels SET distribution_state=?,distribution_started_at=?,distribution_ends_at=?,updated_at=? WHERE id=? AND publication_state='published' AND is_active=1").bind(state,startsAt,endsAt,now,id),
-      this.db.prepare("UPDATE reels_feed SET distribution_ends_at=? WHERE reel_id=?").bind(endsAt,id),
+      this.db.prepare("UPDATE reels_feed SET distribution_ends_at=? WHERE reel_id=? AND changes()=1").bind(endsAt,id),
     ]);return r[0].meta.changes===1;
   }
   async like(reelId:string,userId:string,now=Date.now()):Promise<boolean>{
@@ -103,7 +103,15 @@ export class ReelsRepository {
     const r=await this.db.prepare("SELECT c.id,c.user_id,c.body,c.created_at FROM reel_comments c WHERE c.reel_id=? AND c.status='visible' ORDER BY c.created_at DESC LIMIT ?").bind(reelId,limit).all();return r.results;
   }
   async report(reelId:string,userId:string,reason:string,details?:string,now=Date.now()):Promise<string>{
-    const id=ulid();await this.db.prepare("INSERT INTO reel_reports(id,reel_id,reporter_id,reason,details,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,reelId,userId,reason,details??null,now,now).run();return id;
+    const id=ulid();
+    const result=await this.db.prepare(`INSERT INTO reel_reports(id,reel_id,reporter_id,reason,details,created_at,updated_at)
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS(
+        SELECT 1 FROM reels_feed f JOIN reels reel ON reel.id=f.reel_id
+        WHERE f.reel_id=? AND reel.publication_state='published' AND reel.distribution_state='active'
+          AND reel.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)
+      )`).bind(id,reelId,userId,reason,details??null,now,now,reelId,now).run();
+    if(result.meta.changes!==1)throw new Error("REEL_NOT_PUBLIC");
+    return id;
   }
   async listPendingReview(limit=100){
     const r=await this.db.prepare("SELECT id,publisher_type,publisher_id,caption,media_asset_id,created_at FROM reels WHERE publication_state='pending_review' ORDER BY created_at ASC LIMIT ?").bind(limit).all();
