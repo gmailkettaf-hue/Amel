@@ -136,3 +136,5 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Customer mobile navigation now displays the unread in-app notification count on the Account destination, using the existing `/api/v1/notifications` data and marking-read state.
 - A message unread badge remains open because the current conversation response does not expose a verified unread count; no client-side guesswork was introduced.
 - Status: source re-fetched and verified; automated tests/builds not run.
+
+- The same unread notification badge is now present in the Artisan mobile Profile destination, using existing notification state; sign-out clears the in-memory list.
