@@ -173,6 +173,8 @@ describe("Accounts HTTP routes", () => {
     }, workerEnv);
     expect(invalidToken.status).toBe(401);
 
+    await env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'No Role', 'active', 1, 1)")
+      .bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "+213551111119").run();
     const invalidRole = await signAccessToken(
       "01ARZ3NDEKTSV4RRFFQ69G5FAV",
       ["unknown"],
@@ -184,14 +186,14 @@ describe("Accounts HTTP routes", () => {
     expect(forbidden.status).toBe(403);
 
     const unknownUser = await signAccessToken(
-      "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "01ARZ3NDEKTSV4RRFFQ69G5FAW",
       ["customer"],
       secret,
     );
     const notFound = await app.request("/api/v1/accounts/me", {
       headers: { Authorization: `Bearer ${unknownUser.token}` },
     }, workerEnv);
-    expect(notFound.status).toBe(404);
+    expect(notFound.status).toBe(401);
 
     const blocker = await registerAndVerify("0551111111");
     const blocked = await registerAndVerify("0552222222");
@@ -228,30 +230,22 @@ describe("Email login", () => {
   beforeEach(clearDatabase);
 
 
-  it("bootstraps the fixed owner once and enables email and phone login", async () => {
-    const ownerEnv: Env = { ...workerEnv, OWNER_BOOTSTRAP_SECRET: "test-owner-bootstrap-secret-32-characters" };
+  it("promotes the fixed owner after verified phone login and enables email login", async () => {
     const owner = await registerAndVerify("0552165182");
-    await env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'super_admin', 1)").bind(owner.user.id).run();
-    const request = () => app.request("/api/v1/accounts/bootstrap-owner", {
-      method: "POST",
-      headers: { "x-owner-bootstrap-secret": ownerEnv.OWNER_BOOTSTRAP_SECRET! },
-    }, ownerEnv);
-    const first = await request();
-    expect(first.status).toBe(200);
-    expect((await request()).status).toBe(409);
+    const login = (body: unknown) => app.request("/api/v1/accounts/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }, workerEnv);
+    const byPhone = await login({ phone: "0552165182", password });
+    expect(byPhone.status).toBe(200);
     const roles = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id = ? ORDER BY role")
       .bind(owner.user.id).all<{ role: string }>();
     expect(roles.results.map(row => row.role)).toContain("super_admin");
-    const byEmail = await app.request("/api/v1/accounts/login", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "gmailkettaf@gmail.com", password }),
-    }, ownerEnv);
-    const byPhone = await app.request("/api/v1/accounts/login", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: "0552165182", password }),
-    }, ownerEnv);
+    const email = await env.DB.prepare("SELECT email FROM users WHERE id = ?")
+      .bind(owner.user.id).first<{ email: string | null }>();
+    expect(email?.email).toBe("gmailkettaf@gmail.com");
+    const byEmail = await login({ email: "gmailkettaf@gmail.com", password });
     expect(byEmail.status).toBe(200);
-    expect(byPhone.status).toBe(200);
   }, 20_000);
 
   it("accepts the email or the phone with the same password", async () => {
