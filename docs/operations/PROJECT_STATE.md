@@ -316,3 +316,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - Logout clears local credentials and invalidates in-flight refreshes immediately. Server-side revocation is attempted, but a network failure no longer prevents the application from completing its local sign-out flow.
 - Commits: `8a3098905f55d244eea2b8942812ffe79664d3fd`, `f6ff7d9c43a31d825da29160774535d4382aee39`.
 - Source review only; automated checks remain on hold. No API route or database changes.
+
+
+## Authentication endpoint and Reels interaction guards — 2026-12-24
+
+- `shared/ui/src/index.ts`: login, registration, OTP verification, and refresh endpoints are excluded from automatic 401 refresh/retry handling. These account-entry requests are no longer replayed through a pre-existing session.
+- `apps/reels/src/App.tsx`: a comment submission is bound to the Reel and draft active at submission time. Switching or closing the comments panel prevents the delayed response from clearing a newer draft or refreshing the wrong comment panel. Pagination also blocks duplicate requests for the same cursor before React state updates.
+- Commits: `0c2981af4c7e84c0d5e95e28abcd694eda58a81f`, `41a45703072c16ca5db5c05df62570fc46bd2d5b`, `c67a73c6e9a9f219cf67ac06004fc350a51fbc71`.
+- Source review only; tests/typecheck/build/CI remain on hold.
