@@ -397,3 +397,14 @@ Read-only source audit findings for the next safe source-maintenance pass:
 - The auth guard itself reloads active status and current roles from D1 per authenticated request. The Admin account-management endpoints are super-admin guarded; moderation and operational endpoints require admin role and moderation permission.
 
 No source code was changed in this pass. Do not run tests/CI, deploy, apply migrations, or modify live settings under the current hold.
+
+
+### Additional route-guard conformance findings — 2026-12-24
+
+The route inventory confirms protected-route guard omissions beyond the validator's alias blind spot:
+
+- Reels publisher routes use `auth` + `publisher` aliases but no permission guard. Authenticated interaction routes (like/unlike/view/comment/report/follow/unfollow) use only `auth`, with no explicit role/permission guard.
+- Advertising campaign routes use `auth` + `advertiser` role but no permission guard. Some protected list/review endpoints also omit `validateInput` for their empty-input contract.
+- Admin routes inspected use explicit role and permission guards. Public Reels reads and public Advertising inventory/event routes are intentional unauthenticated surfaces.
+
+These routes do not conform to Constitution §2's required auth → role → permission → validation chain. Handler-level active-account checks are not a substitute for the explicit route contract. On the next authorized code pass, define least-privilege permissions for each protected operation, add the missing middleware and empty-input validation where required, and upgrade the architecture validator to resolve aliases. Do not make public read/delivery endpoints private. No code/tests/CI/deploy/database changes were made.
