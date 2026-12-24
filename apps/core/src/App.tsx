@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
@@ -15,19 +15,27 @@ type SponsoredCreative = { campaign_id: string; creative_id: string; title: stri
 
 export default function App() {
   const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
+  const sponsoredRequestRef = useRef(0);
+  const impressionTokenRef = useRef("");
   useEffect(() => {
+    const requestId = ++sponsoredRequestRef.current;
     void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory?surface=core")
       .then(result => {
+        if (requestId !== sponsoredRequestRef.current) return;
         setSponsored(result.items);
         const first = result.items[0];
-        if (first) {
+        if (first && impressionTokenRef.current !== first.impressionToken) {
+          impressionTokenRef.current = first.impressionToken;
           void api("/api/v1/advertising/events", {
             method: "POST",
             body: JSON.stringify({ trackingToken: first.impressionToken }),
           }).catch(() => undefined);
         }
       })
-      .catch(() => setSponsored([]));
+      .catch(() => {
+        if (requestId === sponsoredRequestRef.current) setSponsored([]);
+      });
+    return () => { sponsoredRequestRef.current += 1; };
   }, []);
   const publicApps = appEntries.filter((entry) => entry.id !== "admin");
   const adminApp = appEntries.find((entry) => entry.id === "admin");
