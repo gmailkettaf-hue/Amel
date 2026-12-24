@@ -467,3 +467,24 @@ Read-only checks against Cloudflare API and the production/staging/loadtest D1 d
 - No D1 rows were written, no migrations were applied, and no Worker settings, secrets, schedules, routes, or deployments were changed. No tests/build/typecheck/lint/CI were run.
 
 Release status: **PRODUCTION MAIN/SCHEMA/WORKER DRIFT — BLOCKING**. Production must remain on its currently deployed version until a separately authorized migration and deployment sequence is defined. Automated verification remains paused.
+
+
+### Production schema-drift impact map — 2026-12-24
+
+A source-level dependency audit identifies the concrete runtime surfaces affected by the production D1 gaps recorded above. This is a compatibility assessment of current `main`, **not** a claim that the older live production Worker is already executing this source.
+
+| Missing production schema | Current-main dependency | Expected impact if current main is deployed before the matching migration |
+|---|---|---|
+| `_outbox_dlq.partition_key` from `0021_outbox_dlq_replay.sql` | `runMaintenance()` inserts/selects this column; Admin dead-letter listing selects it; replay copies it back to `_outbox` | The five-minute scheduled maintenance batch can fail at its first DLQ statement; `GET /api/v1/admin/outbox/dead-letters` and `POST /api/v1/admin/outbox/dead-letters/:id/replay` fail. The summary/metrics queries that only count DLQ rows do not select this column. |
+| `advertising_events.event_nonce` and `advertising_event_rate_limits` from `0022_advertising_event_integrity.sql` | `AdvertisingService.recordEvent()`, called by `POST /api/v1/advertising/events` | Event recording fails because the rate-limit table and nonce column are absent. The inventory endpoint does not use these objects. |
+| `reel_publication_audit` from `0023_reel_publication_audit.sql` | Admin publication transitions with an actor ID insert the audit row; `GET /api/v1/admin/reels/publication-audit` reads it | Publication review transitions and audit reads fail when the missing table is referenced. Other Reels moderation-audit functionality uses a different table and is not the same dependency. |
+
+The source config schedules the general maintenance path every five minutes. Production's current Worker version predates these source changes, so the table above describes the **next-code-release hazard**, not verified current production failures.
+
+**Required release order (not authorization to execute):**
+1. Freeze the exact backend commit and enumerate the migration ledger/schema on the intended target immediately before change.
+2. Back up and verify the target using the approved recovery procedure.
+3. Apply the missing migrations in dependency/file order, accounting for the already-applied `0021_mux_media_assets.sql` filename and preserving all existing migration filenames. Never rename or renumber applied migrations.
+4. Verify the four schema objects directly and record the resulting migration ledger.
+5. Deploy the matching Worker only after schema compatibility is established; then verify health, scheduled maintenance, Advertising event recording, Reels publication audit, and Admin DLQ read/replay with controlled non-customer test data.
+6. Keep Production blocked until the owner explicitly authorizes the coordinated operation. No migration, database write, Worker deployment, or test was performed for this assessment.
