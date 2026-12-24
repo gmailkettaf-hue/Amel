@@ -20,6 +20,7 @@ export default function InstallButton() {
       setInstalled(true);
       setInstallPrompt(null);
       setHelpOpen(false);
+      setInstallError(null);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
@@ -49,7 +50,7 @@ export default function InstallButton() {
       setInstallPrompt(null);
     } catch {
       setInstallPrompt(null);
-      setHelpOpen(true);
+      setHelpOpen(false);
       setInstallError("تعذر بدء التثبيت من المتصفح. يمكنك استخدام قائمة المتصفح لإضافة أمال إلى الشاشة الرئيسية.");
     }
   };
