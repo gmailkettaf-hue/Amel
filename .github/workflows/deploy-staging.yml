@@ -1,10 +1,8 @@
 name: AMAL Staging Deploy
 
 on:
-  workflow_run:
-    workflows: ["AMAL Staging Backup Restore Drill"]
-    types: [completed]
-    branches: [main]
+  # Applies remote migrations and deploys a Worker; manual dispatch only.
+  workflow_dispatch:
 
 permissions:
   contents: read
