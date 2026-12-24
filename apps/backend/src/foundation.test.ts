@@ -5,6 +5,7 @@ import { roleSchema } from "@amal/schemas";
 import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
+import { requireUlidParam } from "./http";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database, JWT_SECRET: "foundation-test-secret-32-bytes-minimum", AUTH_PEPPER: "foundation-test-auth-pepper-32-bytes-minimum" };
 
@@ -76,6 +77,18 @@ describe("foundation HTTP", () => {
   });
 });
 
+  it("accepts only canonical 128-bit ULIDs in route parameters", () => {
+    const context = (value: string) => ({
+      req: { param: () => value },
+    }) as unknown as Parameters<typeof requireUlidParam>[0];
+
+    expect(requireUlidParam(context("01ARZ3NDEKTSV4RRFFQ69G5FAV"), "id"))
+      .toBe("01ARZ3NDEKTSV4RRFFQ69G5FAV");
+    expect(() => requireUlidParam(context("81ARZ3NDEKTSV4RRFFQ69G5FAV"), "id")).toThrow(ValidationError);
+    expect(() => requireUlidParam(context("01ARZ3NDEKTSV4RRFFQ69G5FAI"), "id")).toThrow(ValidationError);
+    expect(() => requireUlidParam(context("01ARZ3NDEKTSV4RRFFQ69G5FA"), "id")).toThrow(ValidationError);
+  });
+  
 describe("foundation maintenance", () => {
   it("executes bounded maintenance in one D1 batch", async () => {
     let captured: Array<{ sql: string; values: unknown[] }> = [];
