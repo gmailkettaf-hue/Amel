@@ -37,6 +37,7 @@ export default function App() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [reviewQueue, setReviewQueue] = useState<ReviewCampaign[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const selectedIdRef = useRef("");
   const [creatives, setCreatives] = useState<Creative[]>([]);
   const creativesRequestRef = useRef(0);
   const [reports, setReports] = useState<Report[]>([]);
@@ -99,9 +100,15 @@ export default function App() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول"); }
     finally { setBusy(false); }
   }
+  function updateSelectedId(id: string) {
+    selectedIdRef.current = id;
+    setSelectedId(id);
+  }
+
   async function signOut() {
     creativesRequestRef.current += 1;
-    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]); setSelectedId("");
+    updateSelectedId("");
+    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
     setApiReady(null); setSection("overview");
   }
   async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
@@ -128,14 +135,14 @@ export default function App() {
         method: "POST", body: JSON.stringify({ title: String(form.get("title")), assetId: String(form.get("assetId")), destinationUrl: String(form.get("destinationUrl")) }),
       });
       formElement.reset(); setNotice("تمت إضافة المادة الإعلانية.");
-      if (selectedId === targetCampaignId) await loadCreatives(targetCampaignId);
+      if (selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
       await loadWorkspace();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
     finally { setBusy(false); }
   }
   async function loadCreatives(id: string) {
     const requestId = ++creativesRequestRef.current;
-    setSelectedId(id);
+    updateSelectedId(id);
     setCreatives([]);
     if (!id) return;
     try {
@@ -229,7 +236,7 @@ export default function App() {
         </>}
       </section>}
       {section === "reports" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">PERFORMANCE</span><h2>تقارير الحملات</h2></div></div>
-        <label className="field-inline">الحملة<select value={selectedId} onChange={event => setSelectedId(event.target.value)}><option value="">اختر حملة</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label className="field-inline">الحملة<select value={selectedId} onChange={event => updateSelectedId(event.target.value)}><option value="">اختر حملة</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         {selectedCampaign && <><p className="muted-copy">{selectedCampaign.name} · {statusLabels[selectedCampaign.status] ?? selectedCampaign.status}</p>
           <div className="metrics-grid"><article className="metric-card"><span>مرات الظهور</span><strong>{(selectedReport?.events.filter(item => item.event_type === "impression").reduce((n,item) => n + item.total,0) ?? 0).toLocaleString("ar-DZ")}</strong></article><article className="metric-card"><span>النقرات</span><strong>{(selectedReport?.events.filter(item => item.event_type === "click").reduce((n,item) => n + item.total,0) ?? 0).toLocaleString("ar-DZ")}</strong></article></div>
           <div className="table-wrap"><table><thead><tr><th>الحدث</th><th>المساحة</th><th>العدد</th></tr></thead><tbody>{selectedReport?.events.map((item,index) => <tr key={index}><td>{item.event_type === "impression" ? "ظهور" : "نقرة"}</td><td>{item.surface === "core" ? "CORE" : "Reels"}</td><td>{item.total}</td></tr>)}</tbody></table></div>
