@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { ulid } from "ulid";
 import { publishOutboxIfChanged } from "@amal/events";
 import { emptyInputSchema, serviceStatusSchema } from "@amal/schemas";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
 
@@ -20,7 +20,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
   });
   app.patch(base + "/:id/status", auth, role, permission, validateInput(serviceStatusSchema), async c => {
     const userId = c.get("auth").userId ?? "";
-    const id = c.req.param("id") ?? "";
+    const id = requireUlidParam(c, "id");
     const service = await c.env.DB.prepare("SELECT id,customer_id,artisan_id,status FROM service_orders WHERE id=? AND (customer_id=? OR artisan_id=?)").bind(id, userId, userId).first<{ id: string; customer_id: string; artisan_id: string; status: string }>();
     if (!service) return c.json({ status: 404, title: "Service not found" }, 404);
     const status = (c.get("validatedInput") as { status: string }).status;
