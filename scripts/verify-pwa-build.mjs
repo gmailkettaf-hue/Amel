@@ -12,7 +12,10 @@ for (const app of apps) {
   const worker = readFileSync(workerPath, "utf8");
   if (!worker.includes("amal-" + app + "-shell-") || !worker.includes("cache.addAll") || !worker.includes("clients.claim") || worker.includes("skipWaiting") || !worker.includes('url.pathname.startsWith("/api/")')) throw new Error(app + ": unsafe service worker");
   const html = readFileSync(resolve(dist, "index.html"), "utf8");
-  if (!html.includes('serviceWorker.register("/sw.js"')) throw new Error(app + ": worker not registered in built HTML");
+  const registrationPath = resolve(dist, "pwa-register.js");
+  if (!existsSync(registrationPath) || !html.includes('src="/pwa-register.js"')) throw new Error(app + ": registration loader missing from built HTML");
+  const registration = readFileSync(registrationPath, "utf8");
+  if (!registration.includes('serviceWorker.register("/sw.js"')) throw new Error(app + ": service worker registration missing from loader");
   if (!html.includes('rel="manifest"')) throw new Error(app + ": manifest link missing from built HTML");
   console.log("PASS PWA build:", app);
 }
