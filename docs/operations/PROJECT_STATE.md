@@ -540,3 +540,37 @@ Source changes committed on `main`:
 ### Mux route guard completion — 2026-12-24
 
 The two legacy Mux upload/status routes were also brought under the same contract despite remaining disabled by default: both now require publisher role, `reels:publish`, and empty-input validation after authentication. The `MUX_UPLOADS_ENABLED` guard remains unchanged and closed by default; no credentials or feature flags were changed.
+
+
+### Remaining Backend route and authentication review — 2026-12-24
+
+Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging and Notifications route families, their module contracts, shared HTTP middleware, Accounts repository/OTP implementation, and the current migration tail.
+
+**Authorization and ownership controls confirmed in source**
+- Accounts self-service endpoints use the Accounts guard, role and permission checks; registration/login/OTP/refresh/logout remain public credential flows with schema validation.
+- Customer profile/address routes require the customer role and are scoped by the authenticated user ID. Artisan profile/offering routes require the artisan role and use the authenticated user ID for writes; public artisan discovery is intentionally public and query-validated.
+- Catalog management endpoints require admin/super-admin role plus `catalog:manage`; public category/item/search reads remain public.
+- Request creation and customer request listing are customer-only and owner-scoped. Open request discovery is artisan-only.
+- Quote submission is artisan-only; quote listing and decisions verify that the authenticated customer owns the parent request. Quote decisions use a conditional request-state update and batch the service-order/outbox changes.
+- Service reads and status transitions are scoped to the authenticated customer or artisan participant. Transition rules distinguish artisan start, customer completion, and either-party cancellation.
+- Review creation requires a completed service owned by the authenticated customer; customer review history is owner-scoped. Public artisan review listing remains intentionally public.
+- Messaging conversation creation requires an accepted service order involving the caller; history and send verify participant membership. Message send checks blocks in both directions. Notifications are listed and marked read only for the authenticated owner.
+- Shared HTTP middleware applies security headers and an exact-origin CORS allowlist. JSON/query/empty-input validation is used on the inspected route families. The CI workflow remains manual-only with no jobs; it was not triggered.
+
+**No additional confirmed source defect was established in this pass.** Several implementation choices merit future contract-level review, not speculative code changes:
+- Messaging, Services and Notifications currently reuse `accounts:read:self` as their permission gate. Role and ownership checks still apply, but dedicated feature permissions would express least privilege more precisely; introducing them should be handled as a deliberate authorization-contract change.
+- Blocking prevents message sending in either direction, but does not currently prevent conversation creation/listing or hide prior conversation history. Confirm whether the product contract intends block to mean message-send restriction only or broader conversation isolation before changing behavior.
+- Conversation and service route identifiers are bound SQL parameters; several do not have explicit ULID-format validation at the route boundary. This is not an SQL-injection path, but consistent identifier validation can be considered as API hardening.
+- Migration filenames include duplicate numeric prefixes (two `0020_*` and two `0021_*` files). The existing names must not be renumbered or changed because migrations have already been applied in live environments. Any future migration tooling must order and track the full filename, not assume the numeric prefix is unique.
+
+**OTP and session source review**
+- Production OTP sender is fail-closed when no provider is configured. The fixed `000000` code is returned only for `dev`/`test`, or staging when the explicit `STAGING_OTP_BYPASS=true` binding is present. No secret values were read.
+- OTP requests and verification attempts are rate-limited; verification challenges are single-use, expire, and lock after repeated failures. Login attempt reservation checks IP and account ceilings atomically before password verification.
+- Refresh tokens are stored as hashes and rotated through a conditional D1 batch; current account status and roles are reloaded on authenticated requests.
+- The preconfigured owner bootstrap remains hard-coded to the existing owner identity in the repository. It was not modified; changing owner identity or bootstrap policy requires explicit owner direction and a reviewed security migration.
+
+**Migration and operational notes**
+- The current migration tail contains both placeholder `0020_reel_publication_audit.sql` and functional `0023_reel_publication_audit.sql`; the placeholder intentionally contains no DDL. Both `0021_*` migrations are distinct: Mux media schema and Outbox DLQ replay schema. Do not confuse them, rename them, or reapply an already-applied migration.
+- Migration SQL was inspected but not executed. The previously documented live D1 drift and source/schema release hazard remain authoritative.
+- No source code, migration, database, Cloudflare configuration, secret, workflow, or deployment was changed. No tests, typecheck, lint, architecture validator, build, CI, browser checks or runtime requests were run.
+- Status: **SOURCE REVIEW COMPLETE / NOT FUNCTIONALLY VERIFIED**. Continue with read-only review until the owner explicitly lifts the applicable test, CI or release hold.
