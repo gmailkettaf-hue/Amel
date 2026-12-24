@@ -137,3 +137,10 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Replaced the separate block preflight reads with a conditional `INSERT ... SELECT ... WHERE NOT EXISTS` that checks both `user_blocks` directions as part of the message-write batch.
 - Conversation activity timestamp and `Messaging.MessageSent` Outbox publication are conditional on the message insert changing one row. A blocked send returns 403 and creates neither message nor event.
 - This closes the block-check/message-insert race at the persistence boundary. Tests and runtime validation remain paused.
+
+
+## Notifications mark-read idempotency — 2026-12-24
+
+- The user-scoped mark-read mutation now updates only rows with `read_at IS NULL`.
+- Repeated mark-read calls preserve the original timestamp and do not perform redundant writes; non-owned IDs remain unaffected and the route keeps its 204 response.
+- Runtime validation remains pending under the current validation pause.
