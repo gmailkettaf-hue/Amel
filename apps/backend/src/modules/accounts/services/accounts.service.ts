@@ -126,7 +126,7 @@ export class AccountsService {
   private async recordAttempt(
     phone: string,
     meta: RequestMeta,
-    action: "otp_request" | "otp_verify" | "login",
+    action: "otp_request" | "otp_verify",
     dimension: "phone" | "ip",
     limit: number,
     windowMs: number,
