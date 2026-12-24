@@ -49,6 +49,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Require commercial release approval and verified launch gates
+        run: node scripts/check-commercial-release.mjs
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
