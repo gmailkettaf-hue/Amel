@@ -76,6 +76,8 @@ export default function App() {
   useEffect(() => {
     if (!showLogin) return;
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const dialog = loginDialogRef.current;
     const focusable = dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
     focusable?.[0]?.focus();
@@ -107,6 +109,7 @@ export default function App() {
     document.addEventListener("keydown", handleDialogKeyDown);
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
       if (previousFocusRef.current?.isConnected) previousFocusRef.current.focus();
       previousFocusRef.current = null;
     };
@@ -288,7 +291,7 @@ export default function App() {
         {session ? (
           <button className="account-button" onClick={async () => { await logout(); setSession(null); setFollowedPublishers({}); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
-          <button className="account-button" onClick={() => setShowLogin(true)}>دخول الحساب</button>
+          <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
       </header>
 
@@ -359,7 +362,7 @@ export default function App() {
             <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع والمعالجة…" : "رفع الفيديو وحفظه كمسودة"}</button>
             {uploadStatus && <p role="status">{uploadStatus}</p>}
           </form>}
-          {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button onClick={() => setShowLogin(true)}>تسجيل الدخول</button></div> :
+          {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button type="button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">تسجيل الدخول</button></div> :
             canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span>{(item.publication_state === "draft" || item.publication_state === "processing") && <button disabled={uploadBusy} onClick={() => void submitReel(item.id)}>إرسال للمراجعة</button>}</article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
               <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
         </section>
