@@ -63,7 +63,7 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim() } : { phone: phone.trim() }), password });
+      const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim().toLowerCase() } : { phone: phone.trim() }), password });
       setSession(current);
       setShowLogin(false);
       if (tab === "library") await loadLibrary(current);
