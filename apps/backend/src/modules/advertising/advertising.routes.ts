@@ -86,8 +86,29 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     return c.json({ id: campaignId, status: "pending_review" });
   });
   app.get(base + "/admin/pending", auth, admin, moderate, async c => {
-    const rows = await c.env.DB.prepare("SELECT c.id,c.owner_id,c.name,c.objective,c.budget_minor,c.starts_at,c.ends_at,c.created_at,(SELECT COUNT(*) FROM advertising_creatives x WHERE x.campaign_id=c.id) AS creative_count FROM advertising_campaigns c WHERE c.status='pending_review' ORDER BY c.created_at ASC LIMIT 100").all();
-    return c.json({ campaigns: rows.results });
+    const rows = await c.env.DB.prepare("SELECT c.id,c.owner_id,c.name,c.objective,c.budget_minor,c.starts_at,c.ends_at,c.created_at,(SELECT COUNT(*) FROM advertising_creatives x WHERE x.campaign_id=c.id) AS creative_count FROM advertising_campaigns c WHERE c.status='pending_review' ORDER BY c.created_at ASC LIMIT 100").all<{
+      id:string;owner_id:string;name:string;objective:string;budget_minor:number;starts_at:number;ends_at:number;created_at:number;creative_count:number;
+    }>();
+    const ids = rows.results.map(row => row.id);
+    if (!ids.length) return c.json({ campaigns: [] });
+    const placeholders = ids.map(() => "?").join(",");
+    const creativeRows = await c.env.DB.prepare(
+      `SELECT id,campaign_id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id IN (${placeholders}) ORDER BY created_at ASC`,
+    ).bind(...ids).all<{
+      id:string;campaign_id:string;title:string;asset_id:string;destination_url:string;status:string;review_note:string|null;created_at:number;
+    }>();
+    const creativesByCampaign = new Map<string, typeof creativeRows.results>();
+    for (const creative of creativeRows.results) {
+      const list = creativesByCampaign.get(creative.campaign_id) ?? [];
+      list.push(creative);
+      creativesByCampaign.set(creative.campaign_id, list);
+    }
+    return c.json({
+      campaigns: rows.results.map(campaign => ({
+        ...campaign,
+        creatives: creativesByCampaign.get(campaign.id) ?? [],
+      })),
+    });
   });
   app.patch(base + "/admin/campaigns/:id/review", auth, admin, moderate, validateInput(advertisingReviewInputSchema), async c => {
     const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof advertisingReviewInputSchema>, now = Date.now(), adminId = c.get("auth").userId;
