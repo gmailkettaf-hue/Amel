@@ -58,6 +58,11 @@ describe("MVP workflow routes", () => {
     const requestId = (await created.json() as { id: string }).id;
     expect((await get("/api/v1/requests/me", customerToken)).status).toBe(200);
 
+    // Requests.Created carries customerId for domain context, not as an instruction
+    // to create a self-notification for the event producer.
+    await consumeOutboxNotifications(env.DB, 50);
+    expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).results).toHaveLength(0);
+
     const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken);
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
