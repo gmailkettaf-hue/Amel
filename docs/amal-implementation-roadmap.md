@@ -501,3 +501,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added foundation regression coverage for a valid ULID, an out-of-range first character, an ambiguous character, and a short value.
 - The change and test are committed directly to `main`; source re-fetch confirms both. The new regression test has not yet been executed.
 - Existing isolated local transaction lifecycle run #131 passed before this change; it does not validate this new helper test.
+
+## Backend and D1 foundation — progress update 2026-12-24
+
+- Verified the current `main` source contains the Hono Worker bootstrap, environment-separated D1 bindings (dev/staging/production/isolated loadtest), the complete 25-file migration chain, the Cloudflare Vitest migration loader, shared HTTP security/CORS/error handling, bounded maintenance, and explicit backend module/table ownership boundaries.
+- Added migration regression assertions in `apps/backend/src/migrations.test.ts` for a clean `PRAGMA foreign_key_check`, the partial unique email index, the DLQ partition key, Advertising nonce/rate-limit schema, and Reel publication-audit table/index.
+- Source re-fetch confirms the test file is committed on `main` at commit `60209f42968005a769937c30159eb693c20f5fb4`. The tests were **not executed** under the active test/CI hold; this is source verification, not runtime proof.
+- The migration files are not being changed or applied. The known Production schema drift remains a release blocker and must not be “fixed” by applying migrations as part of this development stage.
+- The current architecture validator already resolves local middleware aliases through TypeScript AST variable initializers; the older note in `PROJECT_STATE.md` claiming all aliases are invisible is superseded by the current source implementation.
+- Remaining backend-foundation closure items: execute the migration suite and static checks only after the test/CI hold is lifted; verify staging schema against the current migration ledger before any authorized staging release; complete the separately specified idempotency contract for sensitive Quotes/Services mutations. No test, build, CI run, migration, D1 write, Cloudflare change, or deployment was performed in this update.
+
+**Stage 2 status:** source foundation and schema assertions are implemented; **not marked 100%** because automated validation is paused and idempotency implementation/runtime evidence remain open.
