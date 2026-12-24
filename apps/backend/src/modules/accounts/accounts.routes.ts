@@ -45,16 +45,6 @@ function userIdParam(context: Context<AppEnv>): string {
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
 
-  app.post(`${base}/bootstrap-owner`, async context => {
-    const result = await service(context).bootstrapOwner(
-      context.req.header("x-owner-bootstrap-secret") ?? "",
-    );
-    return context.json(
-      result ? { status: "owner_bootstrapped" } : { error: "Owner bootstrap already used or owner identity does not match" },
-      result ? 200 : 409,
-    );
-  });
-
   app.post(`${base}/register`, validateInput(registerSchema), async context => {
     const result = await service(context).register(
       context.get("validatedInput") as RegisterInput,
