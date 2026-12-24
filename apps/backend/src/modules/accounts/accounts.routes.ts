@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { ValidationError } from "@amal/errors";
+
 import {
   blockUserSchema,
   emptyInputSchema,
@@ -16,7 +16,7 @@ import {
   type RequestOtpInput,
   type VerifyOtpInput,
 } from "./schema";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
@@ -36,11 +36,7 @@ function service(context: Context<AppEnv>) {
 }
 
 function userIdParam(context: Context<AppEnv>): string {
-  const userId = context.req.param("userId") ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(userId)) {
-    throw new ValidationError([{ field: "userId", code: "invalid_format" }]);
-  }
-  return userId;
+  return requireUlidParam(context, "userId");
 }
 
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
