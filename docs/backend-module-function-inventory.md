@@ -1,0 +1,65 @@
+# Backend Function and Module Inventory
+
+Status: active implementation inventory for Amel.
+Scope: backend business modules under `apps/backend/src/modules`.
+This document tracks source-backed module ownership and gaps. It does not certify runtime behavior.
+
+## Module inventory
+
+| Module | Responsibility | Public entry point | Current known gaps |
+|---|---|---|---|
+| Accounts | Identity, credentials, sessions, roles, OTP, blocks, login throttling | `modules/accounts/index.ts` | Email-only registration, password recovery, account profile editing, provider-backed OTP remain incomplete or blocked. |
+| Customers | Customer profile preferences and saved addresses | `modules/customers/index.ts` | Verify full update/delete/default-address lifecycle and endpoint coverage. |
+| Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Verify complete profile/offerings lifecycle and ownership edge cases. |
+| Catalog | Service taxonomy, category/item administration, search | `modules/catalog/index.ts` | Verify cursor pagination and FTS maintenance behavior at scale. |
+| Requests | Customer service requests and artisan discovery | `modules/requests/index.ts` | Current route surface is create/list-own/list-open; detail, update, close/cancel, and cursor pagination are not present in the inspected route file. |
+| Quotes | Artisan quotes and customer decisions | `modules/quotes/index.ts` | Required `Idempotency-Key` contract is not implemented in the inspected POST/PATCH handlers; replay-safe response storage is missing. |
+| Services | Accepted service-order lifecycle | `modules/services/index.ts` | Required `Idempotency-Key` contract is not implemented in the inspected status mutation; verify cancellation policy and complete history/pagination. |
+| Reviews | Verified reviews for completed services | `modules/reviews/index.ts` | Verify edit/delete policy, response/moderation policy and cursor pagination against product requirements. |
+| Messaging | Participant-only conversations and messages | `modules/messaging/index.ts` | Per-user hide/mute/delete semantics are not exposed by the inspected routes; cursor pagination and attachment support are not claimed. |
+| Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Verify pagination/read-state lifecycle and retention policy. |
+| Reels | Feed, drafts, engagement, reports and moderation | `modules/reels/index.ts` | Approved media provider and end-to-end upload/processing/playback remain deferred; do not enable Mux/R2 without an approved decision. |
+| Advertising | Campaigns, creatives, approval, inventory and event tracking | `modules/advertising/index.ts` | Asset existence/ownership/scanning is not verified; billing, wallet, targeting and fraud controls remain deferred. |
+| Admin | Moderation, account administration, metrics and audit | `modules/admin/index.ts` | Verify complete administrative coverage and authorization/audit tests for every sensitive action. |
+
+## Shared implementation rules
+
+1. Each module owns its tables, repositories and domain rules.
+2. Cross-module work uses the owning module's exported API, an HTTP contract, or shared domain events; never query another module's tables directly.
+3. Mutations that change domain state and emit an event must commit both in one D1 batch.
+4. Every endpoint validates path, query and body input; authenticated routes follow auth → role → permission → validation.
+5. List endpoints must be bounded and use a documented cursor contract where the product requires pagination.
+6. Sensitive Quotes and Services mutations must require a valid ULID `Idempotency-Key`, scope the key to the authenticated principal and operation, retain results for 24 hours, and replay the original status/body for a duplicate request. Reusing a key for a different operation or payload must be rejected. The current route handlers do not yet satisfy this contract.
+7. Do not claim a module complete from source presence alone. Completion requires implementation review, targeted tests, typecheck, lint, architecture validation and build. These checks remain paused by owner instruction until explicitly re-enabled.
+
+## Priority implementation queue
+
+### P0 — complete the sensitive mutation contract
+- [ ] Implement shared idempotency reservation/replay for Quotes and Services.
+- [ ] Reject malformed keys and key reuse across principals/operations/payloads.
+- [ ] Ensure a failed mutation releases or safely expires its reservation.
+- [ ] Add concurrent duplicate-request and replay regression tests.
+- [ ] Confirm all domain writes and Outbox events remain atomic.
+
+### P1 — complete business lifecycle coverage
+- [ ] Requests: define and implement detail/update/withdraw lifecycle if required by the approved product contract.
+- [ ] Customers and Artisans: verify full profile/address/offerings CRUD and ownership boundaries.
+- [ ] Reviews: define moderation/edit/delete policy and implement only approved behavior.
+- [ ] Messaging: define per-user hide/mute semantics before adding routes.
+- [ ] Notifications: complete cursor pagination and read-state behavior.
+- [ ] Admin: maintain explicit role/permission/audit coverage for every sensitive operation.
+
+### P2 — integration and operational readiness
+- [ ] Replace unbounded or fixed-window list responses with cursor pagination where required.
+- [ ] Add integration coverage for cross-module workflows: request → quote → accepted service → status lifecycle → review → notification.
+- [ ] Verify all module exports and table ownership with the architecture validator.
+- [ ] Run tests, typecheck, lint and build only after the owner lifts the current validation hold.
+
+## Current evidence checkpoint — 2026-12-24
+
+- Thirteen business modules are present under the backend module directory, each with a `module.md` ownership document.
+- The composition root registers the module route handlers.
+- The inspected Quotes route creates quotes and decides them transactionally with request/service/outbox statements, but does not read or persist an `Idempotency-Key`.
+- The inspected Services route performs conditional status transitions and Outbox publication in one D1 batch, but does not read or persist an `Idempotency-Key`.
+- The existing `_idempotency` table and 24-hour cleanup exist, but their presence does not mean Quotes/Services use them.
+- This inventory is source inspection only. No tests, typecheck, lint, build, CI, migrations, D1 writes, provider activation or deployment were run.
