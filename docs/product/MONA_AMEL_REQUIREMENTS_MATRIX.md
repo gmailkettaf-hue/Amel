@@ -301,3 +301,6 @@ These changes prevent one account's private interface state from remaining visib
 | Reels likes, follows, comments, submissions, and video upload workflow | Ignore delayed action results after sign-out or a different login so one account's responses cannot repopulate another account's UI | IMPROVED / VERIFY |
 
 This is client-side session isolation; Reel APIs and publishing rules are unchanged. Automated validation remains pending.
+
+
+- Follow-up reliability detail: comment failure messages are scoped to the originating active Reel and session, preventing stale errors from appearing in another Reel's comments panel. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
