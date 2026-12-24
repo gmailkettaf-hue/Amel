@@ -233,7 +233,7 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "approve" }) }));
     expect(await screen.findByText("تم اعتماد المقطع ونشره.")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "رفض" }));
+    await user.click(within(screen.getByText("عمل تجريبي").closest("article") as HTMLElement).getByRole("button", { name: "رفض" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "reject" }) }));
     expect(await screen.findByText("تم رفض المقطع.")).toBeTruthy();
   });
@@ -257,7 +257,7 @@ describe("admin DOM workflows", () => {
     await screen.findByText("مقطع دون وصف");
     await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
     expect(await screen.findByText("review unavailable")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "رفض" }));
+    await user.click(within(screen.getByText("مقطع دون وصف").closest("article") as HTMLElement).getByRole("button", { name: "رفض" }));
     expect(await screen.findByText("تعذر مراجعة المقطع")).toBeTruthy();
   });
 
