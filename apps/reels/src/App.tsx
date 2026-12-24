@@ -41,6 +41,15 @@ export default function App() {
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
 
+  async function loadFollowing() {
+    try {
+      const result = await api<{ items: Array<{ publisher_type: string; publisher_id: string }> }>("/api/v1/reels/following");
+      setFollowedPublishers(Object.fromEntries(result.items.map(item => [`${item.publisher_type}:${item.publisher_id}`, true])));
+    } catch {
+      setFollowedPublishers({});
+    }
+  }
+
   async function loadFeed(cursor?: string) {
     try {
       const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
@@ -56,7 +65,7 @@ export default function App() {
   useEffect(() => {
     void loadFeed();
     void restoreSession().then((current) => {
-      if (current) setSession(current);
+      if (current) { setSession(current); void loadFollowing(); }
     }).catch(() => undefined);
   }, []);
 
@@ -67,6 +76,7 @@ export default function App() {
     try {
       const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim().toLowerCase() } : { phone: phone.trim() }), password });
       setSession(current);
+      void loadFollowing();
       setShowLogin(false);
       if (tab === "library") await loadLibrary(current);
     } catch (cause) {
@@ -226,7 +236,7 @@ export default function App() {
           <button className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button className="account-button" onClick={async () => { await logout(); setSession(null); setTab("feed"); }}>تسجيل الخروج</button>
+          <button className="account-button" onClick={async () => { await logout(); setSession(null); setFollowedPublishers({}); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button className="account-button" onClick={() => setShowLogin(true)}>دخول الحساب</button>
         )}
