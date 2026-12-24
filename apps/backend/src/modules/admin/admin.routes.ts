@@ -28,7 +28,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
    c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='active' THEN 1 ELSE 0 END),0) AS active,COALESCE(SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END),0) AS suspended FROM users").first<{total:number;active:number;suspended:number}>(),
    c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END),0) AS approved,COALESCE(SUM(CASE WHEN status='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM advertising_campaigns").first<{total:number;approved:number;pending:number}>(),
    c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN publication_state='published' AND is_active=1 THEN 1 ELSE 0 END),0) AS published,COALESCE(SUM(CASE WHEN publication_state='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM reels").first<{total:number;published:number;pending:number}>(),
-   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending FROM moderation_cases").first<{total:number;pending:number}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending FROM moderation_queue").first<{total:number;pending:number}>(),
    c.env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END),0) AS failed FROM _outbox").first<{pending:number;failed:number}>(),
    c.env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox_dlq").first<{total:number}>(),
   ]);
