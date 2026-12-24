@@ -383,8 +383,8 @@ export default function App() {
                 <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} title={reel.caption?.trim() || "مقطع من مجتمع أمال"} aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"} controls playsinline onPlay={() => {
                   if (session && !viewedReels.current.has(reel.reel_id)) {
                     viewedReels.current.add(reel.reel_id);
-                    void api(`/api/v1/reels/${reel.reel_id}/view`, { method: "POST" }).then(() => {
-                      setFeed(items => items.map(item => item.reel_id === reel.reel_id ? { ...item, view_count: item.view_count + 1 } : item));
+                    void api<{ recorded: boolean }>(`/api/v1/reels/${reel.reel_id}/view`, { method: "POST" }).then(result => {
+                      if (result.recorded) setFeed(items => items.map(item => item.reel_id === reel.reel_id ? { ...item, view_count: item.view_count + 1 } : item));
                     }).catch(() => viewedReels.current.delete(reel.reel_id));
                   }
                 }} /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
