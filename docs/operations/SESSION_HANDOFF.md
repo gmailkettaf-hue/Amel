@@ -171,3 +171,5 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Tests/build/CI remain intentionally unrun under the current test hold.
 
 - Admin campaign-review destination links now explicitly isolate the opener context (`noopener noreferrer`). Commit: `6cb65776e7a065238e58b4a90921253360ff3d9b`.
+
+- Customer request-version refs are explicitly initialized at component scope (follow-up fix `21d22e378edaf9857601c9cf6f164d93debdf4f7`).
