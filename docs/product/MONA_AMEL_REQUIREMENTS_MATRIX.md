@@ -158,3 +158,9 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Reels login modal now manages keyboard focus (initial focus, Tab/Shift+Tab trap, Escape close, focus restoration) and locks background scrolling while open. Its entry controls identify the dialog behavior.
 - Core install-help toggle now references its controlled help content using `aria-controls`.
 - Status: source re-fetched and verified; no automated tests/builds, browser/device checks, or screen-reader audit were run.
+
+
+### Accessibility and form behavior — explicit button types
+
+- Customer, Artisan, Admin, Advertising and Reels now declare explicit button types for all buttons: non-submit actions use `type="button"`; form submission controls use `type="submit"`.
+- Status: source re-fetched and scanned for all button tags in the five apps; no missing types found. No automated tests/builds or browser checks were run.
