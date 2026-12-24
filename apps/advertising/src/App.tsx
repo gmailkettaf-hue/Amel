@@ -158,7 +158,7 @@ export default function App() {
       <form onSubmit={signIn}>
         <label>رقم الهاتف أو البريد الإلكتروني<input value={identifier} onChange={event => setIdentifier(event.target.value)} required autoComplete="username"/></label>
         <label>كلمة المرور<input type="password" value={password} onChange={event => setPassword(event.target.value)} required autoComplete="current-password"/></label>
-        <button className="primary-button" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "دخول إلى مساحة الإعلانات"}</button>
+        <button type="submit" className="primary-button" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "دخول إلى مساحة الإعلانات"}</button>
       </form>
       {error && <p className="error-message" role="alert">{error}</p>}
       <small className="auth-footnote">يستخدم الدخول حساب أمال نفسه. يتطلب الدخول بالبريد ربط البريد بحساب موثّق.</small>
@@ -170,9 +170,9 @@ export default function App() {
       <a className="brand-lockup" href="https://amal-core.pages.dev/"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></a>
       <div className="workspace-label">مساحة إدارة الإعلانات</div>
       <nav aria-label="قائمة الإعلانات">{sections.filter(item => item.id !== "review" || isAdmin).map(item =>
-        <button key={item.id} className={section === item.id ? "side-link selected" : "side-link"} onClick={() => setSection(item.id)}><span className="side-icon">{item.mark}</span>{item.label}</button>
+        <button type="button" key={item.id} className={section === item.id ? "side-link selected" : "side-link"} onClick={() => setSection(item.id)}><span className="side-icon">{item.mark}</span>{item.label}</button>
       )}</nav>
-      <div className="sidebar-bottom"><span className="account-avatar">{(session.user.displayName || "م").slice(0,1)}</span><div className="account-copy"><strong>{session.user.displayName || "حساب أمال"}</strong><small>{session.user.phone}</small></div><button className="logout-button" onClick={() => void signOut()} aria-label="تسجيل الخروج">↗</button></div>
+      <div className="sidebar-bottom"><span className="account-avatar">{(session.user.displayName || "م").slice(0,1)}</span><div className="account-copy"><strong>{session.user.displayName || "حساب أمال"}</strong><small>{session.user.phone}</small></div><button type="button" className="logout-button" onClick={() => void signOut()} aria-label="تسجيل الخروج">↗</button></div>
     </aside>
     <section className="main-area">
       <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href="https://amal-core.pages.dev/">الرئيسية ↗</a></div></header>
@@ -180,7 +180,7 @@ export default function App() {
       {error && <div className="status-banner warning" role="alert">{error}</div>}
       {notice && <div className="status-banner info" role="status">{notice}</div>}
       {apiReady === false && <div className="status-banner warning" role="status">تعذر تحميل بيانات الإعلانات من الخادم.</div>}
-      <div className="section-title-row"><div><span className="eyebrow">WORKSPACE</span><h2>{section === "overview" ? "ملخص نشاطك الإعلاني" : sections.find(item => item.id === section)?.label}</h2></div><button className="secondary-button" disabled={loading} onClick={() => void loadWorkspace()}>{loading ? "جارٍ التحديث…" : "تحديث البيانات"}</button></div>
+      <div className="section-title-row"><div><span className="eyebrow">WORKSPACE</span><h2>{section === "overview" ? "ملخص نشاطك الإعلاني" : sections.find(item => item.id === section)?.label}</h2></div><button type="button" className="secondary-button" disabled={loading} onClick={() => void loadWorkspace()}>{loading ? "جارٍ التحديث…" : "تحديث البيانات"}</button></div>
       {section === "overview" && <>
         <section className="metrics-grid">
           <article className="metric-card"><span>الحملات</span><strong>{campaigns.length}</strong><small>إجمالي حملات حسابك</small></article>
@@ -198,7 +198,7 @@ export default function App() {
           <label>الميزانية المخططة (دج)<input name="budget" type="number" min="0" step="0.01" required/></label>
           <label>تاريخ البداية<input name="startsAt" type="datetime-local" required/></label>
           <label>تاريخ النهاية<input name="endsAt" type="datetime-local" required/></label>
-          <button className="primary-button" disabled={busy}>إنشاء مسودة الحملة</button>
+          <button type="submit" className="primary-button" disabled={busy}>إنشاء مسودة الحملة</button>
         </form>
         <CampaignTable items={campaigns} onSelect={id => { void loadCreatives(id); setSection("creatives"); }}/>
       </section>}
@@ -210,10 +210,10 @@ export default function App() {
             <label>عنوان المادة<input name="title" required minLength={2} maxLength={120}/></label>
             <label>معرّف الأصل الإعلامي<input name="assetId" required maxLength={160}/></label>
             <label>رابط الوجهة (HTTPS)<input name="destinationUrl" type="url" required placeholder="https://example.com"/></label>
-            <button className="primary-button" disabled={busy || !["draft","rejected"].includes(selectedCampaign.status)}>إضافة المادة</button>
+            <button type="submit" className="primary-button" disabled={busy || !["draft","rejected"].includes(selectedCampaign.status)}>إضافة المادة</button>
           </form>
           <div className="table-wrap"><table><thead><tr><th>العنوان</th><th>الحالة</th><th>ملاحظات المراجعة</th></tr></thead><tbody>{creatives.map(item => <tr key={item.id}><td>{item.title}</td><td>{statusLabels[item.status] ?? item.status}</td><td>{item.review_note || "—"}</td></tr>)}{creatives.length === 0 && <tr><td colSpan={3}>لا توجد مواد لهذه الحملة.</td></tr>}</tbody></table></div>
-          <button className="primary-button" disabled={busy || creatives.length === 0 || !["draft","rejected"].includes(selectedCampaign.status)} onClick={() => void submitCampaign(selectedCampaign.id)}>إرسال الحملة للمراجعة</button>
+          <button type="button" className="primary-button" disabled={busy || creatives.length === 0 || !["draft","rejected"].includes(selectedCampaign.status)} onClick={() => void submitCampaign(selectedCampaign.id)}>إرسال الحملة للمراجعة</button>
         </>}
       </section>}
       {section === "reports" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">PERFORMANCE</span><h2>تقارير الحملات</h2></div></div>
@@ -224,7 +224,7 @@ export default function App() {
         </>}
       </section>}
       {section === "review" && isAdmin && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER REVIEW</span><h2>الحملات المنتظرة</h2></div></div>
-        <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد الإبداعية</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)} · المعلن {item.owner_id}</small></td><td>{item.objective}</td><td><b>{item.creative_count}</b>{item.creatives.map(creative=><small className="table-subtitle" key={creative.id}>{creative.title} · {creative.asset_id} · <a href={creative.destination_url} target="_blank" rel="noreferrer">الوجهة</a></small>)}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button disabled={busy||item.creative_count<1||item.creatives.length!==item.creative_count} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
+        <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد الإبداعية</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)} · المعلن {item.owner_id}</small></td><td>{item.objective}</td><td><b>{item.creative_count}</b>{item.creatives.map(creative=><small className="table-subtitle" key={creative.id}>{creative.title} · {creative.asset_id} · <a href={creative.destination_url} target="_blank" rel="noreferrer">الوجهة</a></small>)}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button type="button" disabled={busy||item.creative_count<1||item.creatives.length!==item.creative_count} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button type="button" disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
       </section>}
       {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>رقم الهاتف</dt><dd>{session.user.phone}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
       <footer className="app-footer"><a href="https://amal-core.pages.dev/">أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
@@ -234,7 +234,7 @@ export default function App() {
 
 function CampaignTable({ items, onSelect }: { items: Campaign[]; onSelect: (id: string) => void }) {
   return <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>الميزانية المخططة</th><th>الحالة</th><th>الفترة</th><th></th></tr></thead><tbody>
-    {items.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.objective}</td><td>{money(item.budget_minor)}</td><td><span className={`status-pill status-${item.status}`}>{statusLabels[item.status] ?? item.status}</span>{item.review_note && <small className="table-subtitle">{item.review_note}</small>}</td><td>{date(item.starts_at)} – {date(item.ends_at)}</td><td><button className="table-action" onClick={() => onSelect(item.id)}>فتح</button></td></tr>)}
+    {items.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.objective}</td><td>{money(item.budget_minor)}</td><td><span className={`status-pill status-${item.status}`}>{statusLabels[item.status] ?? item.status}</span>{item.review_note && <small className="table-subtitle">{item.review_note}</small>}</td><td>{date(item.starts_at)} – {date(item.ends_at)}</td><td><button type="button" className="table-action" onClick={() => onSelect(item.id)}>فتح</button></td></tr>)}
     {items.length === 0 && <tr><td colSpan={6}>لا توجد حملات بعد. أنشئ أول حملة من قسم الحملات.</td></tr>}
   </tbody></table></div>;
 }
