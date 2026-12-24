@@ -47,7 +47,7 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 
 - All new work in this checkpoint was committed directly to `main`; no other branch was created, modified, merged or deleted.
 - Implemented source changes: auth email normalization; Outbox retry/DLQ replay and Admin monitoring; Reels follow-target validation, 24-hour view deduplication, publication/distribution write guards, Mux request-origin CORS and publication moderation audit; Admin account status/role management and Advertising campaign review metadata; Customer profile/address UI.
-- Added migrations `0023_reel_publication_audit.sql` and `0021_outbox_dlq_replay.sql`. They have **not** been applied to any database. The Reels publication review path and DLQ replay need these migrations before runtime use.
+- Added migrations `0023_reel_publication_audit.sql` and `0021_outbox_dlq_replay.sql`. At the time of this earlier checkpoint, they had not yet been applied; the live 2026-12-24 audit below supersedes that status.
 - Updated `docs/amal-implementation-roadmap.md` and `docs/operations/PROJECT_STATE.md` with completed source changes and explicit blockers.
 - Verification was limited to re-fetching committed source files and confirming expected content. No tests, typecheck, lint, build, CI, migration, Staging deploy or Production deploy was run.
 - CI remains intentionally disabled/manual-only at the user's request. Do not execute it until explicitly asked.
@@ -66,7 +66,7 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 
 - The earlier handoff bullets claiming only Core had PWA assets and asking to run CI are historical and superseded. Use `docs/operations/PROJECT_STATE.md` as the current PWA inventory: all six apps have build-level PWA implementation/CI evidence; real-device acceptance remains open.
 - The user's later instruction pauses CI and all tests until the foundational edits are finished. Do not follow older handoff instructions to run CI now.
-- The Reels publication audit migration is `0023_reel_publication_audit.sql`; `0020_reel_publication_audit.sql` is only a placeholder comment preserving migration ordering. Outbox DLQ replay migration is `0021_outbox_dlq_replay.sql`. Neither migration has been applied.
+- The Reels publication audit migration is `0023_reel_publication_audit.sql`; `0020_reel_publication_audit.sql` is only a placeholder comment preserving migration ordering. Outbox DLQ replay migration is `0021_outbox_dlq_replay.sql`. At the time of this earlier checkpoint, neither migration had been applied; see the live 2026-12-24 database audit below.
 
 
 ### Latest continuation delta — 2026-12-24
@@ -286,7 +286,7 @@ Status: source changes committed directly to `main` and the edited files re-fetc
 A source/decision cross-check found an unresolved conflict that must not be silently treated as approved:
 
 - Accepted ADR-005 says image/file uploads and storage are deferred for MVP and requires a superseding media-lifecycle decision.
-- The current source tree nevertheless contains a Mux-backed Reels direct-upload/status-polling path (`apps/backend/src/modules/reels/mux.routes.ts`, `mux-video.service.ts`, and `apps/reels/index.html`) plus migration `0021_mux_media_assets.sql`. Migration 0021 remains unapplied per the current state ledger.
+- The current source tree nevertheless contains a Mux-backed Reels direct-upload/status-polling path (`apps/backend/src/modules/reels/mux.routes.ts`, `mux-video.service.ts`, and `apps/reels/index.html`) plus migration `0021_mux_media_assets.sql`. The live 2026-12-24 ledger confirms `0021_mux_media_assets.sql` is applied in production, staging and loadtest. The separate `0021_outbox_dlq_replay.sql` is applied in staging/loadtest but not production.
 - This code presence is not approval to enable Mux in a release, and it is not a complete media platform: image portfolios, advertising assets, moderation/scanning, retention/deletion, orphan cleanup, provider-cost approval, and full lifecycle operations remain unresolved.
 - Keep the source path and ADR conflict visible; do not add credentials, provision R2, apply migration 0021, or claim production media readiness without an explicit superseding decision and verification.
 
