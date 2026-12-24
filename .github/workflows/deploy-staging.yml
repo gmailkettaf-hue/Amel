@@ -13,14 +13,13 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout restore-verified commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -50,7 +49,7 @@ jobs:
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: amal-staging-d1-backup-predeploy-${{ github.event.workflow_run.id }}
+          name: amal-staging-d1-backup-predeploy-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
             ${{ runner.temp }}/amal-d1-backups/*.sha256
