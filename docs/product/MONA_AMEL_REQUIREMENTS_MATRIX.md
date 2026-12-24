@@ -203,3 +203,5 @@ No automated checks were run for this update because the current test hold remai
 - Sending a message is bound to the conversation and text captured at submission time; completion does not refresh a different conversation or erase a newer draft.
 - Customer artisan search results are protected from out-of-order responses when users rapidly change search/category filters.
 - These are reliability improvements to existing Amel functionality; no API contract or database behavior changed.
+
+- Admin-side external campaign destinations opened in new tabs now use `noopener noreferrer`; this is a security hardening of the existing review UI, with no product/API changes.
