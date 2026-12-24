@@ -6,3 +6,4 @@
 5. Events: Services.StatusChanged.
 6. Dependencies: Requests and Quotes.
 7. DoD: participant authorization, lifecycle validation, Outbox.
+8. Status mutations require `Idempotency-Key` (ULID), scoped to the authenticated participant and service operation, with a 24-hour replay window.
