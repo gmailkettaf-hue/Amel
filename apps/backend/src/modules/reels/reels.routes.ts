@@ -32,17 +32,17 @@ async function assertFollowTarget(c:Context<AppEnv>,type:ReelPublisherType,publi
  if(!target||target.user.status!=="active"||!target.roles.some(role=>role==="admin"||role==="super_admin"))throw new NotFoundError("Publisher not found");
 }
 export function registerReelsRoutes(app:Hono<AppEnv>){
- const auth=accountsAuth.requireAuth(),publisher=accountsAuth.requireRole(["artisan","admin","super_admin"]),admin=accountsAuth.requireRole(["admin","super_admin"]),moderate=accountsAuth.requirePermission("admin:moderation:manage");
+ const auth=accountsAuth.requireAuth(),interactionRoles=accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),interact=accountsAuth.requirePermission("reels:interact"),publisher=accountsAuth.requireRole(["artisan","admin","super_admin"]),publish=accountsAuth.requirePermission("reels:publish"),admin=accountsAuth.requireRole(["admin","super_admin"]),moderate=accountsAuth.requirePermission("admin:moderation:manage");
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
   const q=c.get("validatedInput") as ReelsFeedQuery,parts=q.cursor?.split(":");
   const rows=await service(c).getFeed(parts?{publishedAt:Number(parts[0]),id:parts[1]}:undefined,q.limit+1);
   const more=rows.length>q.limit,items=more?rows.slice(0,q.limit):rows,last=items[items.length-1] as Record<string,unknown>|undefined;
   return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+String(last.reel_id):null});
  });
- app.get("/api/v1/reels/following",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
+ app.get("/api/v1/reels/following",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
  app.get("/api/v1/reels/:id",validateInput(emptyInputSchema,"none"),async c=>{const r=await service(c).getPublic(reelId(c));if(!r)throw new NotFoundError("Reel not found");return c.json({reel:r});});
  app.get("/api/v1/reels/:id/comments",validateInput(emptyInputSchema,"none"),async c=>{const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({comments:await service(c).listComments(id)});});
- app.post("/api/v1/reels/drafts",auth,publisher,validateInput(reelDraftSchema),async c=>{
+ app.post("/api/v1/reels/drafts",auth,publisher,publish,validateInput(reelDraftSchema),async c=>{
   const a=await activeAccount(c);
   const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";
   if(publisherType==="artisan"&&!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
@@ -51,8 +51,8 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   if(!media)throw new ForbiddenError("A completed video upload owned by this account is required");
   return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
  });
- app.get("/api/v1/reels/me/library",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
- app.post("/api/v1/reels/:id/submit",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{
+ app.get("/api/v1/reels/me/library",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
+ app.post("/api/v1/reels/:id/submit",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);
   const id=reelId(c),r=await ensureOwner(c,id);
   if(r.publication_state!=="draft"&&r.publication_state!=="processing")throw new ConflictError("Reel is not eligible for review");
@@ -62,20 +62,20 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   await service(c).transitionPublication(id,"processing","pending_review");
   return c.json({id,state:"pending_review"});
  });
- app.delete("/api/v1/reels/:id",auth,publisher,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
- app.post("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");const changed=await service(c).like(id,c.get("auth").userId);return c.json({liked:true,changed});});
- app.delete("/api/v1/reels/:id/like",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
- app.post("/api/v1/reels/:id/view",auth,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});
- app.post("/api/v1/reels/:id/comments",auth,validateInput(reelCommentSchema),async c=>{
+ app.delete("/api/v1/reels/:id",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
+ app.post("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");const changed=await service(c).like(id,c.get("auth").userId);return c.json({liked:true,changed});});
+ app.delete("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
+ app.post("/api/v1/reels/:id/view",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});
+ app.post("/api/v1/reels/:id/comments",auth,interactionRoles,interact,validateInput(reelCommentSchema),async c=>{
   await activeAccount(c);const id=reelId(c),v=c.get("validatedInput") as ReelCommentInput;
   try{return c.json({id:await service(c).addComment(id,c.get("auth").userId,v.body)},201);}catch(e){if(e instanceof Error&&e.message==="REEL_NOT_PUBLIC")throw new NotFoundError("Reel not found");throw e;}
  });
- app.post("/api/v1/reels/:id/report",auth,validateInput(reelReportSchema),async c=>{
+ app.post("/api/v1/reels/:id/report",auth,interactionRoles,interact,validateInput(reelReportSchema),async c=>{
   await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");
   const v=c.get("validatedInput") as ReelReportInput;
   try{return c.json({id:await service(c).report(id,c.get("auth").userId,v.reason,v.details),status:"pending"},201);}catch(e){if(e instanceof Error&&e.message==="REEL_NOT_PUBLIC")throw new NotFoundError("Reel not found");if(e instanceof Error&&/UNIQUE constraint failed/.test(e.message))throw new ConflictError("You have already reported this Reel");throw e;}
  });
- app.post("/api/v1/reels/follow/:type/:publisherId",auth,validateInput(emptyInputSchema,"none"),async c=>{
+ app.post("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
   if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
   if(id===c.get("auth").userId)throw new BadRequestError("You cannot follow yourself");
@@ -83,7 +83,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   await service(c).follow(c.get("auth").userId,type,id);
   return c.json({following:true});
  });
- app.delete("/api/v1/reels/follow/:type/:publisherId",auth,validateInput(emptyInputSchema,"none"),async c=>{
+ app.delete("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
   if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
   return c.json({following:false,changed:await service(c).unfollow(c.get("auth").userId,type,id)});
