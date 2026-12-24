@@ -277,10 +277,16 @@ export class AccountsService {
     // Attempts are keyed by phone when the account is known, so both identifiers share one lockout.
     const phone = "email" in input ? emailUser?.phone ?? input.email : normalizePhone(input.phone);
     const now = Date.now();
-    if (await this.repository.countFailedLogins(phone, now - THIRTY_MINUTES) >= 5) {
-      throw new TooManyRequestsError("Account temporarily locked after repeated failed logins");
-    }
-    const attemptId = await this.recordAttempt(phone, meta, "login", "ip", 10, FIFTEEN_MINUTES, now);
+    const attemptId = await this.repository.recordLoginAttempt({
+      phone,
+      ip: meta.ip,
+      ipLimit: 10,
+      ipWindowMs: FIFTEEN_MINUTES,
+      accountFailureLimit: 5,
+      accountWindowMs: THIRTY_MINUTES,
+      now,
+    });
+    if (!attemptId) throw new TooManyRequestsError("Account or IP rate limit exceeded; try again later");
 
     const user = "email" in input ? emailUser : await this.repository.findUserByPhone(phone);
     const credential = user ? await this.repository.getCredential(user.id) : null;
