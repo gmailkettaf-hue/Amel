@@ -403,3 +403,11 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Source review found a concrete integration defect: `scripts/amal-pwa-plugin.mjs` injected Service Worker registration as an inline script, while the six Pages CSP policies use `script-src 'self'`; browsers enforcing CSP would block that inline registration.
 - The build plugin now emits `pwa-register.js` as a same-origin external script, injects it with `defer`, and includes it in the versioned precache. The CSP remains restrictive; no `unsafe-inline` script exception was added.
 - This is a source correction only. No build, test, CI, browser, device, deployment, or runtime registration verification was run because the automated-check hold remains active.
+
+
+## Atomic login-throttling race correction — 2026-12-24
+
+- Source review identified a time-of-check/time-of-use gap: account failed-login count was read separately from insertion of the IP-scoped attempt, allowing concurrent requests from different IPs to pass the account threshold check before any failure row existed.
+- Added `AccountsRepository.recordLoginAttempt`, which inserts the attempt only when both the IP ceiling (10 / 15 minutes) and account-failure ceiling (5 / 30 minutes) pass in the same D1 statement. A successful credential check marks its reserved attempt successful; unsuccessful attempts remain counted.
+- Added a regression test for six simultaneous failed attempts from distinct IPs against one identifier; expected five unauthorized responses and one rate-limit response. Test added but not executed under the active automated-check hold.
+- The atomic reservation conservatively counts in-flight login attempts as provisional failures until successful authentication marks them successful. No migration is required. Source re-fetch only; no test/build/CI, deployment, or database operation was performed.
