@@ -411,3 +411,11 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - Added `AccountsRepository.recordLoginAttempt`, which inserts the attempt only when both the IP ceiling (10 / 15 minutes) and account-failure ceiling (5 / 30 minutes) pass in the same D1 statement. A successful credential check marks its reserved attempt successful; unsuccessful attempts remain counted.
 - Added a regression test for six simultaneous failed attempts from distinct IPs against one identifier; expected five unauthorized responses and one rate-limit response. Test added but not executed under the active automated-check hold.
 - The atomic reservation conservatively counts in-flight login attempts as provisional failures until successful authentication marks them successful. No migration is required. Source re-fetch only; no test/build/CI, deployment, or database operation was performed.
+
+
+## Media-provider activation guard — 2026-12-24
+
+- The existing Mux upload/status routes contradicted the accepted ADR-005 deferral by becoming available whenever credentials happened to be present.
+- Added an explicit MUX_UPLOADS_ENABLED=true gate to both route handlers. The default (unset/false) is fail-closed and returns service unavailable, even if Mux credentials exist.
+- Added the optional binding to the backend environment type and documented the requirement in the Reels module. No environment binding or secret was configured; no provider call, D1 write, migration, deployment, build, test, or CI was performed.
+- This is a source-level safety guard, not a completed media lifecycle. Migration 0021_mux_media_assets.sql remains unapplied and the ADR-005 deferral remains authoritative.
