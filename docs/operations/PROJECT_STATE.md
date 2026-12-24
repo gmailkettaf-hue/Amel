@@ -267,3 +267,12 @@ This section supersedes earlier statements in this file that no migrations were 
 - `apps/admin/src/App.tsx`: the moderation dashboard's external creative-destination link now explicitly uses `rel="noopener noreferrer"` when opening a new tab. Commit: `6cb65776e7a065238e58b4a90921253360ff3d9b`.
 
 - Follow-up correction: initialized the Customer conversation/search request-version refs at component scope. Commit: `21d22e378edaf9857601c9cf6f164d93debdf4f7`.
+
+
+## Advertising and Reels request ordering — 2026-12-24
+
+- `apps/advertising/src/App.tsx`: creative-list requests now use monotonically increasing request versions. A slower response for a previously selected campaign cannot replace the active campaign's creatives or overwrite its error state. Clearing the selection and signing out invalidate pending requests. The active campaign ID is tracked synchronously so a completed create-creative request does not switch the user back to a campaign they navigated away from.
+- Advertising campaign and creative forms now capture their form element before awaiting the API, then reset that captured form after success; this avoids relying on the synthetic event's `currentTarget` after an asynchronous boundary.
+- `apps/reels/src/App.tsx`: feed requests now discard stale initial-feed and pagination responses after a newer feed reload begins, preventing an older page from replacing or appending to a newer feed.
+- Commits: `15bd18397170e6fc7bcf2a89623b621caa56defd`, `409aaf36518bb5813032643c90a9dca15ce16f71`, `5119a88395d66856b06a868ba7e85afa8bfbb350`.
+- Source-level verification only; tests, typecheck, build, CI, and browser validation remain intentionally unrun under the current test hold. No API, database, provider, or deployment changes were made.
