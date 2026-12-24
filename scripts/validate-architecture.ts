@@ -38,19 +38,59 @@ for (const file of sourceFiles) {
     }
 
     const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    const variableInitializers = new Map<string, ts.Expression>();
+    function collectVariableInitializers(node: ts.Node): void {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        variableInitializers.set(node.name.text, node.initializer);
+      }
+      ts.forEachChild(node, collectVariableInitializers);
+    }
+    collectVariableInitializers(sourceFile);
+
+    function unwrapExpression(expression: ts.Expression): ts.Expression {
+      while (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression) ||
+             ts.isTypeAssertionExpression(expression) || ts.isNonNullExpression(expression)) {
+        expression = expression.expression;
+      }
+      return expression;
+    }
+
+    function middlewareKind(expression: ts.Expression, seen = new Set<string>()): string | null {
+      const current = unwrapExpression(expression);
+      if (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression)) {
+        const name = current.expression.name.text;
+        if (["requireAuth", "requireRole", "requirePermission"].includes(name)) return name;
+        return null;
+      }
+      if (ts.isIdentifier(current) && !seen.has(current.text)) {
+        const initializer = variableInitializers.get(current.text);
+        if (initializer) {
+          seen.add(current.text);
+          return middlewareKind(initializer, seen);
+        }
+      }
+      return null;
+    }
+
     function checkRouteGuards(node: ts.Node): void {
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
           ["get", "post", "put", "patch", "delete"].includes(node.expression.name.text)) {
-        const middlewareText = node.arguments.slice(1, -1).map(argument => argument.getText(sourceFile)).join("\\n");
-        const authIndex = middlewareText.indexOf("requireAuth(");
-        const roleIndex = middlewareText.indexOf("requireRole(");
-        const permissionIndex = middlewareText.indexOf("requirePermission(");
-        const validationIndex = middlewareText.indexOf("validateInput(");
+        const middleware = node.arguments.slice(1, -1);
+        const kinds = middleware.map(argument => middlewareKind(argument));
+        const authIndex = kinds.indexOf("requireAuth");
+        const roleIndex = kinds.indexOf("requireRole");
+        const permissionIndex = kinds.indexOf("requirePermission");
+        const validationIndex = middleware.findIndex(argument => {
+          const current = unwrapExpression(argument);
+          return ts.isCallExpression(current) &&
+            ((ts.isIdentifier(current.expression) && current.expression.text === "validateInput") ||
+             (ts.isPropertyAccessExpression(current.expression) && current.expression.name.text === "validateInput"));
+        });
         const protectedRoute = authIndex >= 0 || roleIndex >= 0 || permissionIndex >= 0;
 
         if (protectedRoute) {
           if (authIndex < 0 || roleIndex < 0 || permissionIndex < 0 || validationIndex < 0) {
-            failures.push(`${backendRel}: protected route must include all four guards`);
+            failures.push(`${backendRel}: protected route must include all four guards (aliases are resolved)`);
           } else if (!(authIndex < roleIndex && roleIndex < permissionIndex && permissionIndex < validationIndex)) {
             failures.push(`${backendRel}: protected route guards must follow requireAuth -> requireRole -> requirePermission -> validateInput`);
           }
