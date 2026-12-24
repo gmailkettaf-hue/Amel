@@ -352,3 +352,19 @@ Status: source changes committed directly to `main` and the edited files re-fetc
 | Keep media upload unavailable until ADR-005 is superseded and provider cost is approved | Existing Mux upload and status routes now require the explicit MUX_UPLOADS_ENABLED=true opt-in; unset/false fails closed even if credentials are present. No flag or credentials were configured. | ENFORCED IN SOURCE / RUNTIME NOT VERIFIED |
 
 Migration 0021_mux_media_assets.sql remains unapplied. This change does not establish a complete media lifecycle or authorize Mux/R2 activation. No automated checks or deployment were run.
+
+
+## Backend authorization and media-reference review — 2026-12-24
+
+| Area | Source review result | Status |
+|---|---|---|
+| Authentication / role freshness | Bearer JWT is verified; active account and current D1 roles are reloaded per request. | SOURCE CONFIRMED / RUNTIME UNVERIFIED |
+| Session lifecycle | Refresh rotation is single-use via D1 batch; logout revokes by refresh-token hash. | SOURCE CONFIRMED / TESTS PAUSED |
+| Resource ownership | Customer request, customer quote decisions, conversation participants, service participants, campaign owner and Reel publisher checks are present in reviewed routes. | SOURCE CONFIRMED / RUNTIME UNVERIFIED |
+| Messaging blocks | Send rejects either-direction block relationships. | SOURCE CONFIRMED |
+| Edge rate limiting | Live Cloudflare rules were not read/verified; D1 limits do not prove edge controls. | UNVERIFIED |
+| Production OTP | Provider is unconfigured and production fails closed; development code/staging bypass remain environment-gated. | CONFIGURATION REQUIRED |
+| Advertising media asset ownership | Creative assetId is accepted as an opaque string without proving asset ownership/readiness/moderation. | GAP — DO NOT TREAT MEDIA DELIVERY AS READY |
+| Conversation hide/delete semantics | Participant list/history/send are implemented; per-user hide/mute/delete semantics need product-contract reconciliation. | PARTIAL / DECISION CHECK |
+
+No migrations, deployments, tests, builds, or Cloudflare configuration changes were made.
