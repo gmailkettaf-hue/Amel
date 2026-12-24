@@ -1,55 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError } from "@amal/errors";
+import { ReelsRepository } from "../repositories/reels.repository";
 import { ReelsService } from "../services/reels.service";
-
-const repository = vi.hoisted(() => ({
-  createDraft: vi.fn(),
-  listOwnerLibrary: vi.fn(),
-  getById: vi.fn(),
-  getFeed: vi.fn(),
-  getPublic: vi.fn(),
-  like: vi.fn(),
-  unlike: vi.fn(),
-  recordView: vi.fn(),
-  addComment: vi.fn(),
-  listComments: vi.fn(),
-  report: vi.fn(),
-  listPendingReview: vi.fn(),
-  listOpenReports: vi.fn(),
-  reviewReport: vi.fn(),
-  listModerationAudit: vi.fn(),
-  follow: vi.fn(),
-  unfollow: vi.fn(),
-  transitionPublication: vi.fn(),
-}));
-
-vi.mock("../repositories/reels.repository", () => ({
-  ReelsRepository: class {
-    constructor() { Object.assign(this, repository); }
-  },
-}));
 
 describe("ReelsService", () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    repository.createDraft.mockResolvedValue("reel-id");
-    repository.listOwnerLibrary.mockResolvedValue([{ id: "reel-id" }]);
-    repository.getById.mockResolvedValue({ id: "reel-id" });
-    repository.getFeed.mockResolvedValue([{ id: "reel-id" }]);
-    repository.getPublic.mockResolvedValue({ id: "reel-id" });
-    repository.like.mockResolvedValue(true);
-    repository.unlike.mockResolvedValue(true);
-    repository.recordView.mockResolvedValue(true);
-    repository.addComment.mockResolvedValue("comment-id");
-    repository.listComments.mockResolvedValue([{ id: "comment-id" }]);
-    repository.report.mockResolvedValue("report-id");
-    repository.listPendingReview.mockResolvedValue([{ id: "pending-id" }]);
-    repository.listOpenReports.mockResolvedValue([{ id: "report-id" }]);
-    repository.reviewReport.mockResolvedValue(true);
-    repository.listModerationAudit.mockResolvedValue([{ id: "audit-id" }]);
-    repository.follow.mockResolvedValue(true);
-    repository.unfollow.mockResolvedValue(true);
-    repository.transitionPublication.mockResolvedValue(true);
+    vi.restoreAllMocks();
+    vi.spyOn(ReelsRepository.prototype, "createDraft").mockResolvedValue("reel-id");
+    vi.spyOn(ReelsRepository.prototype, "listOwnerLibrary").mockResolvedValue([{ id: "reel-id" }] as never);
+    vi.spyOn(ReelsRepository.prototype, "getById").mockResolvedValue({ id: "reel-id" } as never);
+    vi.spyOn(ReelsRepository.prototype, "getFeed").mockResolvedValue([{ id: "reel-id" }]);
+    vi.spyOn(ReelsRepository.prototype, "getPublic").mockResolvedValue({ id: "reel-id" });
+    vi.spyOn(ReelsRepository.prototype, "like").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "unlike").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "recordView").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "addComment").mockResolvedValue("comment-id");
+    vi.spyOn(ReelsRepository.prototype, "listComments").mockResolvedValue([{ id: "comment-id" }]);
+    vi.spyOn(ReelsRepository.prototype, "report").mockResolvedValue("report-id");
+    vi.spyOn(ReelsRepository.prototype, "listPendingReview").mockResolvedValue([{ id: "pending-id" }]);
+    vi.spyOn(ReelsRepository.prototype, "listOpenReports").mockResolvedValue([{ id: "report-id" }]);
+    vi.spyOn(ReelsRepository.prototype, "reviewReport").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "listModerationAudit").mockResolvedValue([{ id: "audit-id" }]);
+    vi.spyOn(ReelsRepository.prototype, "follow").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "unfollow").mockResolvedValue(true);
+    vi.spyOn(ReelsRepository.prototype, "transitionPublication").mockResolvedValue(true);
   });
 
   it("validates the publishing policy before creating the repository", () => {
@@ -65,8 +39,8 @@ describe("ReelsService", () => {
     await expect(service.getById("reel-id")).resolves.toEqual({ id: "reel-id" });
     await expect(service.getFeed(undefined, 8)).resolves.toEqual([{ id: "reel-id" }]);
     await expect(service.getPublic("reel-id")).resolves.toEqual({ id: "reel-id" });
-    expect(repository.createDraft).toHaveBeenCalledWith(draft);
-    expect(repository.getFeed).toHaveBeenCalledWith(undefined, 8);
+    expect(ReelsRepository.prototype.createDraft).toHaveBeenCalledWith(draft);
+    expect(ReelsRepository.prototype.getFeed).toHaveBeenCalledWith(undefined, 8);
   });
 
   it("delegates engagement, comments, reports, moderation and follows", async () => {
@@ -90,17 +64,17 @@ describe("ReelsService", () => {
     await expect(service.transitionPublication("reel", "draft", "published"))
       .rejects.toBeInstanceOf(ConflictError);
 
-    repository.transitionPublication.mockResolvedValueOnce(false);
+    vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(false);
     await expect(service.transitionPublication("reel", "draft", "processing"))
       .rejects.toBeInstanceOf(NotFoundError);
 
-    repository.transitionPublication.mockResolvedValueOnce(false);
+    vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(false);
     await expect(service.transitionPublication("reel", "pending_review", "published"))
       .rejects.toBeInstanceOf(ConflictError);
 
-    repository.transitionPublication.mockResolvedValueOnce(true);
+    vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(true);
     await expect(service.transitionPublication("reel", "pending_review", "published"))
       .resolves.toBeUndefined();
-    expect(repository.transitionPublication).toHaveBeenLastCalledWith("reel", "pending_review", "published", 1);
+    expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith("reel", "pending_review", "published", 1);
   });
 });
