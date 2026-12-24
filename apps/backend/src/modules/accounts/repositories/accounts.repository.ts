@@ -380,7 +380,11 @@ export class AccountsRepository {
     ];
     for (const role of roles) {
       statements.push(this.db.prepare(`INSERT INTO user_roles(user_id,role,assigned_at)
-        SELECT ?,?,? WHERE changes()>0`).bind(userId,role,now));
+        SELECT ?,?,? WHERE EXISTS (
+          SELECT 1 FROM users
+          WHERE id=? AND status='active' AND phone_verified_at IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=? AND role='super_admin')
+        )`).bind(userId,role,now,userId,userId));
     }
     statements.push(...publishOutboxIfChanged(this.db,{
       id:ulid(),aggregateId:userId,aggregateType:"User",eventType:"Accounts.UserRolesChanged",
