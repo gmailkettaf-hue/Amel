@@ -145,3 +145,9 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 - Customer, Artisan, Reels, Advertising and Admin now provide visible keyboard focus and respect the operating-system reduced-motion preference. Core already had both behaviors.
 - Artisan and Admin sign-in errors now expose alert semantics to assistive technologies; Customer already had this behavior.
 - Status: source re-fetched and verified; no automated tests/builds or runtime accessibility audit were run.
+
+
+### Accessibility follow-up — Reels sign-in dialog
+
+- Reels sign-in overlay now declares dialog/modal semantics and a labelled title; its close action is explicitly a non-submit button and authentication errors use alert semantics.
+- Status: source change re-fetched and verified. Focus management/trapping is not claimed complete; no automated tests/builds or runtime audit were run.
