@@ -122,3 +122,54 @@ Read all 19 workflow files currently present under `.github/workflows/` on `main
 - The authenticated GitHub identity has repository `admin` permission on `gmailkettaf-hue/Amel`. Despite that repository permission, the connected GitHub tool exposes no administrative write operation for branch protection, rulesets, repository Actions settings, or Environment protection. No GitHub setting was changed.
 - Explicit workflow permissions are least-privilege at the workflow token level. The repository-wide Actions default token permission setting remains unverified.
 
+
+
+## Cloudflare follow-up verification — 2026-12-24
+
+A further read-only inspection was completed through the Cloudflare API. No settings or resources were changed.
+
+### Worker wiring and runtime settings
+
+- The three active Workers were inspected with Cloudflare's deployed-architecture view:
+  - `amal-backend` binds `DB` to `amal-production`.
+  - `amal-backend-staging` binds `DB` to `amal-staging`.
+  - `amal-backend-loadtest` binds `DB` to `amal-loadtest-2026`.
+- Production and Staging each expose cron triggers `*/5 * * * *` and `0 3 * * *`. Loadtest has no cron trigger in the deployed configuration.
+- All three have workers.dev and version-preview URLs enabled. Cloudflare's deployed view reports Worker Logs and Traces disabled.
+- Script settings confirm `usage_model=standard`, `compatibility_date=2024-12-01`, and no compatibility flags on all three. These values were recorded, not changed.
+- Secret binding names were inspected without reading or displaying values:
+  - Production: `AUTH_PEPPER`, `JWT_SECRET`, `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `OWNER_BOOTSTRAP_SECRET`.
+  - Staging: `AUTH_PEPPER`, `JWT_SECRET`, `OWNER_BOOTSTRAP_SECRET`, `STAGING_OTP_BYPASS`.
+  - Loadtest: `AUTH_PEPPER`, `JWT_SECRET`.
+- The presence of a secret binding does not establish that its value is valid or safe. In particular, the value of `STAGING_OTP_BYPASS` was not read; its effective behavior remains unverified. Mux credentials remain present as bindings only and do not override the application's explicit provider opt-in gate.
+
+### D1 configuration
+
+- The three D1 databases are in separate Production, Staging, and Loadtest roles and match the corresponding deployed Worker bindings.
+- Production and Staging report jurisdiction `eu`; Loadtest has no explicit jurisdiction set.
+- Read replication is disabled for all three databases.
+- Cloudflare returned a current Time Travel bookmark for each database. This proves a bookmark was available at inspection time; it is not proof of an independently retained, encrypted, off-account backup or a tested restore.
+- No database rows were read or written, no export/import was started, and no restore or migration was attempted.
+
+### Pages configuration and domains
+
+- The custom-domain endpoint returned no custom domains for any of the six Pages projects; each currently relies on its `*.pages.dev` domain.
+- All six project configurations report `fail_open=true` for deployment configuration application. This was recorded only; no change was made.
+- Saved Production Pages variable names (values intentionally omitted):
+  - `amal-core`: `VITE_ADMIN_APP_URL`, `VITE_ARTISAN_APP_URL`, `VITE_CUSTOMER_APP_URL`, `VITE_REELS_APP_URL`.
+  - `amal-customer`, `amal-artisan`, `amal-advertising`: `VITE_API_BASE_URL`.
+  - `amal-reels`, `amal-admin`: no saved Production environment variables returned.
+- Saved Preview variables are empty for Core, Customer, Artisan, Reels, and Admin; Advertising has `VITE_API_BASE_URL`. This must be interpreted alongside the GitHub deployment workflows, which inject build-time values. It is not by itself proof of a broken deployed bundle.
+- None of the six Pages project deployment configurations declares D1, KV, R2, Queue producer, or Worker service bindings.
+
+### Account-level services and API limitation
+
+- Fresh account inventory again returned zero KV namespaces, zero Queuing resources, and zero Zones.
+- The R2 bucket-list API returned HTTP 403 / error 10042, explicitly stating that R2 must first be enabled through the Cloudflare Dashboard. R2 remains disabled; it was not activated.
+- The Worker usage-model GET endpoint returned HTTP 415 / error 10001 because the connector request was rejected on Content-Type. The usage model is instead confirmed from the successful Worker script-settings response as `standard`. Feedback was submitted to Cloudflare: `de4187ff-f2d1-400a-af1a-5650af1b4e8b`.
+
+### Interpretation and remaining decisions
+
+- Do not infer that the two daily/5-minute cron schedules are backup jobs; their presence alone does not identify their handler semantics. The separately reviewed GitHub Actions backup workflow remains the explicit daily backup mechanism.
+- Do not change Worker compatibility dates, observability, Logpush, cron schedules, Pages fail-open behavior, environment variables, secret bindings, or database replication without a code/runtime review and the required approval.
+- No R2 activation, paid subscription, DNS/domain change, deployment, migration, database write, secret read, or restore was performed.
