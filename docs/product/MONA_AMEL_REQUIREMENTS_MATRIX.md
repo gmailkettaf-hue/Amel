@@ -246,3 +246,15 @@ This protects the existing administration experience without changing authorizat
 | Artisan dashboard loads profile, offerings, catalog, requests, services, conversations, and notifications | Ignore an earlier dashboard response after a newer refresh; invalidate pending dashboard/conversation loads on sign-out and clear session-scoped state | IMPROVED / VERIFY |
 
 This is a client-side reliability improvement; no artisan feature, API contract, or database behavior changed. Automated checks remain unrun under the current hold.
+
+
+### Customer session and application resilience — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Customer requests, profile, addresses, notifications, conversations, and quotes | Version asynchronous reads, discard stale responses, invalidate pending reads on sign-out, and retain public discovery results | IMPROVED / VERIFY |
+| Shared account session refresh and logout | Prevent stale refresh responses from restoring credentials after logout or replacing a newer login; clear local credentials immediately on logout | IMPROVED / VERIFY |
+| Customer, Artisan, Admin, Reels, and Advertising app rendering | Add a shared error boundary and accessible recovery screen; Core retains its existing boundary | IMPROVED / VERIFY |
+| Core sponsored inventory and impression tracking | Ignore stale inventory responses and prevent duplicate first-impression events during Strict Mode effect replay | IMPROVED / VERIFY |
+
+These are reliability and recovery improvements to existing Amel experiences. They do not change product permissions, API contracts, database schema, or Mona feature scope. Automated validation remains pending under the current test hold.
