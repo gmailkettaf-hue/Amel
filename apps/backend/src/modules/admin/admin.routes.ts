@@ -23,6 +23,23 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
  const base="/api/v1/admin/moderation",auth=accountsAuth.requireAuth(),role=accountsAuth.requireRole(["admin","super_admin"]),permission=accountsAuth.requirePermission("admin:moderation:manage");
  const superAdmin=accountsAuth.requireRole(["super_admin"]),readAccounts=accountsAuth.requirePermission("accounts:read:any");
 
+ app.get("/api/v1/admin/metrics",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
+  const [users,campaigns,reels,moderation,outbox,deadLetters]=await Promise.all([
+   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='active' THEN 1 ELSE 0 END),0) AS active,COALESCE(SUM(CASE WHEN status='suspended' THEN 1 ELSE 0 END),0) AS suspended FROM users").first<{total:number;active:number;suspended:number}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END),0) AS approved,COALESCE(SUM(CASE WHEN status='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM advertising_campaigns").first<{total:number;approved:number;pending:number}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN publication_state='published' AND is_active=1 THEN 1 ELSE 0 END),0) AS published,COALESCE(SUM(CASE WHEN publication_state='pending_review' THEN 1 ELSE 0 END),0) AS pending FROM reels").first<{total:number;published:number;pending:number}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending FROM moderation_cases").first<{total:number;pending:number}>(),
+   c.env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END),0) AS failed FROM _outbox").first<{pending:number;failed:number}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox_dlq").first<{total:number}>(),
+  ]);
+  return c.json({
+   users:{total:users?.total??0,active:users?.active??0,suspended:users?.suspended??0},
+   campaigns:{total:campaigns?.total??0,approved:campaigns?.approved??0,pending:campaigns?.pending??0},
+   reels:{total:reels?.total??0,published:reels?.published??0,pending:reels?.pending??0},
+   moderation:{total:moderation?.total??0,pending:moderation?.pending??0},
+   outbox:{pending:outbox?.pending??0,failed:outbox?.failed??0,deadLetters:deadLetters?.total??0},
+  });
+ });
  app.get("/api/v1/admin/audit",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
   const rows=await c.env.DB.prepare("SELECT id,admin_id,action,target_type,target_id,reason,created_at FROM admin_actions_log ORDER BY created_at DESC LIMIT 200").all();
   return c.json({items:rows.results});
