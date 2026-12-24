@@ -116,3 +116,10 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Extended the Quotes transaction integration test through the accepted service order: artisan scheduled → in_progress, then customer in_progress → completed.
 - Each transition is submitted twice with the same participant-scoped key; the test source asserts replayed 204 responses, final persisted state, and one Outbox event per transition.
 - This adds direct source coverage for the Services idempotency path without running the test. Runtime validation remains pending.
+
+
+## Reels submission atomicity — 2026-12-24
+
+- Closed a source-level race in submit-for-review: a ready draft previously used two independent D1 batches (`draft → processing`, then `processing → pending_review`).
+- Added a repository operation that performs both conditional transitions in one D1 batch; the route uses it for drafts and preserves the existing processing retry path.
+- Added service regression coverage for success and a lost/invalid transition. Runtime tests remain paused.
