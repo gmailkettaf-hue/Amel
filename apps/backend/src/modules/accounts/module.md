@@ -68,3 +68,12 @@ The migration and implementation prerequisites are documented in [Email/Password
 - D1 tests use isolated Workers test storage and apply all migrations before each test file.
 - Additional required tests: email-only registration, unique-email race, legacy phone/OTP regression, email login, password-recovery token expiry/single-use, account-data editing, and logout token reuse rejection.
 - DoD: all owned tables are migrated; all public endpoints validate with Zod; auth guards are ordered correctly; outbox events are batched with writes; no cross-module SQL; tests, typecheck, lint, architecture validation and build pass.
+
+
+## Security review notes — 2026-12-24
+
+- The auth guard revalidates active account status and current role assignments from D1 on each authenticated request rather than trusting stale JWT role claims.
+- Session rotation is a conditional D1 batch that consumes the old refresh session before inserting the replacement; logout revokes by refresh-token hash.
+- Production OTP delivery remains intentionally unavailable until a real provider is configured. The fixed development code is gated to dev/test or an explicit staging bypass.
+- D1 login/OTP throttles exist. Cloudflare edge rate-limit rules are not verified by this source document.
+- Automated tests remain paused; these are source observations, not runtime certification.
