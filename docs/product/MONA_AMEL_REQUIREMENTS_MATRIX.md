@@ -258,3 +258,13 @@ This is a client-side reliability improvement; no artisan feature, API contract,
 | Core sponsored inventory and impression tracking | Ignore stale inventory responses and prevent duplicate first-impression events during Strict Mode effect replay | IMPROVED / VERIFY |
 
 These are reliability and recovery improvements to existing Amel experiences. They do not change product permissions, API contracts, database schema, or Mona feature scope. Automated validation remains pending under the current test hold.
+
+
+### Authentication session isolation — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Automatic 401 refresh and retry | Bind retries to the originating session generation so delayed requests cannot be replayed under another signed-in account | IMPROVED / VERIFY |
+| Logout and server-side token revocation | Clear local credentials immediately and complete local logout even when the revocation request fails due to network unavailability | IMPROVED / VERIFY |
+
+These changes harden the existing session flow without changing login methods, roles, or API contracts. Automated validation remains pending under the current test hold.
