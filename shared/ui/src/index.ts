@@ -1,3 +1,4 @@
+import React from "react";
 export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string; displayName: string; roles: string[] } };
 let accessToken: string | null = null;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
@@ -44,8 +45,6 @@ export async function logout(): Promise<void> {
   try { if (token) await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: token }) }); } finally { clearSession(); }
 }
 
-
-import React from "react";
 
 /** Prevents an uncaught React render error from leaving an app as a blank screen. */
 export class AppErrorBoundary extends React.Component<React.PropsWithChildren, { hasError: boolean }> {
