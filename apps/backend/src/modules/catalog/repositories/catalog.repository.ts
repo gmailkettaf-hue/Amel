@@ -60,6 +60,14 @@ async function retryBusy<T>(operation: () => Promise<T>): Promise<T> {
 export class CatalogRepository {
   constructor(private readonly db: D1Database) {}
 
+  listAllCategories(): Promise<D1Result<CategoryRow>> {
+    return this.db.prepare("SELECT * FROM service_categories ORDER BY sort_order, name_ar LIMIT 5000").all<CategoryRow>();
+  }
+
+  listAllItems(limit=500): Promise<D1Result<ItemRow>> {
+    return this.db.prepare("SELECT * FROM service_items ORDER BY sort_order, name_ar LIMIT ?").bind(limit).all<ItemRow>();
+  }
+
   listCategories(): Promise<D1Result<CategoryRow>> {
     return this.db.prepare(
       "SELECT * FROM service_categories WHERE is_active = 1 ORDER BY sort_order, name_ar LIMIT 5000",
