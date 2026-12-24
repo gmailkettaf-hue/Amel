@@ -561,3 +561,10 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Added the same fail-closed commercial release check to the Artisan and Admin jobs. Customer and Advertising already had the gate. Re-fetched both workflow files and confirmed each now contains two gate invocations (one per deploy job).
 - This closes a bypass in the production frontend release workflow without deploying anything. Manual dispatch and Production Environment approval remain required.
 - No workflow was run; no tests, builds, migrations, deployments, or live checks were initiated.
+
+
+### Production release bypass removal — 2026-12-24
+
+- Removed the `experimental_mode` input from `.github/workflows/deploy-production.yml`. Production deployment can no longer skip the exact-commit successful restore-drill requirement or `scripts/check-commercial-release.mjs`.
+- The production workflow now requires a successful Production Backup Restore Drill run ID as a mandatory dispatch input, verifies that run belongs to the exact deployment SHA on `main`, and always enforces commercial launch gates before backup, migrations, or deployment.
+- This is a source-level safety correction only. The workflow was not dispatched; no production backup, migration, deployment, secret write, or live check was performed.
