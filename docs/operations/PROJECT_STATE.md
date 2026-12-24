@@ -488,3 +488,13 @@ The source config schedules the general maintenance path every five minutes. Pro
 4. Verify the four schema objects directly and record the resulting migration ledger.
 5. Deploy the matching Worker only after schema compatibility is established; then verify health, scheduled maintenance, Advertising event recording, Reels publication audit, and Admin DLQ read/replay with controlled non-customer test data.
 6. Keep Production blocked until the owner explicitly authorizes the coordinated operation. No migration, database write, Worker deployment, or test was performed for this assessment.
+
+
+### Regression-test coverage review for the schema-dependent paths — 2026-12-24
+
+Read-only inspection of the current test sources found these verification limits; no test command was run:
+
+- `apps/backend/src/migrations.test.ts` explicitly checks the foundation tables, Accounts tables, seeded Catalog/FTS data, and an Outbox state constraint. It does not explicitly assert the presence/shape of the three newly relevant migration additions (`_outbox_dlq.partition_key`, Advertising nonce/rate-limit schema, or `reel_publication_audit`).
+- Advertising route tests exercise a successful event and duplicate-token behavior, which indirectly exercises nonce idempotency against the test D1 schema. No explicit rate-limit threshold/boundary test was found in the inspected test file.
+- No focused test for the Admin DLQ list/replay endpoints or the Reel publication-audit endpoint/transition write was found in the repository code-search review.
+- These are **test-coverage gaps, not proof that the features fail**. Keep CI and tests paused per owner instruction. When validation is explicitly re-enabled, add targeted migration-schema assertions, rate-limit boundary coverage, DLQ replay/legacy-row coverage, and publication-audit success/rejection/authorization coverage before treating these paths as verified.
