@@ -24,6 +24,33 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
  const base="/api/v1/admin/moderation",auth=accountsAuth.requireAuth(),role=accountsAuth.requireRole(["admin","super_admin"]),permission=accountsAuth.requirePermission("admin:moderation:manage");
  const superAdmin=accountsAuth.requireRole(["super_admin"]),readAccounts=accountsAuth.requirePermission("accounts:read:any");
 
+ app.get("/api/v1/admin/outbox/summary",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
+  const [counts,pending,deadLetters]=await Promise.all([
+   c.env.DB.prepare("SELECT status,COUNT(*) AS total FROM _outbox GROUP BY status").all<{status:string;total:number}>(),
+   c.env.DB.prepare("SELECT MIN(created_at) AS oldest_pending FROM _outbox WHERE status='pending'").first<{oldest_pending:number|null}>(),
+   c.env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox_dlq").first<{total:number}>(),
+  ]);
+  return c.json({counts:counts.results,oldestPendingAt:pending?.oldest_pending??null,deadLetterCount:deadLetters?.total??0});
+ });
+ app.get("/api/v1/admin/outbox/dead-letters",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
+  const rows=await c.env.DB.prepare("SELECT id,aggregate_id,aggregate_type,event_type,created_at,failed_at,error_message,attempts,partition_key IS NOT NULL AS replayable FROM _outbox_dlq ORDER BY failed_at DESC LIMIT 100").all();
+  return c.json({items:rows.results});
+ });
+ app.post("/api/v1/admin/outbox/dead-letters/:id/replay",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
+  const id=c.req.param("id")??"";
+  if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
+  const adminId=c.get("auth").userId,now=Date.now();
+  const results=await executeAdminBatch(c.env.DB,[
+   c.env.DB.prepare(`INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,metadata,created_at,status,attempts,last_error)
+    SELECT d.id,d.aggregate_id,d.aggregate_type,d.event_type,d.schema_version,d.partition_key,d.payload,d.metadata,d.created_at,'pending',0,NULL
+    FROM _outbox_dlq d WHERE d.id=? AND d.partition_key IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM _outbox current WHERE current.id=d.id)`).bind(id),
+   c.env.DB.prepare("DELETE FROM _outbox_dlq WHERE id=? AND changes()=1").bind(id),
+   c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'outbox.replayed','outbox_event',?,NULL,? WHERE changes()=1").bind(ulid(),adminId,id,now),
+  ]);
+  if(results[0]?.meta.changes!==1)throw new ConflictError("Dead-letter event cannot be replayed or has already changed");
+  return c.json({id,status:"pending"});
+ });
  app.get("/api/v1/admin/users",auth,superAdmin,readAccounts,validateInput(emptyInputSchema,"none"),async c=>{
   const rows=await c.env.DB.prepare(`SELECT u.id,u.phone,u.email,u.display_name,u.status,u.phone_verified_at,u.created_at,COALESCE(GROUP_CONCAT(ur.role, ','), '') AS roles,EXISTS(SELECT 1 FROM artisan_profiles ap WHERE ap.user_id=u.id) AS has_artisan_profile
    FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100`).all();
