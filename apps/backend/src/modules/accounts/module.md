@@ -28,6 +28,13 @@ No other module may import this module's repositories or services.
 ## 4. Commands and queries
 Commands: register, request OTP, verify OTP, login, rotate refresh token, logout, block, unblock.
 
+Current verified authentication behavior:
+- Login accepts email/password and legacy phone/password.
+- Email is nullable on `users` and protected by a unique partial index.
+- Registration still requires phone/password and phone OTP verification.
+- Logout revokes the refresh-token session supplied by the caller.
+- Password recovery and account-profile editing routes are not yet implemented.
+
 The preconfigured owner identity is promoted to `super_admin` only after a successful password login. Promotion is restricted by the repository to the configured owner phone, an active account, a verified phone, and the singleton bootstrap lock; ordinary accounts cannot receive this role through login. Owner promotion is audited.
 
 Queries: current account, account by ID, role set, block relationship.
@@ -46,9 +53,17 @@ Events are appended through shared/events and committed in the same D1 batch as 
 - Password hashing follows ADR-001. OTP delivery is abstracted by OtpSender; deterministic OTP is dev/test only under ADR-002.
 - No dynamic permissions tables in MVP. Roles are the fixed shared enum.
 
-## 7. Test plan and Definition of Done
-- Unit tests: password hash/verify, JWT sign/verify, phone normalization, rate limits and role guards.
-- D1 integration: registration atomicity, duplicate phone conflict, OTP expiry/attempt lock, session rotation/revocation, block uniqueness.
-- Endpoint tests: success and 400/401/403/404/409/422/429 paths where applicable.
+## 7. Email/password integration — implementation status
+The approved additive target is email/password registration and login without SMS, while preserving existing phone/OTP accounts.
+
+Current blocker: migration `0003_accounts.sql` defines `users.phone` as `NOT NULL UNIQUE`; `0019_user_email.sql` only adds nullable email and its unique index. The user row, repository types, account response, login throttling, and owner-bootstrap logic still assume a phone value. Do not use synthetic phone values or remove legacy phone/OTP behavior.
+
+The migration and implementation prerequisites are documented in [Email/Password Registration — Safe Migration Assessment](../../../../docs/architecture/email-password-registration-migration.md). Email-only registration remains BLOCKED until the schema strategy is proven against an isolated database containing the complete migration chain and representative dependent rows.
+
+## 8. Test plan and Definition of Done
+- Existing tests: password hash/verify, JWT sign/verify, phone normalization, rate limits and role guards.
+- Existing D1 integration: registration atomicity, duplicate phone conflict, OTP expiry/attempt lock, session rotation/revocation, block uniqueness.
+- Existing endpoint tests: success and 400/401/403/404/409/422/429 paths where applicable.
 - D1 tests use isolated Workers test storage and apply all migrations before each test file.
+- Additional required tests: email-only registration, unique-email race, legacy phone/OTP regression, email login, password-recovery token expiry/single-use, account-data editing, and logout token reuse rejection.
 - DoD: all owned tables are migrated; all public endpoints validate with Zod; auth guards are ordered correctly; outbox events are batched with writes; no cross-module SQL; tests, typecheck, lint, architecture validation and build pass.
