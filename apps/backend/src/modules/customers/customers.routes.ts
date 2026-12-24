@@ -1,20 +1,18 @@
 import { Hono, type Context } from "hono";
-import { ValidationError } from "@amal/errors";
+
 import { emptyInputSchema } from "@amal/schemas";
 import {
   customerAddressCreateSchema, customerAddressUpdateSchema, customerProfileUpdateSchema,
   type CustomerAddressCreateInput, type CustomerAddressUpdateInput, type CustomerProfileUpdateInput,
 } from "./schema";
-import { validateInput } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { CustomersService } from "./services/customers.service";
 
 function service(context: Context<AppEnv>) { return new CustomersService(context.env.DB); }
 function addressId(context: Context<AppEnv>): string {
-  const id = context.req.param("addressId") ?? "";
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) throw new ValidationError([{ field: "addressId", code: "invalid_format" }]);
-  return id;
+  return requireUlidParam(context, "addressId");
 }
 
 export function registerCustomerRoutes(app: Hono<AppEnv>): void {
