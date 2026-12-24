@@ -1,10 +1,7 @@
 name: AMAL Production Integration Smoke
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/production-integration-smoke.yml"
+  # Production smoke checks remain scheduled or manually initiated, not push-triggered.
   workflow_dispatch:
   schedule:
     - cron: "17 * * * *"
