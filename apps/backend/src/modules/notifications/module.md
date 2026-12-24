@@ -9,3 +9,10 @@
 7. Reliability: event IDs are unique in the notifications table, consumption uses bounded batches, and notification reads are scoped to the authenticated user.
 8. Dependencies: shared Outbox and Accounts.
 9. DoD: idempotent consumption, bounded batches, recipient isolation and retention.
+
+
+## Idempotent mark-read transition — 2026-12-24
+
+- The user-scoped mark-read update now includes `read_at IS NULL`, so repeated requests do not overwrite the original read timestamp.
+- Already-read and non-owned notifications remain unchanged; the endpoint retains its non-disclosing 204 response.
+- Source-only correction; automated validation remains paused.
