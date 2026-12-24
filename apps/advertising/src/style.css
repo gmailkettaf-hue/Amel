@@ -28,3 +28,9 @@
 .account-details dt{color:#8fa2ad}.account-details dd{margin:0;color:#e2ebef;overflow-wrap:anywhere}
 .muted-copy{font-size:11px;color:#9aabb5;line-height:1.9}
 @media(max-width:650px){.data-form{grid-template-columns:1fr;padding:13px}.data-form .primary-button{width:100%}.account-details{grid-template-columns:105px minmax(0,1fr)}.section-title-row{align-items:center}}
+
+/* Keyboard accessibility and reduced-motion support */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #8fc4dc;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
