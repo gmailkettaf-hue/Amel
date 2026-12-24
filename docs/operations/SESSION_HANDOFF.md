@@ -296,3 +296,10 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - A restrictive Content Security Policy was added to all six Cloudflare Pages `public/_headers` files. It blocks inline script execution and limits script sources to same-origin, with the Reels app additionally allowing the verified jsDelivr Mux player script. Styles retain inline support for existing UI behavior; media, images, fonts, and API connections retain HTTPS access for the current provider integrations.
 - CSP is defense-in-depth, not a replacement for an HttpOnly refresh-token cookie. A cookie migration would require coordinated backend, CORS, CSRF, session restore, and logout design; it is not silently introduced in this pass.
 - No browser/CSP report-only validation, build, tests, CI, deployment, D1 migration, or provider activation was run under the active hold. Treat the header change as source-updated and runtime-unverified.
+
+
+### PWA registration and CSP compatibility fix — 2026-12-24
+
+- Found and corrected a source-level conflict between the restrictive Pages CSP (`script-src 'self'`) and the Vite PWA plugin's inline Service Worker registration snippet. The inline script would be blocked by CSP, preventing registration of the generated worker.
+- `scripts/amal-pwa-plugin.mjs` now emits a same-origin deferred `/pwa-register.js`, injects that external file into the built HTML, and adds it to the generated worker's precache list. No weakening of `script-src` was made.
+- Re-fetch the plugin, built output, and CSP headers when validation is authorized. Do not run build/tests/CI or browser checks during the active hold. No deployment or migration.
