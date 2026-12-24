@@ -453,7 +453,7 @@ Read-only follow-up against the current `main` source and connected Cloudflare a
 Status: **READ-ONLY SOURCE/PROVIDER AUDIT**. The staging navigation defects remain open pending an authorized source correction and staging verification.
 
 
-### Live Worker, D1 migration and observability reconciliation — 2026-12-24 16:30 UTC
+### Live Worker, D1 migration and observability reconciliation — 2026-12-24
 
 Read-only checks against Cloudflare API and the production/staging/loadtest D1 databases supersede earlier statements that the newer migrations were unapplied everywhere and that native Worker logs were enabled.
 
