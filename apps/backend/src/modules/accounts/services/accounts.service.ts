@@ -292,7 +292,7 @@ export class AccountsService {
       await this.repository.updatePasswordHash(user.id, await hashPassword(input.password, this.env.AUTH_PEPPER), now);
     }
 
-// Promote only the preconfigured owner identity after successful password verification.
+    // Promote only the preconfigured owner identity after successful password verification.
     // The repository requires an active, phone-verified account before assigning super_admin.
     await this.repository.ensurePreconfiguredOwnerRole(user.id);
     const roles = await this.repository.getRoles(user.id);
