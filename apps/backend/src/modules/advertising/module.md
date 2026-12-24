@@ -2,6 +2,10 @@
 
 Advertising owns advertiser campaigns, creative records, approval decisions, public delivery inventory, and impression/click measurement. CORE and Reels consume the versioned public inventory contract; they do not implement campaign rules.
 
+## Public module API
+- `registerAdvertisingRoutes(app)`
+- `getAdvertisingMetrics(db)` — bounded Admin dashboard aggregate, queried inside Advertising.
+
 ## API
 - Advertiser (active customer/artisan): create/list owned campaigns, add creatives, submit a campaign for review, and read owned campaign reports.
 - Admin/super-admin with moderation permission: inspect pending campaigns and approve/reject them.
