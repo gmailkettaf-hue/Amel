@@ -66,6 +66,13 @@ export function registerNotificationRoutes(app: Hono<AppEnv>) {
     return c.json({ notifications: result.results });
   });
 
+  app.get(base + "/unread-count", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
+    const result = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM notifications WHERE user_id=? AND read_at IS NULL",
+    ).bind(c.get("auth").userId).first<{ count: number }>();
+    return c.json({ count: Number(result?.count ?? 0) });
+  });
+
   app.patch(base + "/:id/read", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     await c.env.DB.prepare(
       "UPDATE notifications SET read_at=? WHERE id=? AND user_id=?",
