@@ -11,7 +11,7 @@ test("Core presents the approved launcher and separate admin entry", async ({ pa
   }
 
   await expect(page.getByRole("link", { name: "الإدارة" })).toHaveAttribute("href", "/admin/");
-  await expect(page.getByText(/هنا تظهر الحملات الإعلانية الممولة بعد اعتمادها/)).toBeVisible();
+  await expect(page.getByText(/ستظهر هنا الحملات الإعلانية بعد اعتمادها/)).toBeVisible();
 });
 
 test("Core keeps the launcher usable on a mobile viewport", async ({ page }) => {

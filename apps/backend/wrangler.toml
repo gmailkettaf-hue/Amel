@@ -20,7 +20,7 @@ name = "amal-backend-staging"
 
 [env.staging.vars]
 APP_ENV = "staging"
-CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev"
+CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev,https://staging.amal-customer.pages.dev,https://staging.amal-artisan.pages.dev,https://staging.amal-reels.pages.dev,https://staging.amal-advertising.pages.dev,https://staging.amal-admin.pages.dev,https://staging.amal-core.pages.dev"
 
 [[env.staging.d1_databases]]
 binding = "DB"

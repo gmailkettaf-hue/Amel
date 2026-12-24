@@ -1,0 +1,80 @@
+name: AMAL Staging Pages Preview Deploy
+
+on:
+  workflow_run:
+    workflows: ["AMAL Staging Deploy"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amal-staging-pages-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_API_BASE_URL: https://amal-backend-staging.wissal-algeria.workers.dev
+    steps:
+      - name: Checkout the staging-verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all six independent applications
+        run: |
+          set -Eeuo pipefail
+          pnpm --filter @amal/core build
+          pnpm --filter @amal/customer build
+          pnpm --filter @amal/artisan build
+          pnpm --filter @amal/reels build
+          pnpm --filter @amal/advertising build
+          pnpm --filter @amal/admin build
+
+      - name: Verify staging API URL is embedded in every app
+        run: |
+          set -Eeuo pipefail
+          for app in core customer artisan reels advertising admin; do
+            grep -R -q "amal-backend-staging.wissal-algeria.workers.dev" "apps/$app/dist/assets"
+          done
+
+      - name: Deploy all six Pages preview environments
+        run: |
+          set -Eeuo pipefail
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/customer/dist --project-name amal-customer --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/artisan/dist --project-name amal-artisan --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/reels/dist --project-name amal-reels --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/advertising/dist --project-name amal-advertising --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/admin/dist --project-name amal-admin --branch staging
+
+      - name: Verify all six staging preview URLs
+        run: |
+          set -Eeuo pipefail
+          for project in amal-core amal-customer amal-artisan amal-reels amal-advertising amal-admin; do
+            url="https://staging.$project.pages.dev/"
+            curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/$project.html"
+            test -s "$RUNNER_TEMP/$project.html"
+            echo "Verified $url"
+          done
