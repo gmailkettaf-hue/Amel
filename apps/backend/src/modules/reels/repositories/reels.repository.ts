@@ -90,7 +90,12 @@ export class ReelsRepository {
   }
   async addComment(reelId:string,userId:string,body:string,now=Date.now()):Promise<string>{
     const id=ulid();const r=await this.db.batch([
-      this.db.prepare("INSERT INTO reel_comments(id,reel_id,user_id,body,created_at,updated_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM reels_feed WHERE reel_id=?)").bind(id,reelId,userId,body,now,now,reelId),
+      this.db.prepare(`INSERT INTO reel_comments(id,reel_id,user_id,body,created_at,updated_at)
+        SELECT ?,?,?,?,?,? WHERE EXISTS(
+          SELECT 1 FROM reels_feed f JOIN reels reel ON reel.id=f.reel_id
+          WHERE f.reel_id=? AND reel.publication_state='published' AND reel.distribution_state='active'
+            AND reel.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)
+        )`).bind(id,reelId,userId,body,now,now,reelId,now),
       this.db.prepare("UPDATE reels SET comment_count=comment_count+1 WHERE id=? AND changes()=1").bind(reelId),
     ]);if(r[0].meta.changes!==1)throw new Error("REEL_NOT_PUBLIC");return id;
   }
