@@ -521,3 +521,18 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Branch protection is still off. Enabling required reviews/status checks is another GitHub repository-settings action unavailable through the connected tool.
 - Final verified source/documentation head before this handoff append: `d6834e26506b1a5e1b8054dad31fd33ebc0df17f`.
 - Outstanding manual controls: disable the CI workflow or correct its unexplained push invocation in GitHub Actions; enable `main` branch protection. All reviewed migration/deployment/load-test workflows are now free of push triggers, while scheduled backups and scheduled production smoke checks remain enabled.
+
+
+### Additional operational workflow containment — 2026-12-24
+
+- Removed automatic `workflow_run` chaining from the following workflows and retained manual dispatch only:
+  - `staging-restore-drill.yml`: no longer starts from CI completion; this workflow creates and deletes a disposable remote D1 database.
+  - `deploy-staging.yml`: no longer deploys after a restore drill; it applies remote migrations and changes Staging Worker secrets.
+  - `deploy-staging-pages.yml`: no longer deploys previews after another workflow.
+  - `production-restore-drill.yml`: no longer runs after Staging deployment.
+  - `production-integration-smoke.yml`: removed hourly schedule and workflow-run triggers; production live checks are manual-only while validation is paused.
+  - `staging-transaction-load-test.yml`: no longer starts automatically after provisioning the isolated load-test environment.
+  - `staging-reels-cors-smoke.yml`: no longer starts automatically after Staging deployment.
+- Re-fetched and verified all affected files and audited all 18 workflow trigger headers. Remaining scheduled workflow is `d1-backup.yml`, which performs encrypted D1 exports; it does not deploy or apply schema changes. Production deployments remain manual-dispatch-only with their existing release gates.
+- The CI workflow file still declares only `workflow_dispatch` and contains no jobs, but GitHub continues to create zero-job `push` runs named `.github/workflows/ci.yml` for commits. The API confirms `event=push`, `workflow_id=461646108`, `referenced_workflows=[]`, and zero jobs. No tests were executed. The connected GitHub toolset exposes no Actions workflow disable or repository settings mutation, so this anomalous run registration and disabled branch protection cannot be corrected from the available actions.
+- Latest verified main HEAD before this documentation update: `d22aaa4f867e57489229044b290075870b6702d9`. No tests, builds, typechecks, lint, CI jobs, deploys, migrations, or live smoke checks were initiated.
