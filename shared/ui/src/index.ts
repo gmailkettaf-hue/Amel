@@ -1,5 +1,14 @@
 import React from "react";
 export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string; displayName: string; roles: string[] } };
+export class StaleSessionRequestError extends Error {
+  constructor() {
+    super("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
+    this.name = "StaleSessionRequestError";
+  }
+}
+export function isStaleSessionRequest(error: unknown): boolean {
+  return error instanceof StaleSessionRequestError;
+}
 let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
@@ -54,7 +63,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch { /* the original 401 is returned below */ }
   }
   if (requestAccessToken && sessionVersion !== expectedSessionVersion) {
-    throw new Error("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
+    throw new StaleSessionRequestError();
   }
   if (!response.ok) {
     let message = `تعذر إكمال الطلب (${response.status})`;
