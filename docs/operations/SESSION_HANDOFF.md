@@ -244,3 +244,6 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Likes, follows, comments, Reel submission, and the multi-step video upload/poll/draft workflow now ignore results from an earlier login session. Sign-out increments the action generation, invalidates pending comment/library/follow reads, and resets upload state.
 - Commit: `d3559f7b3e32f8acca4b6628b719f84a25a42405`.
 - No automated checks or deployment were run.
+
+
+- Follow-up: failed comment submissions only show an error if the originating session and Reel comments panel are still active. Commit: `b7a6e40cf1aed100d249ea3533239753af3ed7a7`.
