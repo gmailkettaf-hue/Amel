@@ -438,3 +438,16 @@ Reviewed the account/session guard and the Accounts, Requests, Quotes, Services,
 - Advertising creative input currently accepts an opaque assetId without proving that the referenced asset exists, belongs to the campaign owner, or passed media review. Campaign approval is present, but this does not constitute media ownership/scan validation. Keep advertising media delivery disabled until a complete media-lifecycle decision and asset ownership contract exist.
 - Messaging currently exposes participant history/send/list routes; conversation hiding/mute lifecycle and per-user deletion semantics require a separate product-contract check before being described as implemented.
 - No automated checks, builds, runtime tests, Cloudflare configuration changes, migrations, or deployment were performed. This audit does not certify runtime security.
+
+### Frontend delivery and live Cloudflare configuration audit — 2026-12-24
+
+Read-only follow-up against the current `main` source and connected Cloudflare account:
+
+- All six Pages applications have a restrictive `script-src 'self'` CSP. Reels additionally permits the jsDelivr origin required by its external Mux player script. Their checked-in service workers use app-specific cache prefixes, precache the shell, bypass API requests, use cached-shell navigation fallback, and do not force `skipWaiting`. This is source inspection only; no browser/device lifecycle acceptance is implied.
+- **Staging Core navigation is misconfigured in source:** `.github/workflows/deploy-staging-pages.yml` sets the staging API URL but does not set the five `VITE_*_APP_URL` destinations consumed by `apps/core/src/config/apps.ts`. Core therefore falls back to relative paths such as `/customer/` and `/reels/` instead of linking to the independently deployed staging Pages origins.
+- **Staging-to-production navigation leak:** Advertising and Reels hard-code `https://amal-core.pages.dev/` in their back-to-Core links. On the staging Pages preview origins, these links escape to production Core. The relevant source/workflow files were not changed because any app/workflow change could trigger a deployment; record this as a source-level integration defect for a separately authorized fix.
+- Live Cloudflare read-only inventory returned **zero Zones**. The account ruleset listing contains only the Cloudflare Managed Free Ruleset and no custom account ruleset. Consequently, zone-level Edge Rate Limiting rules cannot be confirmed in this account; keep Edge rate limiting **UNVERIFIED / BLOCKED BY NO CONNECTED ZONE**, not configured.
+- The account's Worker inventory includes `amal-backend`, `amal-backend-staging`, `amal-backend-loadtest`, `amal-github-branch-mcp`, and a separately named `amel` Worker. The `amel` Worker was not inspected or changed and remains outside this work.
+- No Cloudflare resources, rules, Workers, Pages projects, DNS, or settings were changed. No deployment, migration, build, test, typecheck, lint, or CI was run.
+
+Status: **READ-ONLY SOURCE/PROVIDER AUDIT**. The staging navigation defects remain open pending an authorized source correction and staging verification.
