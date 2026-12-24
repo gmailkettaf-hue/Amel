@@ -585,3 +585,9 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Both changed source files were re-fetched from `main` after their commits; the exact import and render-guard replacements were confirmed in saved content.
 - These are source-level corrections only. No tests, typecheck, lint, build, CI, migrations, D1 operations, Cloudflare changes, secrets, or deployments were run.
 - Continue static review for similarly concrete source defects. Keep validation and release operations paused until explicitly authorized.
+
+### Canonical status ledger correction — 2026-12-24
+
+- Updated `docs/operations/PROJECT_STATE.md` to reflect that `.github/workflows/ci.yml` is deleted, not merely manual-only, and that CI/tests/typecheck/lint/build/architecture validation remain paused until explicit owner authorization.
+- Re-fetched the canonical status file and confirmed the stale manual-only wording was removed.
+- Commit: `0536a7339bca51113409c49fcb9b01ef629b223c`. No validation or release operation was run.
