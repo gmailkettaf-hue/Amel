@@ -25,7 +25,13 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
     }
     const id = ulid(), now = Date.now();
     try {
-      const upload = await new MuxVideoService(c.env).createDirectUpload(id, account.user.id);
+      const origin = c.req.header("Origin");
+      const allowedOrigins = new Set((c.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean));
+      if (c.env.APP_ENV === "dev") {
+        for (const localOrigin of ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"]) allowedOrigins.add(localOrigin);
+      }
+      if (origin && !allowedOrigins.has(origin)) throw new ForbiddenError("Upload origin is not allowed");
+      const upload = await new MuxVideoService(c.env).createDirectUpload(id, account.user.id, origin ?? "https://amal-reels.pages.dev");
       await c.env.DB.prepare(
         "INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'waiting',?,?)",
       ).bind(id, account.user.id, upload.id, now, now).run();
