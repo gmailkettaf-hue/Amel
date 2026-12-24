@@ -1,9 +1,9 @@
 # Reels Module
 
-**Status:** Reels-owned schema, publication policy, repository, service, and authenticated HTTP API are implemented in the feature branch. Media upload/transcoding/storage, playback delivery, automated processing, and completion of the standalone frontend remain release blockers.
+**Status:** Reels schema, publication policy, repository, service, and HTTP API are present on `main`. This is a source-presence statement only: current-main tests/build/CI are paused and the media pipeline and standalone frontend are not release-ready.
 
 ## Ownership
-Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, and `reel_reports`, and `reel_moderation_audit`. Migration 0015 establishes content lifecycle; 0016 adds feed and engagement. `media_asset_id` is an opaque reference only; no provider is provisioned.
+Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` adds provider metadata. The presence of `media_assets` and legacy Mux integration does not mean uploads are enabled or a complete media service is approved.
 
 ## Public API and behavior
 Routes are registered by the backend composition root. The API supports feed and public detail reads, owner draft/library operations, likes, unique views, comments, reports, follows, and admin review. Authenticated mutations require the existing Accounts guard and check current account status and current role membership. Artisan ownership is checked against the authenticated publisher.
@@ -27,7 +27,7 @@ Accounts owns identity; Artisans owns professional profiles; Admin owns administ
 A media ADR, upload authorization, file validation, processing/transcoding, durable storage, playback delivery, deletion/retention, operational monitoring, independent Reels frontend, media pipeline and full CI evidence are required before production readiness. No paid provider or production resource may be activated without explicit approval.
 
 ## Verification checkpoint
-The exact feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836`: typecheck, lint, architecture validation, unit/integration tests, E2E, and workspace build. This is code-slice verification only, not media or production readiness.
+Historical checkpoint: feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836` (typecheck, lint, architecture validation, unit/integration tests, E2E, workspace build). That result does not validate the current `main` head or later changes. Current-main automated validation remains paused by owner instruction.
 
 ## Remaining blockers
 A provider-neutral media contract plus approved storage/transcoding provider, upload authorization and scanning, trusted processing worker, playable delivery, retention/deletion and monitoring remain unimplemented. A complete vertical-video client remains release work. Report triage and report-review audit are implemented; media-linked moderation remains blocked by the deferred media pipeline. No paid provider or production resource may be activated without explicit approval.
