@@ -536,3 +536,11 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Re-fetched and verified all affected files and audited all 18 workflow trigger headers. Remaining scheduled workflow is `d1-backup.yml`, which performs encrypted D1 exports; it does not deploy or apply schema changes. Production deployments remain manual-dispatch-only with their existing release gates.
 - The CI workflow file still declares only `workflow_dispatch` and contains no jobs, but GitHub continues to create zero-job `push` runs named `.github/workflows/ci.yml` for commits. The API confirms `event=push`, `workflow_id=461646108`, `referenced_workflows=[]`, and zero jobs. No tests were executed. The connected GitHub toolset exposes no Actions workflow disable or repository settings mutation, so this anomalous run registration and disabled branch protection cannot be corrected from the available actions.
 - Latest verified main HEAD before this documentation update: `d22aaa4f867e57489229044b290075870b6702d9`. No tests, builds, typechecks, lint, CI jobs, deploys, migrations, or live smoke checks were initiated.
+
+
+### Paused CI workflow removal — 2026-12-24
+
+- Deleted `.github/workflows/ci.yml` because it contained no jobs and declared only `workflow_dispatch`, yet GitHub was registering a failed zero-job `push` run for every contents commit. This removed the empty workflow rather than allowing misleading failed checks to accumulate while validation is paused.
+- GitHub Actions API now reports workflow ID `461646108` with state `deleted`.
+- The workflow remains recoverable from Git history when the user authorizes restoring validation. No test or validation command was run.
+- Branch protection remains disabled and cannot be changed using the currently exposed GitHub actions (repository file operations are available, but repository settings mutation is not).
