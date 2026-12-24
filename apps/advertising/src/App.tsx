@@ -11,7 +11,8 @@ type Creative = {
   id: string; title: string; asset_id: string; destination_url: string;
   status: string; review_note?: string | null; created_at: number;
 };
-type ReviewCampaign = Campaign & { owner_id: string; creative_count: number };
+type ReviewCreative = { id:string; title:string; asset_id:string; destination_url:string; status:string; review_note?:string|null };
+type ReviewCampaign = Campaign & { owner_id: string; creative_count: number; creatives: ReviewCreative[] };
 type Report = { campaignId: string; events: { event_type: string; surface: string; total: number }[] };
 const sections: { id: Section; label: string; mark: string }[] = [
   { id: "overview", label: "نظرة عامة", mark: "◫" },
@@ -223,7 +224,7 @@ export default function App() {
         </>}
       </section>}
       {section === "review" && isAdmin && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER REVIEW</span><h2>الحملات المنتظرة</h2></div></div>
-        <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)}</small></td><td>{item.objective}</td><td>{item.creative_count}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button disabled={busy} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
+        <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد الإبداعية</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)} · المعلن {item.owner_id}</small></td><td>{item.objective}</td><td><b>{item.creative_count}</b>{item.creatives.map(creative=><small className="table-subtitle" key={creative.id}>{creative.title} · {creative.asset_id} · <a href={creative.destination_url} target="_blank" rel="noreferrer">الوجهة</a></small>)}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button disabled={busy||item.creative_count<1||item.creatives.length!==item.creative_count} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
       </section>}
       {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>رقم الهاتف</dt><dd>{session.user.phone}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
       <footer className="app-footer"><a href="https://amal-core.pages.dev/">أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
