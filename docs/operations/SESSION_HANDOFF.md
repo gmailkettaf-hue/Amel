@@ -449,3 +449,10 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Current HEAD before handoff update: source commit `55cb75db0903f5e631b9ee3aba2a23507e07afa9`; follow-up documentation commits are in this same `main` history.
 - No tests, typecheck, lint, architecture validator, build, CI, D1 operation, migration, Cloudflare setting, secret change or deployment was performed.
 - **Next action:** continue static boundary audit across the remaining backend and shared packages, including event consumer semantics and schema/API consistency. Keep automated checks and release operations paused.
+
+## Security finding requiring authorized release window — 2026-12-24
+
+- Found that `wrangler.toml` configures remote `loadtest` with `APP_ENV=test`, while `createOtpSender()` enables the fixed `000000` OTP for any `test` environment. The load-test workflow deploys a public workers.dev Worker and has push triggers on `wrangler.toml` and Accounts services/repositories, so a source/config fix could auto-run remote migrations/deployment.
+- The load-test workflow also sources its JWT secret from the staging secret name; keep secret values unread and separate environments with a dedicated load-test secret.
+- No code/config/workflow fix was made because it would intersect the auto-deploy path and violate the current release hold. Project State records the required safe sequence: obtain deployment authorization or first safely gate the workflow, set remote APP_ENV to a distinct loadtest value, confine deterministic OTP to local/isolated test contexts, and use a dedicated JWT secret.
+- Do not claim the currently deployed loadtest Worker is exposed without checking its live deployed version/configuration.
