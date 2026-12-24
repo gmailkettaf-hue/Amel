@@ -101,3 +101,11 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - Customer and Artisan apps now fetch the exact count independently of the latest 100 notification rows, so navigation badges do not undercount when older unread notifications fall outside the list window.
 - Mark-read decrements the in-memory exact count only when the matching locally loaded notification was unread; it never decrements for an already-read or non-listed notification.
 - Source-level only. Tests, typecheck, lint, architecture validation, build and CI remain paused.
+
+
+## Idempotency failure-path correction — 2026-12-24
+
+- Added `idempotencyInsertIfChanged`, which writes the replay record only when the immediately preceding D1 statement changed exactly one row.
+- Service status transitions and customer quote decisions now use the conditional insert after their conditional Outbox chain. A failed/concurrently-lost state transition therefore cannot leave a successful-looking replay record.
+- Quote submission retains the unconditional idempotency insert because its quote row is inserted as the first statement in the same batch.
+- Added a regression test source case proving that a zero-row mutation does not persist an idempotency record. Test execution remains paused; this is source-level only.
