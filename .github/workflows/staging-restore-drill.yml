@@ -1,12 +1,8 @@
 name: AMAL Staging Backup Restore Drill
 
 on:
-  # Restore drills can create/delete remote D1 resources; never run them on push.
+  # Creates and deletes remote D1 resources; manual dispatch only.
   workflow_dispatch:
-  workflow_run:
-    workflows: ["AMAL CI"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
