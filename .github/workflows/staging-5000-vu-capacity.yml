@@ -1,12 +1,8 @@
 name: AMAL Staging 5000 VU Capacity Ladder
 
 on:
+  # Capacity tests are resource-intensive and manual-only.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "tests/load/amal-staging-5000-vu-capacity.js"
-      - ".github/workflows/staging-5000-vu-capacity.yml"
 
 permissions:
   contents: read
