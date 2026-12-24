@@ -574,3 +574,16 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Migration SQL was inspected but not executed. The previously documented live D1 drift and source/schema release hazard remain authoritative.
 - No source code, migration, database, Cloudflare configuration, secret, workflow, or deployment was changed. No tests, typecheck, lint, architecture validator, build, CI, browser checks or runtime requests were run.
 - Status: **SOURCE REVIEW COMPLETE / NOT FUNCTIONALLY VERIFIED**. Continue with read-only review until the owner explicitly lifts the applicable test, CI or release hold.
+
+
+### Database ownership-map completion and Admin boundary audit — 2026-12-24
+
+- Compared every table created by the checked-in migration chain with `scripts/table-ownership.json`. The map previously omitted eight migrated tables: `owner_bootstrap_lock`, `owner_bootstrap_audit`, `media_assets`, `reel_publication_audit`, `advertising_campaigns`, `advertising_creatives`, `advertising_events`, and `advertising_event_rate_limits`.
+- Added all eight to the ownership map: owner bootstrap tables → Accounts; media assets and Reel publication audit → Reels; campaign/creative/event/rate-limit tables → Advertising. Re-fetched the map after commit to confirm persistence.
+- This closes a static-architecture blind spot: the validator's table-ownership scan can now recognize cross-module SQL touching Advertising tables and the newly tracked Reels/Accounts tables.
+- **Confirmed remaining architecture violation:** `apps/backend/src/modules/admin/admin.routes.ts` directly reads/writes Accounts-owned `users` and `user_roles`, reads Advertising-owned `advertising_campaigns`, and reads Reels-owned `reels`. This contradicts Constitution §2's public-API/module-ownership rule. The Admin module contract now records this as an unresolved conformance gap. Remediation requires explicit public query/command APIs in Accounts, Advertising and Reels; account mutations must preserve atomicity and Admin audit ownership. Do not silently treat Admin's operational role as an exception.
+- Reels module documentation was reconciled with current `main`: it now lists `media_assets` and `reel_publication_audit`, clarifies that Mux schema/source presence does not mean uploads are enabled, and distinguishes historical feature-branch CI from current-main validation.
+- Advertising module documentation now explicitly lists its four owned tables. Admin module documentation records the direct cross-module SQL gap and the required API-boundary direction.
+- Source-only review; no code runtime behavior, migrations, database, Cloudflare configuration, secrets, workflows or deployments changed. No tests, typecheck, lint, architecture validator, build or CI were run under the active hold.
+- Status: **OWNERSHIP MAP UPDATED / ADMIN MODULE BOUNDARY NONCONFORMANT / NOT FUNCTIONALLY VERIFIED**.
+
