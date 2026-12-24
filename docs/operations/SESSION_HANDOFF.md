@@ -317,7 +317,7 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 
 - Both legacy Mux upload creation and status polling now require MUX_UPLOADS_ENABLED=true; credentials alone cannot activate those routes.
 - The binding is optional and unset by default. No provider credentials/bindings were configured and no provider API was called.
-- This preserves ADR-005's media deferral. Do not set the flag, apply migration 0021_mux_media_assets.sql, provision storage, or deploy media functionality without a superseding media decision and explicit cost approval.
+- This preserves ADR-005's media deferral. The `0021_mux_media_assets.sql` migration is already recorded as applied in production, staging and loadtest; do not reapply it, set the Mux flag, provision storage, or deploy media functionality without a superseding media decision and explicit cost approval.
 - Source re-fetch only; no tests/build/CI/runtime checks, deployment, or D1 operation.
 
 
