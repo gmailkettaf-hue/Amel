@@ -207,6 +207,7 @@ export default function App() {
     event.preventDefault();
     if (!session) { setShowLogin(true); return; }
     const targetReelId = active;
+    const requestVersion = commentsRequestRef.current;
     if (!targetReelId || !body.trim()) return;
     try {
       await api(`/api/v1/reels/${targetReelId}/comments`, {
@@ -214,7 +215,7 @@ export default function App() {
         body: JSON.stringify({ body }),
       });
       setBody("");
-      if (active === targetReelId) await loadComments(targetReelId);
+      if (requestVersion === commentsRequestRef.current) await loadComments(targetReelId);
       await loadFeed();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
