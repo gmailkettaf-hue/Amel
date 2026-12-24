@@ -81,3 +81,10 @@ The migration and implementation prerequisites are documented in [Email/Password
 - Production OTP delivery remains intentionally unavailable until a real provider is configured. The fixed development code is gated to dev/test or an explicit staging bypass.
 - D1 login/OTP throttles exist. Cloudflare edge rate-limit rules are not verified by this source document.
 - Automated tests remain paused; these are source observations, not runtime certification.
+
+
+## Admin command guarantees — 2026-12-24
+
+- Admin role changes are prepared by Accounts and can only replace roles for an active, phone-verified, non-super-admin account. The prepared statements remain composable with Admin-owned audit statements in one D1 batch.
+- Role replacement handles accounts that currently have no role rows without relying on the previous DELETE row count; all role inserts independently recheck the account invariant and super-admin exclusion.
+- Account status changes are conditional on the previously read status and exclude super-admin accounts. Both commands append their Accounts-owned Outbox event in the same batch.
