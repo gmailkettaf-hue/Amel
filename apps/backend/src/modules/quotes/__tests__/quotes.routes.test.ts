@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
+import { idempotencyInsertIfChanged } from "../../../idempotency";
 
 const workerEnv: Env = {
   DB: env.DB,
@@ -159,4 +160,23 @@ describe("Quote decision transaction", () => {
     ).bind(serviceOrder!.id).first<{ total: number }>();
     expect(serviceEvent?.total).toBe(1);
   }, 30_000);
+
+  it("does not persist an idempotency replay when the preceding mutation changed no rows", async () => {
+    const key = "01ARZ3NDEKTSV4RRFFQ69G5FB0";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET status='active' WHERE id=?").bind("missing-user"),
+      idempotencyInsertIfChanged(env.DB, {
+        key,
+        userId: "missing-user",
+        module: "quotes.decide:missing-quote",
+        payload: { decision: "accepted" },
+        response: null,
+        statusCode: 204,
+      }),
+    ]);
+
+    const replay = await env.DB.prepare("SELECT key FROM _idempotency WHERE key=?")
+      .bind("missing-user:" + key).first<{ key: string }>();
+    expect(replay).toBeNull();
+  });
 });
