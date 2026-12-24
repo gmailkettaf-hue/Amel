@@ -649,3 +649,13 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Follow-up inspection of ReelsService confirmed that transitionPublication() returns void and throws NotFoundError/ConflictError whenever the repository's conditional transition fails. The route handlers therefore do not ignore a returned boolean, and the earlier statement that they return success after a failed transition was incorrect. Do not implement the previously proposed boolean checks.
 - The submit handler deliberately performs the allowed draft → processing → pending_review sequence; the publication policy does not permit a direct draft → pending_review transition. A possible partial-progress case (processing remains if the second transition fails) is not, by itself, evidence of incorrect success handling; retain it as a design consideration unless a reproducible product-level failure is established.
 - Re-fetched current workflow files confirm the previously noted push triggers have since been removed from staging restore drill, local transaction load test, loadtest environment, staging Pages deployment, production integration smoke, and staging load-test workflows. Each currently declares workflow_dispatch only. No workflow was run.
+
+
+## Staging preview navigation correction — 2026-12-24
+
+- **Repository:** `gmailkettaf-hue/Amel`, branch `main`.
+- **Source baseline:** `b04af12e9f9895b800039e0d6bce3c78ee4068e9`; operational ledger update committed as `fe28826df14c7c85eace42b72988b514b7bf66a3`.
+- **Changes:** `.github/workflows/deploy-staging-pages.yml` now injects the five staging app URLs into Core and the staging Core URL into all app builds; Reels and Advertising use environment-aware Core links. The workflow includes bundle assertions for the Core app destinations and Reels/Advertising backlinks. Production links retain their existing fallback.
+- **Evidence:** all three changed source files were re-fetched from `main`; the staging workflow remains manual-only. No build, tests, CI, workflow dispatch, Pages deployment, browser check, migration, D1 write, Cloudflare setting change, secret operation, or production action was performed.
+- **Status:** **IMPLEMENTED / SOURCE-VERIFIED / RUNTIME-UNVERIFIED**.
+- **Next action:** continue the remaining additive, low-risk source work from the canonical roadmap; keep identity/schema rebuilds and provider-dependent email, SMS, media, maps, billing, and Jobs & Recruitment work deferred until their required decisions and providers exist. Keep automated validation paused unless explicitly authorized; the successful isolated local transaction lifecycle is a separate verified workflow and does not lift the general validation hold.
