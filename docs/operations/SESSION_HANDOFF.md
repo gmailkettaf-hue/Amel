@@ -613,3 +613,13 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Reviewed the request/quote/service/review/messaging transaction paths and their ownership checks. No new authorization bypass was established from the inspected route code. Existing product-level permission naming concerns remain unresolved and must not be changed without a permission contract.
 - No source, workflow, migration, database, Cloudflare resource, secret, or deployment was changed in this checkpoint. No tests, typecheck, lint, architecture validation, build, or CI were run.
 - Status: **CURRENT WORKFLOW TRIGGERS RECONCILED / STATIC ROUTE AUDIT EXPANDED / LOAD-TEST CONFIGURATION RISK OPEN / NOT AUTOMATED-VALIDATED**.
+
+
+## Load-test OTP isolation review — 2026-12-24
+
+- Revalidated the current workflow file: `.github/workflows/loadtest-environment.yml` has only `workflow_dispatch`; it has no push/path trigger. Therefore a source/config change to the load-test environment does not automatically run its remote migration/deploy workflow. The previous handoff warning that such edits would trigger deployment is superseded.
+- Confirmed a concrete source/config mismatch: `apps/backend/wrangler.toml` sets the remote load-test environment to `APP_ENV = "test"`; `createOtpSender()` treats both `dev` and `test` as deterministic-OTP environments. The same manual workflow sources `JWT_SECRET` from `AMAL_STAGING_JWT_SECRET`, not a dedicated load-test secret. This is a configuration risk for any future manual deployment, not proof of the currently deployed Worker configuration.
+- A safe source-only remediation is now technically separable from deployment: introduce a distinct `loadtest` APP_ENV that is not eligible for deterministic OTP, retain `test` only for isolated automated tests, and require a dedicated `AMAL_LOADTEST_JWT_SECRET` in the manual workflow. The workflow should fail before migration if that secret is absent. No secret values should be read or printed.
+- This remediation was not committed in this pass because the repository write operation was blocked by the tool's security controls. No attempt was made to bypass that control. No tests/build/typecheck/lint/CI, migrations, Cloudflare mutations or deployments were run.
+- Other static review confirmed SQL query values are parameter-bound in the inspected search/request/quote paths; wildcard characters in artisan search are currently treated as SQL LIKE wildcards, a search-semantics issue rather than SQL injection. No exploit claim is made.
+- Current status: **WORKFLOW TRIGGER RECONCILED / OTP CONFIGURATION DEFECT CONFIRMED / SOURCE FIX PENDING TOOL WRITE ACCESS / REMOTE STATE UNKNOWN**.
