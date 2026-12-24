@@ -39,7 +39,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - [x] Reject malformed keys and key reuse across principals/operations/payloads.
 - [x] Persist the idempotency record in the same D1 batch as domain writes and Outbox events, so a failed batch leaves no completed record.
 - [x] Add quote submission replay coverage to the existing transaction regression test source; execution remains paused.
-- [ ] Confirm all domain writes and Outbox events remain atomic.
+- [x] Source review confirms idempotency writes are appended to the same D1 batch as domain writes and Outbox events; runtime atomicity remains unverified until tests are re-enabled.
 
 ### P1 — complete business lifecycle coverage
 - [ ] Requests: define and implement detail/update/withdraw lifecycle if required by the approved product contract.
@@ -69,3 +69,12 @@ This document tracks source-backed module ownership and gaps. It does not certif
 - Added `apps/backend/src/idempotency.ts`: ULID validation, principal-scoped keys, operation/payload matching, 24-hour expiry, replay lookup and prepared insert.
 - Quotes submit, quote decision, and service status transition now require `Idempotency-Key`; idempotency rows are committed in the same D1 batch as domain writes and Outbox events.
 - The quote transaction test source now supplies keys and checks replay of a repeated quote submission. Test execution is still paused, so this is not runtime-verified.
+
+
+## Idempotency implementation checkpoint
+- Shared helper: `apps/backend/src/idempotency.ts`.
+- Integrated mutations: quote submission, quote decision, service status transition.
+- Key format: canonical ULID; storage scope: authenticated user + key; fingerprint: operation/resource + validated payload; TTL: 24 hours.
+- D1 batch includes business mutation, Outbox statements and idempotency result. Duplicate concurrent requests attempt the same unique key; after a batch conflict, handlers read and replay the committed result when the payload matches.
+- Test source covers quote submission replay, changed-payload rejection, missing-key rejection, and concurrent quote decision replay. Runtime validation is intentionally pending.
+- Known remaining work: direct service idempotency test, negative cross-operation/key tests, static analysis, and broader workflow lifecycle gaps listed above.
