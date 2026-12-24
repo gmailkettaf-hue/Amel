@@ -1,11 +1,8 @@
 name: AMAL Isolated Transaction Load Test
 
 on:
+  # Resource-intensive transaction load tests are manual-only.
   workflow_dispatch:
-  workflow_run:
-    workflows: ["AMAL Isolated Load-Test Environment"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
