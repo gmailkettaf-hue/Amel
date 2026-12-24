@@ -279,3 +279,20 @@ Source review baseline: `8733be7ec992b4dac810dd8c7d41f06cba6c11a8` on `main`. Th
 - Static cross-checks: all inspected internal hash links resolve to an element ID; all inspected buttons declare an explicit type; external new-tab links include opener isolation; keyboard focus-visible and reduced-motion rules are present in the six app stylesheets. Frontend API paths reviewed in this pass correspond to registered backend route families; no route mismatch was identified in the inspected paths.
 
 Status: source changes committed directly to `main` and the edited files re-fetched from GitHub. No tests, typecheck, build, CI, browser/device checks, D1 changes, migrations, deployments, provider activation, or paid services were performed. Automated verification remains paused under the user's instruction. Treat these changes as **SOURCE UPDATED / NOT FUNCTIONALLY VERIFIED**.
+
+
+### Media contract reconciliation — 2026-12-24
+
+A source/decision cross-check found an unresolved conflict that must not be silently treated as approved:
+
+- Accepted ADR-005 says image/file uploads and storage are deferred for MVP and requires a superseding media-lifecycle decision.
+- The current source tree nevertheless contains a Mux-backed Reels direct-upload/status-polling path (`apps/backend/src/modules/reels/mux.routes.ts`, `mux-video.service.ts`, and `apps/reels/index.html`) plus migration `0021_mux_media_assets.sql`. Migration 0021 remains unapplied per the current state ledger.
+- This code presence is not approval to enable Mux in a release, and it is not a complete media platform: image portfolios, advertising assets, moderation/scanning, retention/deletion, orphan cleanup, provider-cost approval, and full lifecycle operations remain unresolved.
+- Keep the source path and ADR conflict visible; do not add credentials, provision R2, apply migration 0021, or claim production media readiness without an explicit superseding decision and verification.
+
+### Browser token-storage security review — 2026-12-24
+
+- The shared frontend session client persists the refresh token in `localStorage`; the access token remains in module memory. A successful same-origin script injection could read the persisted refresh token.
+- A restrictive Content Security Policy was added to all six Cloudflare Pages `public/_headers` files. It blocks inline script execution and limits script sources to same-origin, with the Reels app additionally allowing the verified jsDelivr Mux player script. Styles retain inline support for existing UI behavior; media, images, fonts, and API connections retain HTTPS access for the current provider integrations.
+- CSP is defense-in-depth, not a replacement for an HttpOnly refresh-token cookie. A cookie migration would require coordinated backend, CORS, CSRF, session restore, and logout design; it is not silently introduced in this pass.
+- No browser/CSP report-only validation, build, tests, CI, deployment, D1 migration, or provider activation was run under the active hold. Treat the header change as source-updated and runtime-unverified.
