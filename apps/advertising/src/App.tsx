@@ -45,12 +45,6 @@ export default function App() {
   const [apiReady, setApiReady] = useState<boolean | null>(null);
   const isAdmin = Boolean(session?.user.roles.some(role => role === "admin" || role === "super_admin"));
 
-  const loadCampaigns = useCallback(async () => {
-    const result = await api<{ campaigns: Campaign[] }>("/api/v1/advertising/campaigns/me");
-    setCampaigns(result.campaigns);
-    if (selectedId && !result.campaigns.some(item => item.id === selectedId)) setSelectedId("");
-  }, [selectedId]);
-
   const loadReviewQueue = useCallback(async () => {
     if (!isAdmin) return;
     const result = await api<{ campaigns: ReviewCampaign[] }>("/api/v1/advertising/admin/pending");
