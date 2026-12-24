@@ -256,3 +256,10 @@ Continue the reconciliation from the latest `main` HEAD; validate every change a
 - Reels media now has an accessible title/label, feed/library buttons expose pressed state, and the Mux player script is deferred.
 - Added nosniff, strict-origin referrer, and deny-framing response headers to all six apps. Updated checked-in public service-worker fallback cache namespaces and runtime caching of same-origin shell/assets; production builds continue to use the generated precache worker from `scripts/amal-pwa-plugin.mjs`.
 - Automated checks remain on hold; no build, test, deployment, or migration was run.
+
+
+### Final auth race/rate-limit review — 2026-12-24
+
+- Rate limiting uses only Cloudflare's trusted `CF-Connecting-IP`; untrusted `X-Forwarded-For` fallback was removed to prevent header spoofing. If no trusted edge IP is present, metadata uses `unknown` rather than trusting client input.
+- The shared API client rejects responses when the session generation changes during any request, including requests that began before a user signed in.
+- No tests/typecheck/build/CI were run due to the active hold.
