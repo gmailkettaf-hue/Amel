@@ -43,12 +43,19 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
       throw new ConflictError("Invalid service status transition");
     }
     const now = Date.now();
-    const results = await executeServiceBatch(c.env.DB, [
+    let results: D1Result[];
+    try {
+      results = await executeServiceBatch(c.env.DB, [
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=? AND status=?")
         .bind(status, now, status, now, status, now, id, expectedStatus),
       ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, createdAt: now }),
       idempotencyInsert(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput, response: null, statusCode: 204, now }),
-    ]);
+      ]);
+    } catch (error) {
+      const concurrentReplay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput });
+      if (concurrentReplay) return c.body(null, concurrentReplay.statusCode as 204);
+      throw error;
+    }
     if (results[0]?.meta.changes !== 1) throw new ConflictError("Service was updated concurrently; reload before trying again");
     return c.body(null, 204);
   });
