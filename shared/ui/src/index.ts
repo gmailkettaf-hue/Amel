@@ -45,7 +45,6 @@ export async function restoreSession(): Promise<AmalSession | null> {
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const requestVersion = sessionVersion;
-  const requestAccessToken = accessToken;
   let expectedSessionVersion = requestVersion;
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
@@ -62,7 +61,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       }
     } catch { /* the original 401 is returned below */ }
   }
-  if (requestAccessToken && sessionVersion !== expectedSessionVersion) {
+  if (sessionVersion !== expectedSessionVersion) {
     throw new StaleSessionRequestError();
   }
   if (!response.ok) {
