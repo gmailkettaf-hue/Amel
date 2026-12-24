@@ -418,3 +418,10 @@ A source/decision cross-check found an unresolved conflict that must not be sile
 - A restrictive Content Security Policy was added to all six Cloudflare Pages `public/_headers` files. It blocks inline script execution and limits script sources to same-origin, with the Reels app additionally allowing the verified jsDelivr Mux player script. Styles retain inline support for existing UI behavior; media, images, fonts, and API connections retain HTTPS access for the current provider integrations.
 - CSP is defense-in-depth, not a replacement for an HttpOnly refresh-token cookie. A cookie migration would require coordinated backend, CORS, CSRF, session restore, and logout design; it is not silently introduced in this pass.
 - No browser/CSP report-only validation, build, tests, CI, deployment, D1 migration, or provider activation was run under the active hold. Treat the header change as source-updated and runtime-unverified.
+
+
+## PWA registration compatibility with production CSP — 2026-12-24
+
+- Corrected `scripts/amal-pwa-plugin.mjs`: generated HTML now loads a same-origin deferred `/pwa-register.js` instead of an inline registration snippet, which production CSP (`script-src 'self'`) would block.
+- The generated registration file is explicitly included in the versioned Service Worker precache.
+- Source re-fetch confirms the plugin change. Build, tests, CI, browser/device validation, and deployment remain paused; PWA runtime acceptance is still open.
