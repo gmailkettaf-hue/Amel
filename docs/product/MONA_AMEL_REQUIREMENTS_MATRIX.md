@@ -175,3 +175,11 @@ See [Email/Password Registration — Safe Migration Assessment](../architecture/
 No automated checks were run for this update because the current test hold remains in effect.
 
 | Reels comment composer | Explicit accessible name added to the comment input | IMPROVED / VERIFY |
+
+## Accessibility implementation progress — 2026-12-24
+
+- Authentication forms in Customer and Artisan now provide browser autofill metadata for username/email-or-phone identifiers, names, passwords, and OTP codes. Password metadata is mode-aware so registration uses `new-password` while login uses `current-password`.
+- Admin login now marks its password as `current-password`.
+- Customer, Artisan and Admin notification collections use polite live regions for asynchronous updates.
+- These changes improve assistive-technology and mobile autofill behavior without altering account rules, API contracts, or stored data.
+- Status: source re-fetched from `main`; automated tests/build/CI and real assistive-technology checks were not run.
