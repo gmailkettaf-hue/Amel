@@ -263,3 +263,5 @@ This section supersedes earlier statements in this file that no migrations were 
 - Customer artisan search and category-filter requests now use a request version so older responses cannot overwrite newer search results or clear the newer request's loading state.
 - Commits: `c8484059be7ccccb40360dc98f5376f659abd4b3`, `be6689467b7fa78e9be02f311b1efd15e34954c7`.
 - Automated checks remain on hold; no tests/build/CI or browser validation were run.
+
+- `apps/admin/src/App.tsx`: the moderation dashboard's external creative-destination link now explicitly uses `rel="noopener noreferrer"` when opening a new tab. Commit: `6cb65776e7a065238e58b4a90921253360ff3d9b`.
