@@ -58,7 +58,7 @@ async function load(){
   if(!isCurrent())return;
   try{const result=await api<{items:AuditLog[]}>("/api/v1/admin/audit");if(!isCurrent())return;setAuditLog(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setAuditLog([]);setPartialErrors(current=>[...current,"سجل الإدارة"]);}}
   if(!isCurrent())return;
-  try{const result=await api<PlatformMetrics>("/api/v1/admin/metrics");if(!isCurrent())return;setMetrics(result);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setMetrics(null);setPartialErrors(current=>[...current,"مؤشرات المنصة"]);}}
+  try{const result=await api<PlatformMetrics>("/api/v1/admin/metrics");if(!isCurrent())return;setMetrics(result?.users&&result?.campaigns&&result?.reels&&result?.moderation&&result?.outbox?result:null);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setMetrics(null);setPartialErrors(current=>[...current,"مؤشرات المنصة"]);}}
  }catch (cause) { if (isStaleSessionRequest(cause)) return;if(isCurrent())setError(cause instanceof Error?cause.message:"تعذر تحميل بيانات الإدارة");}
  finally{if(isCurrent())setBusy(false);}
 }
