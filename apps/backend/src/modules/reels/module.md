@@ -34,3 +34,13 @@ A provider-neutral media contract plus approved storage/transcoding provider, up
 
 ## Media-provider decision
 Constitution 6.7: no paid media provider is connected or provisioned during current development. Keep future media integration behind provider-neutral contracts; do not add Stream/R2 SDKs, bindings, credentials, buckets, or upload endpoints that imply a working media service. Provider selection and activation are deferred to commercial launch after explicit cost approval. The Mux route guard now enforces this at runtime unless the explicit MUX_UPLOADS_ENABLED=true flag is set; credentials alone are insufficient. Until an approved decision, upload/processing/playback remain unavailable; test doubles are isolated to tests and must not appear as real published media.
+
+
+## Authorization contract — 2026-12-24
+
+- Public feed, public Reel detail, and public comments reads remain unauthenticated and validate their query/path input.
+- Authenticated interactions (following feed, likes, views, comments, reports, follow/unfollow) require an active account, one of the supported account roles, and `reels:interact`.
+- Draft creation, owner library, submit-for-review, and owner deletion require an artisan/admin publisher role plus `reels:publish`; ownership and artisan-profile checks remain in the handlers.
+- Admin review, report triage, and audit endpoints continue to require admin role plus `admin:moderation:manage`.
+- `reels:interact` is granted to customer, artisan, and admin roles; `reels:publish` is granted to artisan and admin. Super-admin retains wildcard permission.
+- Protected routes must use the canonical middleware order: auth → role → permission → input validation.
