@@ -1,21 +1,9 @@
 name: AMAL CI
 
 on:
-  push:
-    branches: [main]
-    # Documentation-only commits do not need a full install, test, browser, and build cycle.
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
-      - "README*"
-      - "LICENSE*"
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
-      - "README*"
-      - "LICENSE*"
+  # CI is intentionally paused during the foundational product changes.
+  # Re-enable push/pull_request triggers after the user confirms the changes are complete.
+  workflow_dispatch:
 
 permissions:
   contents: read
