@@ -418,3 +418,6 @@ These routes do not conform to Constitution §2's required auth → role → per
 - Updated the architecture validator to resolve local const aliases for the three authorization middleware factories.
 - Updated Constitution and Reels/Advertising module contracts with the permission matrix and required middleware order.
 - Re-fetched the changed route files and validator from `main`; inspected all route declarations. Tests/typecheck/lint/validator/build/CI remain unrun under the owner's pause. No migrations, deployment, Cloudflare configuration, or secrets changed.
+
+
+- The disabled-by-default Mux upload and status routes were also updated to require `reels:publish` and explicit empty-input validation; the runtime feature flag remains disabled by default and was not changed.
