@@ -3,7 +3,7 @@
 **Last reconciled:** 2026-12-24; source/CI baseline `450984b62537f3332bcd9ce22574936e0d4d7964` (CI run `51366890317` passed); current documentation commit follows in `docs/release-readiness.md`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
-**Authority:** live source and environment evidence first; Constitution v6.15 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
+**Authority:** live source and environment evidence first; Constitution v6.16 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
 
 ## 1. Product and architecture decisions
 
@@ -108,7 +108,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## Identity and invariants
 
-Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.15 remains authoritative.
+Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.16 remains authoritative.
 
 ## Current blockers
 
@@ -498,3 +498,15 @@ Read-only inspection of the current test sources found these verification limits
 - Advertising route tests exercise a successful event and duplicate-token behavior, which indirectly exercises nonce idempotency against the test D1 schema. No explicit rate-limit threshold/boundary test was found in the inspected test file.
 - No focused test for the Admin DLQ list/replay endpoints or the Reel publication-audit endpoint/transition write was found in the repository code-search review.
 - These are **test-coverage gaps, not proof that the features fail**. Keep CI and tests paused per owner instruction. When validation is explicitly re-enabled, add targeted migration-schema assertions, rate-limit boundary coverage, DLQ replay/legacy-row coverage, and publication-audit success/rejection/authorization coverage before treating these paths as verified.
+
+
+### Backend authorization and Admin moderation audit — 2026-12-24
+
+Read-only review of the current `main` source identified the following defects and verification gaps. These are source findings; no endpoint, test, build, CI, database, or deployment action was run.
+
+1. **Admin metrics references a table absent from the current schema.** `GET /api/v1/admin/metrics` queries `moderation_cases`, but migration `0013_admin.sql`, the Admin module contract, table-ownership map, and all moderation write/list/review handlers use `moderation_queue`. No migration creating `moderation_cases` was found. The metrics request therefore has a concrete schema mismatch and is expected to return 500 when that query executes. Correct the query to the canonical owned table, then add a regression test when test execution is authorized.
+2. **General moderation submission is admin-only.** `POST /api/v1/admin/moderation` uses the Admin role and `admin:moderation:manage` permission, although it writes the caller into `moderation_queue.reporter_id`. The only separately located public report submission route is `POST /api/v1/reels/:id/report`, which is authenticated but does not require a role. The general Admin route is not a customer/artisan reporting endpoint. Do not broaden its permissions blindly: define a user-facing report contract and ownership/abuse controls before adding one.
+3. **Architecture guard validator has an alias blind spot.** `scripts/validate-architecture.ts` searches route middleware argument text for literal `requireAuth(`, `requireRole(`, and `requirePermission(` calls. It does not resolve local aliases such as `auth`, `role`, and `permission`; consequently, routes written using those aliases can evade the validator's protected-route detection. The inspected routes do pass the middleware variables in the intended order, but the static check does not prove that. Improve the validator to resolve middleware aliases (or use an explicit route-registration helper/metadata) and add validator fixtures before relying on it as an enforcement gate.
+4. **Authorization implementation observations.** Auth middleware rechecks account status and reloads role assignments from D1 for every authenticated request. Permission grants are a fixed role-to-permission map; `super_admin` receives wildcard permission. Admin account listing/status/role changes are super-admin guarded, while moderation and operational views require admin role plus moderation permission. This is source inspection only, not runtime security certification.
+
+Priority: fix the metrics table mismatch and validator blind spot before the next backend release; specify user reporting separately. The existing test/CI pause and production schema/deployment restrictions remain in force.
