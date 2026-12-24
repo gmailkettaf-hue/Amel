@@ -43,12 +43,12 @@ export default function InstallButton() {
 
   return (
     <div className="install-wrap">
-      <button className="install-button" type="button" onClick={handleInstall} aria-expanded={helpOpen}>
+      <button className="install-button" type="button" onClick={handleInstall} aria-expanded={helpOpen} aria-controls="install-help">
         <span className="install-icon" aria-hidden="true">↓</span>
         <span>{installed ? "التطبيق مثبت" : "تثبيت التطبيق"}</span>
       </button>
       {helpOpen && !installed && (
-        <div className="install-help" role="status">
+        <div id="install-help" className="install-help" role="status">
           <strong>أضف أمال إلى هاتفك</strong>
           <p>من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم أكد الإضافة.</p>
           <button type="button" onClick={() => setHelpOpen(false)}>حسناً</button>
