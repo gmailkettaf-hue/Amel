@@ -285,11 +285,11 @@ export default function App() {
           <span>أمال <b>REELS</b></span>
         </a>
         <nav aria-label="التنقل الرئيسي">
-          <button className={tab === "feed" ? "nav-active" : ""} onClick={() => { setTab("feed"); void loadFeed(); }}>اكتشف</button>
-          <button className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
+          <button type="button" className={tab === "feed" ? "nav-active" : ""} onClick={() => { setTab("feed"); void loadFeed(); }}>اكتشف</button>
+          <button type="button" className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button className="account-button" onClick={async () => { await logout(); setSession(null); setFollowedPublishers({}); setTab("feed"); }}>تسجيل الخروج</button>
+          <button type="button" className="account-button" onClick={async () => { await logout(); setSession(null); setFollowedPublishers({}); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
@@ -332,26 +332,26 @@ export default function App() {
                 <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
               </div>
               <div className="reel-info">
-                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button className="follow-button" onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
+                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button type="button" className="follow-button" onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
                 {reel.caption && <p className="caption">{reel.caption}</p>}
                 <div className="reel-actions">
-                  <button onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
-                  <button onClick={() => void openComments(reel.reel_id)}>التعليقات <span>{reel.comment_count}</span></button>
+                  <button type="button" onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
+                  <button type="button" onClick={() => void openComments(reel.reel_id)}>التعليقات <span>{reel.comment_count}</span></button>
                   <span className="views">{reel.view_count} مشاهدة</span>
                 </div>
                 {active === reel.reel_id && (
                   <div className="comments">
                     {comments.length ? comments.map((item) => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
-                    <form onSubmit={comment}><input value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button disabled={!body.trim()}>نشر</button></form>
+                    <form onSubmit={comment}><input value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim()}>نشر</button></form>
                   </div>
                 )}
               </div>
             </article>
           ))}
           {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
-          {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button onClick={() => void loadFeed()}>إعادة المحاولة</button></div>}
+          {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button type="button" onClick={() => void loadFeed()}>إعادة المحاولة</button></div>}
           {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
-          {nextCursor && <div className="feed-more"><button disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
+          {nextCursor && <div className="feed-more"><button type="button" disabled={loadingMore} onClick={async () => { setLoadingMore(true); await loadFeed(nextCursor); setLoadingMore(false); }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
         </section>
       ) : (
         <section className="library">
@@ -363,7 +363,7 @@ export default function App() {
             {uploadStatus && <p role="status">{uploadStatus}</p>}
           </form>}
           {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button type="button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">تسجيل الدخول</button></div> :
-            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span>{(item.publication_state === "draft" || item.publication_state === "processing") && <button disabled={uploadBusy} onClick={() => void submitReel(item.id)}>إرسال للمراجعة</button>}</article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
+            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span>{(item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => void submitReel(item.id)}>إرسال للمراجعة</button>}</article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
               <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
         </section>
       )}
@@ -379,7 +379,7 @@ export default function App() {
             <form onSubmit={signIn}>
               <label>رقم الهاتف أو البريد الإلكتروني<input value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="username" /></label>
               <label>كلمة المرور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
-              <button className="submit-login" disabled={busy}>{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</button>
+              <button type="submit" className="submit-login" disabled={busy}>{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</button>
             </form>
             {error && <p className="modal-error" role="alert">{error}</p>}
           </section>
