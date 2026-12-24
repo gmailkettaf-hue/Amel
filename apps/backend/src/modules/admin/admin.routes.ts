@@ -2,7 +2,7 @@ import { executeAdminBatch } from "./services/transaction.service";
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
-import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
+import { publishOutbox, prepareOutboxReplay } from "@amal/events";
 import { emptyInputSchema, moderationCreateSchema, moderationDecisionSchema, type ModerationCreate, type ModerationDecision } from "@amal/schemas";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@amal/errors";
 import { validateInput } from "../../http";
@@ -62,11 +62,11 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const id=c.req.param("id")??"";
   if(!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new ValidationError([{field:"id",code:"invalid_format"}]);
   const adminId=c.get("auth").userId,now=Date.now();
+  const event=await c.env.DB.prepare("SELECT id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,metadata FROM _outbox_dlq WHERE id=? AND partition_key IS NOT NULL")
+   .bind(id).first<{id:string;aggregate_id:string;aggregate_type:string;event_type:string;schema_version:number;partition_key:string;payload:string;metadata:string|null}>();
+  if(!event)throw new ConflictError("Dead-letter event is missing required replay metadata");
   const results=await executeAdminBatch(c.env.DB,[
-   c.env.DB.prepare(`INSERT INTO _outbox(id,aggregate_id,aggregate_type,event_type,schema_version,partition_key,payload,metadata,created_at,status,attempts,last_error)
-    SELECT d.id,d.aggregate_id,d.aggregate_type,d.event_type,d.schema_version,d.partition_key,d.payload,d.metadata,?,'pending',0,NULL
-    FROM _outbox_dlq d WHERE d.id=? AND d.partition_key IS NOT NULL
-      AND NOT EXISTS(SELECT 1 FROM _outbox current WHERE current.id=d.id)`).bind(now,id),
+   prepareOutboxReplay(c.env.DB,event,now),
    c.env.DB.prepare("DELETE FROM _outbox_dlq WHERE id=? AND changes()=1").bind(id),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'outbox.replayed','outbox_event',?,NULL,? WHERE changes()=1").bind(ulid(),adminId,id,now),
   ]);
