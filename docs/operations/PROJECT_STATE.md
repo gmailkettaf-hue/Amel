@@ -634,3 +634,12 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - The Reels submit route performs two separate guarded transitions (`draft → processing → pending_review`). If the second transition fails, the client receives an error and the Reel remains in `processing`; a subsequent submit can resume the second transition. This is a recoverable intermediate state, not evidence that the route reports success after a failed transition.
 - Static review of Services, Quotes, Admin account changes, and Reels interactions confirmed the inspected state changes use conditional SQL updates and gate their associated outbox/audit writes on the preceding mutation. No additional source defect was established in these paths during this pass.
 - No source code, workflows, migrations, D1/Cloudflare resources, secrets, or deployments were changed. No tests, typecheck, lint, architecture validator, build, or CI were run. The documented production D1 schema drift and unverified runtime/deployment parity remain release blockers.
+
+
+## Staging preview navigation correction — 2026-12-24
+
+- Source baseline before this correction: `b04af12e9f9895b800039e0d6bce3c78ee4068e9` on `main`.
+- `.github/workflows/deploy-staging-pages.yml` now supplies explicit staging URLs for all five independent applications to Core, and a staging Core URL to the Reels and Advertising builds.
+- Reels and Advertising now resolve their Core navigation link from `VITE_CORE_APP_URL`, with localhost fallback in development and the existing production Core URL as the production fallback.
+- The staging Pages workflow checks that the staging Core backlink is embedded in the Reels and Advertising bundles and that all five staging app destinations are embedded in the Core bundle. It remains `workflow_dispatch` only.
+- Exact source re-fetch on `main` confirmed the three changes. **IMPLEMENTED / NOT RUNTIME-VERIFIED**: no build, workflow dispatch, Pages deployment, tests, or browser check was run. Production was not touched.
