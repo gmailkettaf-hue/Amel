@@ -450,3 +450,20 @@ A read-only source/provider audit found the following release blockers:
 4. The connected Cloudflare account currently lists no Zones and no custom account ruleset (only the managed free ruleset). Zone-level Edge Rate Limiting cannot be verified until the intended Zone is connected and its active rulesets are read.
 
 No source app/workflow or Cloudflare configuration was changed in this pass, specifically to avoid triggering deployment. No build, tests, CI, migration, or deployment was run. These items remain open.
+
+
+## مطابقة الإنتاج مع main وقواعد البيانات — 2026-12-24
+
+أُجريت مراجعة قراءة فقط على Cloudflare وسجلات D1، وظهرت فجوة إنتاجية تمنع اعتبار آخر مصدر main جاهزاً للنشر:
+
+1. إصدار Worker الإنتاج `amal-backend` هو الإصدار 12 بتاريخ 09:28 UTC، بينما تغييرات سلامة أحداث Advertising وسجل مراجعة Reels وبيانات إعادة تشغيل Outbox أُضيفت إلى main بعد ذلك. إصدار Staging الحالي أحدث (72 بتاريخ 15:06 UTC)، لكن لم يتوفر إثبات يربط الإصدار ببصمة Git محددة.
+2. سجل migrations في الإنتاج يحتوي 21 migration، مقابل 25 في Staging و24 في Loadtest. الإنتاج يفتقد migrations الوظيفية:
+   - `0022_advertising_event_integrity.sql`
+   - `0021_outbox_dlq_replay.sql`
+   - `0023_reel_publication_audit.sql`
+3. فحص مخطط الإنتاج أكد غياب جدول `advertising_event_rate_limits` وعمود `advertising_events.event_nonce` وعمود `_outbox_dlq.partition_key` وجدول `reel_publication_audit`. هذه العناصر موجودة في Staging. المصدر الحالي يستخدمها؛ لذلك لا يجوز نشر main إلى الإنتاج قبل خطة ترحيل/نشر متناسقة وموافقة صريحة.
+4. Cloudflare يعرض Workers Logs وTraces على أنها معطلة في Staging والإنتاج، و`logpush=false`. هذا يصحح الادعاء السابق في بعض الوثائق بأن سجلات Worker مفعلة. تصدير السجلات والتنبيهات الخارجية وتنقيح query strings لم يتم التحقق منها.
+5. يوجد Secret binding باسم `STAGING_OTP_BYPASS` في Worker Staging، لكن لا يمكن قراءة قيمته من بيانات الإعدادات. يجب التحقق من أنه ليس `true` خارج اختبار مضبوط.
+6. توجد Secret bindings لبيانات Mux في Worker الإنتاج؛ لم تُقرأ قيمها، ولا يعني وجودها اعتماد تفعيل Mux. يبقى حاجز التفعيل البرمجي مغلقاً افتراضياً.
+
+لم تُجرَ أي كتابة إلى قواعد D1، ولم تُطبق migrations أو تتغير إعدادات Cloudflare أو عمليات النشر. لم تُشغّل الاختبارات أو البناء أو CI.
