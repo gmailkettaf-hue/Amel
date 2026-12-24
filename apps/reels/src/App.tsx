@@ -36,6 +36,7 @@ export default function App() {
   const commentsRequestRef = useRef(0);
   const libraryRequestRef = useRef(0);
   const followingRequestRef = useRef(0);
+  const sessionActionRef = useRef(0);
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
   const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState("");
@@ -140,6 +141,7 @@ export default function App() {
     setError("");
     try {
       const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim().toLowerCase() } : { phone: phone.trim() }), password });
+      sessionActionRef.current += 1;
       setSession(current);
       void loadFollowing();
       setShowLogin(false);
@@ -182,33 +184,38 @@ export default function App() {
 
   async function like(id: string) {
     if (!session) { setShowLogin(true); return; }
+    const actionVersion = sessionActionRef.current;
     const currentlyLiked = Boolean(likedReels[id]);
     try {
       if (currentlyLiked) {
         const result = await api<{ changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "DELETE" });
+        if (actionVersion !== sessionActionRef.current) return;
         setLikedReels(current => ({ ...current, [id]: false }));
         if (result.changed) setFeed(items => items.map(item => item.reel_id === id ? { ...item, like_count: Math.max(0, item.like_count - 1) } : item));
       } else {
         const result = await api<{ liked: boolean; changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "POST" });
+        if (actionVersion !== sessionActionRef.current) return;
         setLikedReels(current => ({ ...current, [id]: result.liked }));
         if (result.changed) setFeed(items => items.map(item => item.reel_id === id ? { ...item, like_count: item.like_count + 1 } : item));
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تسجيل الإعجاب");
+      if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر تسجيل الإعجاب");
     }
   }
 
   async function toggleFollow(type: string, publisherId: string) {
     if (!session) { setShowLogin(true); return; }
+    const actionVersion = sessionActionRef.current;
     const key = `${type}:${publisherId}`;
     const currentlyFollowing = Boolean(followedPublishers[key]);
     try {
       const result = await api<{ following: boolean }>(`/api/v1/reels/follow/${type}/${publisherId}`, {
         method: currentlyFollowing ? "DELETE" : "POST",
       });
+      if (actionVersion !== sessionActionRef.current) return;
       setFollowedPublishers(current => ({ ...current, [key]: result.following }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحديث المتابعة");
+      if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحديث المتابعة");
     }
   }
 
@@ -216,6 +223,7 @@ export default function App() {
     event.preventDefault();
     if (!session) { setShowLogin(true); return; }
     const targetReelId = active;
+    const actionVersion = sessionActionRef.current;
     const requestVersion = commentsRequestRef.current;
     const commentToSend = body.trim();
     if (!targetReelId || !commentToSend) return;
@@ -224,13 +232,14 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ body: commentToSend }),
       });
+      if (actionVersion !== sessionActionRef.current) return;
       if (requestVersion === commentsRequestRef.current) {
         setBody(current => current === body ? "" : current);
         await loadComments(targetReelId);
       }
       await loadFeed();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
+      if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
     }
   }
 
@@ -251,18 +260,22 @@ export default function App() {
   }
 
   async function submitReel(id: string) {
+    const actionVersion = sessionActionRef.current;
     setUploadBusy(true);
     setError("");
     setUploadStatus("جارٍ إرسال المقطع إلى المراجعة…");
     try {
       await api(`/api/v1/reels/${id}/submit`, { method: "POST" });
+      if (actionVersion !== sessionActionRef.current) return;
       setUploadStatus("تم إرسال المقطع للمراجعة الإدارية.");
       await loadLibrary();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر إرسال المقطع للمراجعة");
-      setUploadStatus("");
+      if (actionVersion === sessionActionRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر إرسال المقطع للمراجعة");
+        setUploadStatus("");
+      }
     } finally {
-      setUploadBusy(false);
+      if (actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
 
@@ -272,23 +285,28 @@ export default function App() {
     event.preventDefault();
     if (!session) { setShowLogin(true); return; }
     if (!selectedVideo) return;
+    const actionVersion = sessionActionRef.current;
     setUploadBusy(true);
     setUploadStatus("جارٍ تجهيز مساحة الرفع…");
     setError("");
     try {
       const created = await api<{ mediaAssetId: string; uploadUrl: string }>("/api/v1/reels/uploads", { method: "POST" });
+      if (actionVersion !== sessionActionRef.current) return;
       setUploadStatus("جارٍ رفع الفيديو إلى Mux…");
       const sent = await fetch(created.uploadUrl, {
         method: "PUT",
         body: selectedVideo,
         headers: { "content-type": selectedVideo.type || "video/mp4" },
       });
+      if (actionVersion !== sessionActionRef.current) return;
       if (!sent.ok) throw new Error("فشل رفع الفيديو إلى خدمة Mux");
       let ready = false;
       for (let attempt = 0; attempt < 90; attempt += 1) {
         setUploadStatus("تم الرفع؛ يجري تجهيز الفيديو للعرض…");
         await new Promise(resolve => window.setTimeout(resolve, 3000));
+        if (actionVersion !== sessionActionRef.current) return;
         const status = await api<{ status: string; error?: string | null }>(`/api/v1/reels/uploads/${created.mediaAssetId}/status`);
+        if (actionVersion !== sessionActionRef.current) return;
         if (status.status === "ready") { ready = true; break; }
         if (status.status === "errored" || status.status === "cancelled" || status.status === "timed_out") {
           throw new Error(status.error || "تعذرت معالجة الفيديو");
@@ -299,15 +317,18 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ mediaAssetId: created.mediaAssetId, caption: uploadCaption.trim() || null }),
       });
+      if (actionVersion !== sessionActionRef.current) return;
       setSelectedVideo(null);
       setUploadCaption("");
       setUploadStatus("اكتمل رفع الفيديو وحُفظ كمسودة للمراجعة.");
       await loadLibrary();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
-      setUploadStatus("");
+      if (actionVersion === sessionActionRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
+        setUploadStatus("");
+      }
     } finally {
-      setUploadBusy(false);
+      if (actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
 
@@ -323,7 +344,7 @@ export default function App() {
           <button type="button" className={tab === "library" ? "nav-active" : ""} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button type="button" className="account-button" onClick={async () => { libraryRequestRef.current += 1; followingRequestRef.current += 1; await logout(); setSession(null); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody(""); setPhone(""); setPassword(""); setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
+          <button type="button" className="account-button" onClick={async () => { sessionActionRef.current += 1; libraryRequestRef.current += 1; followingRequestRef.current += 1; commentsRequestRef.current += 1; setCommentsLoading(false); await logout(); setSession(null); setUploadBusy(false); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody(""); setPhone(""); setPassword(""); setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
