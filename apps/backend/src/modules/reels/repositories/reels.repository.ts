@@ -114,6 +114,10 @@ export class ReelsRepository {
     const r=await this.db.prepare("SELECT id,report_id,reel_id,actor_id,from_status,to_status,note,created_at FROM reel_moderation_audit ORDER BY created_at DESC LIMIT ?").bind(limit).all();
     return r.results;
   }
+  async listPublicationAudit(limit=100){
+    const r=await this.db.prepare("SELECT id,reel_id,actor_id,from_status,to_status,created_at FROM reel_publication_audit ORDER BY created_at DESC LIMIT ?").bind(limit).all();
+    return r.results;
+  }
   async follow(userId:string,type:ReelPublisherType,publisherId:string,now=Date.now()):Promise<boolean>{
     const r=await this.db.prepare("INSERT OR IGNORE INTO reel_follows(follower_id,publisher_type,publisher_id,created_at) VALUES(?,?,?,?)").bind(userId,type,publisherId,now).run();return r.meta.changes===1;
   }
