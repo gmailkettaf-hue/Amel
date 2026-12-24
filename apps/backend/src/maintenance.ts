@@ -6,8 +6,8 @@ const THIRTY_DAYS = 30 * DAY;
 
 /**
  * Performs bounded retention and dead-letter maintenance.
- * Event delivery is deliberately not implemented here: its consumer model
- * is governed by ADR-003 and must be settled before Notifications.
+ * Outbox notification delivery is handled separately by consumeOutboxNotifications
+ * from the Worker's scheduled handler.
  */
 export async function runMaintenance(db: D1Database, now = Date.now()): Promise<void> {
   await db.batch([
