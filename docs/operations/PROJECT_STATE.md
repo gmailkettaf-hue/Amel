@@ -150,3 +150,9 @@ This section supersedes earlier statements in this file that no migrations were 
 ### Further Admin catalog UI update — 2026-12-24
 
 - Admin now exposes creation of bilingual service categories and service catalog items through the existing Catalog API and `catalog:manage` permission. This is source-only and untested; edit/deactivate/reactivate flows and production/runtime behavior remain open.
+
+
+### Further moderation and audit UI — 2026-12-24
+
+- Admin now exposes Reels reports, the general Admin action log, catalog category/item creation, and Advertising campaign creative metadata in review screens. Reels now loads the authenticated user's followed-publisher state on session restore/sign-in.
+- These are source-only additions; no tests, CI, builds, migrations or deployments were run. The remaining provider/domain/device acceptance blockers listed above still apply.
