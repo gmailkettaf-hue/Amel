@@ -634,3 +634,11 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Re-fetched the modified Wrangler config, Env type, workflow and OTP test from `main` and confirmed the intended values. The workflow remains `workflow_dispatch` only; no remote action was started.
 - **Required before a future manually approved load-test run:** configure `AMAL_LOADTEST_JWT_SECRET` as a repository Actions secret. This was not created, read, or changed here. The workflow will fail its existing secret-presence check until it exists.
 - No tests/build/typecheck/lint/CI were run. No migration, D1 write, Cloudflare change, secret operation or deployment was performed.
+
+
+### Reels publication transition result handling — 2026-12-24
+
+- Static review of apps/backend/src/modules/reels/reels.routes.ts and repositories/reels.repository.ts found that the submit, delete, and Admin review handlers ignore the boolean returned by transitionPublication(). The repository returns false when its conditional state update loses a race or the expected prior state no longer matches, but the routes currently return success-shaped responses regardless. In particular, Admin review can report the requested decision even when the publication state did not change; submit can report pending_review after its second transition fails; delete can return 204 after a concurrent state change.
+- Safe source correction: check every transition result and raise ConflictError when it is false; preserve the existing conditional repository updates and audit behavior. Add focused regression tests when test execution is re-authorized.
+- Write hold: current main still has push-triggered workflows matching broad apps/** changes (staging-restore-drill.yml) and backend source paths (local-transaction-load-test.yml); loadtest-environment.yml also retains a push trigger for Wrangler/migration/Accounts paths. Therefore do not commit this backend route fix until these automatic triggers are safely disabled or gated. No workflow was run and no code was changed in this review.
+- Validation remains paused: no tests, typecheck, lint, architecture validator, build, CI, migrations, or deployment were run.
