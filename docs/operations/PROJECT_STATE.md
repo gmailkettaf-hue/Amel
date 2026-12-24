@@ -335,3 +335,10 @@ This section supersedes earlier statements in this file that no migrations were 
 - Advertising sign-out clears the account identifier, password, notices, and workspace state.
 - Commits: `a133d2ea2d340923b83cda9486eff6448c9d1a9b`, `cd16c6c8f378e3fc84b52f7f394f1d4731ae0c60`, `831d67b4da472cf87cc421a8058835ccf1f2f69f`, `7f2039781f3e028a66663385f68ec7931bd0ff17`, `7ad5f94157c5c93a7ae0afef0ca4e3cbbcc24e48`.
 - This is client-side privacy cleanup; public discovery remains available after customer logout. Automated checks remain on hold.
+
+
+## Reels action/session isolation — 2026-12-24
+
+- `apps/reels/src/App.tsx`: likes, follows, comments, Reel submissions, and long-running video uploads now capture the active session-action generation. Responses from actions started under a prior session are ignored after sign-out or a subsequent login; stale errors and upload status cannot overwrite the next session's UI. Sign-out invalidates pending comments/library/follow requests and resets upload state.
+- Commits: `d3559f7b3e32f8acca4b6628b719f84a25a42405`.
+- Source review only; tests, typecheck, build, CI, and browser validation remain unrun under the active test hold.
