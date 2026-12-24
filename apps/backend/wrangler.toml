@@ -52,7 +52,7 @@ crons = ["*/5 * * * *", "0 3 * * *"]
 name = "amal-backend-loadtest"
 
 [env.loadtest.vars]
-APP_ENV = "test"
+APP_ENV = "loadtest"
 CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev"
 
 [[env.loadtest.d1_databases]]
