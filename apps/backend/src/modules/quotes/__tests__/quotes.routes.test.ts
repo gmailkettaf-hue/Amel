@@ -37,12 +37,13 @@ async function clearDatabase() {
   ]);
 }
 
-async function jsonRequest(path: string, body: unknown, token?: string) {
+async function jsonRequest(path: string, body: unknown, token?: string, idempotencyKey?: string) {
   return app.request(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: JSON.stringify(body),
   }, workerEnv);
@@ -93,16 +94,25 @@ describe("Quote decision transaction", () => {
       amount: 4500,
       description: "Concurrent acceptance test quote",
       estimatedDays: 2,
-    }, artisan.accessToken);
+    }, artisan.accessToken, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
     expect(createdQuote.status).toBe(201);
     const quote = await createdQuote.json() as { id: string; status: string };
     expect(quote.status).toBe("pending");
+    const replayedQuoteResponse = await jsonRequest("/api/v1/quotes", {
+      requestId: request.id,
+      amount: 4500,
+      description: "Concurrent acceptance test quote",
+      estimatedDays: 2,
+    }, artisan.accessToken, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
+    expect(replayedQuoteResponse.status).toBe(201);
+    expect(await replayedQuoteResponse.json()).toEqual(quote);
 
     const decide = () => app.request(`/api/v1/quotes/${quote.id}/decision`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${customer.accessToken}`,
+        "Idempotency-Key": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
       },
       body: JSON.stringify({ decision: "accepted" }),
     }, workerEnv);
