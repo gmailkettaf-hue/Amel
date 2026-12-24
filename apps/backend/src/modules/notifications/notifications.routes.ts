@@ -24,7 +24,11 @@ export async function consumeOutboxNotifications(db: D1Database, now = Date.now(
             typeof payload.createdById === "string" &&
             typeof payload.customerId === "string" &&
             typeof payload.artisanId === "string"
-          ? (payload.createdById === payload.customerId ? payload.artisanId : payload.customerId)
+          ? payload.createdById === payload.customerId
+            ? payload.artisanId
+            : payload.createdById === payload.artisanId
+              ? payload.customerId
+              : null
           : null;
 
       const title = event.event_type.split(".").pop() ?? "Update";
