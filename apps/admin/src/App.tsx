@@ -26,7 +26,7 @@ async function load(){
    api<{notifications:Notification[]}>("/api/v1/notifications")
   ]);
   if(!isCurrent())return;
-  setCases(moderation.cases);setNotifications(notificationResult.notifications);
+  setCases(moderation.cases??[]);setNotifications(notificationResult.notifications??[]);
   try{const result=await api<{items:PendingReel[]}>("/api/v1/admin/reels/pending");if(!isCurrent())return;setPendingReels(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingReels([]);setPartialErrors(current=>[...current,"مراجعة Reels"]);}}
   if(!isCurrent())return;
   try{const result=await api<{items:ReelReport[]}>("/api/v1/admin/reels/reports");if(!isCurrent())return;setReelReports(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setReelReports([]);setPartialErrors(current=>[...current,"بلاغات Reels"]);}}
@@ -43,7 +43,7 @@ async function load(){
     api<OutboxSummary>("/api/v1/admin/outbox/summary")
    ]);
    if(!isCurrent())return;
-   setDeadLetters(result?.items??[]);setOutboxSummary(summary);
+   setDeadLetters(result?.items??[]);setOutboxSummary(summary?.counts?summary:null);
   }catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setDeadLetters([]);setOutboxSummary(null);setPartialErrors(current=>[...current,"أحداث Outbox"]);}}
   if(!isCurrent())return;
   try{
