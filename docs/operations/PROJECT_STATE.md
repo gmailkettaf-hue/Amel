@@ -164,3 +164,11 @@ This section supersedes earlier statements in this file that no migrations were 
 - Reels now loads the authenticated user's followed publishers through a new read endpoint. Reels publication transition feed cleanup was corrected so soft-deleted reels are removed after the state transition even when no audit statement follows it.
 - Advertising campaign review screens show creative metadata and prevent approval when the creative list does not match the stored count.
 - All of the above remain source-only and untested; no migration, CI, build, Staging or Production deployment was run.
+
+
+### Easy mobile navigation improvement — 2026-12-24
+
+- Customer app now has a persistent mobile bottom bar for Home, Discover, Service Request, Messages, and Account.
+- Artisan app now has a persistent mobile bottom bar for Home, Requests, Services, Messages, and Professional Profile.
+- Bars are mobile-only, use safe-area padding, and preserve the existing desktop navigation and app boundaries.
+- Source-only change; tests/builds were not run. No API, schema, migration, service provider, or deployment changed.
