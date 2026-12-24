@@ -7,7 +7,7 @@ import { emptyInputSchema, serviceStatusSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
-import { findIdempotencyReplay, idempotencyInsert, readIdempotencyKey } from "../../idempotency";
+import { findIdempotencyReplay, idempotencyInsertIfChanged, readIdempotencyKey } from "../../idempotency";
 
 export function registerServiceRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/services";
@@ -49,7 +49,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=? AND status=?")
         .bind(status, now, status, now, status, now, id, expectedStatus),
       ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, createdAt: now }),
-      idempotencyInsert(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput, response: null, statusCode: 204, now }),
+      idempotencyInsertIfChanged(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput, response: null, statusCode: 204, now }),
       ]);
     } catch (error) {
       const concurrentReplay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput });
