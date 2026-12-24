@@ -76,14 +76,44 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, {
 
   render() {
     if (this.state.hasError) {
-      return (
-        <main dir="rtl" role="alert" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f3f8ff", color: "#203247", fontFamily: "Tahoma, sans-serif", textAlign: "center" }}>
-          <section>
-            <h1>تعذر تحميل التطبيق</h1>
-            <p>حدث خطأ أثناء عرض الصفحة. أعد المحاولة بعد تحديث الاتصال.</p>
-            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#315b82", color: "white", font: "inherit" }}>إعادة المحاولة</button>
-          </section>
-        </main>
+      return React.createElement(
+        "main",
+        {
+          dir: "rtl",
+          role: "alert",
+          style: {
+            minHeight: "100vh",
+            display: "grid",
+            placeItems: "center",
+            padding: 24,
+            background: "#f3f8ff",
+            color: "#203247",
+            fontFamily: "Tahoma, sans-serif",
+            textAlign: "center",
+          },
+        },
+        React.createElement(
+          "section",
+          null,
+          React.createElement("h1", null, "تعذر تحميل التطبيق"),
+          React.createElement("p", null, "حدث خطأ أثناء عرض الصفحة. أعد المحاولة بعد تحديث الاتصال."),
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: () => window.location.reload(),
+              style: {
+                padding: "12px 22px",
+                border: 0,
+                borderRadius: 12,
+                background: "#315b82",
+                color: "white",
+                font: "inherit",
+              },
+            },
+            "إعادة المحاولة",
+          ),
+        ),
       );
     }
     return this.props.children;
