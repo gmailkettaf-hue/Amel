@@ -14,11 +14,18 @@ async function activePublisher(c: Context<AppEnv>) {
   return account;
 }
 
+function assertMuxUploadsEnabled(c: Context<AppEnv>): void {
+  if (c.env.MUX_UPLOADS_ENABLED !== "true") {
+    throw new ServiceUnavailableError("Reels media uploads are disabled pending an approved media-lifecycle decision");
+  }
+}
+
 export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
   const auth = accountsAuth.requireAuth();
   const publisher = accountsAuth.requireRole(["artisan", "admin", "super_admin"]);
 
   app.post("/api/v1/reels/uploads", auth, publisher, async c => {
+    assertMuxUploadsEnabled(c);
     const account = await activePublisher(c);
     if (!c.env.MUX_TOKEN_ID || !c.env.MUX_TOKEN_SECRET) {
       throw new ServiceUnavailableError("Mux Video is not configured");
@@ -43,6 +50,7 @@ export function registerMuxReelsRoutes(app: Hono<AppEnv>) {
   });
 
   app.get("/api/v1/reels/uploads/:id/status", auth, publisher, async c => {
+    assertMuxUploadsEnabled(c);
     const account = await activePublisher(c), id = c.req.param("id") ?? "";
     const row = await c.env.DB.prepare(
       "SELECT id,provider_upload_id,status,provider_asset_id,playback_id,error_message FROM media_assets WHERE id=? AND owner_id=?",
