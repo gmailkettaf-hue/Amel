@@ -104,4 +104,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
  app.get("/api/v1/admin/reels/moderation-audit",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c,"admin");return c.json({items:await service(c).listModerationAudit()});
  });
+ app.get("/api/v1/admin/reels/publication-audit",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c,"admin");return c.json({items:await service(c).listPublicationAudit()});
+ });
 }
