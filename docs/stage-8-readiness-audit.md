@@ -173,3 +173,29 @@ A further read-only inspection was completed through the Cloudflare API. No sett
 - Do not infer that the two daily/5-minute cron schedules are backup jobs; their presence alone does not identify their handler semantics. The separately reviewed GitHub Actions backup workflow remains the explicit daily backup mechanism.
 - Do not change Worker compatibility dates, observability, Logpush, cron schedules, Pages fail-open behavior, environment variables, secret bindings, or database replication without a code/runtime review and the required approval.
 - No R2 activation, paid subscription, DNS/domain change, deployment, migration, database write, secret read, or restore was performed.
+
+
+## Final read-only verification — 2026-12-24
+
+The latest verified `main` HEAD before this documentation update was `d3e2a316d9ad99f80e28f9d67031c4edd7245b35`.
+
+### Pages fail-open semantics and current configuration
+
+- Re-read the full project configuration for all six Pages projects. Both Production and Preview configurations report `fail_open=true` on all six projects.
+- Cloudflare documents that **Fail open** continues serving static assets when the Pages Functions daily free-tier allowance is exhausted, even when a Function would normally run first. **Fail closed** returns an error page instead. This matters for routes whose security or business logic depends on Functions; static fallback must not be mistaken for a successful authenticated/API response.
+- No fail-open value was changed. The correct setting depends on which paths use Pages Functions and whether static fallback could expose an unintended unauthenticated experience. Review route behavior before changing it.
+- The Pages project API returned `source=null` for all six projects in this read. This API result alone is not proof that GitHub source integration is absent; no conclusion is drawn from it.
+- The saved Production compatibility dates differ across Pages projects: Core and Reels `2026-12-22`, Advertising `2026-12-23`, Customer, Artisan and Admin `2024-12-01`. Recorded only; no compatibility date was changed.
+
+### Observability and Logpush — account-level live state
+
+- Account Observability usage endpoint reports plan `free`, status `normal`, sample rate `1`, and a daily ingestion limit of `500,000,000 bytes (500 MB)`.
+- Cloudflare Workers Logs documentation states a maximum retention of 7 days and a 500 MB/day account-wide free ingestion allowance. Logs and traces share account-level allowances; usage beyond included allowances can be billable on Paid plans under the pricing effective 2026-12-01. Sampling reduces ingestion volume.
+- The account-level Logpush jobs endpoint returned an empty list. All three active Workers independently report `logpush=false`; their script settings do not contain an explicit `observability` configuration. No Logpush jobs or Workers Logs/Traces were enabled.
+- Workers Trace Events Logpush is a Workers Paid-plan feature; it is not enabled or approved for Amel.
+
+### Current stage boundary
+
+- This pass was read-only except for this documentation update. No production setting, environment variable, secret, domain, DNS record, Worker, Pages deployment, D1 database, or paid subscription was changed.
+- GitHub administrative settings, Actions secret/variable presence, and the `production` Environment protection remain outside the current connector's readable/writable capabilities. These are genuine access/approval blockers, not unfinished API calls that can safely be retried here.
+- No user decision has been made to enable observability, Logpush, R2, custom domains, or to change fail-open behavior. These must remain unchanged until explicitly approved.
