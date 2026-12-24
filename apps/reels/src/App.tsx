@@ -239,7 +239,9 @@ export default function App() {
       }
       await loadFeed();
     } catch (cause) {
-      if (actionVersion === sessionActionRef.current) setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
+      if (actionVersion === sessionActionRef.current && requestVersion === commentsRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
+      }
     }
   }
 
