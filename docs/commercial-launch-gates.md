@@ -21,7 +21,7 @@ This gate separates successful builds/deployments from permission to operate a c
 4. **E-commerce disclosures:** review the platform's exact legal role and publish the required legal supplier identity, contact details, commercial terms, service/offer information and any applicable registration, hosting/domain and consumer disclosures under Law 18-05.
 5. **Media and Reels:** no storage/transcoding provider or paid media service is approved. Reels/media must remain limited or disabled until a provider architecture, moderation, security, retention/deletion, delivery and cost are approved and verified.
 6. **PWA lifecycle:** six apps need versioned precache, safe activation without forced reload, no API/private-data caching, old-version retention on failed install, and update acceptance on real target devices.
-7. **Operations:** native Worker observability exists, but external alert delivery and incident ownership remain unverified. Configure alert delivery, on-call/escalation ownership and test the incident runbook.
+7. **Operations:** Cloudflare reports Workers Logs and Traces disabled for staging and production; external alert delivery and incident ownership remain unverified. Configure alert delivery, on-call/escalation ownership and test the incident runbook.
 8. **User acceptance:** record complete real-user journeys for Customer, Artisan, Reels, Advertising and Admin, including authorization boundaries and recovery from network failures.
 9. **Production approval:** verify required reviewers on the GitHub `production` Environment. Production deployment remains manually gated and is not authorized by this checklist.
 10. **Repository governance:** enable GitHub branch protection/rulesets for `main`, require the passing CI status checks, prevent direct force-push/deletion, and verify the rules are active. The current API state reports no rulesets and `main` protection disabled.
@@ -41,3 +41,10 @@ The machine-readable source of truth is `docs/commercial-release-approval.json`.
 - Algerian Law 18-05 on electronic commerce.
 - ANPDP official portal: https://portail.anpdp.dz/
 - The references above identify review scope; this document is not a legal opinion.
+
+
+## Live operational gate correction — 2026-12-24
+
+- Cloudflare API currently reports Workers Logs and Traces disabled for both staging and production; `logpush=false`. The prior statement that native Worker observability is enabled is superseded. Enable and verify logs/traces, query-string redaction, external export and alert delivery before commercial launch.
+- Production Worker version 12 and production D1 migration ledger (21 records) lag current main/staging. Current main uses schema objects absent from production; no production deployment or migration is approved by this audit.
+- Staging contains a `STAGING_OTP_BYPASS` secret binding whose value must be checked to ensure the bypass is not active outside a controlled test.
