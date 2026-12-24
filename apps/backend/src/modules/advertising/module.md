@@ -23,3 +23,12 @@ No payment provider, wallet, billing, ad auction, targeting profile, media uploa
 
 - Campaign ownership and admin review are enforced, but creative creation accepts an opaque assetId and does not verify that the asset exists, is owned by the advertiser, or passed scanning/moderation.
 - Because the approved media lifecycle is still deferred, advertising media delivery must not be considered production-ready. A future media decision must define asset ownership, upload, validation/scanning, moderation, retention, and deletion before enabling delivery.
+
+
+## Authorization contract — 2026-12-24
+
+- Campaign create/list, creative create/list, campaign submission, and owned campaign reports require an active supported account role plus `advertising:campaign:manage`, followed by input validation.
+- Admin pending-campaign review remains admin/super-admin role plus `admin:moderation:manage`, followed by input validation.
+- Public inventory and signed event-ingestion endpoints remain public by design and validate their query/body schemas.
+- `advertising:campaign:manage` is granted to customer, artisan, and admin roles. Super-admin retains wildcard permission.
+- Protected routes follow auth → role → permission → input validation.
