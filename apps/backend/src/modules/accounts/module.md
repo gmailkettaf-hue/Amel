@@ -11,6 +11,8 @@ Root identity module. Owns account registration, phone verification, credentials
 - verification_tokens
 - login_attempts
 - user_blocks
+- owner_bootstrap_lock
+- owner_bootstrap_audit
 
 ## 3. Public API exports
 - registerAccountsRoutes(app)
@@ -25,6 +27,8 @@ No other module may import this module's repositories or services.
 
 ## 4. Commands and queries
 Commands: register, request OTP, verify OTP, login, rotate refresh token, logout, block, unblock.
+
+The preconfigured owner identity is promoted to `super_admin` only after a successful password login. Promotion is restricted by the repository to the configured owner phone, an active account, a verified phone, and the singleton bootstrap lock; ordinary accounts cannot receive this role through login. Owner promotion is audited.
 Queries: current account, account by ID, role set, block relationship.
 
 ## 5. Domain events
