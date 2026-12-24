@@ -237,3 +237,12 @@ These changes preserve current product behavior and do not alter Mona requiremen
 | Admin dashboard refresh across moderation, notifications, Reels, advertising, accounts, outbox, catalog, audit, and metrics | Version each refresh, discard stale responses after a newer load, invalidate pending loads on sign-out, and clear session-scoped dashboard state | IMPROVED / VERIFY |
 
 This protects the existing administration experience without changing authorization, API contracts, or stored data. Source-level review only; automated checks remain unrun.
+
+
+### Artisan workspace reliability — 2026-12-24
+
+| Existing behavior | Improvement | Status |
+|---|---|---|
+| Artisan dashboard loads profile, offerings, catalog, requests, services, conversations, and notifications | Ignore an earlier dashboard response after a newer refresh; invalidate pending dashboard/conversation loads on sign-out and clear session-scoped state | IMPROVED / VERIFY |
+
+This is a client-side reliability improvement; no artisan feature, API contract, or database behavior changed. Automated checks remain unrun under the current hold.
