@@ -172,18 +172,6 @@ export class AccountsService {
     };
   }
 
-  async bootstrapOwner(suppliedSecret: string): Promise<boolean> {
-    const configuredSecret = this.env.OWNER_BOOTSTRAP_SECRET;
-    if (!configuredSecret || configuredSecret.length < 32 || !suppliedSecret ||
-        !constantTimeEqual(
-          new TextEncoder().encode(suppliedSecret),
-          new TextEncoder().encode(configuredSecret),
-        )) {
-      throw new UnauthorizedError("Invalid owner bootstrap authorization");
-    }
-    return this.repository.bootstrapOwner();
-  }
-
   async register(input: RegisterInput, meta: RequestMeta) {
     this.assertTokenConfiguration();
     if (!this.otpSender.available) {
@@ -269,6 +257,7 @@ export class AccountsService {
     if (!user || user.status !== "pending_verification") {
       throw new UnauthorizedError("Invalid or expired verification code");
     }
+    await this.repository.ensurePreconfiguredOwnerRole(user.id);
     const roles = await this.repository.getRoles(user.id);
     const session = await this.createSessionInput(user.id, meta, now);
     const verified = await this.repository.verifyAndCreateSession({
