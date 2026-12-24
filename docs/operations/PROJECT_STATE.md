@@ -128,11 +128,11 @@ Update this ledger only from current repository, CI, deployment or provider evid
 The following additions were committed directly to `main` after the recorded baseline. They are source changes only; no deployment or runtime verification is implied.
 
 - Authentication: normalized email identifiers to lowercase in Admin and Reels sign-in. Customer, Artisan and Advertising already normalized them.
-- Outbox: notification consumer now records bounded failures and transitions exhausted events to `failed`; maintenance preserves `partition_key` in DLQ; migrations `0020_reel_publication_audit.sql` and `0021_outbox_dlq_replay.sql` were added. Admin now has protected queue/DLQ visibility and replay for records with partition metadata.
+- Outbox: notification consumer now records bounded failures and transitions exhausted events to `failed`; maintenance preserves `partition_key` in DLQ; migrations `0023_reel_publication_audit.sql` and `0021_outbox_dlq_replay.sql` were added. Admin now has protected queue/DLQ visibility and replay for records with partition metadata.
 - Reels: follow targets are validated against active account roles/profiles; self-follow is rejected; view counting is deduplicated per viewer per 24-hour window; likes/comments/reports recheck active publication/distribution state in SQL; Mux direct-upload CORS uses the validated request origin; admin publication decisions have a dedicated audit table and protected read endpoint.
 - Admin: super-admin-only user listing, account suspension/reactivation and role assignment (excluding super_admin grants) were added with audit/outbox records. Campaign review queue now includes creative metadata. Admin UI includes campaign review, Reels publication audit, account management and Outbox DLQ tools.
 - Customer: profile preferences and saved-address management are now surfaced in the Customer UI.
-- New migrations `0020` and `0021` are **not applied** to any D1 database. The new paths have not been tested or deployed.
+- New migrations `0021` and `0023` are **not applied** to any D1 database. The new paths have not been tested or deployed.
 - By the user's explicit instruction, CI and all tests remain paused; `.github/workflows/ci.yml` is currently manual-only with no jobs and no push/pull_request triggers. Do not run it or tests until the user explicitly asks.
 - No Staging or Production deployment occurred in this pass. Production remains separate and requires explicit approval.
 
