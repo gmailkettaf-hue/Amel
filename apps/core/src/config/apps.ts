@@ -24,7 +24,8 @@ function appUrl(value: string | undefined, fallback: string): string | null {
   if (candidate) {
     try {
       const parsed = new URL(candidate);
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") return candidate;
+      if (parsed.protocol === "https:") return candidate;
+      if (environment.DEV && parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) return candidate;
     } catch {
       // Invalid deployment URL: treat the destination as unavailable.
     }
