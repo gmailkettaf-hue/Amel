@@ -102,8 +102,8 @@ export class AccountsRepository {
   }): Promise<void> {
     const statements = [
       this.db.prepare(
-        "INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, ?, 'pending_verification', ?, ?)",
-      ).bind(input.id, input.phone, input.displayName, input.now, input.now),
+        "INSERT INTO users (id, phone_legacy, phone, display_name, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending_verification', ?, ?)",
+      ).bind(input.id, input.phone, input.phone, input.displayName, input.now, input.now),
       this.db.prepare(
         "INSERT INTO user_credentials (user_id, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
       ).bind(input.id, input.passwordHash, input.now, input.now, input.now),
