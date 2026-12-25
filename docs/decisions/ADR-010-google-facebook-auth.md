@@ -37,10 +37,10 @@ See [Google and Facebook Authentication Production Roadmap](../architecture/goog
 Current status:
 - Product decision: **ACCEPTED**
 - Google Console JavaScript origin: **USER-CONFIRMED CONFIGURED**
-- Backend provider routes/verifiers: **INITIAL IMPLEMENTATION COMMITTED — needs security hardening and tests**
+- Backend provider routes/verifiers: **JWKS signature verification and nonce-claim matching implemented; server-issued one-time nonce and tests pending**
 - Provider identity persistence: **IMPLEMENTED IN SOURCE — needs migration validation**
 - Nullable-phone migration: **COMMITTED — not applied or verified**
-- Frontend provider controls: **NOT IMPLEMENTED**
-- Owner bootstrap: **requires `OWNER_BOOTSTRAP_EMAIL` Worker variable to be configured**
+- Frontend provider controls: **NOT IMPLEMENTED — Customer and Artisan still expose phone/password/OTP**
+- Owner bootstrap: **social path requires `OWNER_BOOTSTRAP_EMAIL`; legacy phone/password promotion still exists and must be removed or isolated**
 - Automated validation: **PAUSED BY USER INSTRUCTION**
 - Staging/production deployment: **NOT AUTHORIZED**
