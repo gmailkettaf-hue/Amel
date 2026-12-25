@@ -162,13 +162,18 @@ describe("Paddle billing routes", () => {
       ["subscription.canceled", "active", "canceled"],
     ];
     for (const [eventType, status, expected] of cases) {
+      const subscriptionId = "sub_" + ulid();
       const response = await sendWebhook(subscriptionEvent({
         eventType,
         status,
         priceId: premiumPriceId,
-        subscriptionId: "sub_" + ulid(),
+        subscriptionId,
       }));
       expect(response.status).toBe(200);
+      const row = await env.DB.prepare(
+        "SELECT status FROM artisan_subscriptions WHERE paddle_subscription_id = ?",
+      ).bind(subscriptionId).first<{ status: string }>();
+      expect(row?.status).toBe(expected);
     }
     const premium = await env.DB.prepare(
       "SELECT plan,unit_amount FROM artisan_subscriptions WHERE artisan_id = ? AND paddle_price_id = ? ORDER BY created_at DESC LIMIT 1",
