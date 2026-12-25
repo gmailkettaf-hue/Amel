@@ -13,12 +13,12 @@ const artisanReviewSchema=z.object({decision:z.enum(["approve","reject"]),reason
 export function registerArtisanRoutes(app:Hono<AppEnv>){
   app.get("/api/v1/artisans", validateInput(artisanSearchSchema, "query"), async c => {
     const input = c.get("validatedInput") as ArtisanSearchInput;
-    const conditions = ["p.is_available = 1", "p.approval_status = 'approved'", "o.is_active = 1"];
+    const conditions = ["(p.is_available = 1 OR p.is_showcase = 1)", "p.approval_status = 'approved'", "o.is_active = 1"];
     const values: (string | number)[] = [];
     if (input.commune) { conditions.push("p.commune = ?"); values.push(input.commune); }
     if (input.categoryId) { conditions.push("o.category_id = ?"); values.push(input.categoryId); }
     if (input.q) { conditions.push("(p.display_name LIKE ? OR p.bio LIKE ? OR o.title LIKE ? OR o.description LIKE ?)"); const term = "%" + input.q + "%"; values.push(term, term, term, term); }
-    const rows = await c.env.DB.prepare("SELECT p.user_id,p.display_name,p.bio,p.commune,p.years_experience,o.id AS offering_id,o.category_id,o.item_id,o.title,o.description,o.price_min,o.price_max,o.price_type FROM artisan_profiles p JOIN artisan_service_offerings o ON o.artisan_id=p.user_id WHERE " + conditions.join(" AND ") + " ORDER BY p.created_at DESC LIMIT ?")
+    const rows = await c.env.DB.prepare("SELECT p.user_id,p.display_name,p.bio,p.commune,p.years_experience,p.is_available,p.is_showcase,o.id AS offering_id,o.category_id,o.item_id,o.title,o.description,o.price_min,o.price_max,o.price_type FROM artisan_profiles p JOIN artisan_service_offerings o ON o.artisan_id=p.user_id WHERE " + conditions.join(" AND ") + " ORDER BY p.created_at DESC LIMIT ?")
       .bind(...values, input.limit).all();
     return c.json({ artisans: rows.results });
   });
