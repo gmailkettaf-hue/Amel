@@ -40,7 +40,7 @@
 | 24 | Reports for account/Reel/photo/comment; automated pre-publication checks and temporary hiding | Admin moderation reports/cases exist; automated pre-publication media moderation not established | PARTIAL / GAP |
 | 25 | Admin user/profile/content/report/ad management, restrictions, moderator permissions and dashboard statistics | Admin/Advertising modules exist; exact dashboard and permission coverage needs audit | PARTIAL |
 | 26 | Deleted-content history, reason and traceable Admin decisions | Admin action log/audit exists; deleted-content retention coverage needs verification | PARTIAL |
-| 27 | Private support complaints with image attachment, status, Admin reply and user history | No distinct support domain established in inspected module contracts | GAP |
+| 27 | Private support complaints with image attachment, status, Admin reply and user history | Support API and private case lifecycle are implemented; customer/artisan/admin Support Center UI is now integrated. Image attachments remain blocked by the media lifecycle/provider decision. | PARTIAL / MEDIA PROVIDER GATE |
 | 28–29 | Password/email/photo settings, permanent account deletion, public-profile visibility, dark/light theme; Arabic primary and English additional | Accounts/Customers and frontends exist; complete UX parity not verified | PARTIAL / OPEN |
 | 30 | Defined media size/format/compression/storage/upload constraints | ADR-005 explicitly defers media uploads and storage provider | CONFLICT / OPEN |
 | 31 | Backups, encryption, login abuse protection, monitoring, recovery, weak-network performance and device compatibility | Operations/security foundations exist; full acceptance requires evidence | PARTIAL |
