@@ -25,7 +25,7 @@
 | 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
 | 8 | Artisan name, profession, specialty, wilaya, municipality, phone, email; one profile Reel and up to 15 portfolio images | Artisans profile exists; ADR-005 defers media | PARTIAL / CONFLICT |
 | 9 | Public/private field-level profile visibility | Artisans and Accounts; exact field exposure needs audit | OPEN |
-| 10 | Artisan profile submission, Admin approval/rejection with reason and resubmission | Current Artisans module contract does not document approval state | GAP |
+| 10 | Artisan profile submission, Admin approval/rejection with reason and resubmission | Migration 0030 adds pending/approved/rejected states and review history; new profiles are private until approval, Admin has a review queue, rejection reason is mandatory, and artisans can resubmit. Existing profiles remain approved for continuity. | IMPLEMENTED IN SOURCE / PRODUCTION MIGRATION PENDING |
 | 11 | Deleting artisan profile removes dependent portfolio/Reel/comments consistently | Existing deletion behavior requires source and migration audit | OPEN |
 | 12–13 | Search by name, profession, wilaya, municipality and distance; manual location, optional customer GPS | ADR-004 allows optional coordinates but defers geocoding and distance ranking | CONFLICT / PARTIAL |
 | 14 | Reels from Artisans and Admin; one profile Reel plus a separate one-per-day artisan publishing limit | Reels module and current free active-Reel policy exist; daily quota requires verification | PARTIAL |
