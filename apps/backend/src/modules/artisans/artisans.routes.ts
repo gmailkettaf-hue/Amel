@@ -1,6 +1,5 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { ConflictError } from "@amal/errors";
 
 import { emptyInputSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
