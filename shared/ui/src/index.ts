@@ -306,31 +306,37 @@ export function SocialAuthButtons(props: {
     facebookNonce.current = "";
     setFacebookReady(false);
     setBusy(true); setError("");
-    window.FB.login(response => {
-      const credential = response.authResponse?.accessToken;
-      if (!credential) {
-        facebookNonce.current = nonce;
-        if (mounted.current) { setFacebookReady(true); setBusy(false); }
-        return;
-      }
-      void authenticate("/api/v1/accounts/social", {
-        provider: "facebook", credential, nonce,
-        roles: rolesKey.split(",") as SocialRole[],
-      }).then(session => onAuthenticated.current(session)).catch(reason => {
-        if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
-      }).finally(async () => {
-        if (!mounted.current) return;
-        setBusy(false);
-        try {
-          const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
-            method: "POST", body: JSON.stringify({ provider: "facebook" }),
-          });
-          if (mounted.current) { facebookNonce.current = challenge.nonce; setFacebookReady(true); }
-        } catch (reason) {
-          if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تجديد تحدي Facebook");
+    try {
+      window.FB.login(response => {
+        const credential = response.authResponse?.accessToken;
+        if (!credential) {
+          facebookNonce.current = nonce;
+          if (mounted.current) { setFacebookReady(true); setBusy(false); }
+          return;
         }
-      });
-    }, { scope: "email" });
+        void authenticate("/api/v1/accounts/social", {
+          provider: "facebook", credential, nonce,
+          roles: rolesKey.split(",") as SocialRole[],
+        }).then(session => onAuthenticated.current(session)).catch(reason => {
+          if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
+        }).finally(async () => {
+          if (!mounted.current) return;
+          setBusy(false);
+          try {
+            const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+              method: "POST", body: JSON.stringify({ provider: "facebook" }),
+            });
+            if (mounted.current) { facebookNonce.current = challenge.nonce; setFacebookReady(true); }
+          } catch (reason) {
+            if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تجديد تحدي Facebook");
+          }
+        });
+      }, { scope: "email" });
+    } catch (reason) {
+      facebookNonce.current = nonce;
+      setFacebookReady(true); setBusy(false);
+      setError(reason instanceof Error ? reason.message : "تعذر فتح نافذة Facebook");
+    }
   }
 
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
