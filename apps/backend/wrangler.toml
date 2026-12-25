@@ -37,6 +37,7 @@ name = "amal-backend"
 [env.production.vars]
 APP_ENV = "production"
 CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev"
+GOOGLE_CLIENT_ID = "940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com"
 
 [[env.production.d1_databases]]
 binding = "DB"
