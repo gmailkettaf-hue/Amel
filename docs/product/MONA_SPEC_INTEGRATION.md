@@ -185,3 +185,18 @@ This specification records approved Mona requirements and integration constraint
 ## 9. Detailed implementation map
 
 The full requirement-by-requirement status map and expanded conflict register are maintained in [MONA_AMEL_REQUIREMENTS_MATRIX.md](./MONA_AMEL_REQUIREMENTS_MATRIX.md). Read that matrix together with this specification before changing product behavior. The matrix records the initial source-review status and identifies the decisions that must remain unchanged until explicitly resolved.
+
+
+## 10. Superseding authentication decision — 2026-12-25
+
+This section records the product owner's later explicit decision and supersedes the email/password and legacy phone/OTP transition wording in sections 2.1 and 6 for the public authentication flow.
+
+- Google and Facebook are the only public registration and sign-in methods.
+- Phone is optional.
+- Passwords, email/password registration, phone OTP and SMS are not part of the public authentication flow.
+- Provider identities are keyed by immutable provider subject; email alone must not auto-link accounts.
+- Public signup may request only customer or artisan. Admin privileges remain server-side.
+- The accepted decision is [ADR-010: Google and Facebook Authentication](../decisions/ADR-010-google-facebook-auth.md).
+- The earlier email/password migration assessment is superseded and must not be implemented.
+- Provider configuration and real Google/Facebook user journeys remain verification gates; CI mocks do not prove live OAuth.
+- Production D1 migrations, secret changes and deployments require separate explicit approval.

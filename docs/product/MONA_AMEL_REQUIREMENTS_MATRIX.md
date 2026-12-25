@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1–2 | Social discovery, artisan portfolios, Reels, interactions, follows, favorites, messaging, ads and moderation, while retaining Amel marketplace functions | Existing six frontends and 13 backend modules; Requests, Quotes, Services and Reviews remain part of Amel | EXISTS / VERIFY |
 | 3 | Customer, Artisan and Admin roles with server-side authorization | Accounts, Customers, Artisans, Admin; fixed role guards | EXISTS / VERIFY |
-| 4 | Email/password account registration and login, unique email, password recovery, account editing and logout; no SMS verification | Accounts currently requires phone/OTP registration; login accepts email or phone for existing accounts | CONFLICT / GAP — approved target is email/password without SMS; preserve legacy phone/OTP accounts during transition |
+| 4 | Public registration/login via Google and Facebook only; optional phone; no password, SMS or OTP | ADR-010 accepted; social-auth routes, provider identities, nullable phone and frontend controls are merged | IMPLEMENTED / PROVIDER VALIDATION OPEN — Google real-user journey pending; Facebook configuration incomplete |
 | 5 | One stable identity per person; one artisan profile per account; prevent duplicates | Accounts owns identity; Artisans owns artisan_profiles | PARTIAL |
 | 6 | Customer photo, first/last name, email; editable profile; private favorites/follows/activity history | Customers currently owns profile preferences and addresses | GAP / PARTIAL |
 | 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
@@ -49,7 +49,7 @@
 ## Conflict register — decisions required before code changes
 
 ### C-01 — Authentication and identity — product decision resolved
-The user's previously approved Mona decision is authoritative: registration and login use email/password; email must be unique; password recovery, account-data editing, and logout are required; SMS/phone verification is not required. Amel currently requires phone/OTP at registration and supports email or phone login for existing accounts. Implement the email/password path without SMS as the target for Mona accounts, while preserving existing Amel phone/OTP accounts and their login compatibility during migration. Do not silently remove existing account access. The remaining engineering work is schema compatibility, account creation, recovery-token lifecycle, profile editing, logout/revocation semantics, and regression tests.
+The original Mona import proposed email/password, but the product owner later selected Google and Facebook as the only public registration/sign-in providers in accepted ADR-010. Phone is optional; passwords, SMS and phone OTP are not part of the public flow. Provider identities use immutable provider subjects and must not auto-link by email alone. This later decision supersedes the earlier email/password requirement and the associated migration assessment. Google and Facebook real-provider journeys remain verification gates.
 
 ### C-02 — Geographic distance search
 Mona requires distance-based artisan discovery and optional customer GPS. Amel ADR-004 explicitly defers distance ranking and geocoding for MVP, while allowing optional coordinate storage. Implementing distance ranking changes the accepted MVP boundary. Keep manual wilaya/municipality discovery available and do not introduce a paid maps/geocoding provider without approval.
@@ -100,19 +100,18 @@ Every row must eventually link to:
 
 No feature is COMPLETE merely because it is documented or a route exists.
 
-## C-01 implementation audit update — 2026-12-24
+## C-01 implementation audit update — superseded 2026-12-25
 
-Current source inspection confirms:
-- Email/password login already exists alongside legacy phone/password login.
-- Email uniqueness is enforced by the partial unique index added in migration `0019_user_email.sql`.
-- Registration still requires a phone number and phone OTP; it is not yet the approved email-only registration flow.
-- Logout already revokes the supplied refresh-token session.
-- Password recovery and account-profile editing endpoints are not present in the inspected Accounts routes.
-- The base `users.phone` column remains `NOT NULL UNIQUE` from migration `0003_accounts.sql`. Email-only registration therefore requires a carefully verified schema evolution; placeholder phone values are not acceptable.
+The earlier 2026-12-24 audit described an email/password and legacy phone/OTP target. That target was superseded by accepted ADR-010. The current public contract is Google and Facebook only, optional phone, and no password, SMS or phone OTP.
 
-**Implementation status:** email login and unique-email storage exist; email-only registration, password recovery, and account editing remain GAP/BLOCKED. Legacy phone/OTP behavior remains in place. No Accounts code or D1 migration was changed in this audit.
+- Social-auth routes, immutable provider identity storage, nullable phone support and frontend controls are merged into `main`.
+- Google provider configuration is present, but a real Google sign-in journey remains unverified.
+- Facebook provider configuration remains incomplete; do not present it as working.
+- Session refresh and logout remain supported.
+- Do not implement email/password registration, password recovery, or public phone/OTP routes.
+- The former [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) is superseded and explicitly not an active migration plan.
 
-See [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) for the required migration proof and implementation sequence.
+**Implementation status:** SOURCE IMPLEMENTED / LIVE PROVIDER VALIDATION OPEN.
 
 
 ## Easy-improvement progress — 2026-12-24
@@ -394,3 +393,8 @@ No app/workflow source was changed because doing so could trigger the push-based
 | Mux credentials | Production Worker has Mux secret bindings; no credential values were read. Upload activation remains guarded off by default in source. | CREDENTIALS PRESENT / FEATURE NOT APPROVED |
 
 Production migration/deployment is not authorized by this audit. No database or Cloudflare configuration was changed.
+
+
+## Authentication decision supersession — 2026-12-25
+
+ADR-010 is the authoritative product decision and supersedes the earlier C-01 email/password target and row 4 wording. Google and Facebook are the only public sign-in/registration providers; phone is optional; no password, SMS or phone OTP is required. The former email/password migration plan is superseded. Source implementation is merged, but live Google sign-in still requires a real user journey and Facebook configuration remains incomplete. A green mocked E2E run is not proof of OAuth provider operation.

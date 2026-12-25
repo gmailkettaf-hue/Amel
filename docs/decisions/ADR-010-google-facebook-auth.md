@@ -1,6 +1,6 @@
 # ADR-010: Google and Facebook Authentication
 
-- **Status:** Accepted product decision; implementation pending validation
+- **Status:** Accepted product decision; source implementation merged; live provider validation pending
 - **Date:** 2026-12-25
 - **Scope:** Public account registration and sign-in for Amal
 
@@ -15,21 +15,32 @@
 8. Production migrations, secrets and deployments require separate explicit approval.
 
 ## Consequences
-- The user has confirmed there are no existing accounts to preserve. No synthetic phone values are allowed.
+- The product owner has confirmed there are no existing customer/artisan accounts to preserve. No synthetic phone values are allowed.
 - Phone is nullable in the social-account schema; session types allow a null phone.
 - Public legacy registration/login/OTP routes are retired. Session refresh and logout remain.
 - The selected Google Identity Services flow uses popup credentials and authorized JavaScript origins.
-- A successful source edit is not proof of production readiness. The complete migration chain and real provider journeys must be validated.
+- A successful source edit or mocked E2E test is not proof of live provider operation.
 
 ## Current implementation
 See [the authentication roadmap](../architecture/google-facebook-auth-production-roadmap.md).
 
-- Backend Google JWKS verification: implemented in source, untested.
-- Facebook server-side token verification: implemented in source, untested.
-- Server-issued five-minute, provider-scoped, single-use nonce challenges: implemented in source, migration not applied.
-- Customer, Artisan, Admin, Advertising and Reels social sign-in controls: implemented in source, real provider configuration/testing pending.
-- Public phone/password/OTP routes: removed from the accounts router.
-- Legacy hardcoded phone-based owner promotion: removed; verified Google email allowlist is the only bootstrap path.
-- Migrations 0025 and 0026: committed, not applied.
-- Automated tests/build/CI: typecheck and lint fixes are committed; latest full CI run remains pending.
-- Staging/production deployment: not authorized.
+- Backend Google JWKS verification and Facebook server-side token verification are implemented in source.
+- Server-issued five-minute, provider-scoped, single-use nonce challenges are implemented.
+- Customer, Artisan, Admin, Advertising and Reels social sign-in controls are implemented.
+- Public phone/password/OTP routes are removed from the accounts router.
+- Legacy hardcoded phone-based owner promotion is removed; verified Google email allowlisting is the owner bootstrap path.
+- Migrations `0025_social_auth.sql`, `0026_social_auth_nonces.sql`, and `0027_nullable_user_phone.sql` are recorded as applied to production D1.
+- Migration `0028_social_auth_rate_limits.sql` is merged to `main` but remains unapplied to production D1; it must be included in a separately approved, coordinated release.
+- Google Client ID configuration is present in the five login-enabled Pages apps and the Worker configuration. This does not prove a successful live Google login; the deployed Worker must also be brought to a compatible version through an approved release.
+- Facebook remains incomplete: the Meta app is in Development mode and the Facebook Worker secrets/public Pages IDs were absent at the last configuration review. Do not present Facebook sign-in as operational.
+- GitHub Actions run `51837029625` passed typecheck, lint, validation scripts, architecture validation, unit/integration tests, Playwright E2E, all workspace builds and six-app PWA checks. Its provider journeys are mocked and do not validate live Google/Facebook OAuth.
+- Staging/production deployment, secret changes and additional production migrations remain unauthorized without separate explicit approval.
+
+## Remaining release gates
+1. Complete a real Google sign-in journey against a compatible deployed Worker, including cancellation, expired/replayed challenge, role selection, refresh and logout.
+2. Configure the Meta App ID/App Secret and corresponding public Pages IDs; move the Meta app to Live only through the owner's authorized Meta workflow.
+3. Apply migration `0028` only in an explicitly approved release with the required schema/deployment coordination.
+4. Verify staging/production runtime and schema parity from the same approved commit.
+5. Obtain separate explicit approval before any staging/production migration, secret mutation or deployment.
+
+**Do not describe authentication as fully connected until real provider sign-in tests succeed.**
