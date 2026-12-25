@@ -224,8 +224,8 @@ export class AccountsRepository {
       results[3].meta.changes === 1;
   }
 
-  async ensurePreconfiguredOwnerRoleByVerifiedEmail(userId: string): Promise<boolean> {
-    const email = "gmailkettaf@gmail.com";
+  async ensureOwnerRoleByVerifiedEmail(userId: string, email: string): Promise<boolean> {
+    const normalizedEmail = email.trim().toLowerCase();
     const now = Date.now();
     const results = await retrySqliteBusy(() => this.db.batch([
       this.db.prepare(`
@@ -235,7 +235,7 @@ export class AccountsRepository {
         WHERE id = ? AND email = ? AND status = 'active'
           AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_lock WHERE singleton = 1)
         LIMIT 1
-      `).bind(now, userId, email),
+      `).bind(now, userId, normalizedEmail),
       this.db.prepare(`
         INSERT INTO user_roles (user_id, role, assigned_at)
         SELECT owner_user_id, 'super_admin', ?
