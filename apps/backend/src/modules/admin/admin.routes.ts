@@ -82,7 +82,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const input=c.get("validatedInput") as z.infer<typeof accountRolesSchema>,adminId=c.get("auth").userId,now=Date.now();
   const account=await getAccountById(c.env.DB,id);
   if(!account)throw new NotFoundError("Account not found");
-  if(account.user.status!=="active"||account.user.phone_verified_at===null)throw new ConflictError("Only active, phone-verified accounts can receive role changes");
+  if(account.user.status!=="active")throw new ConflictError("Only active accounts can receive role changes");
   const current=account.roles;
   if(current.includes("super_admin"))throw new ForbiddenError("The super administrator role is immutable here");
   if([...input.roles].sort().join(",")===current.join(","))return c.json({id,roles:current,changed:false});
@@ -101,7 +101,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   if(!account)throw new NotFoundError("Account not found");
   if(id===adminId&&input.status==="suspended")throw new ForbiddenError("You cannot suspend your own administrator account");
   if(account.roles.includes("super_admin"))throw new ForbiddenError("Super administrator accounts cannot be suspended here");
-  if(input.status==="active"&&account.user.phone_verified_at===null)throw new ConflictError("An account must complete phone verification before reactivation");
+  
   if(account.user.status==="pending_verification")throw new ConflictError("Pending verification accounts cannot be activated or suspended through this action");
   if(account.user.status===input.status)return c.json({id,status:input.status,changed:false});
   const results=await executeAdminBatch(c.env.DB,[
