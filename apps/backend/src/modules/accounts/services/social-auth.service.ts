@@ -60,7 +60,7 @@ async function getGoogleJwks(): Promise<JsonWebKey[]> {
     throw new ServiceUnavailableError("Google signing keys response is invalid");
   }
   const cacheControl = response.headers.get("Cache-Control") ?? "";
-  const maxAge = Number(cacheControl.match(/max-age=(\\d+)/i)?.[1] ?? 300);
+  const maxAge = Number(cacheControl.match(/max-age=(\d+)/i)?.[1] ?? 300);
   googleJwksCache = { keys: body.keys, expiresAt: Date.now() + Math.min(Math.max(maxAge, 60), 3600) * 1000 };
   return body.keys;
 }
