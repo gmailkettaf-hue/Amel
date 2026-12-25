@@ -40,17 +40,13 @@ export const refreshSchema = z.object({
 export const logoutSchema = refreshSchema;
 export const emptyInputSchema = z.object({}).strict();
 
-export type RegisterInput = z.infer<typeof registerSchema>;
-export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
-export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
-export type RefreshInput = z.infer<typeof refreshSchema>;
-
 export const blockUserSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 }).strict();
 
-export type BlockUserInput = z.infer<typeof blockUserSchema>;
+export const socialNonceSchema = z.object({
+  provider: z.enum(["google", "facebook"]),
+}).strict();
 
 export const socialAuthSchema = z.object({
   provider: z.enum(["google", "facebook"]),
@@ -60,4 +56,11 @@ export const socialAuthSchema = z.object({
     .refine(values => new Set(values).size === values.length, "Duplicate roles are not allowed"),
 }).strict();
 
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RefreshInput = z.infer<typeof refreshSchema>;
 export type SocialAuthInput = z.infer<typeof socialAuthSchema>;
+export type SocialNonceInput = z.infer<typeof socialNonceSchema>;
+export type BlockUserInput = z.infer<typeof blockUserSchema>;
