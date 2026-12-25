@@ -54,6 +54,41 @@ function mockDashboard() {
 beforeEach(() => {
   vi.mocked(restoreSession).mockResolvedValue(null);
   vi.mocked(api).mockResolvedValue({ cases: [], notifications: [] } as never);
+
+  it("creates an admin-managed artisan with a separate directory address and no phone number", async () => {
+    const user = userEvent.setup();
+    const categories = [{ id: "cat-electric", nameAr: "الكهرباء", nameFr: "Electricite", slug: "electricite", isActive: true }];
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async (path, init) => {
+      const p = String(path);
+      if (p === "/api/v1/admin/moderation") return { cases } as never;
+      if (p === "/api/v1/notifications") return { notifications } as never;
+      if (p === "/api/v1/admin/artisans") return { items: [] } as never;
+      if (p === "/api/v1/catalog/admin/categories") return { categories } as never;
+      if (p === "/api/v1/catalog/admin/items") return { items: [] } as never;
+      if (p === "/api/v1/admin/artisans" && init?.method === "POST") return { userId: "directory-1" } as never;
+      if (p.includes("/admin/metrics")) return metrics as never;
+      return {} as never;
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." });
+    await user.type(screen.getByLabelText("اسم الحرفي"), "حرفي سطيف");
+    await user.type(screen.getByLabelText("البلدية"), "العلمة");
+    await user.type(screen.getByLabelText("العنوان التفصيلي"), "حي 500 مسكن");
+    await user.selectOptions(screen.getByLabelText("التخصص / التصنيف"), "cat-electric");
+    await user.type(screen.getByLabelText("الخدمة الأولى"), "تركيب الكهرباء");
+    await user.click(screen.getByRole("button", { name: "إضافة الحرفي" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans", {
+      method: "POST",
+      body: JSON.stringify({
+        displayName: "حرفي سطيف", bio: null, commune: "العلمة", addressText: "حي 500 مسكن",
+        yearsExperience: 0,
+        initialOffering: { categoryId: "cat-electric", title: "تركيب الكهرباء", description: null, priceType: "quote" },
+      }),
+    }));
+    expect(await screen.findByText("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.")).toBeTruthy();
+  });
+
 });
 afterEach(() => cleanup());
 
