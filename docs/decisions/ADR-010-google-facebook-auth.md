@@ -1,0 +1,45 @@
+# ADR-010: Google and Facebook Authentication
+
+- **Status:** Accepted product decision; implementation blocked pending identity-schema proof
+- **Date:** 2026-12-25
+- **Scope:** Public account registration and sign-in for Amal
+
+## Context
+
+The current Accounts implementation is based on phone/password registration and OTP verification, with email/password login for accounts that already have an email. The product owner has since explicitly selected Google and Facebook as the public registration/sign-in methods and rejected mandatory phone collection and SMS/OTP for new accounts.
+
+The existing schema is incompatible with that decision because `users.phone` is `NOT NULL UNIQUE`, and several account services and responses assume a phone string.
+
+## Decision
+
+1. Google and Facebook are the approved public registration/sign-in providers.
+2. A new account must not require a phone number, password, SMS, or OTP.
+3. Phone remains an optional contact field. Existing phone-based accounts and their existing data must be preserved during migration; no synthetic phone values are permitted.
+4. Provider identities are keyed by the provider's immutable subject identifier, not by email.
+5. Provider identity verification occurs on the backend. Google tokens must be cryptographically verified and checked for issuer, audience, expiry, nonce and verified email. Facebook tokens must be validated server-side against Meta's provider contract.
+6. Public provider signup may assign only approved public roles (customer/artisan). Provider claims must never grant admin or super-admin privileges.
+7. Existing sessions, stable user IDs, roles, profiles and domain references must remain valid.
+8. Existing email/password and phone/OTP behavior is not silently deleted during the transition. Its retirement or grandfathering policy requires a separate explicit decision after the new provider journeys are verified.
+9. The selected Google integration uses Google Identity Services popup credentials posted to the backend. Under this flow, the Google Web Client's authorized JavaScript origins are required; a redirect URI is not required unless the implementation later changes to a redirect/code flow.
+10. Production migrations, secret changes and deployments require separate explicit approval.
+
+## Consequences
+
+- The earlier Mona email/password target documented in `docs/product/MONA_SPEC_INTEGRATION.md` and `docs/product/MONA_AMEL_REQUIREMENTS_MATRIX.md` is superseded for public registration/sign-in by this later owner decision. The supporting product documents must be reconciled during implementation.
+- The migration must support nullable phone values and a separate provider-identity relation while preserving legacy rows and foreign keys.
+- A safe migration cannot be assumed from source inspection alone. It must be proven against a disposable database created from the complete migration chain and representative dependent records.
+- No provider integration is complete until real Google and Facebook test identities create or resolve the intended internal account and receive the existing Amal session contract.
+
+## Implementation and verification
+
+See [Google and Facebook Authentication Production Roadmap](../architecture/google-facebook-auth-production-roadmap.md).
+
+Current status:
+- Product decision: **ACCEPTED**
+- Google Console JavaScript origin: **USER-CONFIRMED CONFIGURED**
+- Backend provider routes/verifiers: **NOT IMPLEMENTED**
+- Provider identity persistence: **NOT IMPLEMENTED**
+- Nullable-phone migration: **BLOCKED — isolated proof required**
+- Frontend provider controls: **NOT IMPLEMENTED**
+- Automated validation: **PAUSED BY USER INSTRUCTION**
+- Staging/production deployment: **NOT AUTHORIZED**
