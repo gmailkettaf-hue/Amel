@@ -51,14 +51,24 @@ export class SupportRepository {
     return results[0].meta.changes === 1 ? { id: messageId, status: nextStatus } : null;
   }
 
-  async setStatus(id: string, status: SupportStatus) {
+  async setStatus(id: string, status: SupportStatus, actorId: string) {
     const current = await this.db.prepare("SELECT status FROM support_cases WHERE id=?")
       .bind(id).first<{ status: SupportStatus }>();
     if (!current) return { exists: false, changed: false };
     if (current.status === status) return { exists: true, changed: false };
     const now = Date.now();
-    const result = await this.db.prepare("UPDATE support_cases SET status=?,updated_at=?,closed_at=CASE WHEN ?='closed' THEN ? WHEN ? IN ('open','pending_customer','pending_support') THEN NULL ELSE closed_at END WHERE id=? AND status=?")
-      .bind(status, now, status, now, status, id, current.status).run();
-    return { exists: true, changed: result.meta.changes === 1 };
+    const results = await this.db.batch([
+      this.db.prepare("UPDATE support_cases SET status=?,updated_at=?,closed_at=CASE WHEN ?='closed' THEN ? WHEN ? IN ('open','pending_customer','pending_support') THEN NULL ELSE closed_at END WHERE id=? AND status=?")
+        .bind(status, now, status, now, status, id, current.status),
+      this.db.prepare("INSERT INTO support_case_status_history(id,case_id,actor_id,from_status,to_status,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1")
+        .bind(ulid(), id, actorId, current.status, status, now),
+    ]);
+    return { exists: true, changed: results[0].meta.changes === 1 };
+  }
+
+  async statusHistory(id: string) {
+    const result = await this.db.prepare("SELECT id,case_id,actor_id,from_status,to_status,created_at FROM support_case_status_history WHERE case_id=? ORDER BY created_at ASC LIMIT 200")
+      .bind(id).all();
+    return result.results;
   }
 }
