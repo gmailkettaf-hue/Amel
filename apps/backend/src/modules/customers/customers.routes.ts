@@ -39,7 +39,7 @@ export function registerCustomerRoutes(app: Hono<AppEnv>): void {
       getAccountById(context.env.DB, artisanId),
       getArtisanProfile(context.env.DB, artisanId),
     ]);
-    if (!account || account.user.status !== "active" || !account.roles.includes("artisan") || !profile) {
+    if (!account || account.user.status !== "active" || !account.roles.includes("artisan") || !profile || profile.is_showcase) {
       throw new NotFoundError("Artisan not found");
     }
     const result = await context.env.DB.prepare(
