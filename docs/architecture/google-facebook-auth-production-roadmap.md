@@ -7,7 +7,7 @@
 - Phone is optional; no phone OTP, SMS, or password is required.
 - Public signup can request only `customer` and `artisan`.
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
-- No existing user accounts are expected. No synthetic phone values are created.
+- No synthetic phone values are created.
 
 ## Implemented and merged in `main`
 - Google ID tokens are verified server-side using Google's RS256 JWKS, issuer, audience, expiry, issued-at, verified-email and nonce claims.
@@ -38,7 +38,6 @@ The five sign-in apps now permit only the required Google Identity Services and 
 ## Database and release status
 - Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
 - Migration `0026_social_auth_nonces.sql` creates the nonce challenge store.
-- Neither migration has been applied to staging or production.
 - PR #40 was merged into `main` after CI run `51814537144` passed typecheck, lint, architecture validation, unit/integration tests, end-to-end browser tests, workspace builds, and PWA validation.
 - No production secret was changed and no deployment was made.
 
@@ -53,8 +52,14 @@ The five sign-in apps now permit only the required Google Identity Services and 
 
 **Do not mark authentication 100% complete until every gate above has evidence.**
 
-
 ## Read-only production audit (2026-12-25)
 - The production Worker `amal-backend` has the Google Web Client ID configured. The Facebook App ID, Facebook App Secret, and `OWNER_BOOTSTRAP_EMAIL` are not present in its current bindings/secrets. An `OWNER_BOOTSTRAP_SECRET` exists, but the merged implementation reads `OWNER_BOOTSTRAP_EMAIL`; these are not interchangeable.
-- Production D1 currently records migrations only through `0024_paddle_subscriptions.sql` in the inspected migration history. Tables `user_identities` and `social_auth_nonces` are absent; only the existing `users` table was found among the three inspected auth tables. Migrations `0025_social_auth.sql` and `0026_social_auth_nonces.sql` have not been applied.
-- This audit used read-only Cloudflare API calls. No production database or Worker configuration was changed.
+- Production D1 records migrations through `0024_paddle_subscriptions.sql`. Tables `user_identities` and `social_auth_nonces` are absent; migrations `0025_social_auth.sql` and `0026_social_auth_nonces.sql` are not applied.
+- **Critical migration blocker:** a read-only count found one existing production user, two role rows (`admin` and `super_admin`), one session, and one credential row. The migration `0025_social_auth.sql` currently rebuilds `users` by dropping the original table. Because several child tables reference `users(id)` with `ON DELETE CASCADE`, this can delete the existing account's roles, session, credentials, and other dependent records. The migration must not be applied as written. Redesign it to preserve all existing dependent rows and prove it against an isolated copy before any environment is migrated.
+- Production `PRAGMA foreign_key_check` returned no violations. All audit queries were read-only; no production data or Worker configuration was changed.
+
+## Read-only staging audit (2026-12-25)
+- The configured staging D1 database is `amal-staging`. Its migration history currently ends at `0023`; `0024_paddle_subscriptions.sql`, `0025_social_auth.sql`, and `0026_social_auth_nonces.sql` are not recorded there.
+- Staging has zero rows in `users`, `user_roles`, and `artisan_profiles`; `PRAGMA foreign_key_check` returned no violations.
+- Staging is therefore not yet a valid migration rehearsal for the current production state: it is behind the production migration history and does not contain the existing production account/dependent-row shape. Bring its schema up to date only after reconciling the migration history, then test with synthetic representative legacy rows in an isolated database.
+- The staging audit was read-only. No staging or production migration was applied, and no Worker configuration or deployment was changed.
