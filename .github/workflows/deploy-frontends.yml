@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-and-deploy-core:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_production_deploy == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_production_deploy == true && github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
