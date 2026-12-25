@@ -35,6 +35,8 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("fetch", event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
+  // Standalone legal documents must be served directly, never replaced by the SPA shell.
+  if (request.mode === "navigate" && url.pathname.endsWith(".html") && url.pathname !== "/index.html") return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => response.ok ? response : caches.open(CACHE_NAME).then(cache => cache.match("/index.html")).then(cached => cached || response)).catch(() => caches.open(CACHE_NAME).then(cache => cache.match("/index.html")).then(cached => cached || Response.error())));
     return;
