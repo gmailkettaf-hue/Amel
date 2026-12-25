@@ -150,21 +150,23 @@ export class AccountsService {
     meta: RequestMeta,
     now: number,
   ): Promise<{ challengeId: string; expiresAt: number; debugCode?: string }> {
+    const phone = user.phone;
+    if (!phone) throw new BadRequestError("A phone number is required for OTP verification");
     if (!this.otpSender.available) {
       throw new ServiceUnavailableError("Production OTP delivery is not configured");
     }
-    await this.recordAttempt(user.phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
+    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
     const challengeId = ulid();
     const expiresAt = now + OTP_TTL_MS;
     await this.repository.createVerification({
       id: challengeId,
       userId: user.id,
-      phone: user.phone,
+      phone,
       tokenHash: await hashOpaqueToken(DEVELOPMENT_OTP_CODE),
       expiresAt,
       now,
     });
-    const debugCode = await this.otpSender.send(user.phone, DEVELOPMENT_OTP_CODE);
+    const debugCode = await this.otpSender.send(phone, DEVELOPMENT_OTP_CODE);
     return {
       challengeId,
       expiresAt,
