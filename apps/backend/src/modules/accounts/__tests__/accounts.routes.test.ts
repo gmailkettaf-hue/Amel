@@ -83,6 +83,8 @@ describe("Accounts HTTP routes", () => {
     expect(challenge.expiresAt).toBeGreaterThan(Date.now());
 
     const payload = { provider: "google", credential: "not.a.valid.jwt", nonce: challenge.nonce, roles: ["customer"] };
+    const providerMismatch = await jsonRequest("/api/v1/accounts/social", { ...payload, provider: "facebook" });
+    expect(providerMismatch.status).toBe(401);
     const invalidCredential = await jsonRequest("/api/v1/accounts/social", payload);
     expect(invalidCredential.status).toBe(401);
     const replay = await jsonRequest("/api/v1/accounts/social", payload);
@@ -101,7 +103,9 @@ describe("Accounts HTTP routes", () => {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     }, workerEnv);
     expect(me.status).toBe(200);
-    expect((await me.json() as { id: string }).id).toBe(session.user.id);
+    const profile = await me.json() as { id: string; phone: string | null };
+    expect(profile.id).toBe(session.user.id);
+    expect(profile.phone).toBeNull();
 
     const refresh = await jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken });
     expect(refresh.status).toBe(200);
