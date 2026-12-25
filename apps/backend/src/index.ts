@@ -13,7 +13,7 @@ import { registerServiceRoutes } from "./modules/services";
 import { registerReviewRoutes } from "./modules/reviews";
 import { registerMessagingRoutes } from "./modules/messaging";
 import { registerNotificationRoutes, consumeOutboxNotifications } from "./modules/notifications";
-import { registerAdminRoutes } from "./modules/admin";
+import { registerAdminRoutes } from "./modules/admin";\nimport { registerPaddleRoutes } from "./modules/billing";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
@@ -38,7 +38,7 @@ registerServiceRoutes(app);
 registerReviewRoutes(app);
 registerMessagingRoutes(app);
 registerNotificationRoutes(app);
-registerAdminRoutes(app);
+registerAdminRoutes(app);\nregisterPaddleRoutes(app);
 
 export default {
   fetch: app.fetch,
