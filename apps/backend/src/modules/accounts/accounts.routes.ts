@@ -4,6 +4,7 @@ import {
   blockUserSchema,
   emptyInputSchema,
   loginSchema,
+  socialAuthSchema,
   logoutSchema,
   refreshSchema,
   registerSchema,
@@ -11,6 +12,7 @@ import {
   verifyOtpSchema,
   type BlockUserInput,
   type LoginInput,
+  type SocialAuthInput,
   type RefreshInput,
   type RegisterInput,
   type RequestOtpInput,
@@ -20,6 +22,7 @@ import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
+import { SocialAuthService } from "./services/social-auth.service";
 
 function requestMeta(context: Context<AppEnv>) {
   // Cloudflare overwrites CF-Connecting-IP at the trusted edge. Do not fall back
@@ -41,6 +44,12 @@ function userIdParam(context: Context<AppEnv>): string {
 
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
+
+  app.post(`${base}/social`, validateInput(socialAuthSchema), async context => {
+    const input = context.get("validatedInput") as SocialAuthInput;
+    const result = await new SocialAuthService(context.env.DB, context.env).authenticate(input, requestMeta(context));
+    return context.json(result, 200);
+  });
 
   app.post(`${base}/register`, validateInput(registerSchema), async context => {
     const result = await service(context).register(
