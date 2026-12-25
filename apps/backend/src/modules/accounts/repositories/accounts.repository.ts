@@ -3,7 +3,7 @@ import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 
 export interface AccountRow {
   id: string;
-  phone: string;
+  phone: string | null;
   display_name: string;
   status: "pending_verification" | "active" | "suspended";
   phone_verified_at: number | null;
@@ -385,7 +385,7 @@ export class AccountsRepository {
       FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id
       GROUP BY u.id ORDER BY u.created_at DESC LIMIT 100
     `).all<{
-      id:string; phone:string; email:string|null; display_name:string; status:string;
+      id:string; phone:string|null; email:string|null; display_name:string; status:string;
       phone_verified_at:number|null; created_at:number; roles:string;
     }>();
     return result.results;
