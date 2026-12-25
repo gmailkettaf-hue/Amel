@@ -299,6 +299,27 @@ describe("admin DOM workflows", () => {
   });
 
 
+  it("rejects an artisan profile with a recorded reason", async () => {
+    const user = userEvent.setup();
+    const pending = [{ user_id: "artisan-pending-1", display_name: "حرفي جديد", bio: "سباك", commune: "سطيف", years_experience: 3, created_at: 1700000000000 }];
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/artisans/review-queue")) return { items: pending } as never;
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByText("حرفي جديد")).toBeTruthy();
+    await user.type(screen.getByLabelText("سبب الرفض (إلزامي عند الرفض)"), "يرجى استكمال بيانات الخبرة");
+    await user.click(screen.getByRole("button", { name: "رفض مع السبب" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(
+      "/api/v1/admin/artisans/artisan-pending-1/review",
+      { method: "PATCH", body: JSON.stringify({ decision: "reject", reason: "يرجى استكمال بيانات الخبرة" }) },
+    ));
+    expect(await screen.findByText("تم رفض الملف وتسجيل سبب الرفض.")).toBeTruthy();
+  });
+
   it("keeps the admin dashboard available when the Reels queue fails", async () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockImplementation(async path => {
