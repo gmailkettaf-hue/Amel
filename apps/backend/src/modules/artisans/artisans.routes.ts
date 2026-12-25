@@ -24,6 +24,19 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
   });
 
 
+ app.get("/api/v1/artisans/:id", async c => {
+  const artisanId = idParam(c);
+  const artisan = await c.env.DB.prepare(
+    "SELECT p.user_id,p.display_name,p.bio,p.commune,p.years_experience,p.is_available,p.is_showcase FROM artisan_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)",
+  ).bind(artisanId).first();
+  if (!artisan) return c.json({ status: 404, title: "Artisan not found" }, 404);
+  const offerings = await c.env.DB.prepare(
+    "SELECT id AS offering_id,category_id,item_id,title,description,price_min,price_max,price_type FROM artisan_service_offerings WHERE artisan_id=? AND is_active=1 ORDER BY created_at DESC LIMIT 50",
+  ).bind(artisanId).all();
+  if (!offerings.results.length) return c.json({ status: 404, title: "Artisan not found" }, 404);
+  return c.json({ artisan, offerings: offerings.results });
+ });
+
  const adminAuth=accountsAuth.requireAuth(),adminRole=accountsAuth.requireRole(["admin","super_admin"]),adminPermission=accountsAuth.requirePermission("admin:moderation:manage");
  app.get("/api/v1/admin/artisans/review-queue",adminAuth,adminRole,adminPermission,validateInput(emptyInputSchema,"none"),async c=>c.json({items:await svc(c).listPendingReviews()}));
  app.patch("/api/v1/admin/artisans/:id/review",adminAuth,adminRole,adminPermission,validateInput(artisanReviewSchema),async c=>{
