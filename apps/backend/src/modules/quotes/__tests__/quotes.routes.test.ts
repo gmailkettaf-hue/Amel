@@ -52,7 +52,7 @@ async function jsonRequest(path: string, body: unknown, token?: string, idempote
   }, workerEnv);
 }
 
-async function createSocialSession(role: "customer" | "artisan") {
+async function createSocialSession(role: "customer" | "artisan", approveArtisan = true) {
   const userId = ulid();
   const now = Date.now();
   const refreshToken = createOpaqueToken();
@@ -69,6 +69,9 @@ async function createSocialSession(role: "customer" | "artisan") {
       .bind(userId, now, now));
   }
   await env.DB.batch(statements);
+  if (role === "artisan" && approveArtisan) {
+    await env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved' WHERE user_id=?").bind(userId).run();
+  }
   const access = await signAccessToken(userId, [role], workerEnv.JWT_SECRET, now);
   return { accessToken: access.token, user: { id: userId } };
 }
@@ -206,6 +209,26 @@ describe("Quote decision transaction", () => {
     ).bind(serviceId).first<{ total: number }>();
     expect(completedEvents?.total).toBe(2);
   }, 30_000);
+
+  it("blocks quote submission until an artisan profile is approved", async () => {
+    const customer = await createSocialSession("customer");
+    const artisan = await createSocialSession("artisan", false);
+    const createdRequest = await jsonRequest("/api/v1/requests", {
+      categoryId: "01ARZ3NDEKTSV4RRFFQ69G5F01",
+      itemId: "01ARZ3NDEKTSV4RRFFQ69G5G01",
+      title: "Pending artisan approval test",
+      description: "A pending artisan must not send a quote.",
+      commune: "El Eulma",
+    }, customer.accessToken);
+    expect(createdRequest.status).toBe(201);
+    const request = await createdRequest.json() as { id: string };
+    const quote = await jsonRequest("/api/v1/quotes", {
+      requestId: request.id,
+      amount: 1500,
+      description: "Pending profile quote",
+    }, artisan.accessToken, "01ARZ3NDEKTSV4RRFFQ69G5FAV");
+    expect(quote.status).toBe(403);
+  });
 
   it("does not persist an idempotency replay when the preceding mutation changed no rows", async () => {
     const key = "01ARZ3NDEKTSV4RRFFQ69G5FB0";
