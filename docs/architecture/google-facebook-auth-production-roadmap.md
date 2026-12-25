@@ -1,6 +1,6 @@
 # Amal — Google and Facebook authentication
 
-**Implementation status:** Source changes are in progress on `fix/social-auth-consistency`. This is not production-ready.
+**Implementation status:** Authentication changes were merged into `main` in PR #40 after the full CI workflow passed. This is not production-ready until external provider configuration, migration validation, and real-account tests are completed.
 
 ## Product contract
 - Google and Facebook are the only public sign-in and registration methods.
@@ -9,7 +9,7 @@
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
 - No existing user accounts are expected. No synthetic phone values are created.
 
-## Implemented in this branch
+## Implemented and merged in `main`
 - Google ID tokens are verified server-side using Google's RS256 JWKS, issuer, audience, expiry, issued-at, verified-email and nonce claims.
 - A server-issued, provider-scoped nonce challenge expires after five minutes and is consumed atomically once.
 - Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched. The JavaScript SDK uses Graph API `v27.0`.
@@ -39,7 +39,7 @@ The five sign-in apps now permit only the required Google Identity Services and 
 - Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
 - Migration `0026_social_auth_nonces.sql` creates the nonce challenge store.
 - Neither migration has been applied to staging or production.
-- GitHub Actions CI is running on this branch; the latest run must complete all typecheck, lint, migration-backed tests, browser tests and builds before merge.
+- PR #40 was merged into `main` after CI run `51814537144` passed typecheck, lint, architecture validation, unit/integration tests, end-to-end browser tests, workspace builds, and PWA validation.
 - No production secret was changed and no deployment was made.
 
 ## Required completion gates
@@ -48,7 +48,7 @@ The five sign-in apps now permit only the required Google Identity Services and 
 3. Run backend, shared UI, customer, artisan and admin typechecks/tests/builds; fix failures.
 4. Test both providers with real test accounts, including cancellation, wrong role, expired/replayed nonce, provider outage and session refresh/logout.
 5. Confirm owner bootstrap email is configured securely and can promote only the intended verified Google identity.
-6. Review PR and CI; merge only after checks pass.
+6. PR #40 is merged; retain the successful CI run as the code-validation evidence.
 7. Obtain separate explicit approval before applying staging/production migrations or deploying.
 
 **Do not mark authentication 100% complete until every gate above has evidence.**
