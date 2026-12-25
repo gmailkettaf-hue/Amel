@@ -170,7 +170,12 @@ export default function App() {
 
       <footer className="site-footer">
         <span className="footer-brand"><span>أ</span> أمال</span>
-        <span>اكتشف خدمات أمال</span>
+        <nav className="footer-legal-links" aria-label="روابط الموقع والسياسات">
+          <a href="/pricing.html">الأسعار والاشتراكات</a>
+          <a href="/terms.html">شروط الخدمة</a>
+          <a href="/privacy.html">سياسة الخصوصية</a>
+          <a href="/refunds.html">سياسة الاسترداد</a>
+        </nav>
         <span className="footer-caption">AMAL CORE · DISCOVER</span>
       </footer>
     </main>
