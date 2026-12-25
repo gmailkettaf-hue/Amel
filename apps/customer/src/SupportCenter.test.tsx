@@ -40,7 +40,7 @@ describe("SupportCenter", () => {
 
   it("lets an admin read cases, reply, and change case status", async () => {
     const user = userEvent.setup();
-    const request = vi.fn(async <T,>(path: string, init?: RequestInit): Promise<T> => {
+    const request = vi.fn(async <T,>(path: string, _init?: RequestInit): Promise<T> => {
       if (path === "/api/v1/admin/support/cases") return { cases: [supportCase] } as T;
       if (path.endsWith("/messages")) return { messages: [message] } as T;
       return {} as T;
