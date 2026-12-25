@@ -32,8 +32,36 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
 
   app.get(base, auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
-    const rows = await c.env.DB.prepare("SELECT * FROM conversations WHERE customer_id=? OR artisan_id=? ORDER BY COALESCE(last_message_at,0) DESC LIMIT 100").bind(userId, userId).all();
+    const rows = await c.env.DB.prepare("SELECT c.* FROM conversations c WHERE (c.customer_id=? OR c.artisan_id=?) AND NOT EXISTS (SELECT 1 FROM conversation_hidden h WHERE h.conversation_id=c.id AND h.user_id=?) ORDER BY COALESCE(c.last_message_at,0) DESC LIMIT 100").bind(userId, userId, userId).all();
     return c.json({ conversations: rows.results });
+  });
+
+
+  app.post(base + "/:id/hide", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
+    const userId = c.get("auth").userId ?? "";
+    const id = requireUlidParam(c, "id");
+    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
+      .bind(id).first<{ customer_id: string; artisan_id: string }>();
+    if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
+      return c.json({ status: 404, title: "Conversation not found" }, 404);
+    }
+    const result = await c.env.DB.prepare(
+      "INSERT OR IGNORE INTO conversation_hidden(conversation_id,user_id,hidden_at) VALUES(?,?,?)",
+    ).bind(id, userId, Date.now()).run();
+    return c.json({ hidden: true, changed: result.meta.changes === 1 });
+  });
+
+  app.delete(base + "/:id/hide", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
+    const userId = c.get("auth").userId ?? "";
+    const id = requireUlidParam(c, "id");
+    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
+      .bind(id).first<{ customer_id: string; artisan_id: string }>();
+    if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
+      return c.json({ status: 404, title: "Conversation not found" }, 404);
+    }
+    const result = await c.env.DB.prepare("DELETE FROM conversation_hidden WHERE conversation_id=? AND user_id=?")
+      .bind(id, userId).run();
+    return c.json({ hidden: false, changed: result.meta.changes === 1 });
   });
 
   app.get(base + "/:id/messages", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
