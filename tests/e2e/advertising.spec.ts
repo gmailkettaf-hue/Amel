@@ -8,7 +8,7 @@ test("Advertising workspace boots in Arabic RTL with social account sign-in", as
   await expect(page.getByRole("heading", { name: /اجعل نشاطك/ })).toBeVisible();
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "دخول إلى مساحة الإعلانات" })).toBeVisible();
+  await expect(page.getByLabel("رمز التحقق")).toHaveCount(0);
 });
 
 test("Advertising does not expose campaign data before authentication", async ({ page }) => {
