@@ -154,6 +154,13 @@ export class SocialAuthService {
       ).bind(now, identity.provider, identity.subject).run();
     }
 
+    // The preconfigured owner identity is promoted only after Google has verified the email.
+    if (identity.provider === "google" && identity.email === "gmailkettaf@gmail.com") {
+      await this.db.prepare("SELECT 1").first();
+      const { AccountsRepository } = await import("../repositories/accounts.repository");
+      await new AccountsRepository(this.db).ensurePreconfiguredOwnerRoleByVerifiedEmail(user.id);
+    }
+
     const roleRows = await this.db.prepare(
       "SELECT role FROM user_roles WHERE user_id = ? ORDER BY role",
     ).bind(user.id).all<{ role: string }>();
