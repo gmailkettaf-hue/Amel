@@ -301,7 +301,7 @@ describe("admin DOM workflows", () => {
 
   it("rejects an artisan profile with a recorded reason", async () => {
     const user = userEvent.setup();
-    const pending = [{ user_id: "artisan-pending-1", display_name: "حرفي جديد", bio: "سباك", commune: "سطيف", years_experience: 3, created_at: 1700000000000 }];
+    const pending = [{ userId: "artisan-pending-1", displayName: "حرفي جديد", bio: "سباك", commune: "سطيف", yearsExperience: 3, createdAt: 1700000000000 }];
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockImplementation(async path => {
       if (String(path).includes("/admin/moderation")) return { cases } as never;
