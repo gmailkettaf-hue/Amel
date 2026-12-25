@@ -1,18 +1,21 @@
 # Accounts Module
 
 ## 1. Purpose and ownership
-Root identity module. Owns account registration, phone verification, credentials, sessions, roles, atomic IP/account login throttling and global user blocks.
+Root identity module. Owns social account registration, provider identities, sessions, roles, social-auth challenge/rate limiting, and global user blocks.
 
 ## 2. Owned database tables
 - users
-- user_credentials
+- user_credentials (legacy schema retained where required by migration history; not a public password-login contract)
 - sessions
 - user_roles
-- verification_tokens
-- login_attempts
+- verification_tokens (legacy schema retained where required by migration history)
+- login_attempts (legacy schema retained where required by migration history)
 - user_blocks
 - owner_bootstrap_lock
 - owner_bootstrap_audit
+- social_auth_identities
+- social_auth_nonces
+- social_auth_rate_limits
 
 ## 3. Public API exports
 - registerAccountsRoutes(app)
@@ -28,23 +31,31 @@ Root identity module. Owns account registration, phone verification, credentials
 No other module may import this module's repositories or services.
 
 ## 4. Commands and queries
-Commands: register, request OTP, verify OTP, login, rotate refresh token, logout, block, unblock.
 
-Current verified authentication behavior:
-- Login accepts email/password and legacy phone/password.
-- Email is nullable on `users` and protected by a unique partial index.
-- Registration still requires phone/password and phone OTP verification.
-- Logout revokes the refresh-token session supplied by the caller.
-- Login attempts are reserved atomically against the per-IP and per-account ceilings in one D1 statement; successful attempts are marked after credential verification.
-- Password recovery and account-profile editing routes are not yet implemented.
+Commands:
+- issue a provider-scoped social-auth challenge
+- register/sign in with a verified Google or Facebook identity
+- add an allowed public role to an already-linked provider identity
+- rotate refresh token
+- logout/revoke the supplied refresh-token session
+- block and unblock a user
 
-The preconfigured owner identity is promoted to `super_admin` only after a successful password login. Promotion is restricted by the repository to the configured owner phone, an active account, a verified phone, and the singleton bootstrap lock; ordinary accounts cannot receive this role through login. Owner promotion is audited.
+Current public authentication contract:
+- Google and Facebook are the only public registration/sign-in methods.
+- Phone is optional and may be null.
+- No password, email/password login, phone OTP, or SMS is part of the public auth flow.
+- Provider identities are keyed by immutable provider subject. Email alone must never auto-link accounts.
+- Public signup may request only customer or artisan. Admin/super-admin roles are never accepted from client-supplied roles.
+- Google ID tokens are verified server-side against JWKS and required claims, including the server-issued nonce.
+- Facebook access tokens are validated server-side with Meta's debug-token endpoint and matching app/user identity. The one-time server challenge is consumed, but Facebook's access token does not carry Google's ID-token nonce claim.
+- Refresh and logout remain server-side session operations.
 
-Queries: current account, account by ID, role set, block relationship.
+The owner bootstrap path is separate from public signup. It requires the configured, verified Google email allowlist and matching bootstrap lock/audit/super-admin state. No client-selected role can grant owner privileges.
+
+Queries: current account, account by ID, role set, block relationship, account metrics, and admin account listing.
 
 ## 5. Domain events
 - Accounts.UserRegistered
-- Accounts.UserVerified
 - Accounts.UserBlocked
 - Accounts.UserUnblocked
 - Accounts.UserRolesChanged
@@ -55,36 +66,44 @@ Events are appended through shared/events and committed in the same D1 batch as 
 ## 6. Dependencies and allowed cross-module calls
 - Depends on shared/auth, shared/errors, shared/events, shared/logging and shared/schemas.
 - Does not depend on any other business module.
-- Password hashing follows ADR-001. OTP delivery is abstracted by OtpSender; deterministic OTP is dev/test only under ADR-002.
+- Provider verification is server-side. Provider secrets must never be exposed to frontend build variables.
 - No dynamic permissions tables in MVP. Roles are the fixed shared enum.
 
-## 7. Email/password integration — implementation status
-The approved additive target is email/password registration and login without SMS, while preserving existing phone/OTP accounts.
+## 7. Authentication configuration and release gates
 
-Current blocker: migration `0003_accounts.sql` defines `users.phone` as `NOT NULL UNIQUE`; `0019_user_email.sql` only adds nullable email and its unique index. The user row, repository types, account response, login throttling, and owner-bootstrap logic still assume a phone value. Do not use synthetic phone values or remove legacy phone/OTP behavior.
+Public Pages build variables:
+- `VITE_GOOGLE_CLIENT_ID`
+- `VITE_FACEBOOK_APP_ID`
 
-The migration and implementation prerequisites are documented in [Email/Password Registration — Safe Migration Assessment](../../../../../docs/architecture/email-password-registration-migration.md). Email-only registration remains BLOCKED until the schema strategy is proven against an isolated database containing the complete migration chain and representative dependent rows.
+Worker-side configuration:
+- `GOOGLE_CLIENT_ID`
+- `FACEBOOK_APP_ID`
+- `FACEBOOK_APP_SECRET`
+- protected `OWNER_BOOTSTRAP_EMAIL` allowlist
+
+Configuration presence alone does not prove successful authentication. Real Google and Facebook sign-in, cancellation, expired/replayed challenges, provider outage, role selection, refresh and logout must be verified. Facebook must not be presented as working until its Meta app and Worker configuration are complete.
+
+Production migration, secret mutation, and deployment require separate explicit approval.
 
 ## 8. Test plan and Definition of Done
-- Existing tests: password hash/verify, JWT sign/verify, phone normalization, rate limits, concurrent cross-IP account throttling and role guards.
-- Existing D1 integration: registration atomicity, duplicate phone conflict, OTP expiry/attempt lock, session rotation/revocation, block uniqueness.
-- Existing endpoint tests: success and 400/401/403/404/409/422/429 paths where applicable.
+- Google ID-token verification: issuer, audience, expiry, issued-at, verified email and nonce.
+- Facebook token validation: app ID, token validity and matching /me user ID; challenge replay rejection.
+- Provider mismatch, malformed/expired credentials, expired/replayed challenge, and provider outage.
+- Challenge rate limit: 10 attempts per provider/action/IP per 15-minute window; hashed keys only.
+- New social account with null phone; no synthetic phone values.
+- Existing provider identity adds only allowed public roles; no privilege escalation.
+- Owner bootstrap requires verified allowlisted Google identity and matching bootstrap audit/lock.
+- Session refresh rotation, logout revocation, stale-token rejection and account status/role freshness.
 - D1 tests use isolated Workers test storage and apply all migrations before each test file.
-- Additional required tests: email-only registration, unique-email race, legacy phone/OTP regression, email login, password-recovery token expiry/single-use, account-data editing, and logout token reuse rejection.
-- DoD: all owned tables are migrated; all public endpoints validate with Zod; auth guards are ordered correctly; outbox events are batched with writes; no cross-module SQL; tests, typecheck, lint, architecture validation and build pass.
+- DoD: all owned tables are migrated; public endpoints validate with Zod; auth guards are ordered correctly; outbox events are batched with writes; no cross-module SQL; tests, typecheck, lint, architecture validation and build pass.
 
-
-## Security review notes — 2026-12-24
-
+## Security review notes
 - The auth guard revalidates active account status and current role assignments from D1 on each authenticated request rather than trusting stale JWT role claims.
 - Session rotation is a conditional D1 batch that consumes the old refresh session before inserting the replacement; logout revokes by refresh-token hash.
-- Production OTP delivery remains intentionally unavailable until a real provider is configured. The fixed development code is gated to dev/test or an explicit staging bypass.
-- D1 login/OTP throttles exist. Cloudflare edge rate-limit rules are not verified by this source document.
-- Automated tests remain paused; these are source observations, not runtime certification.
+- Public password/OTP routes are retired. Legacy schema objects may remain for migration compatibility but are not public login methods.
+- D1-backed social-auth throttles exist. Cloudflare edge rate-limit rules are not verified by this source document.
 
-
-## Admin command guarantees — 2026-12-24
-
-- Admin role changes are prepared by Accounts and can only replace roles for an active, phone-verified, non-super-admin account. The prepared statements remain composable with Admin-owned audit statements in one D1 batch.
+## Admin command guarantees
+- Admin role changes are prepared by Accounts and can only replace roles for an active, eligible, non-super-admin account. The prepared statements remain composable with Admin-owned audit statements in one D1 batch.
 - Role replacement handles accounts that currently have no role rows without relying on the previous DELETE row count; all role inserts independently recheck the account invariant and super-admin exclusion.
 - Account status changes are conditional on the previously read status and exclude super-admin accounts. Both commands append their Accounts-owned Outbox event in the same batch.
