@@ -6,6 +6,7 @@ Owns private customer/artisan support cases and their message history. This is d
 ## Owned tables
 - support_cases
 - support_case_messages
+- support_case_status_history
 
 ## API
 - `POST /api/v1/support/cases` creates a case with its first message.
