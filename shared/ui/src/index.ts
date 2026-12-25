@@ -178,6 +178,7 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, {
 
 
 type SocialRole = "customer" | "artisan";
+type SocialProvider = "google" | "facebook";
 type GoogleIdentityCredential = { credential: string };
 type FacebookLoginResponse = { authResponse?: { accessToken?: string } };
 type GoogleIdentityApi = {
@@ -222,6 +223,7 @@ function loadExternalScript(id: string, src: string): Promise<void> {
 
 export function SocialAuthButtons(props: {
   roles: SocialRole[];
+  providers?: SocialProvider[];
   disabled?: boolean;
   onAuthenticated: (session: AmalSession) => void;
 }) {
@@ -233,13 +235,15 @@ export function SocialAuthButtons(props: {
   const mounted = React.useRef(true);
   const onAuthenticated = React.useRef(props.onAuthenticated);
   const rolesKey = props.roles.join(",");
+  const providersKey = (props.providers ?? ["google", "facebook"]).join(",");
+  const providers = providersKey.split(",") as SocialProvider[];
 
   React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   React.useEffect(() => {
     let active = true;
-    if (!GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
+    if (!providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
     const configureGoogle = async () => {
       await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
       const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
@@ -275,11 +279,11 @@ export function SocialAuthButtons(props: {
       if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
     });
     return () => { active = false; };
-  }, [rolesKey]);
+  }, [rolesKey, providersKey]);
 
   React.useEffect(() => {
     let active = true;
-    if (!FACEBOOK_WEB_APP_ID) return () => { active = false; };
+    if (!providers.includes("facebook") || !FACEBOOK_WEB_APP_ID) return () => { active = false; };
     void (async () => {
       try {
         await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
@@ -294,7 +298,7 @@ export function SocialAuthButtons(props: {
       }
     })();
     return () => { active = false; };
-  }, [rolesKey]);
+  }, [rolesKey, providersKey]);
 
   function signInWithFacebook() {
     if (props.disabled || busy) return;
@@ -340,9 +344,9 @@ export function SocialAuthButtons(props: {
   }
 
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
-    GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
-      React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة."),
-    FACEBOOK_WEB_APP_ID ? React.createElement("button", {
+    providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
+      React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
+    providers.includes("facebook") ? (FACEBOOK_WEB_APP_ID ? React.createElement("button", {
       type: "button", className: "primary social-facebook-button",
       disabled: busy || props.disabled || !facebookReady,
       onClick: signInWithFacebook,
