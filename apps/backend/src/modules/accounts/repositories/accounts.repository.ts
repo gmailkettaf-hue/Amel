@@ -93,8 +93,8 @@ export class AccountsRepository {
 
   async createAdminManagedArtisan(input: { id: string; displayName: string; now: number }): Promise<void> {
     await retrySqliteBusy(() => this.db.batch([
-      this.db.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, NULL, ?, 'active', ?, ?)")
-        .bind(input.id, input.displayName, input.now, input.now),
+      this.db.prepare("INSERT INTO users (id, phone_legacy, phone, display_name, status, created_at, updated_at) VALUES (?, ?, NULL, ?, 'active', ?, ?)")
+        .bind(input.id, `legacy-admin:${input.id}`, input.displayName, input.now, input.now),
       this.db.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'artisan', ?)")
         .bind(input.id, input.now),
       ...publishOutbox(this.db, {
