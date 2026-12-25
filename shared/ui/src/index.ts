@@ -351,7 +351,7 @@ export function SocialAuthButtons(props: {
       disabled: busy || props.disabled || !facebookReady,
       onClick: signInWithFacebook,
     }, facebookReady ? "المتابعة باستخدام Facebook" : "جارٍ تجهيز Facebook…") :
-      React.createElement("p", { className: "muted" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة."),
+      React.createElement("p", { className: "muted" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة.")) : null,
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
     busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ تسجيل الدخول…") : null,
   );
