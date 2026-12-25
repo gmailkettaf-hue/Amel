@@ -5,6 +5,17 @@ import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 
 type Provider = "google" | "facebook";
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 type PublicRole = "customer" | "artisan";
 
 interface VerifiedIdentity {
@@ -162,7 +173,33 @@ async function verifyFacebookCredential(token: string, env: Env): Promise<Verifi
 export class SocialAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
 
-  async authenticate(input: SocialAuthInput, meta: RequestMeta) {
+  async issueChallenge(provider: Provider): Promise<{ nonce: string; expiresAt: number }> {
+    const random = new Uint8Array(32);
+    crypto.getRandomValues(random);
+    const nonce = encodeBase64Url(random);
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+    await this.db.batch([
+      this.db.prepare(
+        "INSERT INTO social_auth_nonces (nonce_hash, provider, expires_at, created_at) VALUES (?, ?, ?, ?)",
+      ).bind(await sha256Hex(nonce), provider, expiresAt, now),
+      this.db.prepare(
+        "DELETE FROM social_auth_nonces WHERE expires_at <= ? OR consumed_at IS NOT NULL",
+      ).bind(now),
+    ]);
+    return { nonce, expiresAt };
+  }
+
+  async authenticateWithChallenge(input: SocialAuthInput, meta: RequestMeta) {
+    const now = Date.now();
+    const consumed = await this.db.prepare(
+      "UPDATE social_auth_nonces SET consumed_at = ? WHERE nonce_hash = ? AND provider = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce_hash",
+    ).bind(now, await sha256Hex(input.nonce), input.provider, now).first<{ nonce_hash: string }>();
+    if (!consumed) throw new UnauthorizedError("Social sign-in challenge is invalid, expired, or already used");
+    return this.authenticate(input, meta);
+  }
+
+  private async authenticate(input: SocialAuthInput, meta: RequestMeta) {
     assertAuthConfig(this.env);
     if (!input.credential || input.credential.length > 8192) {
       throw new UnauthorizedError("Invalid social credential");
