@@ -674,3 +674,12 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - **No remote mutation:** Wrangler steps were dry-run builds only. No D1 migration was applied, no remote D1 data was written, no Worker or Pages deployment occurred, no paid service was activated, and no secret was changed.
 - **Remaining release/governance gaps:** branch protection and required status checks on `main` remain unverified/disabled per the last live repository inspection; production/staging schema parity and runtime behavior remain unverified; PWA real-device update/rollback acceptance remains open; provider-dependent SMS/email/media/payment and unapproved business policies remain deferred.
 - **Next:** continue the remaining non-provider-dependent roadmap work. Keep production deployment, remote migrations, paid services and irreversible operations behind their explicit release approvals.
+
+
+## Customer artisan profiles and direct messaging — 2026-12-25
+
+- Customer discovery cards now open a public artisan profile with biography, commune, experience, active offerings and prices; a visible action opens the same profile.
+- The customer can start a request-independent conversation with an approved, active artisan who has an active offering. Existing request-linked conversations remain unchanged.
+- Migration `0032_direct_artisan_conversations.sql` adds a partial unique index for one direct thread per customer/artisan pair. Both participant inboxes render direct threads without assuming a request ID.
+- Direct creation rejects self-messaging and blocked pairs; message sending retains the existing atomic bidirectional block enforcement. ConversationCreated continues to follow the explicit notification recipient contract.
+- Source changes committed to `main`; migration has not been applied to production. No tests, build, CI, browser validation or deployment were run.
