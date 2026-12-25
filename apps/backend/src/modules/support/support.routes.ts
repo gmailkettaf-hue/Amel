@@ -63,10 +63,16 @@ export function registerSupportRoutes(app: Hono<AppEnv>) {
     return c.json(result, 201);
   });
 
+  app.get("/api/v1/admin/support/cases/:id/status-history", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const id = requireUlidParam(c, "id");
+    if (!await repository(c).getCase(id)) throw new NotFoundError("Support case not found");
+    return c.json({ history: await repository(c).statusHistory(id) });
+  });
+
   app.patch("/api/v1/admin/support/cases/:id/status", auth, admin, moderate, validateInput(statusSchema), async c => {
     const id = requireUlidParam(c, "id");
     const input = c.get("validatedInput") as z.infer<typeof statusSchema>;
-    const result = await repository(c).setStatus(id, input.status as SupportStatus);
+    const result = await repository(c).setStatus(id, input.status as SupportStatus, c.get("auth").userId);
     if (!result.exists) throw new NotFoundError("Support case not found");
     return c.json({ id, status: input.status, changed: result.changed });
   });
