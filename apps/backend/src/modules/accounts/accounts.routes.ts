@@ -3,20 +3,14 @@ import { Hono, type Context } from "hono";
 import {
   blockUserSchema,
   emptyInputSchema,
-  loginSchema,
   socialAuthSchema,
+  socialNonceSchema,
   logoutSchema,
   refreshSchema,
-  registerSchema,
-  requestOtpSchema,
-  verifyOtpSchema,
   type BlockUserInput,
-  type LoginInput,
   type SocialAuthInput,
   type RefreshInput,
-  type RegisterInput,
-  type RequestOtpInput,
-  type VerifyOtpInput,
+  type SocialNonceInput,
 } from "./schema";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
@@ -25,8 +19,6 @@ import { AccountsService } from "./services/accounts.service";
 import { SocialAuthService } from "./services/social-auth.service";
 
 function requestMeta(context: Context<AppEnv>) {
-  // Cloudflare overwrites CF-Connecting-IP at the trusted edge. Do not fall back
-  // to X-Forwarded-For: clients can supply that header and evade IP rate limits.
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
   return {
     ip: clientIp || "unknown",
@@ -45,41 +37,16 @@ function userIdParam(context: Context<AppEnv>): string {
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
 
+  app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
+    const input = context.get("validatedInput") as SocialNonceInput;
+    const challenge = await new SocialAuthService(context.env.DB, context.env).issueChallenge(input.provider);
+    return context.json(challenge, 201);
+  });
+
   app.post(`${base}/social`, validateInput(socialAuthSchema), async context => {
     const input = context.get("validatedInput") as SocialAuthInput;
-    const result = await new SocialAuthService(context.env.DB, context.env).authenticate(input, requestMeta(context));
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/register`, validateInput(registerSchema), async context => {
-    const result = await service(context).register(
-      context.get("validatedInput") as RegisterInput,
-      requestMeta(context),
-    );
-    return context.json(result, 201);
-  });
-
-  app.post(`${base}/request-otp`, validateInput(requestOtpSchema), async context => {
-    const result = await service(context).requestOtp(
-      context.get("validatedInput") as RequestOtpInput,
-      requestMeta(context),
-    );
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/verify-otp`, validateInput(verifyOtpSchema), async context => {
-    const result = await service(context).verifyOtp(
-      context.get("validatedInput") as VerifyOtpInput,
-      requestMeta(context),
-    );
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/login`, validateInput(loginSchema), async context => {
-    const result = await service(context).login(
-      context.get("validatedInput") as LoginInput,
-      requestMeta(context),
-    );
+    const result = await new SocialAuthService(context.env.DB, context.env)
+      .authenticateWithChallenge(input, requestMeta(context));
     return context.json(result, 200);
   });
 

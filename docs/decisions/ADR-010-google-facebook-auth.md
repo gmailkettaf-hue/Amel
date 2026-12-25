@@ -1,46 +1,35 @@
 # ADR-010: Google and Facebook Authentication
 
-- **Status:** Accepted product decision; backend foundation implemented, frontend and validation pending
+- **Status:** Accepted product decision; implementation pending validation
 - **Date:** 2026-12-25
 - **Scope:** Public account registration and sign-in for Amal
 
-## Context
-
-The current Accounts implementation is based on phone/password registration and OTP verification, with email/password login for accounts that already have an email. The product owner has since explicitly selected Google and Facebook as the public registration/sign-in methods and rejected mandatory phone collection and SMS/OTP for new accounts.
-
-The existing schema is incompatible with that decision because `users.phone` is `NOT NULL UNIQUE`, and several account services and responses assume a phone string.
-
 ## Decision
-
-1. Google and Facebook are the approved public registration/sign-in providers.
-2. A new account must not require a phone number, password, SMS, or OTP.
-3. Phone remains optional. The owner confirmed there are no existing user accounts to migrate; no synthetic phone values are permitted.
-4. Provider identities are keyed by the provider's immutable subject identifier, not by email.
-5. Provider identity verification occurs on the backend. Google tokens must be cryptographically verified and checked for issuer, audience, expiry, nonce and verified email. Facebook tokens must be validated server-side against Meta's provider contract.
-6. Public provider signup may assign only approved public roles (customer/artisan). Provider claims must never grant admin or super-admin privileges.
-7. Existing session, role and domain authorization contracts remain in use; social accounts receive stable internal user IDs.
-8. Phone/password/OTP must be removed from public registration and login once the frontend is switched to social providers.
-9. The selected Google integration uses Google Identity Services popup credentials posted to the backend. Under this flow, the Google Web Client's authorized JavaScript origins are required; a redirect URI is not required unless the implementation later changes to a redirect/code flow.
-10. Production migrations, secret changes and deployments require separate explicit approval.
+1. Google and Facebook are the only public registration/sign-in providers.
+2. Phone is optional. New accounts do not require a password, SMS or OTP.
+3. Public signup can assign only `customer` and `artisan`.
+4. Provider identities are keyed by immutable provider subject, never email alone.
+5. Google ID tokens are verified cryptographically against JWKS and claims, including nonce.
+6. Facebook access tokens are validated server-side with Meta's debug-token endpoint and matching `/me` identity. A server-issued one-time request challenge is consumed, but Facebook's bearer token does not carry Google's ID-token nonce claim.
+7. Admin privileges are server-side only. Owner bootstrap must use a protected email allowlist and a verified Google identity.
+8. Production migrations, secrets and deployments require separate explicit approval.
 
 ## Consequences
+- The user has confirmed there are no existing accounts to preserve. No synthetic phone values are allowed.
+- Phone is nullable in the social-account schema; session types allow a null phone.
+- Public legacy registration/login/OTP routes are retired. Session refresh and logout remain.
+- The selected Google Identity Services flow uses popup credentials and authorized JavaScript origins.
+- A successful source edit is not proof of production readiness. The complete migration chain and real provider journeys must be validated.
 
-- The earlier Mona email/password target documented in `docs/product/MONA_SPEC_INTEGRATION.md` and `docs/product/MONA_AMEL_REQUIREMENTS_MATRIX.md` is superseded for public registration/sign-in by this later owner decision. The supporting product documents must be reconciled during implementation.
-- The migration makes phone nullable and adds a separate provider-identity relation. It must still be validated against the complete migration chain and foreign-key graph.
-- A safe migration cannot be assumed from source inspection alone. It must be proven against a disposable database created from the complete migration chain and representative dependent records.
-- No provider integration is complete until real Google and Facebook test identities create or resolve the intended internal account and receive the existing Amal session contract.
+## Current implementation
+See [the authentication roadmap](../architecture/google-facebook-auth-production-roadmap.md).
 
-## Implementation and verification
-
-See [Google and Facebook Authentication Production Roadmap](../architecture/google-facebook-auth-production-roadmap.md).
-
-Current status:
-- Product decision: **ACCEPTED**
-- Google Console JavaScript origin: **USER-CONFIRMED CONFIGURED**
-- Backend provider routes/verifiers: **INITIAL IMPLEMENTATION COMMITTED — needs security hardening and tests**
-- Provider identity persistence: **IMPLEMENTED IN SOURCE — needs migration validation**
-- Nullable-phone migration: **COMMITTED — not applied or verified**
-- Frontend provider controls: **NOT IMPLEMENTED**
-- Owner bootstrap: **requires `OWNER_BOOTSTRAP_EMAIL` Worker variable to be configured**
-- Automated validation: **PAUSED BY USER INSTRUCTION**
-- Staging/production deployment: **NOT AUTHORIZED**
+- Backend Google JWKS verification: implemented in source, untested.
+- Facebook server-side token verification: implemented in source, untested.
+- Server-issued five-minute, provider-scoped, single-use nonce challenges: implemented in source, migration not applied.
+- Customer, Artisan, Admin, Advertising and Reels social sign-in controls: implemented in source, real provider configuration/testing pending.
+- Public phone/password/OTP routes: removed from the accounts router.
+- Legacy hardcoded phone-based owner promotion: removed; verified Google email allowlist is the only bootstrap path.
+- Migrations 0025 and 0026: committed, not applied.
+- Automated tests/build/CI: typecheck and lint fixes are committed; latest full CI run remains pending.
+- Staging/production deployment: not authorized.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
-import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, SocialAuthButtons, type AmalSession } from "@amal/ui";
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
@@ -22,8 +22,6 @@ type LibraryReel = { id: string; caption: string | null; publication_state: stri
 
 export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [feed, setFeed] = useState<Reel[]>([]);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedLoadFailed, setFeedLoadFailed] = useState(false);
@@ -44,7 +42,6 @@ export default function App() {
   const [active, setActive] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const loginDialogRef = useRef<HTMLElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -136,24 +133,6 @@ export default function App() {
       if (current) { setSession(current); void loadFollowing(); }
     }).catch(() => undefined);
   }, []);
-
-  async function signIn(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const current = await authenticate("/api/v1/accounts/login", { ...(phone.includes("@") ? { email: phone.trim().toLowerCase() } : { phone: phone.trim() }), password });
-      sessionActionRef.current += 1;
-      setSession(current);
-      void loadFollowing();
-      setShowLogin(false);
-      if (tab === "library") await loadLibrary(current);
-    } catch (cause) { if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function loadComments(id: string) {
     const requestId = ++commentsRequestRef.current;
@@ -348,7 +327,7 @@ export default function App() {
           <button type="button" className={tab === "library" ? "nav-active" : ""} aria-pressed={tab === "library"} onClick={() => { setTab("library"); void loadLibrary(); }}>مكتبتي</button>
         </nav>
         {session ? (
-          <button type="button" className="account-button" onClick={async () => { sessionActionRef.current += 1; libraryRequestRef.current += 1; followingRequestRef.current += 1; commentsRequestRef.current += 1; setCommentsLoading(false); await logout(); setSession(null); setUploadBusy(false); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody(""); setPhone(""); setPassword(""); setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
+          <button type="button" className="account-button" onClick={async () => { sessionActionRef.current += 1; libraryRequestRef.current += 1; followingRequestRef.current += 1; commentsRequestRef.current += 1; setCommentsLoading(false); await logout(); setSession(null); setUploadBusy(false); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody("");  setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
@@ -437,11 +416,7 @@ export default function App() {
             <button type="button" className="modal-close" onClick={() => setShowLogin(false)} aria-label="إغلاق">×</button>
             <span className="eyebrow">حساب أمال</span><h2 id="login-title">تابع التفاعل مع المجتمع</h2>
             <p>المشاهدة عامة. سجّل الدخول للإعجاب والتعليق والوصول إلى مكتبتك.</p>
-            <form onSubmit={signIn}>
-              <label>رقم الهاتف أو البريد الإلكتروني<input value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="username" /></label>
-              <label>كلمة المرور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
-              <button type="submit" className="submit-login" disabled={busy}>{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</button>
-            </form>
+            <SocialAuthButtons roles={["customer"]} onAuthenticated={current => { sessionActionRef.current += 1; setSession(current); void loadFollowing(); setShowLogin(false); if (tab === "library") void loadLibrary(current); }} />
             {error && <p className="modal-error" role="alert">{error}</p>}
           </section>
         </div>

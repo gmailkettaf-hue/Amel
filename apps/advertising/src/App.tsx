@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, authenticate, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, SocialAuthButtons, type AmalSession } from "@amal/ui";
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
@@ -33,8 +33,6 @@ const date = (value: number) => new Intl.DateTimeFormat("ar-DZ", { dateStyle: "m
 
 export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
   const [section, setSection] = useState<Section>("overview");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [reviewQueue, setReviewQueue] = useState<ReviewCampaign[]>([]);
@@ -107,17 +105,6 @@ export default function App() {
     return sum;
   }, { impressions: 0, clicks: 0 }), [reports]);
 
-  async function signIn(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
-    try {
-      const value = identifier.trim();
-      setSession(await authenticate("/api/v1/accounts/login", {
-        ...(value.includes("@") ? { email: value.toLowerCase() } : { phone: value }), password,
-      }));
-      setPassword("");
-    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر تسجيل الدخول"); }
-    finally { setBusy(false); }
-  }
   function updateSelectedId(id: string) {
     selectedIdRef.current = id;
     setSelectedId(id);
@@ -128,7 +115,7 @@ export default function App() {
     creativesRequestRef.current += 1;
     updateSelectedId("");
     await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
-    setIdentifier(""); setPassword(""); setError(""); setNotice(""); setApiReady(null); setSection("overview");
+    setError(""); setNotice(""); setApiReady(null); setSection("overview");
   }
   async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement);
@@ -193,11 +180,7 @@ export default function App() {
       <div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div>
       <span className="eyebrow">مساحة الأعمال والإعلان</span><h1>اجعل نشاطك<br/><em>أقرب إلى الناس.</em></h1>
       <p>بوابة إدارة الحملات الإعلانية ومتابعة أدائها داخل منصة أمال.</p>
-      <form onSubmit={signIn}>
-        <label>رقم الهاتف أو البريد الإلكتروني<input value={identifier} onChange={event => setIdentifier(event.target.value)} required autoComplete="username"/></label>
-        <label>كلمة المرور<input type="password" value={password} onChange={event => setPassword(event.target.value)} required autoComplete="current-password"/></label>
-        <button type="submit" className="primary-button" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "دخول إلى مساحة الإعلانات"}</button>
-      </form>
+      <SocialAuthButtons roles={["customer"]} disabled={busy} onAuthenticated={current => { setSession(current); setError(""); }} />
       {error && <p className="error-message" role="alert">{error}</p>}
       <small className="auth-footnote">يستخدم الدخول حساب أمال نفسه. يتطلب الدخول بالبريد ربط البريد بحساب موثّق.</small>
     </section>
@@ -264,7 +247,7 @@ export default function App() {
       {section === "review" && isAdmin && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">OWNER REVIEW</span><h2>الحملات المنتظرة</h2></div></div>
         <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>المواد الإبداعية</th><th>الميزانية</th><th>الإجراء</th></tr></thead><tbody>{reviewQueue.map(item => <tr key={item.id}><td>{item.name}<small className="table-subtitle">{date(item.created_at)} · المعلن {item.owner_id}</small></td><td>{item.objective}</td><td><b>{item.creative_count}</b>{item.creatives.map(creative=><small className="table-subtitle" key={creative.id}>{creative.title} · {creative.asset_id} · <a href={creative.destination_url} target="_blank" rel="noopener noreferrer">الوجهة</a></small>)}</td><td>{money(item.budget_minor)}</td><td><div className="action-row"><button type="button" disabled={busy||item.creative_count<1||item.creatives.length!==item.creative_count} onClick={() => void reviewCampaign(item.id,"approve")}>موافقة</button><button type="button" disabled={busy} onClick={() => void reviewCampaign(item.id,"reject")}>رفض</button></div></td></tr>)}{reviewQueue.length === 0 && <tr><td colSpan={5}>لا توجد حملات تنتظر المراجعة.</td></tr>}</tbody></table></div>
       </section>}
-      {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>رقم الهاتف</dt><dd>{session.user.phone}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
+      {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>الهاتف (اختياري)</dt><dd>{session.user.phone || "غير مضاف"}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
       <footer className="app-footer"><a href={coreAppUrl}>أمال CORE</a><span>الإعلانات التجارية · إدارة ومراجعة وقياس</span><b>AMAL / ADVERTISING</b></footer>
     </section>
   </main>;

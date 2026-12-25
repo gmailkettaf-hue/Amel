@@ -1,10 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api, authenticate, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import App from "./App";
 
-vi.mock("@amal/ui", () => ({ api: vi.fn(), authenticate: vi.fn(), logout: vi.fn(), restoreSession: vi.fn(), isStaleSessionRequest: vi.fn(() => false) }));
+vi.mock("@amal/ui", () => ({
+  api: vi.fn(),
+  logout: vi.fn(),
+  restoreSession: vi.fn(),
+  SocialAuthButtons: ({ onAuthenticated }: { onAuthenticated: (session: AmalSession) => void }) => (
+    <div>
+      <button type="button" onClick={() => {
+        try {
+          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
+            user: { id: "social-admin", phone: null, displayName: "مشرف", roles: ["super_admin"] } });
+        } catch { /* The real social button reports callback errors in its own status region. */ }
+      }}>Mock admin social auth</button>
+      <button type="button" onClick={() => {
+        try {
+          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
+            user: { id: "social-customer", phone: null, displayName: "عميل", roles: ["customer"] } });
+        } catch { /* The real social button reports callback errors in its own status region. */ }
+      }}>Mock customer social auth</button>
+    </div>
+  ),
+  isStaleSessionRequest: vi.fn(() => false),
+}));
 
 const session: AmalSession = {
   accessToken: "access", refreshToken: "refresh", tokenType: "Bearer", expiresIn: 900,
@@ -36,10 +57,28 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("admin DOM workflows", () => {
-  it("renders the unauthenticated gate and handles restore rejection", async () => {
+  it("renders the unauthenticated owner sign-in gate", async () => {
     vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
     render(<App />);
     expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+  });
+
+  
+
+  it("accepts an authenticated admin returned by the social sign-in control", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Mock admin social auth" }));
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+  });
+
+  it("rejects a customer returned by the social sign-in control", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Mock customer social auth" }));
+    expect(await screen.findByText("هذا الحساب لا يملك صلاحية الإدارة.")).toBeTruthy();
+    expect(logout).toHaveBeenCalled();
   });
 
   it("restores an admin session, loads cases and notifications, and displays counters", async () => {
@@ -60,38 +99,42 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
   });
 
-  it("authenticates, rejects a non-admin role, and logs it out", async () => {
-    const user = userEvent.setup();
-    vi.mocked(authenticate).mockResolvedValue({ ...session, user: { ...session.user, roles: ["customer"] } });
-    render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
-    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
-    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
-    expect(await screen.findByText("هذا الحساب لا يملك صلاحية الإدارة.")).toBeTruthy();
-    expect(logout).toHaveBeenCalledOnce();
-  });
+  
 
-  it("logs in an admin and loads the dashboard", async () => {
+  
+
+  
+
+  it("creates a catalog category from the admin workspace", async () => {
     const user = userEvent.setup();
     mockDashboard();
-    vi.mocked(authenticate).mockResolvedValue(session);
+    vi.mocked(restoreSession).mockResolvedValue({ ...session, user: { ...session.user, roles: ["super_admin"] } });
     render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
-    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
-    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
-    expect(await screen.findByRole("heading", { name: "قائمة البلاغات" })).toBeTruthy();
+    await screen.findByText("بلاغ جديد");
+    await user.type(screen.getByLabelText("الاسم بالعربية"), "سباكة");
+    await user.type(screen.getByLabelText("الاسم بالفرنسية"), "Plomberie");
+    await user.type(screen.getAllByLabelText("الرابط المختصر (slug)")[0], "plomberie");
+    await user.click(screen.getByRole("button", { name: "إضافة التصنيف" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories", {
+      method: "POST",
+      body: JSON.stringify({ nameAr: "سباكة", nameFr: "Plomberie", slug: "plomberie" }),
+    }));
+    expect(await screen.findByText("تمت إضافة التصنيف.")).toBeTruthy();
   });
 
-  it("logs in an admin with email and the same password field", async () => {
-    const user = userEvent.setup();
-    mockDashboard();
-    vi.mocked(authenticate).mockResolvedValue(session);
+  it("keeps the dashboard usable when optional outbox and catalog sections fail", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/outbox/dead-letters")) throw new Error("outbox unavailable");
+      if (String(path).includes("/catalog/admin/categories")) throw new Error("catalog unavailable");
+      if (String(path).includes("/admin/metrics")) return metrics as never;
+      return {} as never;
+    });
     render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "owner@example.com");
-    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
-    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
-    expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login", { email: "owner@example.com", password: "password123" });
-    expect(await screen.findByRole("heading", { name: "قائمة البلاغات" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("أحداث Outbox، الكتالوج");
   });
 
   it("filters cases by all statuses and searches case fields", async () => {
@@ -152,15 +195,6 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
   });
 
-  it("uses fallback messages for non-Error failures", async () => {
-    const user = userEvent.setup();
-    vi.mocked(authenticate).mockRejectedValue("offline");
-    render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
-    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
-    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
-    expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
-  });
 
   it("covers super-admin access and non-Error fallback branches", async () => {
     const user = userEvent.setup();

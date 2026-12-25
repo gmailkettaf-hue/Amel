@@ -5,6 +5,17 @@ import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 
 type Provider = "google" | "facebook";
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 type PublicRole = "customer" | "artisan";
 
 interface VerifiedIdentity {
@@ -17,6 +28,7 @@ interface VerifiedIdentity {
 interface SocialAuthInput {
   provider: Provider;
   credential: string;
+  nonce: string;
   roles: PublicRole[];
 }
 
@@ -41,19 +53,79 @@ function assertAuthConfig(env: Env): void {
   }
 }
 
-async function verifyGoogleCredential(token: string, env: Env): Promise<VerifiedIdentity> {
+type GoogleJwk = JsonWebKey & { kid?: string; use?: string };
+let googleJwksCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function getGoogleJwks(): Promise<GoogleJwk[]> {
+  if (googleJwksCache && googleJwksCache.expiresAt > Date.now()) return googleJwksCache.keys;
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!response.ok) throw new ServiceUnavailableError("Google signing keys are unavailable");
+  const body = await response.json() as { keys?: GoogleJwk[] };
+  if (!Array.isArray(body.keys) || !body.keys.length) {
+    throw new ServiceUnavailableError("Google signing keys response is invalid");
+  }
+  const cacheControl = response.headers.get("Cache-Control") ?? "";
+  const maxAge = Number(cacheControl.match(/max-age=(\d+)/i)?.[1] ?? 300);
+  googleJwksCache = { keys: body.keys, expiresAt: Date.now() + Math.min(Math.max(maxAge, 60), 3600) * 1000 };
+  return body.keys;
+}
+
+async function verifyGoogleCredential(token: string, expectedNonce: string, env: Env): Promise<VerifiedIdentity> {
   if (!env.GOOGLE_CLIENT_ID) throw new ServiceUnavailableError("Google sign-in is not configured");
-  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`);
-  if (!response.ok) throw new UnauthorizedError("Invalid Google credential");
-  const claims = await response.json() as {
-    aud?: string; iss?: string; sub?: string; email?: string;
-    email_verified?: boolean | string; name?: string; exp?: string;
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[0].length > 2048 || parts[1].length > 8192 || parts[2].length > 2048) {
+    throw new UnauthorizedError("Invalid Google credential");
+  }
+  let header: { alg?: string; kid?: string };
+  let claims: {
+    aud?: string | string[]; azp?: string; iss?: string; sub?: string; email?: string;
+    email_verified?: boolean; name?: string; exp?: number; iat?: number; nonce?: string;
   };
-  const expiresAt = Number(claims.exp);
-  if (claims.aud !== env.GOOGLE_CLIENT_ID ||
+  try {
+    header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+  } catch {
+    throw new UnauthorizedError("Malformed Google credential");
+  }
+  if (header.alg !== "RS256" || !header.kid) throw new UnauthorizedError("Unsupported Google credential signature");
+  const signatureBytes = decodeBase64Url(parts[2]);
+  const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
+  new Uint8Array(signatureBuffer).set(signatureBytes);
+  const signedBytes = new TextEncoder().encode(parts[0] + "." + parts[1]);
+  const signedBuffer = new ArrayBuffer(signedBytes.byteLength);
+  new Uint8Array(signedBuffer).set(signedBytes);
+  const jwk = (await getGoogleJwks()).find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+  if (!jwk) {
+    googleJwksCache = null;
+    const refreshed = await getGoogleJwks();
+    const replacement = refreshed.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+    if (!replacement) throw new UnauthorizedError("Unknown Google signing key");
+    const publicKey = await crypto.subtle.importKey("jwk", replacement, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signatureBuffer, signedBuffer);
+    if (!valid) throw new UnauthorizedError("Invalid Google credential signature");
+  } else {
+    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signatureBuffer, signedBuffer);
+    if (!valid) throw new UnauthorizedError("Invalid Google credential signature");
+  }
+  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  const now = Math.floor(Date.now() / 1000);
+  if (!audiences.includes(env.GOOGLE_CLIENT_ID) ||
+      (audiences.length > 1 && claims.azp !== env.GOOGLE_CLIENT_ID) ||
+      (claims.azp !== undefined && claims.azp !== env.GOOGLE_CLIENT_ID) ||
       !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss ?? "") ||
-      !claims.sub || !claims.email || !(claims.email_verified === true || claims.email_verified === "true") ||
-      !Number.isFinite(expiresAt) || expiresAt * 1000 <= Date.now()) {
+      !claims.sub || !claims.email || claims.email_verified !== true ||
+      !Number.isFinite(claims.exp) || claims.exp! <= now ||
+      !Number.isFinite(claims.iat) || claims.iat! > now + 60 ||
+      claims.iat! < now - 3600 ||
+      !expectedNonce || claims.nonce !== expectedNonce) {
     throw new UnauthorizedError("Google credential failed verification");
   }
   return {
@@ -101,14 +173,40 @@ async function verifyFacebookCredential(token: string, env: Env): Promise<Verifi
 export class SocialAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
 
-  async authenticate(input: SocialAuthInput, meta: RequestMeta) {
+  async issueChallenge(provider: Provider): Promise<{ nonce: string; expiresAt: number }> {
+    const random = new Uint8Array(32);
+    crypto.getRandomValues(random);
+    const nonce = encodeBase64Url(random);
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+    await this.db.batch([
+      this.db.prepare(
+        "INSERT INTO social_auth_nonces (nonce_hash, provider, expires_at, created_at) VALUES (?, ?, ?, ?)",
+      ).bind(await sha256Hex(nonce), provider, expiresAt, now),
+      this.db.prepare(
+        "DELETE FROM social_auth_nonces WHERE expires_at <= ? OR consumed_at IS NOT NULL",
+      ).bind(now),
+    ]);
+    return { nonce, expiresAt };
+  }
+
+  async authenticateWithChallenge(input: SocialAuthInput, meta: RequestMeta) {
+    const now = Date.now();
+    const consumed = await this.db.prepare(
+      "UPDATE social_auth_nonces SET consumed_at = ? WHERE nonce_hash = ? AND provider = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce_hash",
+    ).bind(now, await sha256Hex(input.nonce), input.provider, now).first<{ nonce_hash: string }>();
+    if (!consumed) throw new UnauthorizedError("Social sign-in challenge is invalid, expired, or already used");
+    return this.authenticate(input, meta);
+  }
+
+  private async authenticate(input: SocialAuthInput, meta: RequestMeta) {
     assertAuthConfig(this.env);
     if (!input.credential || input.credential.length > 8192) {
       throw new UnauthorizedError("Invalid social credential");
     }
 
     const identity = input.provider === "google"
-      ? await verifyGoogleCredential(input.credential, this.env)
+      ? await verifyGoogleCredential(input.credential, input.nonce, this.env)
       : await verifyFacebookCredential(input.credential, this.env);
     const now = Date.now();
 
@@ -119,6 +217,10 @@ export class SocialAuthService {
     `).bind(identity.provider, identity.subject).first<UserRow>();
 
     if (!user) {
+      if (identity.provider !== "google" && identity.email && this.env.OWNER_BOOTSTRAP_EMAIL &&
+          identity.email === this.env.OWNER_BOOTSTRAP_EMAIL.trim().toLowerCase()) {
+        throw new ConflictError("The configured owner must sign in with Google");
+      }
       if (identity.email) {
         const emailOwner = await this.db.prepare(
           "SELECT id FROM users WHERE email = ? LIMIT 1",
@@ -150,9 +252,14 @@ export class SocialAuthService {
       };
     } else {
       if (user.status !== "active") throw new UnauthorizedError("This account is not active");
-      await this.db.prepare(
-        "UPDATE user_identities SET last_login_at = ? WHERE provider = ? AND provider_subject = ?",
-      ).bind(now, identity.provider, identity.subject).run();
+      await this.db.batch([
+        this.db.prepare(
+          "UPDATE user_identities SET last_login_at = ? WHERE provider = ? AND provider_subject = ?",
+        ).bind(now, identity.provider, identity.subject),
+        ...input.roles.map(role => this.db.prepare(
+          "INSERT OR IGNORE INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)",
+        ).bind(user!.id, role, now)),
+      ]);
     }
 
     // The preconfigured owner identity is promoted only after Google has verified the email.

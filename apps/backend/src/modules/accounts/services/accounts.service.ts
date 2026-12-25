@@ -42,7 +42,7 @@ export interface SessionResponse {
   expiresIn: number;
   user: {
     id: string;
-    phone: string;
+    phone: string | null;
     displayName: string;
     roles: string[];
   };
@@ -150,21 +150,23 @@ export class AccountsService {
     meta: RequestMeta,
     now: number,
   ): Promise<{ challengeId: string; expiresAt: number; debugCode?: string }> {
+    const phone = user.phone;
+    if (!phone) throw new BadRequestError("A phone number is required for OTP verification");
     if (!this.otpSender.available) {
       throw new ServiceUnavailableError("Production OTP delivery is not configured");
     }
-    await this.recordAttempt(user.phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
+    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
     const challengeId = ulid();
     const expiresAt = now + OTP_TTL_MS;
     await this.repository.createVerification({
       id: challengeId,
       userId: user.id,
-      phone: user.phone,
+      phone,
       tokenHash: await hashOpaqueToken(DEVELOPMENT_OTP_CODE),
       expiresAt,
       now,
     });
-    const debugCode = await this.otpSender.send(user.phone, DEVELOPMENT_OTP_CODE);
+    const debugCode = await this.otpSender.send(phone, DEVELOPMENT_OTP_CODE);
     return {
       challengeId,
       expiresAt,
@@ -298,9 +300,6 @@ export class AccountsService {
       await this.repository.updatePasswordHash(user.id, await hashPassword(input.password, this.env.AUTH_PEPPER), now);
     }
 
-    // Promote only the preconfigured owner identity after successful password verification.
-    // The repository requires an active, phone-verified account before assigning super_admin.
-    await this.repository.ensurePreconfiguredOwnerRole(user.id);
     const roles = await this.repository.getRoles(user.id);
     const session = await this.createSessionInput(user.id, meta, now);
     await this.repository.createSession(session.input);

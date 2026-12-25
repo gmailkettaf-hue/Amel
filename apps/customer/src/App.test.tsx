@@ -1,9 +1,9 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 import { cleanup,fireEvent,render,screen,waitFor,within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api,authenticate,logout,restoreSession,type AmalSession } from "@amal/ui";
+import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
-vi.mock("@amal/ui",()=>({api:vi.fn(),authenticate:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),isStaleSessionRequest:vi.fn(()=>false)}));
+vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"c1",phone:"0550000000",displayName:"زبون",roles:["customer"]}};
 const request={id:"r1",title:"إصلاح منزل",description:"تفاصيل الطلب",commune:"سطيف",status:"accepted",created_at:1700000000000};
 let failPath="",failWithError=false;
@@ -16,8 +16,8 @@ it("renders discovery, request and account areas",async()=>{render(<App/>);expec
 it("searches with text, commune and category and displays results",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never:{artisans:[{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null},{user_id:"a2",display_name:"سليم",bio:null,commune:"العلمة",years_experience:2,offering_id:"o2",title:"دهان",description:null,price_min:1500,price_max:3000}]} as never);render(<App/>);await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");await u.selectOptions(screen.getByLabelText("التخصص"),"cat1");await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("أحمد")).toBeTruthy();
  expect(await screen.findByText("حرفي مسجل على منصة أمال")).toBeTruthy();expect(screen.getByText("السعر بالاتفاق")).toBeTruthy();});
 it("shows no-result and search-error states",async()=>{const u=userEvent.setup();vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{artisans:[]} as never);render(<App/>);await u.click(screen.getByRole("button",{name:"بحث"}));expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();});
-it("registers and verifies a new customer",async()=>{const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);await u.click(screen.getByRole("button",{name:"حساب جديد"}));await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون تجريبي");await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));expect(await screen.findByText("رمز التجربة: 000000")).toBeTruthy();await u.type(screen.getByLabelText("رمز التحقق"),"000000");await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();});
-it("rejects a wrong role and handles login failure",async()=>{const u=userEvent.setup();vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["artisan"]}});render(<App/>);await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));expect((await screen.findAllByText("هذا الحساب ليس حساب زبون.")).length).toBeGreaterThan(0);expect(logout).toHaveBeenCalled();});
+
+
 it("creates a request and loads customer data",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);expect(await screen.findByText("إصلاح منزل")).toBeTruthy();await u.selectOptions(screen.getByLabelText("نوع الخدمة"),"cat1");await u.type(screen.getByPlaceholderText("مثلاً: إصلاح تسرب ماء"),"إصلاح تسرب الماء");await u.type(screen.getByLabelText("التفاصيل"),"هناك تسرب ماء في المطبخ");await u.type(screen.getByPlaceholderText("بلدية التدخل"),"سطيف");await u.click(screen.getByRole("button",{name:"إرسال الطلب"}));expect(await screen.findByText(/تم إرسال طلبك بنجاح/)).toBeTruthy();});
 it("decides a quote and starts a conversation",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("عرض مناسب");await u.click(screen.getByRole("button",{name:"رفض"}));expect(await screen.findByText("تم رفض العرض.")).toBeTruthy();await waitFor(()=>expect((screen.getByRole("button",{name:"مراسلة الحرفي"}) as HTMLButtonElement).disabled).toBe(false));await u.click(screen.getByRole("button",{name:"مراسلة الحرفي"}));expect(await screen.findByText("مرحبا")).toBeTruthy();});
 it("completes service and submits a review",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.click(screen.getByRole("button",{name:"تأكيد إتمام الخدمة"}));expect(await screen.findByText("تم تأكيد إتمام الخدمة.")).toBeTruthy();const form=screen.getByText("الخدمة #s2").closest("article") as HTMLElement;await u.selectOptions(within(form).getByLabelText("تقييم الخدمة"),"5");await u.type(within(form).getByLabelText("تعليق (اختياري)"),"عمل ممتاز");await u.click(within(form).getByRole("button",{name:"إرسال التقييم"}));expect(await screen.findByText("شكراً لك، تم إرسال تقييمك.")).toBeTruthy();});
@@ -73,25 +73,6 @@ failPath="/api/v1/artisans?";
 await u.click(screen.getByRole("button",{name:"بحث"}));
 expect((await screen.findAllByText("تعذر البحث")).length).toBeGreaterThan(0);
 failPath="";
-});
-it("covers successful login and OTP role mismatch",async()=>{
-const u=userEvent.setup();
-vi.mocked(authenticate).mockResolvedValueOnce(session).mockResolvedValueOnce({...session,user:{...session.user,roles:["artisan"]}});
-workspace();
-render(<App/>);
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
-expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:"تسجيل الخروج"}));
-await u.click(screen.getByRole("button",{name:"حساب جديد"}));
-await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون جديد");
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
-await u.type(screen.getByLabelText("رمز التحقق"),"000000");
-await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("الدور غير مطابق.")).length).toBeGreaterThan(0);
 });
 
 it("covers Error-object failures for customer service workflows",async()=>{
@@ -151,46 +132,9 @@ expect((await screen.findAllByText("api failure /api/v1/artisans?")).length).toB
 failPath="";
 failWithError=false;
 });
-it("covers accepted quote, no-debug registration, and login-tab controls",async()=>{
-const u=userEvent.setup();
-workspace();
-request.status="open";
-vi.mocked(restoreSession).mockResolvedValue(session);
-render(<App/>);
-await screen.findByText("عرض مناسب");
-await u.click(screen.getByRole("button",{name:"قبول العرض"}));
-expect(await screen.findByText("تم قبول العرض وإنشاء طلب الخدمة.")).toBeTruthy();request.status="accepted";
-});
-it("covers no-debug registration and OTP error fallbacks",async()=>{
-const u=userEvent.setup();
-vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch-no-debug"} as never:String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
-vi.mocked(authenticate).mockRejectedValueOnce("otp offline").mockRejectedValueOnce(new Error("otp error"));
-render(<App/>);
-await u.click(screen.getByRole("button",{name:"دخول"}));
-await u.click(screen.getByRole("button",{name:"حساب جديد"}));
-await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون");
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
-expect(await screen.findByText(/أُنشئ الحساب/)).toBeTruthy();
-expect(screen.queryByText(/رمز التجربة/)).toBeNull();
-await u.type(screen.getByLabelText("رمز التحقق"),"000000");
-await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("رمز التحقق غير صالح")).length).toBeGreaterThan(0);
-await u.click(screen.getByRole("button",{name:"تأكيد الحساب"}));
-expect((await screen.findAllByText("otp error")).length).toBeGreaterThan(0);
-});
-it("covers registration API non-Error fallback",async()=>{
-const u=userEvent.setup();
-vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?Promise.reject("registration offline"):String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
-render(<App/>);
-await u.click(screen.getByRole("button",{name:"حساب جديد"}));
-await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"زبون");
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"إنشاء الحساب"}));
-expect((await screen.findAllByText("حدث خطأ")).length).toBeGreaterThan(0);
-});
+
+
+
 it("covers rejected session restoration",async()=>{
 vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
 vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
@@ -256,13 +200,5 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
 });
 
 
-it("supports email login for customer accounts",async()=>{
- const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);
- await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"owner@example.com");
- await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
- await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
- expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login",{email:"owner@example.com",password:"password12345"});
- expect(await screen.findByText("مرحباً، زبون")).toBeTruthy();
-});
 
 });
