@@ -8,7 +8,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 
 | Module | Responsibility | Public entry point | Current known gaps |
 |---|---|---|---|
-| Accounts | Identity, credentials, sessions, roles, OTP, blocks, login throttling | `modules/accounts/index.ts` | Email-only registration, password recovery, account profile editing, provider-backed OTP remain incomplete or blocked. |
+| Accounts | Google/Facebook social identity, sessions, roles, provider challenges/rate limits, blocks | `modules/accounts/index.ts` | Social-auth source is implemented; real Google journey remains unverified and Facebook provider configuration is incomplete. Phone is optional; no public password/OTP/SMS login. |
 | Customers | Customer profile preferences and saved addresses | `modules/customers/index.ts` | Profile read/update and address list/create/update/delete are present with customer-scoped repository predicates; first address defaults automatically and deleting the default selects a replacement. Source-reviewed only; transaction/race behavior and cursor pagination remain unverified. |
 | Artisans | Professional profiles and service offerings | `modules/artisans/index.ts` | Own-profile read/update and offering list/create/deactivate are present; mutations are scoped by artisan ID. Public discovery is bounded but returns offering-level rows and has no cursor contract. Source-reviewed only; runtime and edge-case verification remain pending. |
 | Catalog | Service taxonomy, category/item administration, search | `modules/catalog/index.ts` | Verify cursor pagination and FTS maintenance behavior at scale. |
