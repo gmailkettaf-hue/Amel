@@ -19,10 +19,6 @@ async function createUser(role: "customer" | "artisan" | "admin") {
       .bind(id, role + " batch test", now, now),
     env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,?,?)").bind(id, role, now),
   ]);
-  if (role === "artisan") {
-    await env.DB.prepare("INSERT INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,?,?, ?,?)")
-      .bind(id, "Artisan batch test", "El Eulma", now, now).run();
-  }
   return { id, token: (await signAccessToken(id, [role], workerEnv.JWT_SECRET)).token };
 }
 
