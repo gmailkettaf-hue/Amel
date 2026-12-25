@@ -42,7 +42,8 @@ function assertAuthConfig(env: Env): void {
   }
 }
 
-let googleJwksCache: { keys: JsonWebKey[]; expiresAt: number } | null = null;
+type GoogleJwk = JsonWebKey & { kid?: string; use?: string };
+let googleJwksCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
 
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -51,11 +52,11 @@ function decodeBase64Url(value: string): Uint8Array {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
-async function getGoogleJwks(): Promise<JsonWebKey[]> {
+async function getGoogleJwks(): Promise<GoogleJwk[]> {
   if (googleJwksCache && googleJwksCache.expiresAt > Date.now()) return googleJwksCache.keys;
   const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
   if (!response.ok) throw new ServiceUnavailableError("Google signing keys are unavailable");
-  const body = await response.json() as { keys?: (JsonWebKey & { kid?: string; use?: string })[] };
+  const body = await response.json() as { keys?: GoogleJwk[] };
   if (!Array.isArray(body.keys) || !body.keys.length) {
     throw new ServiceUnavailableError("Google signing keys response is invalid");
   }
