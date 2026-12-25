@@ -328,4 +328,24 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
  expect(await screen.findByText("يمكنك الآن مراسلة الحرفي مباشرة.")).toBeTruthy();
 });
 
+
+it("prompts a signed-out visitor to sign in before direct artisan contact",async()=>{
+ Element.prototype.scrollIntoView=vi.fn();
+ const u=userEvent.setup();
+ const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
+ vi.mocked(api).mockImplementation(async p=>{
+  const path=String(p);
+  if(path.includes("/catalog/categories"))return {categories:[]} as never;
+  if(path.startsWith("/api/v1/artisans?"))return {artisans:[artisan]} as never;
+  if(path==="/api/v1/artisans/a1/profile")return {artisan:{user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,is_available:1},offerings:[{offering_id:"o1",title:"كهربائي",description:null,price_min:null,price_max:null}]} as never;
+  return {} as never;
+ });
+ render(<App/>);
+ await u.click(screen.getByRole("button",{name:"بحث"}));
+ const result=await screen.findByText("أحمد");
+ await u.click(within(result.closest("article") as HTMLElement).getByRole("button",{name:"عرض الملف والتواصل"}));
+ await u.click(await screen.findByRole("button",{name:"تواصل مع الحرفي مباشرة"}));
+ expect(await screen.findByText("سجّل الدخول أولاً للتواصل مع الحرفي.")).toBeTruthy();
+});
+
 });
