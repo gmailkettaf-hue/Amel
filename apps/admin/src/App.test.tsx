@@ -306,7 +306,7 @@ describe("admin DOM workflows", () => {
     vi.mocked(api).mockImplementation(async path => {
       if (String(path).includes("/admin/moderation")) return { cases } as never;
       if (String(path).includes("/notifications")) return { notifications } as never;
-      if (String(path).includes("/admin/artisans/review-queue")) return { items: pending } as never;
+      if (String(path).includes("/admin/artisans")) return { items: pending } as never;
       return {} as never;
     });
     render(<App />);
