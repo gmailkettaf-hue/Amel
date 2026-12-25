@@ -1,10 +1,15 @@
 import type { Context } from "hono";
-import { Hono } from "hono";\nimport { z } from "zod";\nimport { validateInput } from "../../http";\nimport { accountsAuth } from "../accounts";
+import { Hono } from "hono";
+import { z } from "zod";
+import { validateInput } from "../../http";
+import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
 
 const PROFESSIONAL_PRICE_ID = "pri_01manwv7g62mzgxgsq1rrz0cbs";
 const PREMIUM_PRICE_ID = "pri_01manwv83dv8fskam012zym5s1";
-const MAX_CLOCK_SKEW_SECONDS = 300;\nconst checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();\nconst PRICE_BY_PLAN = { professional: PROFESSIONAL_PRICE_ID, premium: PREMIUM_PRICE_ID } as const;
+const MAX_CLOCK_SKEW_SECONDS = 300;
+const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
+const PRICE_BY_PLAN = { professional: PROFESSIONAL_PRICE_ID, premium: PREMIUM_PRICE_ID } as const;
 const SUPPORTED_EVENTS = new Set([
   "subscription.created",
   "subscription.activated",
@@ -170,6 +175,48 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   return c.json({ received: true, duplicate: !inserted });
 }
 
+async function createArtisanCheckout(c: Context<AppEnv>) {
+  const apiKey = c.env.PADDLE_API_KEY;
+  if (!apiKey) return c.json({ error: "Paddle checkout is not configured" }, 503);
+
+  const { plan } = c.get("validatedInput") as z.infer<typeof checkoutSchema>;
+  const artisanId = c.get("auth").userId;
+  const existing = await c.env.DB.prepare(
+    "SELECT paddle_subscription_id FROM artisan_subscriptions WHERE artisan_id = ? AND status IN ('active','trialing','past_due') LIMIT 1",
+  ).bind(artisanId).first<{ paddle_subscription_id: string }>();
+  if (existing) return c.json({ error: "An existing subscription must be managed before starting another checkout" }, 409);
+
+  const response = await fetch("https://api.paddle.com/transactions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: [{ price_id: PRICE_BY_PLAN[plan], quantity: 1 }],
+      collection_mode: "automatic",
+      custom_data: { user_id: artisanId, application: "amal", purpose: "artisan_subscription", plan },
+    }),
+  });
+  const payload = await response.json() as {
+    data?: { id?: string; checkout?: { url?: string | null } };
+    error?: { code?: string };
+  };
+  if (!response.ok) {
+    return c.json({ error: "Paddle could not create the checkout transaction", provider_code: payload.error?.code ?? null }, 502);
+  }
+  const checkoutUrl = payload.data?.checkout?.url;
+  if (!payload.data?.id || !checkoutUrl) {
+    return c.json({ error: "Paddle returned an incomplete checkout transaction" }, 502);
+  }
+  return c.json({ transactionId: payload.data.id, checkoutUrl, plan }, 201);
+}
+
 export function registerPaddleRoutes(app: Hono<AppEnv>) {
   app.post("/api/v1/webhooks/paddle", receivePaddleWebhook);
+  app.post(
+    "/api/v1/billing/checkout",
+    accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["artisan"]),
+    accountsAuth.requirePermission("artisans:profile:manage"),
+    validateInput(checkoutSchema),
+    createArtisanCheckout,
+  );
 }
