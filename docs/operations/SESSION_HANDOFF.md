@@ -690,3 +690,14 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - All automated gates passed, including 146 unit/integration tests, 14 Playwright E2E tests, all workspace builds and six PWA outputs.
 - No remote D1 migration/write, Worker/Pages deployment, paid activation or secret mutation occurred.
 - The current handoff above supersedes earlier historical statements that CI/tests were paused.
+
+
+## 2026-12-25 — Customer artisan profile and direct conversation repair
+
+- Added public profile read endpoint `GET /api/v1/artisans/:id/profile`, returning only approved active/showcase profiles with active offerings.
+- Customer cards are clickable and have an explicit profile action; the profile displays biography, commune, experience, services and prices.
+- Added customer-only `POST /api/v1/conversations/direct`; D1 partial unique index migration `0032_direct_artisan_conversations.sql` enforces one direct thread per customer/artisan pair without changing request-linked conversations.
+- Direct creation checks active account/profile, active offering, self-messaging and both block directions. Outbox notification uses the existing `createdById/customerId/artisanId` contract.
+- Updated customer and artisan inbox rendering for nullable `request_id`; direct chats can be opened and continued by either participant.
+- Commits: `1a60e749`, `542e3777`, `785afd17`, `641560bc`, `69b1b596`, `a4138908`, `65c0b962`, `b00bde13`, `9c287cb0`, `d613a6fb`.
+- No tests/build/CI/browser checks were run; production migration and deployment remain pending explicit approval.
