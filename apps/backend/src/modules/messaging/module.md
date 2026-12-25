@@ -27,3 +27,13 @@
 - Messaging performs a read-only `user_blocks` predicate in the message INSERT statement so both block directions are evaluated atomically with message persistence.
 - Accounts remains the sole owner of block creation/removal and the `user_blocks` lifecycle. Messaging cannot mutate this table.
 - This single source-level exception is registered with a rationale in `scripts/table-access-exceptions.json` and enforced by the architecture validator; it exists to prevent a check-then-insert race.
+
+
+## Direct customer-to-artisan conversations
+
+- Customers can start a request-independent conversation with an approved, active artisan who has at least one active offering.
+- The Messaging module owns direct-thread creation; one partial unique index enforces one direct conversation per customer/artisan pair while preserving all existing request-linked conversations.
+- Direct creation rejects self-messaging and either direction of an active block; message sending retains its atomic bidirectional block guard.
+- ConversationCreated continues to publish the explicit customerId, artisanId and createdById recipient contract used by Notifications.
+- Customer and Artisan inboxes distinguish direct threads from request-linked threads.
+- Production migration and runtime validation are not included in this source change.
