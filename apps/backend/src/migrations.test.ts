@@ -51,12 +51,13 @@ describe("foundation D1 migrations", () => {
 
   it("creates the additive social-platform tables", async () => {
     const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?)",
-    ).bind("customer_favorites", "conversation_hidden", "support_cases", "support_case_messages").all<{ name: string }>();
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?)",
+    ).bind("customer_favorites", "conversation_hidden", "support_cases", "support_case_messages", "support_case_status_history").all<{ name: string }>();
     expect(result.results.map(row => row.name).sort()).toEqual([
       "conversation_hidden",
       "customer_favorites",
       "support_case_messages",
+      "support_case_status_history",
       "support_cases",
     ]);
   });
