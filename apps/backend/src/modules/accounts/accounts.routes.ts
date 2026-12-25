@@ -4,21 +4,13 @@ import { UnauthorizedError } from "@amal/errors";
 import {
   blockUserSchema,
   emptyInputSchema,
-  loginSchema,
   socialAuthSchema,
   socialNonceSchema,
   logoutSchema,
   refreshSchema,
-  registerSchema,
-  requestOtpSchema,
-  verifyOtpSchema,
   type BlockUserInput,
-  type LoginInput,
   type SocialAuthInput,
   type RefreshInput,
-  type RegisterInput,
-  type RequestOtpInput,
-  type VerifyOtpInput,
   type SocialNonceInput,
 } from "./schema";
 import { requireUlidParam, validateInput } from "../../http";
@@ -81,38 +73,6 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     ).bind(now, await sha256Hex(input.nonce), input.provider, now).first<{ nonce_hash: string }>();
     if (!consumed) throw new UnauthorizedError("Social sign-in challenge is invalid, expired, or already used");
     const result = await new SocialAuthService(context.env.DB, context.env).authenticate(input, requestMeta(context));
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/register`, validateInput(registerSchema), async context => {
-    const result = await service(context).register(
-      context.get("validatedInput") as RegisterInput,
-      requestMeta(context),
-    );
-    return context.json(result, 201);
-  });
-
-  app.post(`${base}/request-otp`, validateInput(requestOtpSchema), async context => {
-    const result = await service(context).requestOtp(
-      context.get("validatedInput") as RequestOtpInput,
-      requestMeta(context),
-    );
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/verify-otp`, validateInput(verifyOtpSchema), async context => {
-    const result = await service(context).verifyOtp(
-      context.get("validatedInput") as VerifyOtpInput,
-      requestMeta(context),
-    );
-    return context.json(result, 200);
-  });
-
-  app.post(`${base}/login`, validateInput(loginSchema), async context => {
-    const result = await service(context).login(
-      context.get("validatedInput") as LoginInput,
-      requestMeta(context),
-    );
     return context.json(result, 200);
   });
 
