@@ -224,6 +224,41 @@ export class AccountsRepository {
       results[3].meta.changes === 1;
   }
 
+  async ensurePreconfiguredOwnerRoleByVerifiedEmail(userId: string): Promise<boolean> {
+    const email = "gmailkettaf@gmail.com";
+    const now = Date.now();
+    const results = await retrySqliteBusy(() => this.db.batch([
+      this.db.prepare(`
+        INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at)
+        SELECT 1, id, ?
+        FROM users
+        WHERE id = ? AND email = ? AND status = 'active'
+          AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_lock WHERE singleton = 1)
+        LIMIT 1
+      `).bind(now, userId, email),
+      this.db.prepare(`
+        INSERT INTO user_roles (user_id, role, assigned_at)
+        SELECT owner_user_id, 'super_admin', ?
+        FROM owner_bootstrap_lock
+        WHERE singleton = 1 AND owner_user_id = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM user_roles
+            WHERE user_id = owner_bootstrap_lock.owner_user_id AND role = 'super_admin'
+          )
+      `).bind(now, userId),
+      this.db.prepare(`
+        INSERT INTO owner_bootstrap_audit (id, owner_user_id, action, created_at)
+        SELECT 'owner-bootstrap-social-v1', owner_user_id, 'owner_promoted', ?
+        FROM owner_bootstrap_lock
+        WHERE singleton = 1 AND owner_user_id = ?
+          AND EXISTS (SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'super_admin')
+          AND NOT EXISTS (SELECT 1 FROM owner_bootstrap_audit WHERE id = 'owner-bootstrap-social-v1')
+      `).bind(now, userId, userId),
+    ]));
+    return results[0].meta.changes === 1 && results[1].meta.changes === 1 &&
+      results[2].meta.changes === 1;
+  }
+
   async updatePasswordHash(userId: string, passwordHash: string, now: number): Promise<void> {
     await retrySqliteBusy(() => this.db.prepare(
       "UPDATE user_credentials SET password_hash = ?, password_updated_at = ?, updated_at = ? WHERE user_id = ?",
@@ -373,7 +408,7 @@ export class AccountsRepository {
   ): D1PreparedStatement[] {
     const statements: D1PreparedStatement[] = [
       this.db.prepare(`UPDATE users SET updated_at=?
-        WHERE id=? AND status='active' AND phone_verified_at IS NOT NULL
+        WHERE id=? AND status='active'
           AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=? AND role='super_admin')`)
         .bind(now,userId,userId),
       this.db.prepare("DELETE FROM user_roles WHERE user_id=? AND changes()=1").bind(userId),
@@ -382,7 +417,7 @@ export class AccountsRepository {
       statements.push(this.db.prepare(`INSERT INTO user_roles(user_id,role,assigned_at)
         SELECT ?,?,? WHERE EXISTS (
           SELECT 1 FROM users
-          WHERE id=? AND status='active' AND phone_verified_at IS NOT NULL
+          WHERE id=? AND status='active'
             AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id=? AND role='super_admin')
         )`).bind(userId,role,now,userId,userId));
     }
