@@ -43,8 +43,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
         .bind(id, customerId, artisanId, now, artisanId, customerId, artisanId, artisanId, customerId),
       ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: artisanId, payload: { conversationId: id, customerId, artisanId, createdById: customerId }, createdAt: now }),
     ]);
-    const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id IS NULL AND customer_id=? AND artisan_id=?")
-      .bind(customerId, artisanId).first<{ id: string }>();
+    const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id IS NULL AND customer_id=? AND artisan_id=? AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))")
+      .bind(customerId, artisanId, customerId, artisanId, artisanId, customerId).first<{ id: string }>();
     if (!conversation) return c.json({ status: 404, title: "Artisan unavailable for messaging" }, 404);
     return c.json({ id: conversation.id, created: results[0].meta.changes === 1 }, results[0].meta.changes === 1 ? 201 : 200);
   });
