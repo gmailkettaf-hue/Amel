@@ -17,6 +17,7 @@ const secret = workerEnv.JWT_SECRET;
 async function clearDatabase() {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM social_auth_nonces"),
+    env.DB.prepare("DELETE FROM social_auth_rate_limits"),
     env.DB.prepare("DELETE FROM user_identities"),
     env.DB.prepare("DELETE FROM owner_bootstrap_audit"),
     env.DB.prepare("DELETE FROM owner_bootstrap_lock"),
@@ -47,6 +48,7 @@ function jsonRequest(path: string, body: unknown, token?: string) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "CF-Connecting-IP": "198.51.100.10",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
@@ -103,6 +105,38 @@ describe("Accounts HTTP routes", () => {
     ).first<{ consumed_at: number | null }>();
     expect(stored?.consumed_at).not.toBeNull();
     expect((await jsonRequest("/api/v1/accounts/social/nonce", { provider: "sms" })).status).toBe(422);
+  }, 20_000);
+
+
+  it("rate limits social challenge issuance and authentication per provider and client IP", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect((await jsonRequest("/api/v1/accounts/social/nonce", { provider: "google" })).status).toBe(201);
+    }
+    expect((await jsonRequest("/api/v1/accounts/social/nonce", { provider: "google" })).status).toBe(429);
+
+    // Authentication has an independent bucket, so it remains testable after challenge issuance is capped.
+    const otherIpRequest = (body: unknown) => app.request("/api/v1/accounts/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.11" },
+      body: JSON.stringify(body),
+    }, workerEnv);
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const challenge = await env.DB.prepare(
+        "INSERT INTO social_auth_nonces (nonce_hash, provider, expires_at, created_at) VALUES (?, 'google', ?, ?) RETURNING nonce_hash",
+      ).bind("rate-limit-test-" + attempt, Date.now() + 60_000, Date.now()).first<{ nonce_hash: string }>();
+      expect(challenge?.nonce_hash).toBeTruthy();
+      const response = await otherIpRequest({
+        provider: "google", credential: "invalid.jwt.credential",
+        nonce: "rate-limit-test-" + attempt, roles: ["customer"],
+      });
+      // The nonce hash is deliberately not the real SHA-256 hash, so these are rejected after consuming the rate bucket.
+      expect(response.status).toBe(401);
+    }
+    const blocked = await otherIpRequest({
+      provider: "google", credential: "invalid.jwt.credential",
+      nonce: "rate-limit-final", roles: ["customer"],
+    });
+    expect(blocked.status).toBe(429);
   }, 20_000);
 
   it("creates a social session from a cryptographically valid Google ID token", async () => {
