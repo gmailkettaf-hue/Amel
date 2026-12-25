@@ -5,7 +5,7 @@ import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
 vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:()=>null,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
-const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true};
+const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true,approvalStatus:"approved" as const,approvalReason:null};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
 const conversations=[{id:"cv1",request_id:"request-12345678",customer_id:"c1",artisan_id:"a1",last_message_at:null}];
 let failPath="",failWithError=false;
