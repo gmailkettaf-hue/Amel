@@ -40,13 +40,18 @@ export class SupportRepository {
   }
 
   async reply(id: string, senderId: string, body: string, senderIsAdmin: boolean) {
+    const current = await this.db.prepare("SELECT status FROM support_cases WHERE id=?")
+      .bind(id).first<{ status: SupportStatus }>();
+    if (!current || current.status === "resolved" || current.status === "closed") return null;
     const messageId = ulid(), now = Date.now();
     const nextStatus = senderIsAdmin ? "pending_customer" : "pending_support";
     const results = await this.db.batch([
-      this.db.prepare("INSERT INTO support_case_messages(id,case_id,sender_id,body,created_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM support_cases WHERE id=? AND status NOT IN ('resolved','closed'))")
-        .bind(messageId, id, senderId, body, now, id),
-      this.db.prepare("UPDATE support_cases SET status=?,updated_at=? WHERE id=? AND status NOT IN ('resolved','closed') AND changes()=1")
-        .bind(nextStatus, now, id),
+      this.db.prepare("INSERT INTO support_case_messages(id,case_id,sender_id,body,created_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM support_cases WHERE id=? AND status=?)")
+        .bind(messageId, id, senderId, body, now, id, current.status),
+      this.db.prepare("UPDATE support_cases SET status=?,updated_at=? WHERE id=? AND status=? AND changes()=1")
+        .bind(nextStatus, now, id, current.status),
+      this.db.prepare("INSERT INTO support_case_status_history(id,case_id,actor_id,from_status,to_status,created_at) SELECT ?,?,?,?,?,? WHERE changes()=1 AND ?<>?")
+        .bind(ulid(), id, senderId, current.status, nextStatus, now, nextStatus, current.status),
     ]);
     return results[0].meta.changes === 1 ? { id: messageId, status: nextStatus } : null;
   }
