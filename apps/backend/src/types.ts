@@ -15,6 +15,9 @@ export interface Env {
   CORS_ALLOWED_ORIGINS?: string;
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_API_KEY?: string;
+  GOOGLE_CLIENT_ID?: string;
+  FACEBOOK_APP_ID?: string;
+  FACEBOOK_APP_SECRET?: string;
 }
 
 export type AppEnv = {
