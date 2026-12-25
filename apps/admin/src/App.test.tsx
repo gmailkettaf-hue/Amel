@@ -8,6 +8,7 @@ vi.mock("@amal/ui", () => ({
   api: vi.fn(),
   logout: vi.fn(),
   restoreSession: vi.fn(),
+  SupportCenter: () => null,
   SocialAuthButtons: ({ onAuthenticated }: { onAuthenticated: (session: AmalSession) => void }) => (
     <div>
       <button type="button" onClick={() => {

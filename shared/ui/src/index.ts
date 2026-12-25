@@ -356,3 +356,5 @@ export function SocialAuthButtons(props: {
     busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ تسجيل الدخول…") : null,
   );
 }
+
+export { SupportCenter } from "./SupportCenter";
