@@ -2,12 +2,12 @@
 
 **Status:** BACKEND FOUNDATION IN PROGRESS — NOT PRODUCTION READY  
 **Repository:** `gmailkettaf-hue/Amel`  
-**Working branch:** `main` only  
+**Working branch:** `fix/social-auth-consistency` (PR review pending)  
 **Product decision:** Google and Facebook are the approved registration/sign-in providers. Phone number and SMS/OTP are not required for creating or accessing a social account. Owner confirmed the product is still in development and has no existing user accounts to preserve. No synthetic phone values are permitted.
 
 ## 1. Why this work exists
 
-The current code has no Google or Facebook authentication route or provider integration. The Worker contains a Google Client ID, but the backend does not consume it. The frontend sign-in screens still use phone/password and OTP.
+The backend now has `POST /api/v1/accounts/social`, provider identity persistence, Google ID-token signature verification using Google's JWKS, and Facebook server-side token validation. Customer and Artisan frontends still use phone/password and OTP, so the product decision is not yet consistently implemented end-to-end.
 
 The current identity schema is a hard blocker for social registration:
 
@@ -24,8 +24,8 @@ A social account cannot be safely created without first solving the non-null pho
 |---|---|---|
 | Google Client ID exists in Production Wrangler vars | `apps/backend/wrangler.toml` | VERIFIED IN SOURCE |
 | Google Client Secret is not declared in Worker Env types | `apps/backend/src/types.ts` | VERIFIED IN SOURCE |
-| No Google/Facebook OAuth route is registered | `apps/backend/src/index.ts`, Accounts routes | VERIFIED IN SOURCE |
-| No Google/Facebook provider verifier exists | repository search | VERIFIED IN SOURCE |
+| Google/Facebook social route is registered | `apps/backend/src/modules/accounts/accounts.routes.ts` | VERIFIED IN SOURCE |
+| Google JWKS signature and claims verifier; Facebook debug-token and profile verifier exist | `social-auth.service.ts` | VERIFIED IN SOURCE — nonce must be supplied by client; server-issued single-use nonce is not implemented |
 | New account registration still requires phone + OTP | shared Accounts schema/service | VERIFIED IN SOURCE |
 | Phone is non-null in base identity schema | migration `0003_accounts.sql` | VERIFIED IN SOURCE |
 | Existing session/JWT issuance can be reused | AccountsService and crypto service | VERIFIED IN SOURCE |
@@ -59,8 +59,8 @@ A social account cannot be safely created without first solving the non-null pho
 ### Phase C — Backend provider integration
 
 - [ ] Add typed Worker bindings for public Google/Facebook App IDs and server-only provider secrets where required.
-- [x] Add a server-side Google ID-token verification path using Google's tokeninfo endpoint and validate issuer, audience, expiry and `email_verified`.
-- [ ] Upgrade verification to cached Google JWKS signature verification and add nonce issuance/validation before production.
+- [x] Verify Google ID-token RS256 signatures against Google's JWKS; validate issuer, audience/authorized party, expiry, issued-at, verified email and nonce claim.
+- [ ] Add server-issued, expiring, single-use nonce challenges and replay storage; current verifier only matches the nonce claim supplied by the client.
 - [ ] Do not invent a Google redirect URI for the popup flow. The configured JavaScript Origin is relevant; an OAuth redirect URI is not required for this selected GIS popup contract.
 - [x] Add server-side Facebook access-token debugging and `/me` identity matching, validating app ID, user ID and expiry.
 - [ ] Add state/nonce binding, granted-permission validation and rate limits before production. Never trust a client-supplied Facebook profile as proof of identity.
@@ -119,8 +119,8 @@ A social account cannot be safely created without first solving the non-null pho
 ## 5. Current blockers and execution controls
 
 - **IN PROGRESS:** migration `0025_social_auth.sql` is committed but has not been applied or verified against D1.
-- **IN PROGRESS:** backend social authentication service and `POST /api/v1/accounts/social` are committed; no frontend buttons or complete account lifecycle integration yet.
-- **BLOCKED:** owner bootstrap now supports a verified Google email, but `OWNER_BOOTSTRAP_EMAIL` must be configured in the Worker before the owner can receive `super_admin`.
+- **IN PROGRESS:** backend social route and provider verifiers are committed; Customer/Artisan still use legacy phone/password/OTP screens, and no server-issued one-time nonce exists.
+- **BLOCKED:** social owner bootstrap is gated by `OWNER_BOOTSTRAP_EMAIL`; the legacy phone/password owner-promotion path still exists and must be retired or isolated before social-only launch.
 - **NOT STARTED:** frontend Google/Facebook SDK integration, automated tests, nonce/state protections, rate limits and real provider acceptance.
 - **NOT AUTHORIZED:** production migration, production deployment, paid services or secret rotation.
 
