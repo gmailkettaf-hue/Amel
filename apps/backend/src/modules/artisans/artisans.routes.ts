@@ -51,9 +51,7 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
  app.post("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(adminArtisanCreateSchema),async c=>{
   const input=c.get("validatedInput") as z.infer<typeof adminArtisanCreateSchema>;
   const userId=ulid(),now=Date.now();
-  await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,now});
-  await svc(c).updateProfile(userId,{displayName:input.displayName,bio:input.bio??null,commune:input.commune,yearsExperience:input.yearsExperience});
-  if(input.addressText)await svc(c).updateDirectoryAddress(userId,input.addressText);
+  await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,commune:input.commune,addressText:input.addressText??null,bio:input.bio??null,yearsExperience:input.yearsExperience,now});
   if(input.initialOffering)await svc(c).createOffering(userId,input.initialOffering);
   return c.json({userId,approvalStatus:"pending"},201);
  });
