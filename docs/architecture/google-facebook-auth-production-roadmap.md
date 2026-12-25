@@ -65,3 +65,10 @@ The five sign-in apps now permit only the required Google Identity Services and 
 - Staging has zero rows in `users`, `user_roles`, and `artisan_profiles`; `PRAGMA foreign_key_check` returned no violations.
 - Staging is therefore not yet a valid migration rehearsal for the current production state: it is behind the production migration history and does not contain the existing production account/dependent-row shape. Bring its schema up to date only after reconciling the migration history, then test with synthetic representative legacy rows in an isolated database.
 - The staging audit was read-only. No staging or production migration was applied, and no Worker configuration or deployment was changed.
+
+## Remediation in progress — safe migration and legacy owner link
+- Working branch: `fix/social-auth-safe-migration-owner-link`.
+- Replaced the destructive `users_new` / `DROP TABLE users` rebuild in migration `0025_social_auth.sql` with in-place `ALTER TABLE users ALTER COLUMN phone DROP NOT NULL`, followed by creation of the social identity table. This avoids dropping the parent table and therefore avoids the observed `ON DELETE CASCADE` data-loss path. The syntax requires SQLite 3.53.0 or newer; the D1/Miniflare migration test in CI must confirm runtime support before this migration can be approved.
+- Added a narrow legacy-owner linking path: it only attaches a Google identity after a verified Google email matches the protected `OWNER_BOOTSTRAP_EMAIL` and the same active user is already named by the singleton owner bootstrap lock, the owner bootstrap audit record, and the `super_admin` role. Email collision alone still does not link accounts.
+- Added an integration test covering a pre-existing owner with phone, admin/super-admin roles, credentials and a pre-existing session; it checks that Google linking preserves these records and creates a session.
+- This branch is not merged. CI validation is pending. No migration has been applied to staging or production and no deployment or Worker secret changes have been made.
