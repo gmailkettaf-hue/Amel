@@ -1,11 +1,14 @@
 import { executeMessagingBatch } from "./services/transaction.service";
 import { Hono } from "hono";
+import { z } from "zod";
 import { ulid } from "ulid";
 import { publishOutboxIfChanged } from "@amal/events";
 import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type MessageCreate } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import { getServiceForConversation } from "../services";
+
+const directConversationCreateSchema = z.object({ artisanId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
 import type { AppEnv } from "../../types";
 
 export function registerMessagingRoutes(app: Hono<AppEnv>) {
@@ -30,9 +33,25 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     return c.json({ id: conversation?.id ?? id }, 201);
   });
 
+  app.post(base + "/direct", auth, accountsAuth.requireRole(["customer"]), permission, validateInput(directConversationCreateSchema), async c => {
+    const customerId = c.get("auth").userId ?? "";
+    const { artisanId } = c.get("validatedInput") as z.infer<typeof directConversationCreateSchema>;
+    if (!customerId || customerId === artisanId) return c.json({ status: 400, title: "Invalid conversation participants" }, 400);
+    const id = ulid(), now = Date.now();
+    const results = await executeMessagingBatch(c.env.DB, [
+      c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) SELECT ?,NULL,?,?,? WHERE EXISTS (SELECT 1 FROM users u JOIN artisan_profiles p ON p.user_id=u.id WHERE u.id=? AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1) AND EXISTS (SELECT 1 FROM artisan_service_offerings o WHERE o.artisan_id=p.user_id AND o.is_active=1)) AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))")
+        .bind(id, customerId, artisanId, now, artisanId, customerId, artisanId, artisanId, customerId),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: artisanId, payload: { conversationId: id, customerId, artisanId, createdById: customerId }, createdAt: now }),
+    ]);
+    const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id IS NULL AND customer_id=? AND artisan_id=?")
+      .bind(customerId, artisanId).first<{ id: string }>();
+    if (!conversation) return c.json({ status: 404, title: "Artisan unavailable for messaging" }, 404);
+    return c.json({ id: conversation.id, created: results[0].meta.changes === 1 }, results[0].meta.changes === 1 ? 201 : 200);
+  });
+
   app.get(base, auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
-    const rows = await c.env.DB.prepare("SELECT c.* FROM conversations c WHERE (c.customer_id=? OR c.artisan_id=?) AND NOT EXISTS (SELECT 1 FROM conversation_hidden h WHERE h.conversation_id=c.id AND h.user_id=?) ORDER BY COALESCE(c.last_message_at,0) DESC LIMIT 100").bind(userId, userId, userId).all();
+    const rows = await c.env.DB.prepare("SELECT c.*,p.display_name AS artisan_name FROM conversations c JOIN artisan_profiles p ON p.user_id=c.artisan_id WHERE (c.customer_id=? OR c.artisan_id=?) AND NOT EXISTS (SELECT 1 FROM conversation_hidden h WHERE h.conversation_id=c.id AND h.user_id=?) ORDER BY COALESCE(c.last_message_at,0) DESC LIMIT 100").bind(userId, userId, userId).all();
     return c.json({ conversations: rows.results });
   });
 
@@ -41,7 +60,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.get(base + "/hidden", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const rows = await c.env.DB.prepare(
-      "SELECT c.* FROM conversations c JOIN conversation_hidden h ON h.conversation_id=c.id AND h.user_id=? WHERE c.customer_id=? OR c.artisan_id=? ORDER BY h.hidden_at DESC LIMIT 100",
+      "SELECT c.*,p.display_name AS artisan_name FROM conversations c JOIN artisan_profiles p ON p.user_id=c.artisan_id JOIN conversation_hidden h ON h.conversation_id=c.id AND h.user_id=? WHERE c.customer_id=? OR c.artisan_id=? ORDER BY h.hidden_at DESC LIMIT 100",
     ).bind(userId, userId, userId).all();
     return c.json({ conversations: rows.results });
   });
