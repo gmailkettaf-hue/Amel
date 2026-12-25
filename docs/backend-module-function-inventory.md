@@ -20,7 +20,7 @@ This document tracks source-backed module ownership and gaps. It does not certif
 | Notifications | Durable in-app notifications from Outbox | `modules/notifications/index.ts` | Own-notification list is bounded to 100, exact unread count is exposed separately, and mark-read is user-scoped. Cursor pagination, retention policy and runtime verification remain open. |
 | Reels | Feed, drafts, engagement, reports and moderation | `modules/reels/index.ts` | Approved media provider and end-to-end upload/processing/playback remain deferred; do not enable Mux/R2 without an approved decision. |
 | Advertising | Campaigns, creatives, approval, inventory and event tracking | `modules/advertising/index.ts` | Asset existence/ownership/scanning is not verified; billing, wallet, targeting and fraud controls remain deferred. |
-| Admin | Moderation, account administration, metrics and audit | `modules/admin/index.ts` | Verify complete administrative coverage and authorization/audit tests for every sensitive action. |
+| Admin | Moderation, account administration, metrics and audit | `modules/admin/index.ts` | Verify complete administrative coverage and authorization/audit tests for every sensitive action. |\n| Billing (Paddle) | Artisan Professional/Premium subscriptions and provider lifecycle webhooks | `modules/billing/index.ts` | Source routes and schema are added; checkout, webhook, migration, secrets and production behavior remain unverified and inactive. |
 
 ## Shared implementation rules
 
@@ -144,3 +144,4 @@ The initial checkpoint recorded the pre-integration state of Quotes and Services
 - The user-scoped mark-read mutation now updates only rows with `read_at IS NULL`.
 - Repeated mark-read calls preserve the original timestamp and do not perform redundant writes; non-owned IDs remain unaffected and the route keeps its 204 response.
 - Runtime validation remains pending under the current validation pause.
+\n\n## Paddle billing implementation checkpoint — 2026-12-25\n\n- Added `modules/billing/paddle.routes.ts` with an authenticated artisan checkout endpoint and a signature-verified Paddle webhook endpoint.\n- Added migration `0024_paddle_subscriptions.sql` for artisan subscription state and unique webhook event tracking.\n- Checkout accepts a plan key only; price IDs are selected server-side and the authenticated user ID is attached as Paddle `custom_data`.\n- Webhook signature verification uses the raw request body, timestamp tolerance and HMAC-SHA256. Duplicate event IDs are ignored and older event timestamps cannot overwrite newer subscription state.\n- This is source-only. No test, typecheck, lint, build, CI, D1 migration, secret write, Paddle notification destination or deployment was performed.\n
