@@ -4,11 +4,19 @@ import { z } from "zod";
 import { emptyInputSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth } from "../accounts";
+import { accountsAuth, createAdminManagedArtisan } from "../accounts";
+import { ulid } from "ulid";
 import { ArtisansService } from "./services/artisans.service";
 import { artisanOfferingCreateSchema, artisanProfileUpdateSchema, artisanSearchSchema, type ArtisanOfferingCreateInput, type ArtisanProfileUpdateInput, type ArtisanSearchInput } from "./schema";
 function svc(c:Context<AppEnv>){return new ArtisansService(c.env.DB);}
 function idParam(c:Context<AppEnv>){return requireUlidParam(c, "id");}
+const adminArtisanCreateSchema=z.object({
+ displayName:z.string().trim().min(2).max(80),
+ bio:z.string().trim().max(1000).nullable().optional(),
+ commune:z.string().trim().min(2).max(100),
+ yearsExperience:z.number().int().min(0).max(60).default(0),
+ initialOffering:artisanOfferingCreateSchema.optional(),
+}).strict();
 const artisanReviewSchema=z.object({decision:z.enum(["approve","reject"]),reason:z.string().trim().min(5).max(500).optional()}).strict().superRefine((value,context)=>{if(value.decision==="reject"&&!value.reason)context.addIssue({code:z.ZodIssueCode.custom,path:["reason"],message:"A rejection reason is required"});});
 export function registerArtisanRoutes(app:Hono<AppEnv>){
   app.get("/api/v1/artisans", validateInput(artisanSearchSchema, "query"), async c => {
@@ -38,6 +46,20 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
  });
 
  const adminAuth=accountsAuth.requireAuth(),adminRole=accountsAuth.requireRole(["admin","super_admin"]),adminPermission=accountsAuth.requirePermission("admin:moderation:manage");
+ app.get("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(emptyInputSchema,"none"),async c=>c.json({items:await svc(c).listAllProfiles()}));
+ app.post("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(adminArtisanCreateSchema),async c=>{
+  const input=c.get("validatedInput") as z.infer<typeof adminArtisanCreateSchema>;
+  const userId=ulid(),now=Date.now();
+  await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,now});
+  await svc(c).updateProfile(userId,{displayName:input.displayName,bio:input.bio??null,commune:input.commune,yearsExperience:input.yearsExperience});
+  if(input.initialOffering)await svc(c).createOffering(userId,input.initialOffering);
+  return c.json({userId,approvalStatus:"pending"},201);
+ });
+ app.delete("/api/v1/admin/artisans/:id",adminAuth,adminRole,adminPermission,validateInput(emptyInputSchema,"none"),async c=>{
+  const id=idParam(c);
+  await svc(c).archiveProfile(id);
+  return c.body(null,204);
+ });
  app.get("/api/v1/admin/artisans/review-queue",adminAuth,adminRole,adminPermission,validateInput(emptyInputSchema,"none"),async c=>c.json({items:await svc(c).listPendingReviews()}));
  app.patch("/api/v1/admin/artisans/:id/review",adminAuth,adminRole,adminPermission,validateInput(artisanReviewSchema),async c=>{
   const input=c.get("validatedInput") as z.infer<typeof artisanReviewSchema>;
