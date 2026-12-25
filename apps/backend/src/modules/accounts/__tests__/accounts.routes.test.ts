@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:test";
 import { ulid } from "ulid";
 import type { Env } from "../../../types";
@@ -32,6 +32,14 @@ async function clearDatabase() {
     env.DB.prepare("DELETE FROM _inbox"),
     env.DB.prepare("DELETE FROM _idempotency"),
   ]);
+}
+
+
+function encodeBase64Url(value: string | Uint8Array): string {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
 }
 
 function jsonRequest(path: string, body: unknown, token?: string) {
@@ -95,6 +103,109 @@ describe("Accounts HTTP routes", () => {
     ).first<{ consumed_at: number | null }>();
     expect(stored?.consumed_at).not.toBeNull();
     expect((await jsonRequest("/api/v1/accounts/social/nonce", { provider: "sms" })).status).toBe(422);
+  }, 20_000);
+
+  it("creates a social session from a cryptographically valid Google ID token", async () => {
+    const pair = await crypto.subtle.generateKey({
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    }, true, ["sign", "verify"]) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    const signingKey = { ...jwk, kid: "amal-test-google-key", use: "sig", alg: "RS256" };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
+      JSON.stringify({ keys: [signingKey] }),
+      { status: 200, headers: { "Cache-Control": "public, max-age=300" } },
+    ));
+    try {
+      const challengeResponse = await jsonRequest("/api/v1/accounts/social/nonce", { provider: "google" });
+      const challenge = await challengeResponse.json() as { nonce: string };
+      const now = Math.floor(Date.now() / 1000);
+      const signingInput = [
+        encodeBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "amal-test-google-key" })),
+        encodeBase64Url(JSON.stringify({
+          iss: "https://accounts.google.com",
+          aud: workerEnv.GOOGLE_CLIENT_ID,
+          sub: "google-test-subject-1",
+          email: "google-test@example.com",
+          email_verified: true,
+          name: "Google Test",
+          iat: now,
+          exp: now + 600,
+          nonce: challenge.nonce,
+        })),
+      ].join(".");
+      const signature = await crypto.subtle.sign(
+        "RSASSA-PKCS1-v1_5",
+        pair.privateKey,
+        new TextEncoder().encode(signingInput),
+      );
+      const credential = signingInput + "." + encodeBase64Url(new Uint8Array(signature));
+      const response = await jsonRequest("/api/v1/accounts/social", {
+        provider: "google", credential, nonce: challenge.nonce, roles: ["customer"],
+      });
+      expect(response.status).toBe(200);
+      const session = await response.json() as {
+        accessToken: string;
+        user: { phone: string | null; email: string; roles: string[] };
+      };
+      expect(session.accessToken).toBeTruthy();
+      expect(session.user.phone).toBeNull();
+      expect(session.user.email).toBe("google-test@example.com");
+      expect(session.user.roles).toContain("customer");
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      fetchMock.mockRestore();
+    }
+  }, 20_000);
+
+  it("validates Facebook app binding and profile identity before creating a session", async () => {
+    workerEnv.FACEBOOK_APP_ID = "amal-test-facebook-app";
+    workerEnv.FACEBOOK_APP_SECRET = "amal-test-facebook-secret";
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/debug_token")) {
+        return new Response(JSON.stringify({ data: {
+          app_id: workerEnv.FACEBOOK_APP_ID,
+          user_id: "facebook-test-subject",
+          is_valid: true,
+          expires_at: Math.floor(Date.now() / 1000) + 600,
+        } }), { status: 200 });
+      }
+      if (url.pathname.endsWith("/me")) {
+        return new Response(JSON.stringify({
+          id: "facebook-test-subject",
+          name: "Facebook Test",
+          email: "facebook-test@example.com",
+        }), { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    });
+    try {
+      const challengeResponse = await jsonRequest("/api/v1/accounts/social/nonce", { provider: "facebook" });
+      const challenge = await challengeResponse.json() as { nonce: string };
+      const response = await jsonRequest("/api/v1/accounts/social", {
+        provider: "facebook",
+        credential: "facebook-access-token-for-tests",
+        nonce: challenge.nonce,
+        roles: ["artisan"],
+      });
+      expect(response.status).toBe(200);
+      const session = await response.json() as {
+        accessToken: string;
+        user: { phone: string | null; email: string; roles: string[] };
+      };
+      expect(session.accessToken).toBeTruthy();
+      expect(session.user.phone).toBeNull();
+      expect(session.user.email).toBe("facebook-test@example.com");
+      expect(session.user.roles).toContain("artisan");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchMock.mockRestore();
+      delete workerEnv.FACEBOOK_APP_ID;
+      delete workerEnv.FACEBOOK_APP_SECRET;
+    }
   }, 20_000);
 
   it("supports current account, refresh and logout for social sessions", async () => {
