@@ -240,34 +240,40 @@ export function SocialAuthButtons(props: {
   React.useEffect(() => {
     let active = true;
     if (!GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
-    void (async () => {
-      try {
-        await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
-        const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
-          method: "POST", body: JSON.stringify({ provider: "google" }),
-        });
-        if (!active || !window.google || !googleButton.current) return;
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_WEB_CLIENT_ID,
-          nonce: challenge.nonce,
-          callback: response => {
+    const configureGoogle = async () => {
+      await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
+      const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+        method: "POST", body: JSON.stringify({ provider: "google" }),
+      });
+      if (!active || !window.google || !googleButton.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_WEB_CLIENT_ID,
+        nonce: challenge.nonce,
+        callback: response => {
+          if (!active) return;
+          setBusy(true); setError("");
+          void authenticate("/api/v1/accounts/social", {
+            provider: "google", credential: response.credential, nonce: challenge.nonce,
+            roles: rolesKey.split(",") as SocialRole[],
+          }).then(session => {
+            onAuthenticated.current(session);
+          }).catch(reason => {
             if (!active) return;
-            setBusy(true); setError("");
-            void authenticate("/api/v1/accounts/social", {
-              provider: "google", credential: response.credential, nonce: challenge.nonce,
-              roles: rolesKey.split(",") as SocialRole[],
-            }).then(session => onAuthenticated.current(session)).catch(reason => {
-              if (active) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Google");
-            }).finally(() => { if (active) setBusy(false); });
-          },
-        });
-        window.google.accounts.id.renderButton(googleButton.current, {
-          theme: "outline", size: "large", width: 320, text: "continue_with",
-        });
-      } catch (reason) {
-        if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
-      }
-    })();
+            setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Google");
+            void configureGoogle().catch(refreshError => {
+              if (active) setError(refreshError instanceof Error ? refreshError.message : "تعذر تجديد تحدي Google");
+            });
+          }).finally(() => { if (active) setBusy(false); });
+        },
+      });
+      googleButton.current.replaceChildren();
+      window.google.accounts.id.renderButton(googleButton.current, {
+        theme: "outline", size: "large", width: 320, text: "continue_with",
+      });
+    };
+    void configureGoogle().catch(reason => {
+      if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
+    });
     return () => { active = false; };
   }, [rolesKey]);
 
