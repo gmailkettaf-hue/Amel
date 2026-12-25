@@ -9,6 +9,8 @@ export class ArtisansService {
  async getProfile(userId:string){const r=await this.repo.getProfile(userId);if(!r) throw new NotFoundError("Artisan profile not found");return profileView(r);}
  async updateProfile(userId:string,input:ArtisanProfileUpdateInput){if(!await this.repo.updateProfile(userId,input)) throw new NotFoundError("Artisan profile not found");return this.getProfile(userId);}
  async listPendingReviews(){return (await this.repo.listPendingReviews()).map(profileView);}
+ async listAllProfiles(){return (await this.repo.listAllProfiles()).map(profileView);}
+ async archiveProfile(userId:string){if(!await this.repo.getProfile(userId))throw new NotFoundError("Artisan profile not found");await this.repo.archiveProfile(userId);}
  async reviewProfile(userId:string,actorId:string,decision:"approve"|"reject",reason:string|null){
   if(decision==="reject"&&!reason)throw new ConflictError("A rejection reason is required");
   if(!await this.repo.reviewProfile(userId,actorId,decision,reason))throw new ConflictError("This artisan profile is no longer pending review");
