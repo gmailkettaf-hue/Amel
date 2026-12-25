@@ -203,9 +203,14 @@ export class SocialAuthService {
       };
     } else {
       if (user.status !== "active") throw new UnauthorizedError("This account is not active");
-      await this.db.prepare(
-        "UPDATE user_identities SET last_login_at = ? WHERE provider = ? AND provider_subject = ?",
-      ).bind(now, identity.provider, identity.subject).run();
+      await this.db.batch([
+        this.db.prepare(
+          "UPDATE user_identities SET last_login_at = ? WHERE provider = ? AND provider_subject = ?",
+        ).bind(now, identity.provider, identity.subject),
+        ...input.roles.map(role => this.db.prepare(
+          "INSERT OR IGNORE INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)",
+        ).bind(user.id, role, now)),
+      ]);
     }
 
     // The preconfigured owner identity is promoted only after Google has verified the email.
