@@ -210,3 +210,14 @@ a.app-card:hover .app-card-arrow { color: #92596d; }
 .install-help p { color: #927d85; }
 .install-help button { background: #875466; }
 .install-error { border-color: #f1caca; }
+
+
+.footer-legal-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+.footer-legal-links a { color: #875466; text-decoration: none; font-size: 10px; transition: color .2s ease; }
+.footer-legal-links a:hover { color: #b27b8d; text-decoration: underline; text-underline-offset: 3px; }
+.footer-legal-links a:focus-visible { outline: 2px solid #c995a6; outline-offset: 4px; border-radius: 3px; }
+@media (max-width: 680px) {
+  .site-footer { flex-wrap: wrap; justify-content: space-between; padding: 14px 0; }
+  .footer-legal-links { order: 3; width: 100%; justify-content: flex-start; gap: 10px 14px; }
+  .footer-legal-links a { font-size: 10px; }
+}
