@@ -13,7 +13,7 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
-const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/register", "/api/v1/accounts/verify-otp", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
@@ -100,7 +100,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
   return result;
 }
-export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/accounts/verify-otp" | "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
+export async function authenticate(path: "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
   const session = await api<AmalSession>(path, { method: "POST", body: JSON.stringify(body) });
   setSession(session);
   return session;
