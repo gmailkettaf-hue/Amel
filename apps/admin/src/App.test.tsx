@@ -55,6 +55,12 @@ beforeEach(() => {
   vi.mocked(restoreSession).mockResolvedValue(null);
   vi.mocked(api).mockResolvedValue({ cases: [], notifications: [] } as never);
 
+
+
+});
+afterEach(() => cleanup());
+
+describe("admin DOM workflows", () => {
   it("creates an admin-managed artisan with a separate directory address and no phone number", async () => {
     const user = userEvent.setup();
     const categories = [{ id: "cat-electric", nameAr: "الكهرباء", nameFr: "Electricite", slug: "electricite", isActive: true }];
@@ -89,10 +95,6 @@ beforeEach(() => {
     expect(await screen.findByText("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.")).toBeTruthy();
   });
 
-});
-afterEach(() => cleanup());
-
-describe("admin DOM workflows", () => {
   it("renders the unauthenticated owner sign-in gate", async () => {
     vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
     render(<App />);
