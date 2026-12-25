@@ -19,6 +19,7 @@ env:
 
 jobs:
   customer:
+    if: ${{ github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -46,6 +47,7 @@ jobs:
           grep -q "أمال" "$RUNNER_TEMP/customer.html"
 
   artisan:
+    if: ${{ github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
