@@ -120,7 +120,7 @@ A social account cannot be safely created without first solving the non-null pho
 
 - **IN PROGRESS:** migration `0025_social_auth.sql` is committed but has not been applied or verified against D1.
 - **IN PROGRESS:** backend social authentication service and `POST /api/v1/accounts/social` are committed; no frontend buttons or complete account lifecycle integration yet.
-- **BLOCKED:** owner/admin bootstrap still assumes phone verification; social account admin onboarding must be redesigned.
+- **BLOCKED:** owner bootstrap now supports a verified Google email, but `OWNER_BOOTSTRAP_EMAIL` must be configured in the Worker before the owner can receive `super_admin`.
 - **NOT STARTED:** frontend Google/Facebook SDK integration, automated tests, nonce/state protections, rate limits and real provider acceptance.
 - **NOT AUTHORIZED:** production migration, production deployment, paid services or secret rotation.
 
