@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import { validateInput } from "../../http";
-import { accountsAuth } from "../accounts";
+import { accountsAuth, getAccountById } from "../accounts";
 import { persistPaddleSubscription } from "./repositories/paddle.repository";
 import type { AppEnv } from "../../types";
 
@@ -119,10 +119,10 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   const plan = resolvePlan(priceId);
   if (!plan) return c.json({ error: "Subscription price is not an Amal plan" }, 400);
 
-  const artisan = await c.env.DB.prepare(
-    "SELECT u.id FROM users u JOIN user_roles r ON r.user_id = u.id WHERE u.id = ? AND u.status = 'active' AND r.role = 'artisan' LIMIT 1",
-  ).bind(userId).first<{ id: string }>();
-  if (!artisan) return c.json({ error: "Subscription owner is not an active artisan" }, 400);
+  const artisan = await getAccountById(c.env.DB, userId);
+  if (!artisan || artisan.user.status !== "active" || !artisan.roles.includes("artisan")) {
+    return c.json({ error: "Subscription owner is not an active artisan" }, 400);
+  }
 
   const item = subscription.items?.find(entry => entry.price?.id === priceId);
   const inserted = await persistPaddleSubscription(c.env.DB, {
