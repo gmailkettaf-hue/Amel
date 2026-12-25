@@ -75,6 +75,8 @@ describe("social platform batch", () => {
     expect((await request("/api/v1/admin/support/cases/" + caseId + "/messages", "POST", admin.token, { body: "We are reviewing your request." })).status).toBe(201);
     expect((await request("/api/v1/support/cases/" + caseId + "/messages", "POST", customer.token, { body: "Thank you." })).status).toBe(201);
     expect((await request("/api/v1/admin/support/cases/" + caseId + "/status", "PATCH", admin.token, { status: "resolved" })).status).toBe(200);
+    const audit = await request("/api/v1/admin/support/cases/" + caseId + "/status-history", "GET", admin.token);
+    expect((await audit.json() as { history: unknown[] }).history).toHaveLength(1);
     expect((await request("/api/v1/support/cases/" + caseId + "/messages", "POST", customer.token, { body: "One more detail." })).status).toBe(409);
   });
 });
