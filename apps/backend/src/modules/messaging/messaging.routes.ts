@@ -7,9 +7,9 @@ import { conversationCreateSchema, emptyInputSchema, messageCreateSchema, type M
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import { getServiceForConversation } from "../services";
+import type { AppEnv } from "../../types";
 
 const directConversationCreateSchema = z.object({ artisanId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
-import type { AppEnv } from "../../types";
 
 export function registerMessagingRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/conversations";
