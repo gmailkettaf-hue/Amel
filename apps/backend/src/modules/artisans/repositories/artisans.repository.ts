@@ -3,7 +3,7 @@ import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import type { ArtisanOfferingCreateInput, ArtisanProfileUpdateInput } from "../schema";
 export interface ArtisanProfileRow {
  user_id:string; display_name:string; bio:string|null; commune:string; latitude:number|null; longitude:number|null;
- years_experience:number; is_available:number; approval_status:"pending"|"approved"|"rejected"; approval_reason:string|null; reviewed_at:number|null; reviewed_by:string|null; created_at:number; updated_at:number;
+ years_experience:number; is_available:number; is_showcase:number; approval_status:"pending"|"approved"|"rejected"; approval_reason:string|null; reviewed_at:number|null; reviewed_by:string|null; created_at:number; updated_at:number;
 }
 export interface ArtisanOfferingRow {
  id:string; artisan_id:string; category_id:string; item_id:string|null; title:string; description:string|null;
