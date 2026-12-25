@@ -44,7 +44,7 @@ describe("Artisans routes", () => {
     expect((await hidden.json() as { artisans: unknown[] }).artisans).toHaveLength(0);
     const queue = await app.request("/api/v1/admin/artisans/review-queue", { headers: { Authorization: "Bearer " + adminToken } }, workerEnv);
     expect(queue.status).toBe(200);
-    expect((await queue.json() as { items: Array<{user_id:string}> }).items.map(item=>item.user_id)).toContain(userId);
+    expect((await queue.json() as { items: Array<{userId:string}> }).items.map(item=>item.userId)).toContain(userId);
     const approved = await app.request("/api/v1/admin/artisans/" + userId + "/review", {
       method: "PATCH", headers: { Authorization: "Bearer " + adminToken, "Content-Type": "application/json" },
       body: JSON.stringify({ decision: "approve" }),
