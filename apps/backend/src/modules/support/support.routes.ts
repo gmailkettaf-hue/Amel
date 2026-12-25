@@ -48,6 +48,13 @@ export function registerSupportRoutes(app: Hono<AppEnv>) {
   app.get("/api/v1/admin/support/cases", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c =>
     c.json({ cases: await repository(c).list() }));
 
+  app.get("/api/v1/admin/support/cases/:id/messages", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const id = requireUlidParam(c, "id");
+    const exists = await repository(c).getCase(id);
+    if (!exists) throw new NotFoundError("Support case not found");
+    return c.json({ messages: await repository(c).history(id) });
+  });
+
   app.post("/api/v1/admin/support/cases/:id/messages", auth, admin, moderate, validateInput(replySchema), async c => {
     const id = requireUlidParam(c, "id");
     const input = c.get("validatedInput") as z.infer<typeof replySchema>;
