@@ -189,7 +189,7 @@ describe("Accounts HTTP routes", () => {
         "INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at) VALUES (1, ?, ?)",
       ).bind(ownerId, now),
       env.DB.prepare(
-        "INSERT INTO owner_bootstrap_audit (id, owner_user_id, action, created_at) VALUES ('owner-bootstrap-social-v1', ?, 'owner_promoted', ?)",
+        "INSERT INTO owner_bootstrap_audit (id, owner_user_id, action, created_at) VALUES ('owner-bootstrap-v1', ?, 'owner_promoted', ?)",
       ).bind(ownerId, now),
     ]);
 

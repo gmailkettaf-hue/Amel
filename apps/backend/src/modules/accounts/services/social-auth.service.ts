@@ -227,7 +227,7 @@ export class SocialAuthService {
         FROM users u
         INNER JOIN owner_bootstrap_lock l ON l.owner_user_id = u.id AND l.singleton = 1
         INNER JOIN owner_bootstrap_audit a ON a.owner_user_id = u.id
-          AND a.id = 'owner-bootstrap-social-v1'
+          AND a.id IN ('owner-bootstrap-social-v1', 'owner-bootstrap-v1')
           AND a.action = 'owner_promoted'
         INNER JOIN user_roles r ON r.user_id = u.id AND r.role = 'super_admin'
         WHERE u.email = ? AND u.status = 'active'
@@ -247,7 +247,7 @@ export class SocialAuthService {
             )
             AND EXISTS (
               SELECT 1 FROM owner_bootstrap_audit a
-              WHERE a.id = 'owner-bootstrap-social-v1'
+              WHERE a.id IN ('owner-bootstrap-social-v1', 'owner-bootstrap-v1')
                 AND a.owner_user_id = u.id AND a.action = 'owner_promoted'
             )
             AND EXISTS (
