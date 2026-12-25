@@ -13,7 +13,7 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
-const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/register", "/api/v1/accounts/verify-otp", "/api/v1/accounts/refresh"]);
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/register", "/api/v1/accounts/verify-otp", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
@@ -100,7 +100,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
   return result;
 }
-export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/accounts/verify-otp", body: unknown): Promise<AmalSession> {
+export async function authenticate(path: "/api/v1/accounts/login" | "/api/v1/accounts/verify-otp" | "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
   const session = await api<AmalSession>(path, { method: "POST", body: JSON.stringify(body) });
   setSession(session);
   return session;
@@ -174,4 +174,129 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, {
     }
     return this.props.children;
   }
+}
+
+
+type SocialRole = "customer" | "artisan";
+type GoogleIdentityCredential = { credential: string };
+type FacebookLoginResponse = { authResponse?: { accessToken?: string } };
+type GoogleIdentityApi = {
+  accounts: { id: {
+    initialize(options: { client_id: string; nonce: string; callback: (response: GoogleIdentityCredential) => void }): void;
+    renderButton(element: HTMLElement, options: { theme: string; size: string; width: number; text: string }): void;
+  } };
+};
+type FacebookSdk = {
+  init(options: { appId: string; cookie: boolean; xfbml: boolean; version: string }): void;
+  login(callback: (response: FacebookLoginResponse) => void, options: { scope: string }): void;
+};
+declare global {
+  interface Window {
+    google?: GoogleIdentityApi;
+    FB?: FacebookSdk;
+    fbAsyncInit?: () => void;
+  }
+}
+
+const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
+const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
+
+function loadExternalScript(id: string, src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const existing = document.getElementById(id) as HTMLScriptElement | null;
+    if (existing?.dataset.loaded === "true") { resolve(); return; }
+    const script = existing ?? document.createElement("script");
+    if (!existing) {
+      script.id = id;
+      script.src = src;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    script.addEventListener("load", () => { script.dataset.loaded = "true"; resolve(); }, { once: true });
+    script.addEventListener("error", () => reject(new Error("تعذر تحميل خدمة تسجيل الدخول الخارجية.")), { once: true });
+    if (existing && (window as unknown as Record<string, unknown>)[id]) resolve();
+  });
+}
+
+export function SocialAuthButtons(props: {
+  roles: SocialRole[];
+  disabled?: boolean;
+  onAuthenticated: (session: AmalSession) => void;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const googleButton = React.useRef<HTMLDivElement>(null);
+  const rolesKey = props.roles.join(",");
+  React.useEffect(() => {
+    let active = true;
+    if (!GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
+    void (async () => {
+      try {
+        await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
+        const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+          method: "POST", body: JSON.stringify({ provider: "google" }),
+        });
+        if (!active || !window.google || !googleButton.current) return;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_WEB_CLIENT_ID,
+          nonce: challenge.nonce,
+          callback: response => {
+            if (!active) return;
+            setBusy(true); setError("");
+            void authenticate("/api/v1/accounts/social", {
+              provider: "google", credential: response.credential, nonce: challenge.nonce,
+              roles: rolesKey.split(",") as SocialRole[],
+            }).then(props.onAuthenticated).catch(reason => {
+              setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Google");
+            }).finally(() => setBusy(false));
+          },
+        });
+        window.google.accounts.id.renderButton(googleButton.current, {
+          theme: "outline", size: "large", width: 320, text: "continue_with",
+        });
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
+      }
+    })();
+    return () => { active = false; };
+  }, [rolesKey]);
+
+  async function signInWithFacebook() {
+    if (!FACEBOOK_WEB_APP_ID) { setError("تسجيل Facebook غير مهيأ في إعدادات الواجهة."); return; }
+    setBusy(true); setError("");
+    try {
+      await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
+      if (!window.FB) throw new Error("تعذر تهيئة Facebook SDK");
+      window.FB.init({ appId: FACEBOOK_WEB_APP_ID, cookie: true, xfbml: false, version: "v21.0" });
+      const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+        method: "POST", body: JSON.stringify({ provider: "facebook" }),
+      });
+      const response = await new Promise<FacebookLoginResponse>(resolve => {
+        window.FB!.login(resolve, { scope: "email" });
+      });
+      const credential = response.authResponse?.accessToken;
+      if (!credential) throw new Error("تم إلغاء تسجيل الدخول عبر Facebook.");
+      const session = await authenticate("/api/v1/accounts/social", {
+        provider: "facebook", credential, nonce: challenge.nonce,
+        roles: rolesKey.split(",") as SocialRole[],
+      });
+      props.onAuthenticated(session);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
+    } finally { setBusy(false); }
+  }
+
+  return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
+    GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
+      React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة."),
+    FACEBOOK_WEB_APP_ID ? React.createElement("button", {
+      type: "button", className: "primary social-facebook-button", disabled: busy || props.disabled,
+      onClick: () => { void signInWithFacebook(); },
+    }, "المتابعة باستخدام Facebook") :
+      React.createElement("p", { className: "muted" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة."),
+    error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
+    busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ تسجيل الدخول…") : null,
+  );
 }
