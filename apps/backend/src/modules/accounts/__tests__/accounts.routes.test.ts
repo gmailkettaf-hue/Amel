@@ -92,7 +92,7 @@ describe("Accounts HTTP routes", () => {
 
     const payload = { provider: "google", credential: "not.a.valid.jwt", nonce: challenge.nonce, roles: ["customer"] };
     const providerMismatch = await jsonRequest("/api/v1/accounts/social", { ...payload, provider: "facebook" });
-    expect(providerMismatch.status).toBe(401);
+    expect(providerMismatch.status).toBe(422);
     const invalidCredential = await jsonRequest("/api/v1/accounts/social", payload);
     expect(invalidCredential.status).toBe(401);
     const replay = await jsonRequest("/api/v1/accounts/social", payload);
