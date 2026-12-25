@@ -5,7 +5,7 @@ export { accountsAuth } from "./auth.guard";
 export { registerAccountsRoutes } from "./accounts.routes";
 export { AccountsService } from "./services/accounts.service";
 
-export async function createAdminManagedArtisan(db: D1Database, input: { id: string; displayName: string; now: number }): Promise<void> {
+export async function createAdminManagedArtisan(db: D1Database, input: { id: string; displayName: string; commune: string; addressText: string | null; bio: string | null; yearsExperience: number; now: number }): Promise<void> {
   return new AccountsRepository(db).createAdminManagedArtisan(input);
 }
 
