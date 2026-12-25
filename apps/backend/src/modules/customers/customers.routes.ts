@@ -25,7 +25,7 @@ export function registerCustomerRoutes(app: Hono<AppEnv>): void {
 
   app.get(base + "/favorites", auth, role, permission, validateInput(emptyInputSchema, "none"), async context => {
     const rows = await context.env.DB.prepare(
-      "SELECT p.user_id AS artisan_id,p.display_name,p.commune,p.bio,p.years_experience,f.created_at AS favorited_at FROM customer_favorites f JOIN artisan_profiles p ON p.user_id=f.artisan_id JOIN users u ON u.id=p.user_id AND u.status='active' WHERE f.customer_id=? ORDER BY f.created_at DESC LIMIT 100",
+      "SELECT p.user_id AS artisan_id,p.display_name,p.commune,p.bio,p.years_experience,f.created_at AS favorited_at FROM customer_favorites f JOIN artisan_profiles p ON p.user_id=f.artisan_id JOIN users u ON u.id=p.user_id AND u.status='active' JOIN user_roles r ON r.user_id=p.user_id AND r.role='artisan' WHERE f.customer_id=? ORDER BY f.created_at DESC LIMIT 100",
     ).bind(context.get("auth").userId).all();
     return context.json({ favorites: rows.results }, 200);
   });
