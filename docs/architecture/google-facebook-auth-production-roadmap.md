@@ -52,3 +52,9 @@ The five sign-in apps now permit only the required Google Identity Services and 
 7. Obtain separate explicit approval before applying staging/production migrations or deploying.
 
 **Do not mark authentication 100% complete until every gate above has evidence.**
+
+
+## Read-only production audit (2026-12-25)
+- The production Worker `amal-backend` has the Google Web Client ID configured. The Facebook App ID, Facebook App Secret, and `OWNER_BOOTSTRAP_EMAIL` are not present in its current bindings/secrets. An `OWNER_BOOTSTRAP_SECRET` exists, but the merged implementation reads `OWNER_BOOTSTRAP_EMAIL`; these are not interchangeable.
+- Production D1 currently records migrations only through `0024_paddle_subscriptions.sql` in the inspected migration history. Tables `user_identities` and `social_auth_nonces` are absent; only the existing `users` table was found among the three inspected auth tables. Migrations `0025_social_auth.sql` and `0026_social_auth_nonces.sql` have not been applied.
+- This audit used read-only Cloudflare API calls. No production database or Worker configuration was changed.
