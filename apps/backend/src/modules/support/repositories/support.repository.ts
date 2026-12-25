@@ -28,6 +28,11 @@ export class SupportRepository {
       .bind(id, ownerId).first<{ id: string; owner_id: string; subject: string; status: SupportStatus; created_at: number; updated_at: number; closed_at: number | null }>();
   }
 
+  async getCase(id: string) {
+    return this.db.prepare("SELECT id,status FROM support_cases WHERE id=?")
+      .bind(id).first<{ id: string; status: SupportStatus }>();
+  }
+
   async history(id: string) {
     const result = await this.db.prepare("SELECT id,case_id,sender_id,body,created_at FROM support_case_messages WHERE case_id=? ORDER BY created_at ASC LIMIT 500")
       .bind(id).all();
