@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { ulid } from "ulid";
 import { env } from "cloudflare:test";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { idempotencyInsertIfChanged } from "../../../idempotency";
+import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../../accounts/services/crypto";
 
 const workerEnv: Env = {
   DB: env.DB,
@@ -50,34 +52,33 @@ async function jsonRequest(path: string, body: unknown, token?: string, idempote
   }, workerEnv);
 }
 
-async function registerAndVerify(phone: string, role: "customer" | "artisan") {
-  const registration = await jsonRequest("/api/v1/accounts/register", {
-    phone,
-    password: "transaction-test-Password-2026",
-    displayName: role === "customer" ? "Transaction Customer" : "Transaction Artisan",
-    roles: [role],
-  });
-  expect(registration.status).toBe(201);
-  const challenge = await registration.json() as { challengeId: string; debugCode: string };
-  expect(challenge.debugCode).toBe("000000");
-
-  const verification = await jsonRequest("/api/v1/accounts/verify-otp", {
-    challengeId: challenge.challengeId,
-    code: challenge.debugCode,
-  });
-  expect(verification.status).toBe(200);
-  return await verification.json() as {
-    accessToken: string;
-    user: { id: string };
-  };
+async function createSocialSession(role: "customer" | "artisan") {
+  const userId = ulid();
+  const now = Date.now();
+  const refreshToken = createOpaqueToken();
+  const statements = [
+    env.DB.prepare("INSERT INTO users (id, phone, email, display_name, status, created_at, updated_at) VALUES (?, NULL, NULL, ?, 'active', ?, ?)")
+      .bind(userId, role === "customer" ? "Transaction Customer" : "Transaction Artisan", now, now),
+    env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)")
+      .bind(userId, role, now),
+    env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(ulid(), userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "quotes-test"),
+  ];
+  if (role === "customer") {
+    statements.push(env.DB.prepare("INSERT INTO customer_profiles (user_id, created_at, updated_at) VALUES (?, ?, ?)")
+      .bind(userId, now, now));
+  }
+  await env.DB.batch(statements);
+  const access = await signAccessToken(userId, [role], workerEnv.JWT_SECRET, now);
+  return { accessToken: access.token, user: { id: userId } };
 }
 
 describe("Quote decision transaction", () => {
   beforeEach(clearDatabase);
 
   it("allows exactly one concurrent acceptance and creates one service order", async () => {
-    const customer = await registerAndVerify("0557000001", "customer");
-    const artisan = await registerAndVerify("0667000002", "artisan");
+    const customer = await createSocialSession("customer");
+    const artisan = await createSocialSession("artisan");
 
     const createdRequest = await jsonRequest("/api/v1/requests", {
       categoryId: "01ARZ3NDEKTSV4RRFFQ69G5F01",
