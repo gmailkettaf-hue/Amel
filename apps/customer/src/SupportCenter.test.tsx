@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SupportCenter } from "@amal/ui";
 type SupportRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -19,6 +19,8 @@ const message = {
   body: "رد الدعم الأول",
   created_at: 1700000000000,
 };
+
+afterEach(() => cleanup());
 
 describe("SupportCenter", () => {
   it("lets a customer create a private case and read its message history", async () => {
