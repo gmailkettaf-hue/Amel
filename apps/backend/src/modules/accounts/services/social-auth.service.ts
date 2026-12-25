@@ -1,5 +1,6 @@
 import { ConflictError, ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
 import { ulid } from "ulid";
+import { AccountsRepository } from "../repositories/accounts.repository";
 import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 
@@ -156,8 +157,6 @@ export class SocialAuthService {
 
     // The preconfigured owner identity is promoted only after Google has verified the email.
     if (identity.provider === "google" && identity.email === "gmailkettaf@gmail.com") {
-      await this.db.prepare("SELECT 1").first();
-      const { AccountsRepository } = await import("../repositories/accounts.repository");
       await new AccountsRepository(this.db).ensurePreconfiguredOwnerRoleByVerifiedEmail(user.id);
     }
 
