@@ -42,7 +42,7 @@ export interface SessionResponse {
   expiresIn: number;
   user: {
     id: string;
-    phone: string;
+    phone: string | null;
     displayName: string;
     roles: string[];
   };
