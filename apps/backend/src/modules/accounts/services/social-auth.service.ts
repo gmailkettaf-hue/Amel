@@ -194,6 +194,10 @@ export class SocialAuthService {
     if (!bucket || bucket.request_count > SOCIAL_AUTH_RATE_LIMIT) {
       throw new TooManyRequestsError("Too many social sign-in attempts. Try again in 15 minutes.");
     }
+    // Bound storage growth from clients rotating source IPs.
+    await this.db.prepare(
+      "DELETE FROM social_auth_rate_limits WHERE window_started_at < ?",
+    ).bind(now - 24 * 60 * 60 * 1000).run();
   }
 
   async issueChallenge(provider: Provider, meta: RequestMeta): Promise<{ nonce: string; expiresAt: number }> {
