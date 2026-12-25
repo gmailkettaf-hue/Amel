@@ -17,7 +17,7 @@
 - Existing linked social identities can add the selected public role without receiving privileged roles.
 - Customer, Artisan, Admin, Advertising and Reels sign-in screens use shared Google/Facebook controls.
 - Public phone/password registration, phone OTP and password-login routes have been removed. Session refresh/logout remain.
-- Legacy password-based owner promotion has been removed from the password-login service path.
+- Legacy hardcoded phone-based owner promotion has been removed; owner bootstrap is available only through the configured verified Google email.
 
 ## Important security qualification
 The server-issued nonce is cryptographically checked against Google's ID-token nonce claim. Facebook access tokens do not carry this Google-style nonce claim; the server consumes a fresh provider-scoped challenge for each Facebook sign-in request and independently validates the bearer token with Meta. Do not describe this as cryptographic nonce binding of the Facebook token itself. HTTPS, Meta SDK CSRF handling, token expiry and server-side app/user binding remain required.
@@ -33,13 +33,13 @@ Set these server-side Worker values:
 - `FACEBOOK_APP_SECRET`: Meta App Secret as a Cloudflare Worker secret; never expose it to Vite.
 - `OWNER_BOOTSTRAP_EMAIL`: exact owner email allowlist as a protected Worker variable; never client-controlled.
 
-The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, `https://amal-admin.pages.dev`, `https://amal-advertising.pages.dev`, and `https://amal-reels.pages.dev` (plus the staging app origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because the provider buttons run on the individual app origins. No values are invented or written into production configuration.
+The five sign-in apps now permit only the required Google Identity Services and Facebook SDK sources in their CSP, and use `Cross-Origin-Opener-Policy: same-origin-allow-popups` for popup compatibility. The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, `https://amal-admin.pages.dev`, `https://amal-advertising.pages.dev`, and `https://amal-reels.pages.dev` (plus the staging app origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because the provider buttons run on the individual app origins. No values are invented or written into production configuration.
 
 ## Database and release status
 - Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
 - Migration `0026_social_auth_nonces.sql` creates the nonce challenge store.
 - Neither migration has been applied to staging or production.
-- Tests/builds have not been run in this environment. CI results must be inspected before merge.
+- GitHub Actions CI is running on this branch; the latest run must complete all typecheck, lint, migration-backed tests, browser tests and builds before merge.
 - No production secret was changed and no deployment was made.
 
 ## Required completion gates
