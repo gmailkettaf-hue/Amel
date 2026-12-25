@@ -134,8 +134,7 @@ describe("admin DOM workflows", () => {
     });
     render(<App />);
     expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
-    expect(await screen.findByText(/أحداث Outbox/)).toBeTruthy();
-    expect(screen.getByText(/الكتالوج/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("أحداث Outbox، الكتالوج");
   });
 
   it("filters cases by all statuses and searches case fields", async () => {
