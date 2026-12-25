@@ -12,7 +12,7 @@
 ## Implemented in this branch
 - Google ID tokens are verified server-side using Google's RS256 JWKS, issuer, audience, expiry, issued-at, verified-email and nonce claims.
 - A server-issued, provider-scoped nonce challenge expires after five minutes and is consumed atomically once.
-- Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched.
+- Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched. The JavaScript SDK uses Graph API `v27.0`.
 - Google/Facebook identities are stored by stable provider subject. Email-only automatic account linking is rejected.
 - Existing linked social identities can add the selected public role without receiving privileged roles.
 - Customer, Artisan and Admin sign-in screens use shared Google/Facebook controls.
@@ -23,7 +23,7 @@
 The server-issued nonce is cryptographically checked against Google's ID-token nonce claim. Facebook access tokens do not carry this Google-style nonce claim; the server consumes a fresh provider-scoped challenge for each Facebook sign-in request and independently validates the bearer token with Meta. Do not describe this as cryptographic nonce binding of the Facebook token itself. HTTPS, Meta SDK CSRF handling, token expiry and server-side app/user binding remain required.
 
 ## Configuration
-Set these public build-time variables for each Pages app that offers social login:
+Set these public build-time variables for each Pages app that offers social login. The production and staging Pages workflows now pass the GitHub Actions repository/environment variables `GOOGLE_CLIENT_ID` and `FACEBOOK_APP_ID` into the Vite build as `VITE_GOOGLE_CLIENT_ID` and `VITE_FACEBOOK_APP_ID`. These are public identifiers, not secrets. Add the correct values to the relevant GitHub Variables before any Pages deployment:
 - `VITE_GOOGLE_CLIENT_ID`: exact Google OAuth Web Client ID.
 - `VITE_FACEBOOK_APP_ID`: Meta App ID.
 
@@ -33,7 +33,7 @@ Set these server-side Worker values:
 - `FACEBOOK_APP_SECRET`: Meta App Secret as a Cloudflare Worker secret; never expose it to Vite.
 - `OWNER_BOOTSTRAP_EMAIL`: exact owner email allowlist as a protected Worker variable; never client-controlled.
 
-The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. No values are invented or written into production configuration.
+The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. No values are invented or written into production configuration.
 
 ## Database and release status
 - Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
