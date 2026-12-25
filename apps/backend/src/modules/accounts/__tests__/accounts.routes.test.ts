@@ -106,10 +106,12 @@ describe("Accounts HTTP routes", () => {
   }, 20_000);
 
   it("creates a social session from a cryptographically valid Google ID token", async () => {
+    const publicExponent = new ArrayBuffer(3);
+    new Uint8Array(publicExponent).set([1, 0, 1]);
     const pair = await crypto.subtle.generateKey({
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
+      publicExponent,
       hash: "SHA-256",
     }, true, ["sign", "verify"]) as CryptoKeyPair;
     const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
@@ -136,10 +138,13 @@ describe("Accounts HTTP routes", () => {
           nonce: challenge.nonce,
         })),
       ].join(".");
+      const signingBytes = new TextEncoder().encode(signingInput);
+      const signingBuffer = new ArrayBuffer(signingBytes.byteLength);
+      new Uint8Array(signingBuffer).set(signingBytes);
       const signature = await crypto.subtle.sign(
         "RSASSA-PKCS1-v1_5",
         pair.privateKey,
-        new TextEncoder().encode(signingInput),
+        signingBuffer,
       );
       const credential = signingInput + "." + encodeBase64Url(new Uint8Array(signature));
       const response = await jsonRequest("/api/v1/accounts/social", {
