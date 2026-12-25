@@ -701,3 +701,5 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - Updated customer and artisan inbox rendering for nullable `request_id`; direct chats can be opened and continued by either participant.
 - Commits: `1a60e749`, `542e3777`, `785afd17`, `641560bc`, `69b1b596`, `a4138908`, `65c0b962`, `b00bde13`, `9c287cb0`, `d613a6fb`.
 - No tests/build/CI/browser checks were run; production migration and deployment remain pending explicit approval.
+
+- Follow-up direct-chat hardening: reopening a direct conversation removes only the current customer's hidden marker, and only when the pair is not blocked. Blocked pairs retain their hidden state and cannot be reopened for messaging. Commits: `5c2fd69f`, `b0b78df1`.
