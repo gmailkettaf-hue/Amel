@@ -173,6 +173,10 @@ export class SocialAuthService {
     `).bind(identity.provider, identity.subject).first<UserRow>();
 
     if (!user) {
+      if (identity.provider !== "google" && identity.email && this.env.OWNER_BOOTSTRAP_EMAIL &&
+          identity.email === this.env.OWNER_BOOTSTRAP_EMAIL.trim().toLowerCase()) {
+        throw new ConflictError("The configured owner must sign in with Google");
+      }
       if (identity.email) {
         const emailOwner = await this.db.prepare(
           "SELECT id FROM users WHERE email = ? LIMIT 1",
