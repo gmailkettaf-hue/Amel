@@ -27,9 +27,9 @@ See [the authentication roadmap](../architecture/google-facebook-auth-production
 - Backend Google JWKS verification: implemented in source, untested.
 - Facebook server-side token verification: implemented in source, untested.
 - Server-issued five-minute, provider-scoped, single-use nonce challenges: implemented in source, migration not applied.
-- Customer, Artisan and Admin social sign-in controls: implemented in source, real provider configuration/testing pending.
+- Customer, Artisan, Admin, Advertising and Reels social sign-in controls: implemented in source, real provider configuration/testing pending.
 - Public phone/password/OTP routes: removed from the accounts router.
-- Legacy password-based owner promotion: removed from the login service path.
+- Legacy hardcoded phone-based owner promotion: removed; verified Google email allowlist is the only bootstrap path.
 - Migrations 0025 and 0026: committed, not applied.
-- Automated tests/build/CI: not yet verified.
+- Automated tests/build/CI: typecheck and lint fixes are committed; latest full CI run remains pending.
 - Staging/production deployment: not authorized.
