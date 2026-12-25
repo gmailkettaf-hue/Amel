@@ -30,7 +30,7 @@
 | 11 | Home composition and role-aware navigation | PARTIAL | Core and role-specific apps exist; reconcile remaining home composition and navigation requirements without moving business logic into Core. |
 | 12 | In-app and email notifications | PARTIAL / EMAIL PROVIDER GATE | Durable in-app notifications exist. Email delivery requires a separate provider-neutral design and approval; do not claim email delivery. |
 | 13 | Sponsored content and home advertising controls | PARTIAL | Advertising campaigns, creatives, review and inventory exist; asset storage and paid delivery remain deferred. |
-| 14 | Direct messaging: one conversation per pair, text + images, per-user hide/restore | PARTIAL / CONTRACT REQUIRED | Existing request-linked text conversations must be preserved. Pair-wide conversations, image attachments and per-user hide semantics need additive contracts. |
+| 14 | Direct messaging: one conversation per pair, text + images, per-user hide/restore | PARTIAL | Request-linked conversations remain; direct customer-to-artisan text threads now use one unique pair-wide conversation and retain per-user hide/restore. Image attachments remain deferred. |
 | 15 | Content reports and pre-publication moderation | PARTIAL | Reels reports and Admin moderation exist; automated pre-publication checks and full content lifecycle need separate acceptance. |
 | 16 | Admin management, permissions, statistics and deleted-content audit | PARTIAL | Admin account management, moderation, metrics and audit surfaces exist; verify each sensitive action's permission/audit acceptance. |
 | 17 | Private support complaints with image, status, replies and history | NOT STARTED / DOMAIN REQUIRED | Define support case semantics separately from public-content moderation. |
