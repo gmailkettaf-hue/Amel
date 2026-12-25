@@ -36,6 +36,12 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("admin DOM workflows", () => {
+  it("renders the unauthenticated owner sign-in gate", async () => {
+    vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+  });
+
   
 
   it("restores an admin session, loads cases and notifications, and displays counters", async () => {
