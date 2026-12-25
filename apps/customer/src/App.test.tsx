@@ -308,6 +308,7 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
  await u.type(screen.getByLabelText("نبذة عنك"),"أفضل التواصل مساءً");
  await u.click(screen.getByRole("button",{name:"حفظ التفضيلات"}));
  expect(await screen.findByText("تم حفظ تفضيلات حسابك.")).toBeTruthy();
+ await u.type(screen.getAllByLabelText("البلدية")[1],"سطيف");
  await u.type(screen.getByLabelText("العنوان التفصيلي"),"حي 500 مسكن");
  await u.click(screen.getByRole("button",{name:"إضافة عنوان"}));
  expect(await screen.findByText("تم حفظ العنوان.")).toBeTruthy();
