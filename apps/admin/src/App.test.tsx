@@ -105,6 +105,23 @@ describe("admin DOM workflows", () => {
 
   
 
+  it("creates a catalog category from the admin workspace", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue({ ...session, user: { ...session.user, roles: ["super_admin"] } });
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    await user.type(screen.getByLabelText("الاسم بالعربية"), "سباكة");
+    await user.type(screen.getByLabelText("الاسم بالفرنسية"), "Plomberie");
+    await user.type(screen.getByLabelText("الرابط المختصر (slug)"), "plomberie");
+    await user.click(screen.getByRole("button", { name: "إضافة التصنيف" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories", {
+      method: "POST",
+      body: JSON.stringify({ nameAr: "سباكة", nameFr: "Plomberie", slug: "plomberie" }),
+    }));
+    expect(await screen.findByText("تمت إضافة التصنيف.")).toBeTruthy();
+  });
+
   it("filters cases by all statuses and searches case fields", async () => {
     const user = userEvent.setup();
     mockDashboard();
