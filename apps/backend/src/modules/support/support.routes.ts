@@ -59,11 +59,8 @@ export function registerSupportRoutes(app: Hono<AppEnv>) {
   app.patch("/api/v1/admin/support/cases/:id/status", auth, admin, moderate, validateInput(statusSchema), async c => {
     const id = requireUlidParam(c, "id");
     const input = c.get("validatedInput") as z.infer<typeof statusSchema>;
-    const changed = await repository(c).setStatus(id, input.status as SupportStatus);
-    if (!changed) {
-      const exists = await c.env.DB.prepare("SELECT 1 AS found FROM support_cases WHERE id=?").bind(id).first<{ found: number }>();
-      if (!exists) throw new NotFoundError("Support case not found");
-    }
-    return c.json({ id, status: input.status, changed });
+    const result = await repository(c).setStatus(id, input.status as SupportStatus);
+    if (!result.exists) throw new NotFoundError("Support case not found");
+    return c.json({ id, status: input.status, changed: result.changed });
   });
 }
