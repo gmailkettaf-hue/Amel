@@ -216,6 +216,58 @@ export class SocialAuthService {
       WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1
     `).bind(identity.provider, identity.subject).first<UserRow>();
 
+    if (!user && identity.provider === "google" && identity.email &&
+        this.env.OWNER_BOOTSTRAP_EMAIL &&
+        identity.email === this.env.OWNER_BOOTSTRAP_EMAIL.trim().toLowerCase()) {
+      // A legacy owner account is linkable only when the database's one-time
+      // bootstrap lock, audit record, and super-admin role all identify the
+      // same active account. Email equality alone never authorizes account linking.
+      const owner = await this.db.prepare(`
+        SELECT u.id, u.phone, u.email, u.display_name, u.status
+        FROM users u
+        INNER JOIN owner_bootstrap_lock l ON l.owner_user_id = u.id AND l.singleton = 1
+        INNER JOIN owner_bootstrap_audit a ON a.owner_user_id = u.id
+          AND a.id = 'owner-bootstrap-social-v1'
+          AND a.action = 'owner_promoted'
+        INNER JOIN user_roles r ON r.user_id = u.id AND r.role = 'super_admin'
+        WHERE u.email = ? AND u.status = 'active'
+        LIMIT 1
+      `).bind(identity.email).first<UserRow>();
+
+      if (owner) {
+        const linked = await this.db.prepare(`
+          INSERT INTO user_identities
+            (id, user_id, provider, provider_subject, email, created_at, last_login_at)
+          SELECT ?, u.id, 'google', ?, ?, ?, ?
+          FROM users u
+          WHERE u.id = ? AND u.email = ? AND u.status = 'active'
+            AND EXISTS (
+              SELECT 1 FROM owner_bootstrap_lock l
+              WHERE l.singleton = 1 AND l.owner_user_id = u.id
+            )
+            AND EXISTS (
+              SELECT 1 FROM owner_bootstrap_audit a
+              WHERE a.id = 'owner-bootstrap-social-v1'
+                AND a.owner_user_id = u.id AND a.action = 'owner_promoted'
+            )
+            AND EXISTS (
+              SELECT 1 FROM user_roles r
+              WHERE r.user_id = u.id AND r.role = 'super_admin'
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM user_identities i
+              WHERE i.user_id = u.id AND i.provider = 'google'
+            )
+        `).bind(
+          ulid(), identity.subject, identity.email, now, now, owner.id, identity.email,
+        ).run();
+        if (linked.meta.changes !== 1) {
+          throw new ConflictError("The configured owner identity is already linked or cannot be linked");
+        }
+        user = owner;
+      }
+    }
+
     if (!user) {
       if (identity.provider !== "google" && identity.email && this.env.OWNER_BOOTSTRAP_EMAIL &&
           identity.email === this.env.OWNER_BOOTSTRAP_EMAIL.trim().toLowerCase()) {

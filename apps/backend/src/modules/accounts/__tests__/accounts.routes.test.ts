@@ -165,6 +165,103 @@ describe("Accounts HTTP routes", () => {
     }
   }, 20_000);
 
+  it("links a verified Google identity to the existing bootstrapped owner without losing roles or credentials", async () => {
+    workerEnv.OWNER_BOOTSTRAP_EMAIL = "legacy-owner@example.com";
+    const ownerId = ulid();
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO users (id, phone, email, display_name, status, created_at, updated_at)
+        VALUES (?, '+213551234567', 'legacy-owner@example.com', 'Legacy Owner', 'active', ?, ?)
+      `).bind(ownerId, now, now),
+      env.DB.prepare(
+        "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'admin', ?), (?, 'super_admin', ?)",
+      ).bind(ownerId, now, ownerId, now),
+      env.DB.prepare(
+        "INSERT INTO user_credentials (user_id, password_hash, password_updated_at, created_at, updated_at) VALUES (?, 'preserved-credential-hash', ?, ?, ?)",
+      ).bind(ownerId, now, now, now),
+      env.DB.prepare(`
+        INSERT INTO sessions
+          (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
+        VALUES (?, ?, 'preexisting-owner-session-hash', ?, ?, ?, '127.0.0.1', 'legacy-session')
+      `).bind(ulid(), ownerId, now + 86_400_000, now, now),
+      env.DB.prepare(
+        "INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at) VALUES (1, ?, ?)",
+      ).bind(ownerId, now),
+      env.DB.prepare(
+        "INSERT INTO owner_bootstrap_audit (id, owner_user_id, action, created_at) VALUES ('owner-bootstrap-social-v1', ?, 'owner_promoted', ?)",
+      ).bind(ownerId, now),
+    ]);
+
+    const publicExponent = new ArrayBuffer(3);
+    new Uint8Array(publicExponent).set([1, 0, 1]);
+    const pair = await crypto.subtle.generateKey({
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent,
+      hash: "SHA-256",
+    } as unknown as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    const signingKey = { ...jwk, kid: "amal-test-owner-google-key", use: "sig", alg: "RS256" };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
+      JSON.stringify({ keys: [signingKey] }),
+      { status: 200, headers: { "Cache-Control": "public, max-age=300" } },
+    ));
+
+    try {
+      const challengeResponse = await jsonRequest("/api/v1/accounts/social/nonce", { provider: "google" });
+      const challenge = await challengeResponse.json() as { nonce: string };
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      const signingInput = [
+        encodeBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "amal-test-owner-google-key" })),
+        encodeBase64Url(JSON.stringify({
+          iss: "https://accounts.google.com",
+          aud: workerEnv.GOOGLE_CLIENT_ID,
+          sub: "google-legacy-owner-subject",
+          email: "legacy-owner@example.com",
+          email_verified: true,
+          name: "Legacy Owner",
+          iat: nowSeconds,
+          exp: nowSeconds + 600,
+          nonce: challenge.nonce,
+        })),
+      ].join(".");
+      const signingBytes = new TextEncoder().encode(signingInput);
+      const signingBuffer = new ArrayBuffer(signingBytes.byteLength);
+      new Uint8Array(signingBuffer).set(signingBytes);
+      const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, signingBuffer);
+      const credential = signingInput + "." + encodeBase64Url(new Uint8Array(signature));
+
+      const response = await jsonRequest("/api/v1/accounts/social", {
+        provider: "google", credential, nonce: challenge.nonce, roles: ["customer"],
+      });
+      expect(response.status).toBe(200);
+      const session = await response.json() as {
+        user: { id: string; phone: string | null; roles: string[] };
+      };
+      expect(session.user.id).toBe(ownerId);
+      expect(session.user.phone).toBe("+213551234567");
+      expect(session.user.roles).toEqual(["admin", "customer", "super_admin"]);
+
+      const linked = await env.DB.prepare(
+        "SELECT user_id FROM user_identities WHERE provider = 'google' AND provider_subject = ?",
+      ).bind("google-legacy-owner-subject").first<{ user_id: string }>();
+      expect(linked?.user_id).toBe(ownerId);
+      const preserved = await env.DB.prepare(`
+        SELECT
+          (SELECT COUNT(*) FROM user_roles WHERE user_id = ?) AS role_count,
+          (SELECT COUNT(*) FROM user_credentials WHERE user_id = ?) AS credential_count,
+          (SELECT COUNT(*) FROM sessions WHERE user_id = ?) AS session_count
+      `).bind(ownerId, ownerId, ownerId).first<{
+        role_count: number; credential_count: number; session_count: number;
+      }>();
+      expect(preserved).toEqual({ role_count: 3, credential_count: 1, session_count: 2 });
+    } finally {
+      fetchMock.mockRestore();
+      delete workerEnv.OWNER_BOOTSTRAP_EMAIL;
+    }
+  }, 20_000);
+
   it("validates Facebook app binding and profile identity before creating a session", async () => {
     workerEnv.FACEBOOK_APP_ID = "amal-test-facebook-app";
     workerEnv.FACEBOOK_APP_SECRET = "amal-test-facebook-secret";

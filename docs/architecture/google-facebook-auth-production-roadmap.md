@@ -1,6 +1,6 @@
 # Amal — Google and Facebook authentication
 
-**Implementation status:** Authentication changes were merged into `main` in PR #40 after the full CI workflow passed. This is not production-ready until external provider configuration, migration validation, and real-account tests are completed.
+**Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 contains the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
 - Google and Facebook are the only public sign-in and registration methods.
@@ -9,7 +9,7 @@
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
 - No synthetic phone values are created.
 
-## Implemented and merged in `main`
+## Implemented
 - Google ID tokens are verified server-side using Google's RS256 JWKS, issuer, audience, expiry, issued-at, verified-email and nonce claims.
 - A server-issued, provider-scoped nonce challenge expires after five minutes and is consumed atomically once.
 - Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched. The JavaScript SDK uses Graph API `v27.0`.
@@ -18,50 +18,38 @@
 - Customer, Artisan, Admin, Advertising and Reels sign-in screens use shared Google/Facebook controls.
 - Public phone/password registration, phone OTP and password-login routes have been removed. Session refresh/logout remain.
 - Legacy hardcoded phone-based owner promotion has been removed; owner bootstrap is available only through the configured verified Google email.
+- The follow-up adds a narrowly allowlisted Google owner-link path for an already bootstrapped super-admin account. It requires the verified allowlisted email plus matching bootstrap lock, audit row and super-admin role.
 
-## Important security qualification
+## Facebook nonce qualification
 The server-issued nonce is cryptographically checked against Google's ID-token nonce claim. Facebook access tokens do not carry this Google-style nonce claim; the server consumes a fresh provider-scoped challenge for each Facebook sign-in request and independently validates the bearer token with Meta. Do not describe this as cryptographic nonce binding of the Facebook token itself. HTTPS, Meta SDK CSRF handling, token expiry and server-side app/user binding remain required.
 
-## Configuration
-Set these public build-time variables for each Pages app that offers social login. The production and staging Pages workflows now pass the GitHub Actions repository/environment variables `GOOGLE_CLIENT_ID` and `FACEBOOK_APP_ID` into the Vite build as `VITE_GOOGLE_CLIENT_ID` and `VITE_FACEBOOK_APP_ID`. These are public identifiers, not secrets. Add the correct values to the relevant GitHub Variables before any Pages deployment:
+## Configuration still required
+Public Pages build variables:
 - `VITE_GOOGLE_CLIENT_ID`: exact Google OAuth Web Client ID.
 - `VITE_FACEBOOK_APP_ID`: Meta App ID.
 
-Set these server-side Worker values:
+Server-side Worker variables/secrets:
 - `GOOGLE_CLIENT_ID`: same Web Client ID.
 - `FACEBOOK_APP_ID`: same Meta App ID.
 - `FACEBOOK_APP_SECRET`: Meta App Secret as a Cloudflare Worker secret; never expose it to Vite.
 - `OWNER_BOOTSTRAP_EMAIL`: exact owner email allowlist as a protected Worker variable; never client-controlled.
 
-The five sign-in apps now permit only the required Google Identity Services and Facebook SDK sources in their CSP, and use `Cross-Origin-Opener-Policy: same-origin-allow-popups` for popup compatibility. The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, `https://amal-admin.pages.dev`, `https://amal-advertising.pages.dev`, and `https://amal-reels.pages.dev` (plus the staging app origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because the provider buttons run on the individual app origins. No values are invented or written into production configuration.
+The Pages workflows inject the public IDs from GitHub Actions variables; they do not configure Worker secrets. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, `https://amal-admin.pages.dev`, `https://amal-advertising.pages.dev`, and `https://amal-reels.pages.dev` (plus staging origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because provider buttons run on the individual app origins.
 
-## Database and release status
-- Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
+## Database and development status
+- Migration `0003_accounts.sql` defines `users.phone` as nullable for a clean database initialized from the current migration chain.
+- Migration `0025_social_auth.sql` is additive: it creates the email index and provider identity table; it does not drop or rebuild `users`.
 - Migration `0026_social_auth_nonces.sql` creates the nonce challenge store.
-- PR #40 was merged into `main` after CI run `51814537144` passed typecheck, lint, architecture validation, unit/integration tests, end-to-end browser tests, workspace builds, and PWA validation.
-- No production secret was changed and no deployment was made.
+- The user confirms Amal is still in development and has no real customer/artisan accounts to preserve. Use a clean development D1 initialized from the current migration chain; do not spend time designing a production data export/import for this development task.
+- A previous read-only audit found one bootstrap/admin record in the remote production D1. This is not a customer/artisan account. No remote database has been reset or migrated as part of this code change.
+- CI run `51815907268` on PR #41 passed typecheck, lint, architecture validation, unit/integration tests with coverage, end-to-end tests, workspace builds, and PWA validation.
+- No Worker deployment, remote D1 migration, or production secret change has been performed.
 
-## Required completion gates
-1. Configure real Google and Meta app IDs in Pages build settings and Cloudflare Worker settings.
-2. Validate the entire D1 migration chain and foreign keys in a disposable local database.
-3. Run backend, shared UI, customer, artisan and admin typechecks/tests/builds; fix failures.
-4. Test both providers with real test accounts, including cancellation, wrong role, expired/replayed nonce, provider outage and session refresh/logout.
-5. Confirm owner bootstrap email is configured securely and can promote only the intended verified Google identity.
-6. PR #40 is merged; retain the successful CI run as the code-validation evidence.
-7. Obtain separate explicit approval before applying staging/production migrations or deploying.
+## Remaining release gates
+1. Set the real Facebook App ID and App Secret, and confirm the owner bootstrap email.
+2. Set the corresponding public GitHub Actions variables for each Pages app.
+3. Initialize the development D1 from the current migration chain and verify the migrations and foreign keys.
+4. Complete real Google and Facebook sign-in tests, including cancellation, expired/replayed challenge, provider outage, role selection, refresh and logout.
+5. Obtain separate explicit approval before any staging/production migration or deployment.
 
-**Do not mark authentication 100% complete until every gate above has evidence.**
-
-## Read-only production audit (2026-12-25)
-- The production Worker `amal-backend` has the Google Web Client ID configured. The Facebook App ID, Facebook App Secret, and `OWNER_BOOTSTRAP_EMAIL` are not present in its current bindings/secrets. An `OWNER_BOOTSTRAP_SECRET` exists, but the merged implementation reads `OWNER_BOOTSTRAP_EMAIL`; these are not interchangeable.
-- Production D1 records migrations through `0024_paddle_subscriptions.sql`. Tables `user_identities` and `social_auth_nonces` are absent; migrations `0025_social_auth.sql` and `0026_social_auth_nonces.sql` are not applied.
-- **Critical migration blocker:** a read-only count found one active production user, two role rows (`admin` and `super_admin`), one session, and one credential row. The account has both email and phone values. No social-identity table exists yet, so the existing account has no provider identity to authenticate through the new Google/Facebook-only flow.
-- **Critical owner-bootstrap code conflict:** `social-auth.service.ts` checks for an existing account with the verified email and throws a conflict before reaching `ensureOwnerRoleByVerifiedEmail`. Therefore, even after `OWNER_BOOTSTRAP_EMAIL` is configured, the existing production account cannot be linked by the current code. Add a narrowly allowlisted, Google-verified owner-linking path that attaches the provider subject to this exact existing account without accepting client-supplied privileged roles. Preserve the current anti-takeover behavior for every other email collision.
-- The migration `0025_social_auth.sql` currently rebuilds `users` by dropping the original table. Because several child tables reference `users(id)` with `ON DELETE CASCADE`, this can delete the existing account's roles, session, credentials, and other dependent records. D1 documentation explicitly confirms that `PRAGMA defer_foreign_keys = ON` does not disable `ON DELETE CASCADE`. The migration must not be applied as written. Redesign it to preserve all existing dependent rows and prove it against an isolated copy before any environment is migrated.
-- Production `PRAGMA foreign_key_check` returned no violations. All audit queries were read-only; no production data or Worker configuration was changed.
-
-## Read-only staging audit (2026-12-25)
-- The configured staging D1 database is `amal-staging`. Its migration history currently ends at `0023`; `0024_paddle_subscriptions.sql`, `0025_social_auth.sql`, and `0026_social_auth_nonces.sql` are not recorded there.
-- Staging has zero rows in `users`, `user_roles`, and `artisan_profiles`; `PRAGMA foreign_key_check` returned no violations.
-- Staging is therefore not yet a valid migration rehearsal for the current production state: it is behind the production migration history and does not contain the existing production account/dependent-row shape. Bring its schema up to date only after reconciling the migration history, then test with synthetic representative legacy rows in an isolated database.
-- The staging audit was read-only. No staging or production migration was applied, and no Worker configuration or deployment was changed.
+**Do not describe authentication as fully connected until provider configuration and real sign-in tests succeed.**

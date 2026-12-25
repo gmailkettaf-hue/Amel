@@ -3,7 +3,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
-  phone TEXT NOT NULL UNIQUE,
+  phone TEXT UNIQUE,
   display_name TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending_verification'
     CHECK (status IN ('pending_verification', 'active', 'suspended')),
