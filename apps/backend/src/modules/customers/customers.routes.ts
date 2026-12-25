@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { NotFoundError } from "@amal/errors";
 
 import { emptyInputSchema } from "@amal/schemas";
 import {
@@ -7,7 +8,8 @@ import {
 } from "./schema";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth } from "../accounts";
+import { accountsAuth, getAccountById } from "../accounts";
+import { getArtisanProfile } from "../artisans";
 import { CustomersService } from "./services/customers.service";
 
 function service(context: Context<AppEnv>) { return new CustomersService(context.env.DB); }
@@ -20,6 +22,38 @@ export function registerCustomerRoutes(app: Hono<AppEnv>): void {
   const auth = accountsAuth.requireAuth();
   const role = accountsAuth.requireRole(["customer"]);
   const permission = accountsAuth.requirePermission("customers:profile:manage");
+
+
+  app.get(base + "/favorites", auth, role, permission, validateInput(emptyInputSchema, "none"), async context => {
+    const rows = await context.env.DB.prepare(
+      "SELECT artisan_id,created_at AS favorited_at FROM customer_favorites WHERE customer_id=? ORDER BY created_at DESC LIMIT 100",
+    ).bind(context.get("auth").userId).all();
+    return context.json({ favorites: rows.results }, 200);
+  });
+
+  app.post(base + "/favorites/:artisanId", auth, role, permission, validateInput(emptyInputSchema, "none"), async context => {
+    const artisanId = requireUlidParam(context, "artisanId");
+    const customerId = context.get("auth").userId;
+    if (artisanId === customerId) throw new NotFoundError("Artisan not found");
+    const [account, profile] = await Promise.all([
+      getAccountById(context.env.DB, artisanId),
+      getArtisanProfile(context.env.DB, artisanId),
+    ]);
+    if (!account || account.user.status !== "active" || !account.roles.includes("artisan") || !profile) {
+      throw new NotFoundError("Artisan not found");
+    }
+    const result = await context.env.DB.prepare(
+      "INSERT OR IGNORE INTO customer_favorites(customer_id,artisan_id,created_at) VALUES(?,?,?)",
+    ).bind(customerId, artisanId, Date.now()).run();
+    return context.json({ favorite: true, changed: result.meta.changes === 1 }, 200);
+  });
+
+  app.delete(base + "/favorites/:artisanId", auth, role, permission, validateInput(emptyInputSchema, "none"), async context => {
+    const artisanId = requireUlidParam(context, "artisanId");
+    const result = await context.env.DB.prepare("DELETE FROM customer_favorites WHERE customer_id=? AND artisan_id=?")
+      .bind(context.get("auth").userId, artisanId).run();
+    return context.json({ favorite: false, changed: result.meta.changes === 1 }, 200);
+  });
 
   app.get(base, auth, role, permission, validateInput(emptyInputSchema, "none"), async context =>
     context.json(await service(context).getProfile(context.get("auth").userId), 200));

@@ -135,6 +135,73 @@ failWithError=false;
 
 
 
+
+it("adds and removes artisan favorites and hides/restores conversations",async()=>{
+ const u=userEvent.setup();
+ let favorite=false,hidden=false;
+ const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
+ const conversation={id:"cv1",request_id:"r1",customer_id:"c1",artisan_id:"a1",last_message_at:null};
+ vi.mocked(restoreSession).mockResolvedValue(session);
+ vi.mocked(api).mockImplementation(async(path,init)=>{
+  const p=String(path);
+  if(p.includes("/catalog/categories"))return {categories:[]} as never;
+  if(p.startsWith("/api/v1/artisans?"))return {artisans:[artisan]} as never;
+  if(p==="/api/v1/requests/me")return {requests:[]} as never;
+  if(p==="/api/v1/services/me")return {services:[]} as never;
+  if(p==="/api/v1/reviews/me")return {reviews:[]} as never;
+  if(p==="/api/v1/customers/me")return {preferredLanguage:"ar",bio:null} as never;
+  if(p==="/api/v1/customers/me/addresses")return {addresses:[]} as never;
+  if(p==="/api/v1/notifications")return {notifications:[]} as never;
+  if(p==="/api/v1/notifications/unread-count")return {count:0} as never;
+  if(p==="/api/v1/customers/me/favorites"){
+   if(init?.method==="POST")favorite=true;
+   if(init?.method==="DELETE")favorite=false;
+   return {favorites:favorite?[{artisan_id:"a1"}]:[]} as never;
+  }
+  if(p==="/api/v1/customers/me/favorites/a1"){favorite=init?.method==="POST";return {favorite,changed:true} as never;}
+  if(p==="/api/v1/conversations")return {conversations:hidden?[]:[conversation]} as never;
+  if(p==="/api/v1/conversations/hidden")return {conversations:hidden?[conversation]:[]} as never;
+  if(p==="/api/v1/conversations/cv1/hide"){hidden=init?.method==="POST";return {hidden,changed:true} as never;}
+  if(p.includes("/messages"))return {messages:[]} as never;
+  return {} as never;
+ });
+ render(<App/>);
+ await screen.findByText("أحمد");
+ await u.click(screen.getByRole("button",{name:"إضافة للمفضّلة"}));
+ expect(await screen.findByRole("button",{name:"إزالة من المفضّلة"})).toBeTruthy();
+ await u.click(screen.getByRole("button",{name:"إزالة من المفضّلة"}));
+ expect(await screen.findByRole("button",{name:"إضافة للمفضّلة"})).toBeTruthy();
+ await screen.findByRole("button",{name:/طلب #r1/});
+ await u.click(screen.getByRole("button",{name:"إخفاء"}));
+ await u.click(screen.getByRole("button",{name:"المحادثات المخفية"}));
+ expect(await screen.findByRole("button",{name:"استعادة"})).toBeTruthy();
+ await u.click(screen.getByRole("button",{name:"استعادة"}));
+ await u.click(screen.getByRole("button",{name:"عرض المحادثات"}));
+ expect(await screen.findByRole("button",{name:"إخفاء"})).toBeTruthy();
+});
+
+
+it("covers favorite and conversation visibility error paths",async()=>{
+ const u=userEvent.setup();
+ workspace();
+ vi.mocked(restoreSession).mockResolvedValue(session);
+ failWithError=true;
+ failPath="/api/v1/customers/me/favorites";
+ render(<App/>);
+ expect((await screen.findAllByText("api failure /api/v1/customers/me/favorites")).length).toBeGreaterThan(0);
+ await screen.findByRole("button",{name:/طلب #r1/});
+ failPath="/api/v1/conversations/hidden";
+ await u.click(screen.getByRole("button",{name:"المحادثات المخفية"}));
+ expect((await screen.findAllByText("api failure /api/v1/conversations/hidden")).length).toBeGreaterThan(0);
+ await u.click(screen.getByRole("button",{name:"عرض المحادثات"}));
+ failPath="/api/v1/conversations/cv1/hide";
+ await u.click(screen.getByRole("button",{name:/طلب #r1/}));
+ await u.click(screen.getByRole("button",{name:"إخفاء"}));
+ expect((await screen.findAllByText("api failure /api/v1/conversations/cv1/hide")).length).toBeGreaterThan(0);
+ failPath="";
+ failWithError=false;
+});
+
 it("covers rejected session restoration",async()=>{
 vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
 vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
