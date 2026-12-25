@@ -33,7 +33,7 @@ Set these server-side Worker values:
 - `FACEBOOK_APP_SECRET`: Meta App Secret as a Cloudflare Worker secret; never expose it to Vite.
 - `OWNER_BOOTSTRAP_EMAIL`: exact owner email allowlist as a protected Worker variable; never client-controlled.
 
-The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. No values are invented or written into production configuration.
+The current production Wrangler config contains the Google Client ID. Meta App ID/secret and owner email have not been confirmed here. The frontend workflow only injects public IDs; it does not configure the Worker secret. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, and `https://amal-admin.pages.dev` (plus the staging app origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because the provider buttons run on the individual app origins. No values are invented or written into production configuration.
 
 ## Database and release status
 - Migration `0025_social_auth.sql` makes phone nullable and creates provider identity storage.
