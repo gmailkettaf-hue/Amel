@@ -31,3 +31,31 @@ test("Reels interaction requests authentication without legacy phone or password
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
 });
+
+
+test("Reels distinguishes an empty feed from a failed feed and retries successfully", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/v1/reels/feed*", async route => {
+    attempts += 1;
+    if (attempts === 1) {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "feed temporarily unavailable" }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [], nextCursor: null }),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "تعذر تحميل المقاطع" })).toBeVisible();
+  await page.getByRole("button", { name: "إعادة المحاولة" }).click();
+  await expect(page.getByRole("heading", { name: "البداية من هنا" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تعذر تحميل المقاطع" })).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
