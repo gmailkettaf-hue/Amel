@@ -227,8 +227,16 @@ export function SocialAuthButtons(props: {
 }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [facebookReady, setFacebookReady] = React.useState(false);
   const googleButton = React.useRef<HTMLDivElement>(null);
+  const facebookNonce = React.useRef("");
+  const mounted = React.useRef(true);
+  const onAuthenticated = React.useRef(props.onAuthenticated);
   const rolesKey = props.roles.join(",");
+
+  React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
+  React.useEffect(() => () => { mounted.current = false; }, []);
+
   React.useEffect(() => {
     let active = true;
     if (!GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
@@ -248,9 +256,9 @@ export function SocialAuthButtons(props: {
             void authenticate("/api/v1/accounts/social", {
               provider: "google", credential: response.credential, nonce: challenge.nonce,
               roles: rolesKey.split(",") as SocialRole[],
-            }).then(props.onAuthenticated).catch(reason => {
-              setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Google");
-            }).finally(() => setBusy(false));
+            }).then(session => onAuthenticated.current(session)).catch(reason => {
+              if (active) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Google");
+            }).finally(() => { if (active) setBusy(false); });
           },
         });
         window.google.accounts.id.renderButton(googleButton.current, {
@@ -263,38 +271,70 @@ export function SocialAuthButtons(props: {
     return () => { active = false; };
   }, [rolesKey]);
 
-  async function signInWithFacebook() {
-    if (!FACEBOOK_WEB_APP_ID) { setError("تسجيل Facebook غير مهيأ في إعدادات الواجهة."); return; }
+  React.useEffect(() => {
+    let active = true;
+    if (!FACEBOOK_WEB_APP_ID) return () => { active = false; };
+    void (async () => {
+      try {
+        await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
+        if (!window.FB) throw new Error("تعذر تهيئة Facebook SDK");
+        window.FB.init({ appId: FACEBOOK_WEB_APP_ID, cookie: true, xfbml: false, version: "v27.0" });
+        const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+          method: "POST", body: JSON.stringify({ provider: "facebook" }),
+        });
+        if (active) { facebookNonce.current = challenge.nonce; setFacebookReady(true); }
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Facebook");
+      }
+    })();
+    return () => { active = false; };
+  }, [rolesKey]);
+
+  function signInWithFacebook() {
+    if (props.disabled || busy) return;
+    if (!window.FB || !facebookNonce.current) {
+      setError("Facebook قيد التجهيز. حاول بعد لحظات.");
+      return;
+    }
+    const nonce = facebookNonce.current;
+    facebookNonce.current = "";
+    setFacebookReady(false);
     setBusy(true); setError("");
-    try {
-      await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
-      if (!window.FB) throw new Error("تعذر تهيئة Facebook SDK");
-      window.FB.init({ appId: FACEBOOK_WEB_APP_ID, cookie: true, xfbml: false, version: "v27.0" });
-      const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
-        method: "POST", body: JSON.stringify({ provider: "facebook" }),
-      });
-      const response = await new Promise<FacebookLoginResponse>(resolve => {
-        window.FB!.login(resolve, { scope: "email" });
-      });
+    window.FB.login(response => {
       const credential = response.authResponse?.accessToken;
-      if (!credential) throw new Error("تم إلغاء تسجيل الدخول عبر Facebook.");
-      const session = await authenticate("/api/v1/accounts/social", {
-        provider: "facebook", credential, nonce: challenge.nonce,
+      if (!credential) {
+        facebookNonce.current = nonce;
+        if (mounted.current) { setFacebookReady(true); setBusy(false); }
+        return;
+      }
+      void authenticate("/api/v1/accounts/social", {
+        provider: "facebook", credential, nonce,
         roles: rolesKey.split(",") as SocialRole[],
+      }).then(session => onAuthenticated.current(session)).catch(reason => {
+        if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
+      }).finally(async () => {
+        if (!mounted.current) return;
+        setBusy(false);
+        try {
+          const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
+            method: "POST", body: JSON.stringify({ provider: "facebook" }),
+          });
+          if (mounted.current) { facebookNonce.current = challenge.nonce; setFacebookReady(true); }
+        } catch (reason) {
+          if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تجديد تحدي Facebook");
+        }
       });
-      props.onAuthenticated(session);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
-    } finally { setBusy(false); }
+    }, { scope: "email" });
   }
 
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
     GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
       React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة."),
     FACEBOOK_WEB_APP_ID ? React.createElement("button", {
-      type: "button", className: "primary social-facebook-button", disabled: busy || props.disabled,
-      onClick: () => { void signInWithFacebook(); },
-    }, "المتابعة باستخدام Facebook") :
+      type: "button", className: "primary social-facebook-button",
+      disabled: busy || props.disabled || !facebookReady,
+      onClick: signInWithFacebook,
+    }, facebookReady ? "المتابعة باستخدام Facebook" : "جارٍ تجهيز Facebook…") :
       React.createElement("p", { className: "muted" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة."),
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
     busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ تسجيل الدخول…") : null,
