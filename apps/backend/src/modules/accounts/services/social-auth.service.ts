@@ -101,6 +101,7 @@ async function verifyGoogleCredential(token: string, expectedNonce: string, env:
   const now = Math.floor(Date.now() / 1000);
   if (!audiences.includes(env.GOOGLE_CLIENT_ID) ||
       (audiences.length > 1 && claims.azp !== env.GOOGLE_CLIENT_ID) ||
+      (claims.azp !== undefined && claims.azp !== env.GOOGLE_CLIENT_ID) ||
       !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss ?? "") ||
       !claims.sub || !claims.email || claims.email_verified !== true ||
       !Number.isFinite(claims.exp) || claims.exp! <= now ||
