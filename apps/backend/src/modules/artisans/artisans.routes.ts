@@ -24,7 +24,7 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
   });
 
 
- app.get("/api/v1/artisans/:id", async c => {
+ app.get("/api/v1/artisans/:id/profile", async c => {
   const artisanId = idParam(c);
   const artisan = await c.env.DB.prepare(
     "SELECT p.user_id,p.display_name,p.bio,p.commune,p.years_experience,p.is_available,p.is_showcase FROM artisan_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=? AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)",
