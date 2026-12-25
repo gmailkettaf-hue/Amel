@@ -67,6 +67,16 @@ describe("foundation D1 migrations", () => {
     const userColumnNames = userColumns.results.map(column => column.name);
     expect(userColumnNames).toContain("phone");
     expect(userColumnNames).toContain("email");
+    expect(userColumnNames).toContain("phone_legacy");
+    expect(userColumns.results.find(column => column.name === "phone")?.notnull).toBe(0);
+
+    const socialUserId = "01TESTSOCIALUSER000000000001";
+    await env.DB.prepare(
+      "INSERT INTO users (id, phone_legacy, phone, email, display_name, status, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, 'active', ?, ?)",
+    ).bind(socialUserId, `legacy-social:${socialUserId}`, "social-migration-test@example.invalid", "Social test", Date.now(), Date.now()).run();
+    const socialUser = await env.DB.prepare("SELECT phone FROM users WHERE id = ?").bind(socialUserId).first<{ phone: string | null }>();
+    expect(socialUser?.phone).toBeNull();
+    await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(socialUserId).run();
 
     const emailIndexes = await env.DB.prepare("PRAGMA index_list(users)").all<{
       name: string;
