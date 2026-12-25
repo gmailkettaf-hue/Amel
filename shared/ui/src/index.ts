@@ -235,7 +235,7 @@ export function SocialAuthButtons(props: {
   const rolesKey = props.roles.join(",");
 
   React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
-  React.useEffect(() => () => { mounted.current = false; }, []);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   React.useEffect(() => {
     let active = true;
