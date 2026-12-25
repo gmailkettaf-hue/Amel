@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type SupportCase = {
   id: string;
@@ -35,7 +35,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
   const [noticeHistory, setNoticeHistory] = useState<Array<{from_status:string;to_status:string;created_at:number}>>([]);
   const base = admin ? "/api/v1/admin/support/cases" : "/api/v1/support/cases";
 
-  async function loadCases() {
+  const loadCases = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -46,7 +46,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [base, request]);
 
   async function openCase(id: string) {
     setActiveId(id);
@@ -62,7 +62,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     }
   }
 
-  useEffect(() => { void loadCases(); }, [admin]);
+  useEffect(() => { void loadCases(); }, [loadCases]);
 
   async function createCase(event: FormEvent) {
     event.preventDefault();
