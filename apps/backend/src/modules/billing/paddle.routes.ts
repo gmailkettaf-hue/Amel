@@ -1,10 +1,10 @@
 import type { Context } from "hono";
-import { Hono } from "hono";
+import { Hono } from "hono";\nimport { z } from "zod";\nimport { validateInput } from "../../http";\nimport { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
 
 const PROFESSIONAL_PRICE_ID = "pri_01manwv7g62mzgxgsq1rrz0cbs";
 const PREMIUM_PRICE_ID = "pri_01manwv83dv8fskam012zym5s1";
-const MAX_CLOCK_SKEW_SECONDS = 300;
+const MAX_CLOCK_SKEW_SECONDS = 300;\nconst checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();\nconst PRICE_BY_PLAN = { professional: PROFESSIONAL_PRICE_ID, premium: PREMIUM_PRICE_ID } as const;
 const SUPPORTED_EVENTS = new Set([
   "subscription.created",
   "subscription.activated",
