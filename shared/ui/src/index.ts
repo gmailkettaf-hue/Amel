@@ -1,5 +1,5 @@
 import React from "react";
-export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string; displayName: string; roles: string[] } };
+export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string | null; displayName: string; roles: string[] } };
 export class StaleSessionRequestError extends Error {
   constructor() {
     super("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
