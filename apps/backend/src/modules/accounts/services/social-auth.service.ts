@@ -285,9 +285,9 @@ export class SocialAuthService {
       const userId = ulid();
       const statements = [
         this.db.prepare(`
-          INSERT INTO users (id, phone, email, display_name, status, created_at, updated_at)
-          VALUES (?, NULL, ?, ?, 'active', ?, ?)
-        `).bind(userId, identity.email, identity.displayName, now, now),
+          INSERT INTO users (id, phone_legacy, phone, email, display_name, status, created_at, updated_at)
+          VALUES (?, ?, NULL, ?, ?, 'active', ?, ?)
+        `).bind(userId, `legacy-social:${userId}`, identity.email, identity.displayName, now, now),
         this.db.prepare(`
           INSERT INTO user_identities
             (id, user_id, provider, provider_subject, email, created_at, last_login_at)
