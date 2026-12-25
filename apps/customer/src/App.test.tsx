@@ -189,9 +189,11 @@ it("covers favorite and conversation visibility error paths",async()=>{
  failPath="/api/v1/customers/me/favorites";
  render(<App/>);
  expect((await screen.findAllByText("api failure /api/v1/customers/me/favorites")).length).toBeGreaterThan(0);
+ await screen.findByRole("button",{name:/طلب #r1/});
  failPath="/api/v1/conversations/hidden";
  await u.click(screen.getByRole("button",{name:"المحادثات المخفية"}));
  expect((await screen.findAllByText("api failure /api/v1/conversations/hidden")).length).toBeGreaterThan(0);
+ await u.click(screen.getByRole("button",{name:"عرض المحادثات"}));
  failPath="/api/v1/conversations/cv1/hide";
  await u.click(screen.getByRole("button",{name:/طلب #r1/}));
  await u.click(screen.getByRole("button",{name:"إخفاء"}));
