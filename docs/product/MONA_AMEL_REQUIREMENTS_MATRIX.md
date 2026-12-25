@@ -398,3 +398,16 @@ Production migration/deployment is not authorized by this audit. No database or 
 ## Authentication decision supersession — 2026-12-25
 
 ADR-010 is the authoritative product decision and supersedes the earlier C-01 email/password target and row 4 wording. Google and Facebook are the only public sign-in/registration providers; phone is optional; no password, SMS or phone OTP is required. The former email/password migration plan is superseded. Source implementation is merged, but live Google sign-in still requires a real user journey and Facebook configuration remains incomplete. A green mocked E2E run is not proof of OAuth provider operation.
+
+
+## Social platform implementation batch — 2026-12-25
+
+A feature branch adds the following source changes for review:
+
+- Customer favorites are stored independently from Reels follows and exposed through customer API and discovery UI.
+- Participants can hide and restore their own request-linked conversations; hiding does not delete history or affect the other participant. The customer UI exposes both active and hidden lists.
+- A private Support module provides owner-scoped case creation/list/history/replies, admin case list/history/replies, and admin status management.
+- Migration `0029_social_platform_interactions.sql` creates the additive tables. It is committed to the repository but has not been applied to production.
+- Automated tests cover favorite idempotency, participant-specific conversation visibility, support history, replies and closed-case behavior.
+
+Explicitly incomplete: support image attachments, dedicated Support UI, artisan portfolio/media approval lifecycle, pair-wide conversations, production D1 migration, and production deployment. CI evidence is required before describing this batch as verified.
