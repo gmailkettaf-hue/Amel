@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SupportCenter } from "@amal/ui";
 
@@ -15,7 +15,7 @@ const message = {
   id: "01ARZ3NDEKTSV4RRFFQ69G5FD2",
   case_id: supportCase.id,
   sender_id: "customer-1",
-  body: "أحتاج مساعدة",
+  body: "رد الدعم الأول",
   created_at: 1700000000000,
 };
 
@@ -32,7 +32,7 @@ describe("SupportCenter", () => {
     await user.type(screen.getByLabelText("عنوان الطلب"), "مشكلة في الحساب");
     await user.type(screen.getByLabelText("اشرح المشكلة"), "أحتاج مساعدة");
     await user.click(screen.getByRole("button", { name: "إرسال إلى الدعم" }));
-    expect(await screen.findByText("أحتاج مساعدة")).toBeTruthy();
+    expect(await screen.findByText("رد الدعم الأول")).toBeTruthy();
     expect(request).toHaveBeenCalledWith("/api/v1/support/cases", expect.objectContaining({ method: "POST" }));
     expect(request).toHaveBeenCalledWith("/api/v1/support/cases/" + supportCase.id + "/messages");
   });
