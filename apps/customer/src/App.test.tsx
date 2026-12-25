@@ -180,6 +180,26 @@ it("adds and removes artisan favorites and hides/restores conversations",async()
  expect(await screen.findByRole("button",{name:"إخفاء"})).toBeTruthy();
 });
 
+
+it("covers favorite and conversation visibility error paths",async()=>{
+ const u=userEvent.setup();
+ workspace();
+ vi.mocked(restoreSession).mockResolvedValue(session);
+ failWithError=true;
+ failPath="/api/v1/customers/me/favorites";
+ render(<App/>);
+ expect((await screen.findAllByText("تعذر تحميل المفضّلة")).length).toBeGreaterThan(0);
+ failPath="/api/v1/conversations/hidden";
+ await u.click(screen.getByRole("button",{name:"المحادثات المخفية"}));
+ expect((await screen.findAllByText("تعذر تحميل المحادثات المخفية")).length).toBeGreaterThan(0);
+ failPath="/api/v1/conversations/cv1/hide";
+ await u.click(screen.getByRole("button",{name:/طلب #r1/}));
+ await u.click(screen.getByRole("button",{name:"إخفاء"}));
+ expect((await screen.findAllByText("تعذر إخفاء المحادثة")).length).toBeGreaterThan(0);
+ failPath="";
+ failWithError=false;
+});
+
 it("covers rejected session restoration",async()=>{
 vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
 vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories:[]} as never:{} as never);
