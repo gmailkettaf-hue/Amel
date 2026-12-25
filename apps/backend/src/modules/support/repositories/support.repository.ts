@@ -47,9 +47,13 @@ export class SupportRepository {
   }
 
   async setStatus(id: string, status: SupportStatus) {
+    const current = await this.db.prepare("SELECT status FROM support_cases WHERE id=?")
+      .bind(id).first<{ status: SupportStatus }>();
+    if (!current) return { exists: false, changed: false };
+    if (current.status === status) return { exists: true, changed: false };
     const now = Date.now();
-    const result = await this.db.prepare("UPDATE support_cases SET status=?,updated_at=?,closed_at=CASE WHEN ?='closed' THEN ? WHEN ? IN ('open','pending_customer','pending_support') THEN NULL ELSE closed_at END WHERE id=? AND status<>?")
-      .bind(status, now, status, now, status, id, status).run();
-    return result.meta.changes === 1;
+    const result = await this.db.prepare("UPDATE support_cases SET status=?,updated_at=?,closed_at=CASE WHEN ?='closed' THEN ? WHEN ? IN ('open','pending_customer','pending_support') THEN NULL ELSE closed_at END WHERE id=? AND status=?")
+      .bind(status, now, status, now, status, id, current.status).run();
+    return { exists: true, changed: result.meta.changes === 1 };
   }
 }
