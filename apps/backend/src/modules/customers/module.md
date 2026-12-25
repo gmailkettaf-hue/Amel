@@ -6,6 +6,7 @@ Owns customer-only profile preferences and saved service addresses. Identity, ph
 ## 2. Owned database tables
 - customer_profiles
 - customer_addresses
+- customer_favorites
 
 ## 3. Public API exports
 - registerCustomerRoutes(app)
@@ -13,8 +14,10 @@ Owns customer-only profile preferences and saved service addresses. Identity, ph
 - listCustomerAddresses(db, userId)
 
 ## 4. Commands and queries
-Commands: update profile, create/update/delete saved address, set default address.
-Queries: current customer profile and saved addresses.
+Commands: update profile, create/update/delete saved address, set default address, add/remove favorite artisans.
+Queries: current customer profile, saved addresses and the customer's independent artisan favorites.
+
+Favorites are customer-owned and distinct from Reels follows; a customer can favorite an artisan without following their Reels, and removing a favorite never changes follow state.
 
 ## 5. Domain events
 - Customers.ProfileUpdated
