@@ -62,6 +62,21 @@ describe("foundation D1 migrations", () => {
     ]);
   });
 
+  it("adds artisan profile approval fields and auditable review history", async () => {
+    const columns = await env.DB.prepare("PRAGMA table_info(artisan_profiles)").all<{ name: string }>();
+    expect(columns.results.map(column => column.name)).toEqual(expect.arrayContaining([
+      "approval_status", "approval_reason", "reviewed_at", "reviewed_by",
+    ]));
+    const history = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='artisan_profile_review_history'",
+    ).first<{ name: string }>();
+    expect(history?.name).toBe("artisan_profile_review_history");
+    const trigger = await env.DB.prepare(
+      "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_user_roles_create_artisan_profile'",
+    ).first<{ sql: string }>();
+    expect(trigger?.sql).toContain("'pending'");
+  });
+
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
       table: string;
