@@ -5,7 +5,7 @@ import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
 vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:()=>null,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
-const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true};
+const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true,approvalStatus:"approved" as const,approvalReason:null};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
 const conversations=[{id:"cv1",request_id:"request-12345678",customer_id:"c1",artisan_id:"a1",last_message_at:null}];
 let failPath="",failWithError=false;
@@ -15,7 +15,38 @@ afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
 
 
-it("loads the dashboard and filters requests",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);expect(await screen.findByText("إصلاح منزل")).toBeTruthy();await u.type(screen.getByPlaceholderText("اسم البلدية"),"العلمة");expect(screen.getByText("سباكة")).toBeTruthy();expect(screen.queryByText("إصلاح منزل")).toBeNull();await u.clear(screen.getByPlaceholderText("اسم البلدية"));await u.type(screen.getByPlaceholderText("اسم البلدية"),"قسنطينة");expect(screen.getByText("لا توجد طلبات في هذه البلدية.")).toBeTruthy();});
+it("loads the dashboard and filters requests",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);expect(await screen.findByText("إصلاح منزل")).toBeTruthy();expect(screen.getByText("حالة الاعتماد: معتمد")).toBeTruthy();await u.type(screen.getByPlaceholderText("اسم البلدية"),"العلمة");expect(screen.getByText("سباكة")).toBeTruthy();expect(screen.queryByText("إصلاح منزل")).toBeNull();await u.clear(screen.getByPlaceholderText("اسم البلدية"));await u.type(screen.getByPlaceholderText("اسم البلدية"),"قسنطينة");expect(screen.getByText("لا توجد طلبات في هذه البلدية.")).toBeTruthy();});
+it("shows the pending approval state for a newly registered artisan",async()=>{
+workspace();
+const original=vi.mocked(api).getMockImplementation();
+vi.mocked(api).mockImplementation(async path=>{if(String(path)==="/api/v1/artisans/me")return {...profile,approvalStatus:"pending"} as never;return await original!(path) as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+expect(await screen.findByText("حالة الاعتماد: قيد المراجعة")).toBeTruthy();
+expect(screen.getByText("ملفك غير ظاهر في نتائج البحث حتى يراجعه المشرف.")).toBeTruthy();
+});
+it("shows a rejection reason and resubmits the artisan profile",async()=>{
+const u=userEvent.setup();workspace();
+let resubmitted=false;
+const original=vi.mocked(api).getMockImplementation();
+vi.mocked(api).mockImplementation(async (path,init)=>{const p=String(path);if(p==="/api/v1/artisans/me")return {...profile,approvalStatus:resubmitted?"pending":"rejected",approvalReason:resubmitted?null:"يرجى استكمال البيانات"} as never;if(p==="/api/v1/artisans/me/submit"){resubmitted=true;return {} as never;}return await original!(path,init) as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+expect(await screen.findByText("سبب الرفض: يرجى استكمال البيانات")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"إعادة إرسال الملف للمراجعة"}));
+expect(await screen.findByText("تمت إعادة إرسال الملف للمراجعة.")).toBeTruthy();
+expect(api).toHaveBeenCalledWith("/api/v1/artisans/me/submit",{method:"POST"});
+expect(screen.getByText("حالة الاعتماد: قيد المراجعة")).toBeTruthy();
+});
+it("reports failed artisan profile resubmission",async()=>{
+const u=userEvent.setup();workspace();
+const original=vi.mocked(api).getMockImplementation();
+vi.mocked(api).mockImplementation(async (path,init)=>{if(String(path)==="/api/v1/artisans/me")return {...profile,approvalStatus:"rejected",approvalReason:"أكمل بياناتك"} as never;if(String(path)==="/api/v1/artisans/me/submit")throw "offline";return await original!(path,init) as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+await u.click(await screen.findByRole("button",{name:"إعادة إرسال الملف للمراجعة"}));
+expect(await screen.findByText("تعذرت إعادة الإرسال")).toBeTruthy();
+});
 it("updates profile, availability, offerings and quote",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.clear(screen.getByLabelText("البلدية"));await u.type(screen.getByLabelText("البلدية"),"العلمة");await u.type(screen.getByLabelText("نبذة عنك"),"خبير في الصيانة");await u.clear(screen.getByLabelText("سنوات الخبرة"));await u.type(screen.getByLabelText("سنوات الخبرة"),"7");await u.click(screen.getByRole("button",{name:"حفظ الملف"}));expect(await screen.findByText("تم حفظ الملف المهني.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"إيقاف التوفر"}));expect(await screen.findByText("تم إيقاف استقبال الطلبات مؤقتاً.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"تفعيل التوفر"}));expect(await screen.findByText("أصبحت متاحاً لاستقبال الطلبات.")).toBeTruthy();const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElement;await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"2000");await u.type(within(req).getByLabelText("مدة الإنجاز (أيام)"),"3");await u.type(within(req).getByLabelText("ملاحظة"),"أستطيع البدء غداً");await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));expect(await screen.findByText("تم إرسال عرض السعر.")).toBeTruthy();});
 it("adds and removes offerings and starts service",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.selectOptions(screen.getByLabelText("التصنيف"),"cat1");await u.type(screen.getByLabelText("اسم الخدمة"),"تركيب مصابيح");await u.type(screen.getByLabelText("التفاصيل"),"تركيب وصيانة المصابيح");await u.type(screen.getByLabelText("السعر الابتدائي (دج)"),"1000");await u.type(screen.getByLabelText("السعر الأعلى (دج)"),"2000");await u.click(screen.getByRole("button",{name:"نشر الخدمة"}));expect(await screen.findByText("تم نشر الخدمة.")).toBeTruthy();const item=(screen.getAllByText("كهرباء المنازل").map(node=>node.closest(".offering")).find(Boolean)?.closest("article") as HTMLElement);await u.click(within(item).getByRole("button",{name:"إلغاء النشر"}));expect(await screen.findByText("تم إلغاء نشر الخدمة.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"بدء التنفيذ"}));expect(await screen.findByText("تم تحديث حالة الخدمة.")).toBeTruthy();});
 it("opens conversation, sends message and reads notification",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.click(screen.getByRole("button",{name:/طلب #12345678/}));expect(await screen.findByText("مرحباً")).toBeTruthy();await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"سأبدأ غداً");await u.click(screen.getByRole("button",{name:"إرسال"}));await u.click(screen.getByRole("button",{name:"تعليم كمقروء"}));await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/notifications/n1/read",{method:"PATCH"}));});
