@@ -49,6 +49,18 @@ describe("foundation D1 migrations", () => {
     ).bind("bad-status", "a1", "User", "Test.Event", "a1", "{}", Date.now(), "unknown").run()).rejects.toThrow();
   });
 
+  it("creates the additive social-platform tables", async () => {
+    const result = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?)",
+    ).bind("customer_favorites", "conversation_hidden", "support_cases", "support_case_messages").all<{ name: string }>();
+    expect(result.results.map(row => row.name).sort()).toEqual([
+      "conversation_hidden",
+      "customer_favorites",
+      "support_case_messages",
+      "support_cases",
+    ]);
+  });
+
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
       table: string;
