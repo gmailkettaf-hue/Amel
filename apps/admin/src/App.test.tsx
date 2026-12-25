@@ -4,7 +4,28 @@ import userEvent from "@testing-library/user-event";
 import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import App from "./App";
 
-vi.mock("@amal/ui", () => ({ api: vi.fn(), logout: vi.fn(), restoreSession: vi.fn(), SocialAuthButtons: () => null, isStaleSessionRequest: vi.fn(() => false) }));
+vi.mock("@amal/ui", () => ({
+  api: vi.fn(),
+  logout: vi.fn(),
+  restoreSession: vi.fn(),
+  SocialAuthButtons: ({ onAuthenticated }: { onAuthenticated: (session: AmalSession) => void }) => (
+    <div>
+      <button type="button" onClick={() => {
+        try {
+          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
+            user: { id: "social-admin", phone: null, displayName: "مشرف", roles: ["admin"] } });
+        } catch { /* The real social button reports callback errors in its own status region. */ }
+      }}>Mock admin social auth</button>
+      <button type="button" onClick={() => {
+        try {
+          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
+            user: { id: "social-customer", phone: null, displayName: "عميل", roles: ["customer"] } });
+        } catch { /* The real social button reports callback errors in its own status region. */ }
+      }}>Mock customer social auth</button>
+    </div>
+  ),
+  isStaleSessionRequest: vi.fn(() => false),
+}));
 
 const session: AmalSession = {
   accessToken: "access", refreshToken: "refresh", tokenType: "Bearer", expiresIn: 900,
@@ -43,6 +64,22 @@ describe("admin DOM workflows", () => {
   });
 
   
+
+  it("accepts an authenticated admin returned by the social sign-in control", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Mock admin social auth" }));
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+  });
+
+  it("rejects a customer returned by the social sign-in control", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Mock customer social auth" }));
+    expect(await screen.findByText("هذا الحساب لا يملك صلاحية الإدارة.")).toBeTruthy();
+    expect(logout).toHaveBeenCalled();
+  });
 
   it("restores an admin session, loads cases and notifications, and displays counters", async () => {
     mockDashboard();
