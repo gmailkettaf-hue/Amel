@@ -113,7 +113,7 @@ describe("Accounts HTTP routes", () => {
       modulusLength: 2048,
       publicExponent,
       hash: "SHA-256",
-    } as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
+    } as unknown as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
     const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const signingKey = { ...jwk, kid: "amal-test-google-key", use: "sig", alg: "RS256" };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
