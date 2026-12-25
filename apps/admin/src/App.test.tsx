@@ -122,6 +122,22 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByText("تمت إضافة التصنيف.")).toBeTruthy();
   });
 
+  it("keeps the dashboard usable when optional outbox and catalog sections fail", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/outbox/dead-letters")) throw new Error("outbox unavailable");
+      if (String(path).includes("/catalog/admin/categories")) throw new Error("catalog unavailable");
+      if (String(path).includes("/admin/metrics")) return metrics as never;
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+    expect(await screen.findByText(/أحداث Outbox/)).toBeTruthy();
+    expect(screen.getByText(/الكتالوج/)).toBeTruthy();
+  });
+
   it("filters cases by all statuses and searches case fields", async () => {
     const user = userEvent.setup();
     mockDashboard();
