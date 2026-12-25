@@ -11,7 +11,7 @@ Paddle is used only for monthly artisan subscriptions. It must never collect cus
 
 ## Public routes
 - `POST /api/v1/billing/checkout`: authenticated active artisan only. Accepts `{ "plan": "professional" | "premium" }`; resolves the price ID server-side and creates a Paddle automatic-collection transaction with `custom_data.user_id`. Returns the Paddle checkout URL and transaction ID.
-- `POST /api/v1/webhooks/paddle`: unauthenticated provider callback protected by Paddle HMAC signature verification and a five-minute timestamp tolerance.
+- `POST /api/v1/webhooks/paddle`: unauthenticated provider callback protected by Paddle HMAC signature verification and a five-second timestamp tolerance. Supported lifecycle events include created, activated, updated, canceled, past_due, paused, resumed, and trialing.
 
 ## Persistence
 Migration `0024_paddle_subscriptions.sql` creates:
