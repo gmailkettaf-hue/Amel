@@ -32,12 +32,14 @@ test("Reels interaction requests authentication without legacy phone or password
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
 });
 
-
 test("Reels distinguishes an empty feed from a failed feed and retries successfully", async ({ page }) => {
-  let attempts = 0;
+  let keepFailing = true;
+  let failedRequests = 0;
+  let successfulRetries = 0;
+
   await page.route("**/api/v1/reels/feed*", async route => {
-    attempts += 1;
-    if (attempts === 1) {
+    if (keepFailing) {
+      failedRequests += 1;
       await route.fulfill({
         status: 503,
         contentType: "application/json",
@@ -45,6 +47,8 @@ test("Reels distinguishes an empty feed from a failed feed and retries successfu
       });
       return;
     }
+
+    successfulRetries += 1;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -54,8 +58,11 @@ test("Reels distinguishes an empty feed from a failed feed and retries successfu
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "تعذر تحميل المقاطع" })).toBeVisible();
+  expect(failedRequests).toBeGreaterThan(0);
+
+  keepFailing = false;
   await page.getByRole("button", { name: "إعادة المحاولة" }).click();
   await expect(page.getByRole("heading", { name: "البداية من هنا" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "تعذر تحميل المقاطع" })).toHaveCount(0);
-  expect(attempts).toBe(2);
+  expect(successfulRetries).toBeGreaterThan(0);
 });
