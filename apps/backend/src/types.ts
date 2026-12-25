@@ -12,7 +12,7 @@ export interface Env {
   MUX_TOKEN_SECRET?: string;
   // Provider activation is denied unless a superseding media decision explicitly enables it.
   MUX_UPLOADS_ENABLED?: string;
-  CORS_ALLOWED_ORIGINS?: string;\n  PADDLE_WEBHOOK_SECRET?: string;
+  CORS_ALLOWED_ORIGINS?: string;\n  PADDLE_WEBHOOK_SECRET?: string;\n  PADDLE_API_KEY?: string;
 }
 
 export type AppEnv = {
