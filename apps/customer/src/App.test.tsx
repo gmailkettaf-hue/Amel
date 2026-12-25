@@ -268,4 +268,62 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
 
 
 
+
+it("manages customer profile and saved addresses, then opens an artisan profile and direct chat",async()=>{
+ const u=userEvent.setup();
+ const artisan={user_id:"a1",display_name:"أحمد",bio:"كهربائي",commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب الإنارة",price_min:null,price_max:null};
+ let addresses=[
+  {id:"addr1",label:"المنزل",commune:"سطيف",addressLine:"وسط المدينة",isDefault:true},
+  {id:"addr2",label:"المكتب",commune:"العلمة",addressLine:"شارع الاستقلال",isDefault:false}
+ ];
+ vi.mocked(restoreSession).mockResolvedValue(session);
+ vi.mocked(api).mockImplementation(async(path,init)=>{
+  const p=String(path);
+  if(p==="/api/v1/customers/me"&&init?.method==="PATCH")return {} as never;
+  if(p==="/api/v1/customers/me")return {preferredLanguage:"ar",bio:null} as never;
+  if(p==="/api/v1/customers/me/addresses"){
+   if(init?.method==="POST"){const body=JSON.parse(String(init.body));addresses.push({id:"addr3",...body});return {id:"addr3"} as never;}
+   return {addresses} as never;
+  }
+  if(p==="/api/v1/customers/me/addresses/addr2"&&init?.method==="PATCH"){addresses=addresses.map(x=>({...x,isDefault:x.id==="addr2"}));return {} as never;}
+  if(p==="/api/v1/customers/me/addresses/addr3"&&init?.method==="DELETE"){addresses=addresses.filter(x=>x.id!=="addr3");return {} as never;}
+  if(p.includes("/catalog/categories"))return {categories:[]} as never;
+  if(p==="/api/v1/requests/me")return {requests:[]} as never;
+  if(p==="/api/v1/services/me")return {services:[]} as never;
+  if(p==="/api/v1/reviews/me")return {reviews:[]} as never;
+  if(p==="/api/v1/customers/me/favorites")return {favorites:[]} as never;
+  if(p==="/api/v1/notifications")return {notifications:[]} as never;
+  if(p==="/api/v1/notifications/unread-count")return {count:0} as never;
+  if(p==="/api/v1/conversations/direct")return {id:"cv2"} as never;
+  if(p==="/api/v1/conversations")return {conversations:[{id:"cv2",request_id:null,customer_id:"c1",artisan_id:"a1",last_message_at:null}]} as never;
+  if(p==="/api/v1/conversations/cv2/messages")return {messages:[{id:"m2",conversation_id:"cv2",sender_id:"a1",body:"أهلاً بك",created_at:1700000000000}]} as never;
+  if(p==="/api/v1/artisans/a1/profile")return {artisan:{user_id:"a1",display_name:"أحمد",bio:"كهربائي",commune:"سطيف",years_experience:4,is_available:1},offerings:[{offering_id:"o1",title:"كهربائي",description:"تركيب الإنارة",price_min:null,price_max:null}]} as never;
+  if(p.startsWith("/api/v1/artisans?"))return {artisans:[artisan]} as never;
+  return {} as never;
+ });
+ render(<App/>);
+ await screen.findByText("المنزل · سطيف");
+ await u.selectOptions(screen.getByLabelText("لغة الواجهة"),"fr");
+ await u.type(screen.getByLabelText("نبذة عنك"),"أفضل التواصل مساءً");
+ await u.click(screen.getByRole("button",{name:"حفظ التفضيلات"}));
+ expect(await screen.findByText("تم حفظ تفضيلات حسابك.")).toBeTruthy();
+ await u.type(screen.getByLabelText("العنوان التفصيلي"),"حي 500 مسكن");
+ await u.click(screen.getByRole("button",{name:"إضافة عنوان"}));
+ expect(await screen.findByText("تم حفظ العنوان.")).toBeTruthy();
+ const office=screen.getByText("المكتب · العلمة").closest("article") as HTMLElement;
+ await u.click(within(office).getByRole("button",{name:"تعيين افتراضي"}));
+ await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/customers/me/addresses/addr2",{method:"PATCH",body:JSON.stringify({isDefault:true})}));
+ const deletes=screen.getAllByRole("button",{name:"حذف"});
+ await u.click(deletes[deletes.length-1]);
+ await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/customers/me/addresses/addr3",{method:"DELETE"}));
+ await u.click(screen.getByRole("button",{name:"بحث"}));
+ await screen.findByText("أحمد");
+ const result=screen.getByText("أحمد").closest("article") as HTMLElement;
+ await u.click(within(result).getByRole("button",{name:"عرض الملف والتواصل"}));
+ expect(await screen.findByText("ملف الحرفي")).toBeTruthy();
+ await u.click(screen.getByRole("button",{name:"تواصل مع الحرفي مباشرة"}));
+ expect(await screen.findByText("أهلاً بك")).toBeTruthy();
+ expect(await screen.findByText("يمكنك الآن مراسلة الحرفي مباشرة.")).toBeTruthy();
+});
+
 });
