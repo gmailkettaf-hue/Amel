@@ -91,6 +91,21 @@ export class AccountsRepository {
     return result.results.map(row => row.role);
   }
 
+  async createAdminManagedArtisan(input: { id: string; displayName: string; now: number }): Promise<void> {
+    await retrySqliteBusy(() => this.db.batch([
+      this.db.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, NULL, ?, 'active', ?, ?)")
+        .bind(input.id, input.displayName, input.now, input.now),
+      this.db.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'artisan', ?)")
+        .bind(input.id, input.now),
+      ...publishOutbox(this.db, {
+        id: ulid(), aggregateId: input.id, aggregateType: "User",
+        eventType: "Accounts.AdminManagedArtisanCreated", schemaVersion: 1,
+        partitionKey: input.id, payload: { userId: input.id, createdByAdmin: true },
+        createdAt: input.now,
+      }),
+    ]));
+  }
+
   async createAccount(input: {
     id: string;
     phone: string;
