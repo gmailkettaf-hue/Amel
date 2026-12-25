@@ -7,6 +7,7 @@ export {
   requestOtpSchema,
   verifyOtpSchema,
   loginSchema,
+  socialAuthSchema,
   refreshSchema,
   logoutSchema,
   emptyInputSchema,
@@ -15,6 +16,7 @@ export {
   type RequestOtpInput,
   type VerifyOtpInput,
   type LoginInput,
+  type SocialAuthInput,
   type RefreshInput,
   type BlockUserInput,
 } from "@amal/schemas";
