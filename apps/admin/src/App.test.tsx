@@ -120,15 +120,6 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
   });
 
-  it("uses fallback messages for non-Error failures", async () => {
-    const user = userEvent.setup();
-    vi.mocked(authenticate).mockRejectedValue("offline");
-    render(<App />);
-    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
-    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
-    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
-    expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
-  });
 
   it("covers super-admin access and non-Error fallback branches", async () => {
     const user = userEvent.setup();
