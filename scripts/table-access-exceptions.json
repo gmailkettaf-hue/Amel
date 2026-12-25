@@ -1,5 +1,11 @@
 {
   "modules/messaging/messaging.routes.ts": {
-    "user_blocks": "Read-only predicate in the message INSERT enforces both Accounts-owned block directions atomically with message persistence; Accounts retains all block mutations. Moving this check to a separate query reintroduces a check-then-insert race."
+    "user_blocks": "Read-only predicate in the message INSERT enforces both Accounts-owned block directions atomically with message persistence; Accounts retains all block mutations. Moving this check to a separate query reintroduces a check-then-insert race.",
+    "users": "Conversation creation performs one atomic INSERT...SELECT that checks the Accounts-owned active-user state together with the Artisans-owned profile and offering eligibility; splitting this into separate reads would introduce a check-then-insert race.",
+    "artisan_profiles": "Conversation creation atomically validates the Artisans-owned profile in the INSERT...SELECT; messaging does not mutate artisan profiles.",
+    "artisan_service_offerings": "Conversation creation atomically validates at least one active offering in the INSERT...SELECT; messaging does not mutate artisan offerings."
+  },
+  "modules/artisans/artisans.routes.ts": {
+    "users": "The public artisan profile detail endpoint joins the Accounts-owned user status with the Artisans-owned profile in one read to avoid returning suspended accounts; user status mutation remains exclusively in Accounts."
   }
 }
