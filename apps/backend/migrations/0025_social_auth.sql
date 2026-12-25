@@ -1,18 +1,8 @@
--- D1 cannot safely rebuild users while child tables reference it with ON DELETE CASCADE.
--- SQLite/D1's supported ALTER TABLE subset does not expose ALTER COLUMN for this runtime.
--- Update only the stored CREATE TABLE declaration, preserving the table and all rows.
--- Bump schema_version so SQLite reparses the modified schema on the next statement.
-PRAGMA writable_schema = ON;
-
-UPDATE sqlite_schema
-SET sql = replace(sql, 'phone TEXT NOT NULL UNIQUE', 'phone TEXT UNIQUE')
-WHERE type = 'table'
-  AND name = 'users'
-  AND instr(sql, 'phone TEXT NOT NULL UNIQUE') > 0;
-
-PRAGMA schema_version = 999999;
-PRAGMA writable_schema = OFF;
-
+-- Social identity storage. The users.phone column is nullable in the
+-- canonical fresh-install schema (0003_accounts.sql).
+-- Existing databases created before that schema change must be migrated by
+-- verified export/import into a newly provisioned D1 database. Do not rebuild
+-- users in-place: D1 enforces ON DELETE CASCADE when a parent table is dropped.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email
   ON users(email) WHERE email IS NOT NULL;
 
