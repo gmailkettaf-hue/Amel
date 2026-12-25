@@ -216,7 +216,7 @@ function loadExternalScript(id: string, src: string): Promise<void> {
     }
     script.addEventListener("load", () => { script.dataset.loaded = "true"; resolve(); }, { once: true });
     script.addEventListener("error", () => reject(new Error("تعذر تحميل خدمة تسجيل الدخول الخارجية.")), { once: true });
-    if (existing && (window as unknown as Record<string, unknown>)[id]) resolve();
+    if (existing && ((id.includes("google") && window.google) || (id.includes("facebook") && window.FB))) resolve();
   });
 }
 
@@ -269,7 +269,7 @@ export function SocialAuthButtons(props: {
     try {
       await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
       if (!window.FB) throw new Error("تعذر تهيئة Facebook SDK");
-      window.FB.init({ appId: FACEBOOK_WEB_APP_ID, cookie: true, xfbml: false, version: "v21.0" });
+      window.FB.init({ appId: FACEBOOK_WEB_APP_ID, cookie: true, xfbml: false, version: "v27.0" });
       const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
         method: "POST", body: JSON.stringify({ provider: "facebook" }),
       });
