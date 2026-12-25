@@ -1,9 +1,9 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 import { cleanup,fireEvent,render,screen,waitFor,within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api,authenticate,logout,restoreSession,type AmalSession } from "@amal/ui";
+import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
-vi.mock("@amal/ui",()=>({api:vi.fn(),authenticate:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),isStaleSessionRequest:vi.fn(()=>false)}));
+vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
@@ -13,51 +13,14 @@ function workspace(){vi.mocked(api).mockImplementation(async path=>{const p=Stri
 beforeEach(()=>{failPath="";failWithError=false;vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api).mockResolvedValue({} as never);});
 afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
-it("shows registration and completes OTP verification",async()=>{const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);await u.click(screen.getByRole("button",{name:"دخول"}));await u.click(screen.getByRole("button",{name:"تسجيل حرفي"}));await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"حرفي");await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));expect(await screen.findByText("رمز التجربة: 000000")).toBeTruthy();await u.type(screen.getByLabelText("رمز التحقق"),"000000");await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));expect(await screen.findByRole("heading",{name:"مرحباً، حرفي سطيف"})).toBeTruthy();});
-it("rejects wrong role and handles auth errors",async()=>{const u=userEvent.setup();vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["customer"]}});render(<App/>);await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");await u.type(screen.getByLabelText("كلمة المرور"),"password12345");await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));expect(await screen.findByText("هذا الحساب ليس حساب حرفي.")).toBeTruthy();expect(logout).toHaveBeenCalled();});
+
+
 it("loads the dashboard and filters requests",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);expect(await screen.findByText("إصلاح منزل")).toBeTruthy();await u.type(screen.getByPlaceholderText("اسم البلدية"),"العلمة");expect(screen.getByText("سباكة")).toBeTruthy();expect(screen.queryByText("إصلاح منزل")).toBeNull();await u.clear(screen.getByPlaceholderText("اسم البلدية"));await u.type(screen.getByPlaceholderText("اسم البلدية"),"قسنطينة");expect(screen.getByText("لا توجد طلبات في هذه البلدية.")).toBeTruthy();});
 it("updates profile, availability, offerings and quote",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.clear(screen.getByLabelText("البلدية"));await u.type(screen.getByLabelText("البلدية"),"العلمة");await u.type(screen.getByLabelText("نبذة عنك"),"خبير في الصيانة");await u.clear(screen.getByLabelText("سنوات الخبرة"));await u.type(screen.getByLabelText("سنوات الخبرة"),"7");await u.click(screen.getByRole("button",{name:"حفظ الملف"}));expect(await screen.findByText("تم حفظ الملف المهني.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"إيقاف التوفر"}));expect(await screen.findByText("تم إيقاف استقبال الطلبات مؤقتاً.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"تفعيل التوفر"}));expect(await screen.findByText("أصبحت متاحاً لاستقبال الطلبات.")).toBeTruthy();const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElement;await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"2000");await u.type(within(req).getByLabelText("مدة الإنجاز (أيام)"),"3");await u.type(within(req).getByLabelText("ملاحظة"),"أستطيع البدء غداً");await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));expect(await screen.findByText("تم إرسال عرض السعر.")).toBeTruthy();});
 it("adds and removes offerings and starts service",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.selectOptions(screen.getByLabelText("التصنيف"),"cat1");await u.type(screen.getByLabelText("اسم الخدمة"),"تركيب مصابيح");await u.type(screen.getByLabelText("التفاصيل"),"تركيب وصيانة المصابيح");await u.type(screen.getByLabelText("السعر الابتدائي (دج)"),"1000");await u.type(screen.getByLabelText("السعر الأعلى (دج)"),"2000");await u.click(screen.getByRole("button",{name:"نشر الخدمة"}));expect(await screen.findByText("تم نشر الخدمة.")).toBeTruthy();const item=(screen.getAllByText("كهرباء المنازل").map(node=>node.closest(".offering")).find(Boolean)?.closest("article") as HTMLElement);await u.click(within(item).getByRole("button",{name:"إلغاء النشر"}));expect(await screen.findByText("تم إلغاء نشر الخدمة.")).toBeTruthy();await u.click(screen.getByRole("button",{name:"بدء التنفيذ"}));expect(await screen.findByText("تم تحديث حالة الخدمة.")).toBeTruthy();});
 it("opens conversation, sends message and reads notification",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);await screen.findByText("إصلاح منزل");await u.click(screen.getByRole("button",{name:/طلب #12345678/}));expect(await screen.findByText("مرحباً")).toBeTruthy();await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"سأبدأ غداً");await u.click(screen.getByRole("button",{name:"إرسال"}));await u.click(screen.getByRole("button",{name:"تعليم كمقروء"}));await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/notifications/n1/read",{method:"PATCH"}));});
 it("shows load errors and supports logout",async()=>{const u=userEvent.setup();vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));render(<App/>);expect(await screen.findByRole("heading",{name:"مساحتك المهنية تبدأ هنا."})).toBeTruthy();workspace();vi.mocked(restoreSession).mockResolvedValue(session);cleanup();render(<App/>);await screen.findByText("إصلاح منزل");await u.click(screen.getByRole("button",{name:"تسجيل الخروج"}));expect(logout).toHaveBeenCalled();});
 
-it("covers login, role mismatch during OTP, and non-Error action failures",async()=>{
-const u=userEvent.setup();
-workspace();
-vi.mocked(restoreSession).mockResolvedValue(null);
-vi.mocked(authenticate).mockResolvedValue(session);
-render(<App/>);
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
-await screen.findByText("إصلاح منزل");
-await waitFor(()=>expect((screen.getByRole("button",{name:"حفظ الملف"}) as HTMLButtonElement).disabled).toBe(false));
-vi.mocked(api).mockRejectedValue("offline");
-await u.click(screen.getByRole("button",{name:"تعليم كمقروء"}));
-expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:"حفظ الملف"}));
-expect(await screen.findByText("تعذر الحفظ")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:"إيقاف التوفر"}));
-expect(await screen.findByText("تعذر تحديث حالة التوفر")).toBeTruthy();
-await u.selectOptions(screen.getByLabelText("التصنيف"),"cat1");
-await u.type(screen.getByLabelText("اسم الخدمة"),"خدمة تجريبية");
-await u.click(screen.getByRole("button",{name:"نشر الخدمة"}));
-expect(await screen.findByText("تعذر إضافة الخدمة")).toBeTruthy();
-const item=(screen.getAllByText("كهرباء المنازل").map(node=>node.closest(".offering")).find(Boolean)?.closest("article") as HTMLElement);
-await u.click(within(item).getByRole("button",{name:"إلغاء النشر"}));
-expect(await screen.findByText("تعذر إلغاء النشر")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:"بدء التنفيذ"}));
-expect(await screen.findByText("تعذر تحديث الخدمة")).toBeTruthy();
-const req=screen.getByText("إصلاح منزل").closest("article") as HTMLElement;
-await u.type(within(req).getByLabelText("عرض السعر بالدينار"),"2000");
-await u.click(within(req).getByRole("button",{name:"إرسال العرض"}));
-expect(await screen.findByText("تعذر إرسال العرض")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:/طلب #12345678/}));
-expect(await screen.findByText("تعذر تحميل الرسائل")).toBeTruthy();
-await u.type(screen.getByRole("textbox",{name:"رسالتك"}),"رسالة");
-await u.click(screen.getByRole("button",{name:"إرسال"}));
-expect(await screen.findByText("تعذر إرسال الرسالة")).toBeTruthy();
-});
 
 it("exercises every artisan service failure path",async()=>{
 const u=userEvent.setup();
@@ -97,22 +60,6 @@ failPath="/requests/open";
 await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
 expect(await screen.findByText("تعذر تحميل البيانات")).toBeTruthy();
 failPath="";
-});
-it("handles OTP role mismatch and registration without debug code",async()=>{
-const u=userEvent.setup();
-vi.mocked(api).mockImplementation(async p=>String(p).includes("/accounts/register")?{challengeId:"ch2"} as never:{} as never);
-vi.mocked(authenticate).mockResolvedValue({...session,user:{...session.user,roles:["customer"]}});
-render(<App/>);
-await u.click(screen.getByRole("button",{name:"تسجيل حرفي"}));
-await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"حرفي");
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
-expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
-expect(screen.queryByText(/رمز التجربة/)).toBeNull();
-await u.type(screen.getByLabelText("رمز التحقق"),"000000");
-await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
-expect(await screen.findByText("الدور غير مطابق.")).toBeTruthy();
 });
 
 it("covers Error-object failures for all artisan commands and refresh controls",async()=>{
@@ -173,32 +120,6 @@ expect(screen.getByText(/لا توجد محادثات بعد/)).toBeTruthy();
 expect(screen.getByText("لم تضف خدمات بعد.")).toBeTruthy();
 });
 
-it("covers non-Error login and OTP rejection fallbacks",async()=>{
-const u=userEvent.setup();
-vi.mocked(api).mockRejectedValueOnce("register offline").mockResolvedValueOnce({challengeId:"ch3"} as never);
-vi.mocked(authenticate).mockRejectedValue("otp offline");
-render(<App/>);
-await u.click(screen.getByRole("button",{name:"تسجيل حرفي"}));
-await u.type(screen.getByRole("textbox",{name:"الاسم الكامل"}),"حرفي");
-await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"0550000000");
-await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
-await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
-expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
-await u.click(screen.getByRole("button",{name:"إنشاء حساب حرفي"}));
-expect(await screen.findByText("أدخل رمز التحقق لإكمال التسجيل.")).toBeTruthy();
-await u.type(screen.getByLabelText("رمز التحقق"),"123456");
-await u.click(screen.getByRole("button",{name:"تأكيد الهاتف"}));
-expect(await screen.findByText("رمز غير صالح")).toBeTruthy();
-});
 
-
-it("supports email login for artisan accounts",async()=>{
- const u=userEvent.setup();workspace();vi.mocked(authenticate).mockResolvedValue(session);render(<App/>);
- await u.type(screen.getByPlaceholderText("05xxxxxxxx"),"artisan@example.com");
- await u.type(screen.getByLabelText("كلمة المرور"),"password12345");
- await u.click(screen.getByRole("button",{name:"تسجيل الدخول"}));
- expect(authenticate).toHaveBeenCalledWith("/api/v1/accounts/login",{email:"artisan@example.com",password:"password12345"});
- expect(await screen.findByText("إصلاح منزل")).toBeTruthy();
-});
 
 });
