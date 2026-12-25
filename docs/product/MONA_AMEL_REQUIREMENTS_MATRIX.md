@@ -100,19 +100,18 @@ Every row must eventually link to:
 
 No feature is COMPLETE merely because it is documented or a route exists.
 
-## C-01 implementation audit update — 2026-12-24
+## C-01 implementation audit update — superseded 2026-12-25
 
-Current source inspection confirms:
-- Email/password login already exists alongside legacy phone/password login.
-- Email uniqueness is enforced by the partial unique index added in migration `0019_user_email.sql`.
-- Registration still requires a phone number and phone OTP; it is not yet the approved email-only registration flow.
-- Logout already revokes the supplied refresh-token session.
-- Password recovery and account-profile editing endpoints are not present in the inspected Accounts routes.
-- The base `users.phone` column remains `NOT NULL UNIQUE` from migration `0003_accounts.sql`. Email-only registration therefore requires a carefully verified schema evolution; placeholder phone values are not acceptable.
+The earlier 2026-12-24 audit described an email/password and legacy phone/OTP target. That target was superseded by accepted ADR-010. The current public contract is Google and Facebook only, optional phone, and no password, SMS or phone OTP.
 
-**Implementation status:** Google/Facebook social-auth source and nullable phone are merged; provider configuration and real-user journey verification remain open. Do not implement email/password registration, password recovery, or public phone/OTP routes.
+- Social-auth routes, immutable provider identity storage, nullable phone support and frontend controls are merged into `main`.
+- Google provider configuration is present, but a real Google sign-in journey remains unverified.
+- Facebook provider configuration remains incomplete; do not present it as working.
+- Session refresh and logout remain supported.
+- Do not implement email/password registration, password recovery, or public phone/OTP routes.
+- The former [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) is superseded and explicitly not an active migration plan.
 
-See [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) for the required migration proof and implementation sequence.
+**Implementation status:** SOURCE IMPLEMENTED / LIVE PROVIDER VALIDATION OPEN.
 
 
 ## Easy-improvement progress — 2026-12-24
