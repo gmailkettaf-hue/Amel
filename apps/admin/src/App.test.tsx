@@ -13,7 +13,7 @@ vi.mock("@amal/ui", () => ({
       <button type="button" onClick={() => {
         try {
           onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
-            user: { id: "social-admin", phone: null, displayName: "مشرف", roles: ["admin"] } });
+            user: { id: "social-admin", phone: null, displayName: "مشرف", roles: ["super_admin"] } });
         } catch { /* The real social button reports callback errors in its own status region. */ }
       }}>Mock admin social auth</button>
       <button type="button" onClick={() => {
