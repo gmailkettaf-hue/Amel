@@ -34,6 +34,16 @@ export class ArtisansRepository {
   ]);
   return result[0].meta.changes===1;
  }
+ async listAllProfiles():Promise<ArtisanProfileRow[]> {
+  const result=await this.db.prepare("SELECT * FROM artisan_profiles ORDER BY created_at DESC LIMIT 500").all<ArtisanProfileRow>();
+  return result.results;
+ }
+ async archiveProfile(userId:string):Promise<boolean> {
+  const now=Date.now();
+  const result=await this.db.prepare("UPDATE artisan_profiles SET is_available=0,is_showcase=0,updated_at=? WHERE user_id=? AND (is_available<>0 OR is_showcase<>0)")
+   .bind(now,userId).run();
+  return result.meta.changes===1;
+ }
  async listPendingReviews():Promise<ArtisanProfileRow[]> {
   const result=await this.db.prepare("SELECT * FROM artisan_profiles WHERE approval_status='pending' ORDER BY created_at ASC LIMIT 100").all<ArtisanProfileRow>();
   return result.results;
