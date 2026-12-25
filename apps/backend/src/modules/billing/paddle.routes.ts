@@ -128,7 +128,7 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   const inserted = await persistPaddleSubscription(c.env.DB, {
     eventId: event.event_id,
     eventType: event.event_type,
-    subscriptionId: subscription.id,
+    subscriptionId: subscription.id!,
     occurredAt: event.occurred_at,
     receivedAt: Date.now(),
     artisanId: userId,
