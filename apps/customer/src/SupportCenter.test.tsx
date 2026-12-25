@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SupportCenter } from "@amal/ui";
+type SupportRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 const supportCase = {
   id: "01ARZ3NDEKTSV4RRFFQ69G5FD1",
@@ -28,7 +29,7 @@ describe("SupportCenter", () => {
       if (path.endsWith("/messages")) return { messages: [message] } as T;
       return {} as T;
     });
-    render(<SupportCenter request={request} />);
+    render(<SupportCenter request={request as unknown as SupportRequest} />);
     await user.type(screen.getByLabelText("عنوان الطلب"), "مشكلة في الحساب");
     await user.type(screen.getByLabelText("اشرح المشكلة"), "أحتاج مساعدة");
     await user.click(screen.getByRole("button", { name: "إرسال إلى الدعم" }));
@@ -44,7 +45,7 @@ describe("SupportCenter", () => {
       if (path.endsWith("/messages")) return { messages: [message] } as T;
       return {} as T;
     });
-    render(<SupportCenter request={request} admin />);
+    render(<SupportCenter request={request as unknown as SupportRequest} admin />);
     await user.click(await screen.findByRole("button", { name: /مشكلة في الحساب/ }));
     expect(await screen.findByText("أحتاج مساعدة")).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("حالة الطلب"), "closed");
