@@ -1,6 +1,6 @@
 # Amal — Google and Facebook authentication
 
-**Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 contains the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
+**Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 was merged with the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
 - Google and Facebook are the only public sign-in and registration methods.
