@@ -270,6 +270,7 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
 
 
 it("manages customer profile and saved addresses, then opens an artisan profile and direct chat",async()=>{
+ Element.prototype.scrollIntoView=vi.fn();
  const u=userEvent.setup();
  const artisan={user_id:"a1",display_name:"أحمد",bio:"كهربائي",commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب الإنارة",price_min:null,price_max:null};
  let addresses=[
