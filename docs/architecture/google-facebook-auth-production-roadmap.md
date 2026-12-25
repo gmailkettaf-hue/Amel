@@ -1,9 +1,9 @@
 # Amal — Google & Facebook Authentication Production Roadmap
 
-**Status:** PLANNED / IMPLEMENTATION BLOCKED AT IDENTITY-SCHEMA PROOF  
+**Status:** BACKEND FOUNDATION IN PROGRESS — NOT PRODUCTION READY  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Working branch:** `main` only  
-**Product decision:** Google and Facebook are the approved registration/sign-in providers. Phone number and SMS/OTP are not required for creating or accessing a social account. Existing legacy accounts must not be orphaned or silently deleted.
+**Product decision:** Google and Facebook are the approved registration/sign-in providers. Phone number and SMS/OTP are not required for creating or accessing a social account. Owner confirmed the product is still in development and has no existing user accounts to preserve. No synthetic phone values are permitted.
 
 ## 1. Why this work exists
 
@@ -38,8 +38,8 @@ A social account cannot be safely created without first solving the non-null pho
 
 - [ ] Google and Facebook are the only public registration/sign-in choices.
 - [ ] No phone number, password, or SMS/OTP is required for a new social account.
-- [ ] Preserve existing user IDs, roles, profiles, sessions and data.
-- [ ] Keep existing legacy sign-in only as a controlled migration path for existing accounts; do not expose phone OTP as a required step in new social registration.
+- [x] Owner confirmed there are no existing accounts; the identity migration can use a clean pre-launch schema transition.
+- [ ] Remove phone/password/OTP as public registration and login methods; phone remains optional profile data.
 - [ ] Public signup may create only `customer` or `artisan`; never grant admin roles from provider claims.
 - [ ] Admin access remains governed by the existing server-side role and owner-bootstrap controls.
 
@@ -49,20 +49,22 @@ A social account cannot be safely created without first solving the non-null pho
 
 - [ ] Inventory every `users.phone` read/write, type, index, rate-limit key, response, UI assumption and foreign-key dependency.
 - [ ] Design an additive provider identity table, uniquely keyed by `(provider, provider_subject)`, with a foreign key to `users(id)`.
-- [ ] Design nullable phone support without synthetic values, preserving uniqueness for non-null phone numbers and legacy OTP rows.
-- [ ] Define social-account activation and role assignment without `phone_verified_at`.
-- [ ] Prove the migration against a disposable database created from the complete migration chain and populated with representative legacy users, credentials, sessions, roles, artisan profiles, requests, messages and other dependent rows.
-- [ ] Verify row preservation, foreign-key integrity, uniqueness, rollback/failure behavior and compatibility with legacy accounts.
+- [x] Add migration `0025_social_auth.sql`: nullable unique phone, active social-account defaults, provider identity table, and email uniqueness.
+- [ ] Remove OTP-specific tables and old password/phone assumptions after all callers and admin workflows are migrated.
+- [ ] Define admin bootstrap for social identities; current owner bootstrap still depends on phone verification.
+- [ ] Validate migration against the full migration chain in an isolated local D1 database. Owner has no existing accounts, so no legacy-user fixture is required; schema and foreign-key integrity still must be checked.
 
 **Exit:** isolated migration proof and regression evidence. No staging or production migration is part of this phase.
 
 ### Phase C — Backend provider integration
 
 - [ ] Add typed Worker bindings for public Google/Facebook App IDs and server-only provider secrets where required.
-- [ ] Implement Google Identity Services popup credential flow: frontend sends the Google ID token to the Worker; Worker verifies signature using Google's published JWKS and validates issuer, audience, expiry, nonce and `email_verified`.
+- [x] Add a server-side Google ID-token verification path using Google's tokeninfo endpoint and validate issuer, audience, expiry and `email_verified`.
+- [ ] Upgrade verification to cached Google JWKS signature verification and add nonce issuance/validation before production.
 - [ ] Do not invent a Google redirect URI for the popup flow. The configured JavaScript Origin is relevant; an OAuth redirect URI is not required for this selected GIS popup contract.
-- [ ] Implement Facebook Login token verification server-side against Meta's token-debugging/Graph API contract, validating app ID, user ID, expiry and granted status. Never trust a client-supplied Facebook profile as proof of identity.
-- [ ] Resolve provider identity to a stable internal user ID; prevent duplicate identities and unsafe email-only account linking.
+- [x] Add server-side Facebook access-token debugging and `/me` identity matching, validating app ID, user ID and expiry.
+- [ ] Add state/nonce binding, granted-permission validation and rate limits before production. Never trust a client-supplied Facebook profile as proof of identity.
+- [x] Resolve provider identities by stable provider subject, reject duplicate provider identities, and block automatic email-only linking.
 - [ ] Create a new account only after verified provider identity and an explicit allowed public role; default to customer if no role was selected.
 - [ ] Reuse existing JWT access-token and refresh-session creation/rotation/revocation.
 - [ ] Apply per-IP/provider rate limits, safe error responses, nonce replay protection and redacted logs.
@@ -116,13 +118,14 @@ A social account cannot be safely created without first solving the non-null pho
 
 ## 5. Current blockers and execution controls
 
-- **BLOCKED:** safe nullable-phone / provider-identity migration design has not been proven against the complete D1 migration chain.
-- **BLOCKED:** current user instruction keeps tests and other resource-consuming validation paused until explicitly authorized; migration proof cannot be claimed without that validation.
-- **NOT STARTED:** Google and Facebook verification code, provider identity persistence, frontend buttons and real provider tests.
+- **IN PROGRESS:** migration `0025_social_auth.sql` is committed but has not been applied or verified against D1.
+- **IN PROGRESS:** backend social authentication service and `POST /api/v1/accounts/social` are committed; no frontend buttons or complete account lifecycle integration yet.
+- **BLOCKED:** owner/admin bootstrap still assumes phone verification; social account admin onboarding must be redesigned.
+- **NOT STARTED:** frontend Google/Facebook SDK integration, automated tests, nonce/state protections, rate limits and real provider acceptance.
 - **NOT AUTHORIZED:** production migration, production deployment, paid services or secret rotation.
 
 Do not mark OAuth complete merely because Google Cloud accepts a JavaScript Origin or because a Client ID/Secret exists in Cloudflare.
 
 ## 6. Next single action
 
-Prepare an isolated migration-proof harness and test the nullable-phone/provider-identity schema against the full migration chain, with representative dependent records. This is the first code/verification task to resume when the owner explicitly lifts the validation hold. After it passes, implement the provider identity persistence and Google verifier, then Facebook verifier, then frontend integration.
+Finish the social account lifecycle: update admin bootstrap and role gates, integrate Google/Facebook buttons into Customer and Artisan, then validate the complete migration chain and provider journeys in an isolated environment. Do not deploy or apply migrations to staging/production without separate authorization.
