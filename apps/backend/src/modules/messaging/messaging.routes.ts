@@ -37,6 +37,15 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   });
 
 
+
+  app.get(base + "/hidden", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
+    const userId = c.get("auth").userId ?? "";
+    const rows = await c.env.DB.prepare(
+      "SELECT c.* FROM conversations c JOIN conversation_hidden h ON h.conversation_id=c.id AND h.user_id=? WHERE c.customer_id=? OR c.artisan_id=? ORDER BY h.hidden_at DESC LIMIT 100",
+    ).bind(userId, userId, userId).all();
+    return c.json({ conversations: rows.results });
+  });
+
   app.post(base + "/:id/hide", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
