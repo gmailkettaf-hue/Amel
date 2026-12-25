@@ -51,3 +51,12 @@ export const blockUserSchema = z.object({
 }).strict();
 
 export type BlockUserInput = z.infer<typeof blockUserSchema>;
+
+export const socialAuthSchema = z.object({
+  provider: z.enum(["google", "facebook"]),
+  credential: z.string().min(20).max(8192),
+  roles: z.array(publicAccountRoleSchema).min(1).max(2)
+    .refine(values => new Set(values).size === values.length, "Duplicate roles are not allowed"),
+}).strict();
+
+export type SocialAuthInput = z.infer<typeof socialAuthSchema>;
