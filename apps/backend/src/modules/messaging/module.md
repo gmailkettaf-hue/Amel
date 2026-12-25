@@ -1,8 +1,8 @@
 # Messaging
 1. Purpose: participant-only text conversations.
-2. Owned tables: conversations, messages, conversation_mutes.
+2. Owned tables: conversations, messages, conversation_mutes, conversation_hidden.
 3. Public API: registerMessagingRoutes.
-4. Commands/queries: list conversations, send messages, read history.
+4. Commands/queries: list active conversations, hide/restore a conversation per participant, list hidden conversations, send messages, read history.
 5. Events: Messaging.ConversationCreated (notifies the other participant) and Messaging.MessageSent (notifies the recipient).
 6. Dependencies: Accounts, Requests, Artisans; global blocks remain in Accounts.
 7. DoD: participant checks, block checks, bounded messages, Outbox.
@@ -11,7 +11,7 @@
 
 - Conversation history and message send verify that the current user is one of the conversation participants.
 - Message send checks block relationships in both directions.
-- Current route surface covers create/list/history/send. Per-user conversation hide/mute/delete semantics are not represented by these routes and must not be claimed as complete without an explicit product contract.
+- Current route surface covers create/list/history/send and per-user hide/restore. Hiding affects only the caller's conversation list; it does not delete messages or affect the other participant. Hidden conversations can be listed and restored. Existing mute records remain a separate concern.
 
 
 ## Atomic block enforcement on send — 2026-12-24
