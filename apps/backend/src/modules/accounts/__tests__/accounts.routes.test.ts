@@ -90,7 +90,7 @@ describe("Accounts HTTP routes", () => {
     expect(challenge.nonce).toMatch(/^[A-Za-z0-9_-]{40,}$/);
     expect(challenge.expiresAt).toBeGreaterThan(Date.now());
 
-    const payload = { provider: "google", credential: "not.a.valid.jwt", nonce: challenge.nonce, roles: ["customer"] };
+    const payload = { provider: "google", credential: "not.a.valid.jwt.invalid", nonce: challenge.nonce, roles: ["customer"] };
     const providerMismatch = await jsonRequest("/api/v1/accounts/social", { ...payload, provider: "facebook" });
     expect(providerMismatch.status).toBe(422);
     const invalidCredential = await jsonRequest("/api/v1/accounts/social", payload);
