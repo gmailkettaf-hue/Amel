@@ -49,5 +49,6 @@
   "conversation_hidden": "messaging",
   "support_cases": "support",
   "support_case_messages": "support",
-  "support_case_status_history": "support"
+  "support_case_status_history": "support",
+  "artisan_profile_review_history": "artisans"
 }
