@@ -42,7 +42,6 @@ export default function App() {
   const [active, setActive] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const loginDialogRef = useRef<HTMLElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -417,7 +416,7 @@ export default function App() {
             <button type="button" className="modal-close" onClick={() => setShowLogin(false)} aria-label="إغلاق">×</button>
             <span className="eyebrow">حساب أمال</span><h2 id="login-title">تابع التفاعل مع المجتمع</h2>
             <p>المشاهدة عامة. سجّل الدخول للإعجاب والتعليق والوصول إلى مكتبتك.</p>
-            <SocialAuthButtons roles={["customer"]} disabled={busy} onAuthenticated={current => { sessionActionRef.current += 1; setSession(current); void loadFollowing(); setShowLogin(false); if (tab === "library") void loadLibrary(current); }} />
+            <SocialAuthButtons roles={["customer"]} onAuthenticated={current => { sessionActionRef.current += 1; setSession(current); void loadFollowing(); setShowLogin(false); if (tab === "library") void loadLibrary(current); }} />
             {error && <p className="modal-error" role="alert">{error}</p>}
           </section>
         </div>
