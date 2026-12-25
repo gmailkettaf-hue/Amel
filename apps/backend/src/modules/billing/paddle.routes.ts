@@ -7,7 +7,7 @@ import type { AppEnv } from "../../types";
 
 const PROFESSIONAL_PRICE_ID = "pri_01manwv7g62mzgxgsq1rrz0cbs";
 const PREMIUM_PRICE_ID = "pri_01manwv83dv8fskam012zym5s1";
-const MAX_CLOCK_SKEW_SECONDS = 300;
+const MAX_CLOCK_SKEW_SECONDS = 5;
 const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
 const PRICE_BY_PLAN = { professional: PROFESSIONAL_PRICE_ID, premium: PREMIUM_PRICE_ID } as const;
 const SUPPORTED_EVENTS = new Set([
@@ -18,6 +18,7 @@ const SUPPORTED_EVENTS = new Set([
   "subscription.past_due",
   "subscription.paused",
   "subscription.resumed",
+  "subscription.trialing",
 ]);
 
 type PaddleSubscription = {
@@ -81,6 +82,7 @@ function eventStatus(eventType: string, payloadStatus: string | undefined): stri
   if (eventType === "subscription.past_due") return "past_due";
   if (eventType === "subscription.paused") return "paused";
   if (eventType === "subscription.resumed" || eventType === "subscription.activated") return "active";
+  if (eventType === "subscription.trialing") return "trialing";
   const allowed = new Set(["active", "trialing", "past_due", "paused", "canceled"]);
   return payloadStatus && allowed.has(payloadStatus) ? payloadStatus : "incomplete";
 }
@@ -182,7 +184,7 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
   const { plan } = c.get("validatedInput") as z.infer<typeof checkoutSchema>;
   const artisanId = c.get("auth").userId;
   const existing = await c.env.DB.prepare(
-    "SELECT paddle_subscription_id FROM artisan_subscriptions WHERE artisan_id = ? AND status IN ('active','trialing','past_due') LIMIT 1",
+    "SELECT paddle_subscription_id FROM artisan_subscriptions WHERE artisan_id = ? AND status IN ('active','trialing','past_due','paused') LIMIT 1",
   ).bind(artisanId).first<{ paddle_subscription_id: string }>();
   if (existing) return c.json({ error: "An existing subscription must be managed before starting another checkout" }, 409);
 
