@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("admin application boots and protects its moderation workspace behind sign-in", async ({ page }) => {
+test("admin application exposes Google owner sign-in without legacy password fields", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/أمال/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "دخول المشرفين." })).toBeVisible();
-  await expect(page.getByLabel("رقم الهاتف أو الإيميل")).toBeVisible();
-  await expect(page.getByRole("button", { name: "تسجيل الدخول" })).toBeVisible();
+  await expect(page.getByLabel("رقم الهاتف أو الإيميل")).toHaveCount(0);
+  await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
+  await expect(page.getByText("الدخول عبر Google أو Facebook. صلاحيات الإدارة تُمنح حصراً من الخادم للحسابات المعتمدة.")).toBeVisible();
 });
 
-test("admin can sign in, review a report, and resolve it", async ({ page }) => {
+test("a restored admin session can review and resolve a report", async ({ page }) => {
   let reportStatus = "pending";
   const report = {
     id: "moderation-case-1",
@@ -21,52 +22,37 @@ test("admin can sign in, review a report, and resolve it", async ({ page }) => {
     updated_at: 1797850000,
     status: reportStatus,
   };
-
-  await page.route("**/api/v1/accounts/login", async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        accessToken: "admin-test-access",
-        refreshToken: "admin-test-refresh",
-        tokenType: "Bearer",
-        expiresIn: 900,
-        user: {
-          id: "admin-1",
-          phone: "0550000000",
-          displayName: "مشرف تجريبي",
-          roles: ["admin"],
-        },
-      }),
-    });
-  });
-  await page.route("**/api/v1/admin/moderation", async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ cases: [{ ...report, status: reportStatus }] }),
-    });
-  });
-  await page.route("**/api/v1/notifications", async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ notifications: [] }),
-    });
-  });
-  await page.route("**/api/v1/admin/moderation/moderation-case-1", async route => {
-    expect(route.request().method()).toBe("PATCH");
-    const payload = route.request().postDataJSON() as { status: string };
-    expect(payload.status).toBe("resolved");
-    reportStatus = payload.status;
-    await route.fulfill({ status: 204 });
+  await page.addInitScript(() => localStorage.setItem("amal.refresh.v1", "admin-test-refresh"));
+  await page.route("**/api/v1/**", async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    if (path.endsWith("/accounts/refresh")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        accessToken: "admin-test-access", refreshToken: "admin-test-refresh-rotated",
+        tokenType: "Bearer", expiresIn: 900,
+        user: { id: "admin-1", phone: null, displayName: "مشرف تجريبي", roles: ["admin"] },
+      }) });
+      return;
+    }
+    if (path.endsWith("/admin/moderation/moderation-case-1") && route.request().method() === "PATCH") {
+      const payload = route.request().postDataJSON() as { status: string };
+      expect(payload.status).toBe("resolved");
+      reportStatus = payload.status;
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    if (path.endsWith("/admin/moderation")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ cases: [{ ...report, status: reportStatus }] }) });
+      return;
+    }
+    if (path.endsWith("/notifications")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ notifications: [] }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
   });
 
   await page.goto("/");
-  await page.getByLabel("رقم الهاتف أو الإيميل").fill("0550000000");
-  await page.getByLabel("كلمة المرور").fill("AmalTestPass123");
-  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-
   await expect(page.getByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeVisible();
   await expect(page.getByText("بيانات مهنية غير صحيحة")).toBeVisible();
   await page.getByLabel("بحث في البلاغات").fill("لا يوجد تطابق");
