@@ -1,10 +1,12 @@
 import { Hono, type Context } from "hono";
+import { UnauthorizedError } from "@amal/errors";
 
 import {
   blockUserSchema,
   emptyInputSchema,
   loginSchema,
   socialAuthSchema,
+  socialNonceSchema,
   logoutSchema,
   refreshSchema,
   registerSchema,
@@ -17,6 +19,7 @@ import {
   type RegisterInput,
   type RequestOtpInput,
   type VerifyOtpInput,
+  type SocialNonceInput,
 } from "./schema";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
@@ -25,8 +28,6 @@ import { AccountsService } from "./services/accounts.service";
 import { SocialAuthService } from "./services/social-auth.service";
 
 function requestMeta(context: Context<AppEnv>) {
-  // Cloudflare overwrites CF-Connecting-IP at the trusted edge. Do not fall back
-  // to X-Forwarded-For: clients can supply that header and evade IP rate limits.
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
   return {
     ip: clientIp || "unknown",
@@ -42,11 +43,43 @@ function userIdParam(context: Context<AppEnv>): string {
   return requireUlidParam(context, "userId");
 }
 
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
 
+  app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
+    const input = context.get("validatedInput") as SocialNonceInput;
+    const random = new Uint8Array(32);
+    crypto.getRandomValues(random);
+    const nonce = base64Url(random);
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+    await context.env.DB.batch([
+      context.env.DB.prepare(
+        "INSERT INTO social_auth_nonces (nonce_hash, provider, expires_at, created_at) VALUES (?, ?, ?, ?)",
+      ).bind(await sha256Hex(nonce), input.provider, expiresAt, now),
+      context.env.DB.prepare("DELETE FROM social_auth_nonces WHERE expires_at <= ? OR consumed_at IS NOT NULL").bind(now),
+    ]);
+    return context.json({ nonce, expiresAt }, 201);
+  });
+
   app.post(`${base}/social`, validateInput(socialAuthSchema), async context => {
     const input = context.get("validatedInput") as SocialAuthInput;
+    const now = Date.now();
+    const consumed = await context.env.DB.prepare(
+      "UPDATE social_auth_nonces SET consumed_at = ? WHERE nonce_hash = ? AND provider = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce_hash",
+    ).bind(now, await sha256Hex(input.nonce), input.provider, now).first<{ nonce_hash: string }>();
+    if (!consumed) throw new UnauthorizedError("Social sign-in challenge is invalid, expired, or already used");
     const result = await new SocialAuthService(context.env.DB, context.env).authenticate(input, requestMeta(context));
     return context.json(result, 200);
   });
