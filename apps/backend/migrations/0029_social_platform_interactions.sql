@@ -44,3 +44,14 @@ CREATE TABLE IF NOT EXISTS support_case_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_support_case_messages_history
   ON support_case_messages(case_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS support_case_status_history (
+  id TEXT PRIMARY KEY,
+  case_id TEXT NOT NULL REFERENCES support_cases(id) ON DELETE CASCADE,
+  actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  from_status TEXT NOT NULL,
+  to_status TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_support_case_status_history_case
+  ON support_case_status_history(case_id, created_at ASC);
