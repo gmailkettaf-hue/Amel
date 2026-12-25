@@ -39,7 +39,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
 
   app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
     const input = context.get("validatedInput") as SocialNonceInput;
-    const challenge = await new SocialAuthService(context.env.DB, context.env).issueChallenge(input.provider);
+    const challenge = await new SocialAuthService(context.env.DB, context.env).issueChallenge(input.provider, requestMeta(context));
     return context.json(challenge, 201);
   });
 

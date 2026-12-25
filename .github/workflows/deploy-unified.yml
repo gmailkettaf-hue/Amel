@@ -30,7 +30,8 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ inputs.approve_production_deploy == true }}
+    # Production releases may only be dispatched from the main branch.
+    if: ${{ inputs.approve_production_deploy == true && github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -83,10 +84,24 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies once
         run: pnpm install --frozen-lockfile
+      - name: Verify production release ref and credentials
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "::error::Production deployment is allowed only from main."; exit 1; }
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing CLOUDFLARE_API_TOKEN."; exit 1; }
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID."; exit 1; }
+          git fetch origin main --depth=1
+          [[ "$GITHUB_SHA" == "$(git rev-parse FETCH_HEAD)" ]] || { echo "::error::The dispatched commit is not the current main head."; exit 1; }
       - name: Build and deploy selected components
         shell: bash
         run: |
           set -Eeuo pipefail
+          if [[ ",$APPS," == *",backend,"* ]]; then
+            echo "::group::Apply production D1 migrations"
+            pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-production --remote --env production
+            echo "::endgroup::"
+          fi
           IFS=',' read -ra apps <<< "$APPS"
           for app in "${apps[@]}"; do
             case "$app" in

@@ -1,4 +1,4 @@
-import { ConflictError, ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
+import { ConflictError, ServiceUnavailableError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { ulid } from "ulid";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import type { Env } from "../../../types";
@@ -46,6 +46,8 @@ interface UserRow {
 }
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SOCIAL_AUTH_RATE_WINDOW_MS = 15 * 60 * 1000;
+const SOCIAL_AUTH_RATE_LIMIT = 10;
 
 function assertAuthConfig(env: Env): void {
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
@@ -173,7 +175,33 @@ async function verifyFacebookCredential(token: string, env: Env): Promise<Verifi
 export class SocialAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
 
-  async issueChallenge(provider: Provider): Promise<{ nonce: string; expiresAt: number }> {
+  private async enforceRateLimit(provider: Provider, action: "challenge" | "authenticate", ip: string): Promise<void> {
+    const now = Date.now();
+    const windowStartedAt = Math.floor(now / SOCIAL_AUTH_RATE_WINDOW_MS) * SOCIAL_AUTH_RATE_WINDOW_MS;
+    const bucketKey = await sha256Hex(`social-auth:${action}:${provider}:${ip || "unknown"}`);
+    const bucket = await this.db.prepare(`
+      INSERT INTO social_auth_rate_limits (bucket_key, window_started_at, request_count)
+      VALUES (?, ?, 1)
+      ON CONFLICT(bucket_key) DO UPDATE SET
+        window_started_at = excluded.window_started_at,
+        request_count = CASE
+          WHEN social_auth_rate_limits.window_started_at = excluded.window_started_at
+          THEN social_auth_rate_limits.request_count + 1
+          ELSE 1
+        END
+      RETURNING request_count
+    `).bind(bucketKey, windowStartedAt).first<{ request_count: number }>();
+    if (!bucket || bucket.request_count > SOCIAL_AUTH_RATE_LIMIT) {
+      throw new TooManyRequestsError("Too many social sign-in attempts. Try again in 15 minutes.");
+    }
+    // Bound storage growth from clients rotating source IPs.
+    await this.db.prepare(
+      "DELETE FROM social_auth_rate_limits WHERE window_started_at < ?",
+    ).bind(now - 24 * 60 * 60 * 1000).run();
+  }
+
+  async issueChallenge(provider: Provider, meta: RequestMeta): Promise<{ nonce: string; expiresAt: number }> {
+    await this.enforceRateLimit(provider, "challenge", meta.ip);
     const random = new Uint8Array(32);
     crypto.getRandomValues(random);
     const nonce = encodeBase64Url(random);
@@ -191,6 +219,7 @@ export class SocialAuthService {
   }
 
   async authenticateWithChallenge(input: SocialAuthInput, meta: RequestMeta) {
+    await this.enforceRateLimit(input.provider, "authenticate", meta.ip);
     const now = Date.now();
     const consumed = await this.db.prepare(
       "UPDATE social_auth_nonces SET consumed_at = ? WHERE nonce_hash = ? AND provider = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce_hash",
