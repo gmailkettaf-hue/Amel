@@ -37,4 +37,212 @@ afterEach(() => cleanup());
 
 describe("admin DOM workflows", () => {
   
+
+  it("restores an admin session, loads cases and notifications, and displays counters", async () => {
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+    expect(screen.getByText("بلاغات جديدة").previousElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("قيد المراجعة").previousElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("تم حلها").previousElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("بلاغ جديد")).toBeTruthy();
+    expect(screen.getByText("تنبيه قديم")).toBeTruthy();
+  });
+
+  it("rejects restored non-admin sessions", async () => {
+    vi.mocked(restoreSession).mockResolvedValue({ ...session, user: { ...session.user, roles: ["customer"] } });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+  });
+
+  
+
+  
+
+  
+
+  it("filters cases by all statuses and searches case fields", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    expect(screen.getByText("مخالفة شروط")).toBeTruthy();
+    expect(screen.getByText("بلاغ قديم")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "المحلولة" }));
+    expect(screen.getByText("تم الحل")).toBeTruthy();
+    expect(screen.queryByText("مخالفة شروط")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "المرفوضة" }));
+    expect(screen.getByText("بلاغ مرفوض")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "الكل" }));
+    await user.type(screen.getByRole("textbox", { name: "بحث في البلاغات" }), "a-1");
+    expect(screen.getByText("مخالفة شروط")).toBeTruthy();
+    expect(screen.queryByText("بلاغ قديم")).toBeNull();
+    await user.clear(screen.getByRole("textbox", { name: "بحث في البلاغات" }));
+    await user.type(screen.getByRole("textbox", { name: "بحث في البلاغات" }), "not-found");
+    expect(screen.getByText("لا توجد بلاغات في هذا التصنيف")).toBeTruthy();
+  });
+
+  it("marks unread notifications as read", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    const notification = screen.getByText("بلاغ جديد").closest("article");
+    await user.click(within(notification as HTMLElement).getByRole("button", { name: "تعليم كمقروء" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/notifications/n1/read", { method: "PATCH" }));
+  });
+
+  it("handles load, notification, and moderation failures", async () => {
+    const user = userEvent.setup();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockRejectedValue(new Error("server unavailable"));
+    render(<App />);
+    expect((await screen.findByRole("alert")).textContent).toContain("server unavailable");
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
+    expect((await screen.findByRole("alert")).textContent).toContain("server unavailable");
+  });
+
+  it("resolves, dismisses and starts review of cases, then logs out", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect((await screen.findByRole("status")).textContent).toContain("تم تحديث حالة البلاغ");
+    await user.click(screen.getAllByRole("button", { name: "رفض" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "بدء المراجعة" })[0]);
+    await user.click(screen.getByRole("button", { name: "خروج" }));
+    expect(logout).toHaveBeenCalled();
+    expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+  });
+
+  it("uses fallback messages for non-Error failures", async () => {
+    const user = userEvent.setup();
+    vi.mocked(authenticate).mockRejectedValue("offline");
+    render(<App />);
+    await user.type(screen.getByLabelText("رقم الهاتف أو الإيميل"), "0550000000");
+    await user.type(screen.getByLabelText("كلمة المرور"), "password123");
+    await user.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
+    expect(await screen.findByText("تعذر تسجيل الدخول")).toBeTruthy();
+  });
+
+  it("covers super-admin access and non-Error fallback branches", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue({ ...session, user: { ...session.user, roles: ["super_admin"] } });
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (String(path).includes("/notifications/n1/read")) throw "read failed";
+      if (String(path).includes("/admin/moderation/c1")) throw "decision failed";
+      throw "load failed";
+    });
+    await user.click(screen.getByRole("button", { name: "تعليم كمقروء" }));
+    expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
+    expect(await screen.findByText("تعذر تحميل بيانات الإدارة")).toBeTruthy();
+  });
+
+  it("waits for dashboard readiness and executes notification and moderation fallback handlers", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "تعليم كمقروء" })[0] as HTMLButtonElement).disabled).toBe(false));
+    vi.mocked(api).mockRejectedValue("offline");
+    await user.click(screen.getAllByRole("button", { name: "تعليم كمقروء" })[0]);
+    expect(await screen.findByText("تعذر تحديث الإشعار")).toBeTruthy();
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "حلّ البلاغ" })[0] as HTMLButtonElement).disabled).toBe(false));
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("تعذر تحديث البلاغ")).toBeTruthy();
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "تحديث" })[0] as HTMLButtonElement).disabled).toBe(false));
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[0]);
+    expect(await screen.findByText("تعذر تحميل بيانات الإدارة")).toBeTruthy();
+  });
+
+  it("covers Error-object moderation and notification failures plus all filter and refresh controls", async () => {
+    const user = userEvent.setup();
+    mockDashboard();
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    render(<App />);
+    await screen.findByText("بلاغ جديد");
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (String(path).includes("/notifications/n1/read")) throw new Error("notification error");
+      if (String(path).includes("/admin/moderation/c1")) throw new Error("moderation error");
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      return {} as never;
+    });
+    await user.click(screen.getByRole("button", { name: "تعليم كمقروء" }));
+    expect(await screen.findByText("notification error")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "حلّ البلاغ" })[0]);
+    expect(await screen.findByText("moderation error")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "تحديث" })[1]);
+    await user.click(screen.getByRole("button", { name: "المفتوحة" }));
+  });
+
+  it("reviews pending Reels from the moderation queue", async () => {
+    const user = userEvent.setup();
+    const pending = [{ id: "reel-1", publisher_type: "artisan", publisher_id: "artisan-1", caption: "عمل تجريبي", media_asset_id: "media-1", created_at: 1700000000000 }];
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) return { items: pending } as never;
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByText("عمل تجريبي")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "approve" }) }));
+    expect(await screen.findByText("تم اعتماد المقطع ونشره.")).toBeTruthy();
+    await user.click(within(screen.getByText("عمل تجريبي").closest("article") as HTMLElement).getByRole("button", { name: "رفض" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-1/review", { method: "PATCH", body: JSON.stringify({ decision: "reject" }) }));
+    expect(await screen.findByText("تم رفض المقطع.")).toBeTruthy();
+  });
+
+  it("handles Error and non-Error failures when reviewing Reels", async () => {
+    const user = userEvent.setup();
+    let failures = 0;
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) return { items: [{ id: "reel-1", publisher_type: "artisan", publisher_id: "artisan-1", caption: null, media_asset_id: "media-1", created_at: 1700000000000 }] } as never;
+      if (String(path).includes("/admin/reels/reel-1/review")) {
+        failures += 1;
+        if (failures === 1) throw new Error("review unavailable");
+        throw "offline";
+      }
+      return {} as never;
+    });
+    render(<App />);
+    await screen.findByText("مقطع دون وصف");
+    await user.click(screen.getByRole("button", { name: "اعتماد ونشر" }));
+    expect(await screen.findByText("review unavailable")).toBeTruthy();
+    await user.click(within(screen.getByText("مقطع دون وصف").closest("article") as HTMLElement).getByRole("button", { name: "رفض" }));
+    expect(await screen.findByText("تعذر مراجعة المقطع")).toBeTruthy();
+  });
+
+
+  it("keeps the admin dashboard available when the Reels queue fails", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      if (String(path).includes("/admin/moderation")) return { cases } as never;
+      if (String(path).includes("/notifications")) return { notifications } as never;
+      if (String(path).includes("/admin/reels/pending")) throw new Error("queue unavailable");
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
+    expect(screen.getByText("لا توجد مقاطع بانتظار المراجعة.")).toBeTruthy();
+  });
+
 });
