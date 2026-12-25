@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build-and-deploy-reels:
+    if: ${{ github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
