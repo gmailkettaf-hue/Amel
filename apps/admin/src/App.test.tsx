@@ -113,7 +113,7 @@ describe("admin DOM workflows", () => {
     await screen.findByText("بلاغ جديد");
     await user.type(screen.getByLabelText("الاسم بالعربية"), "سباكة");
     await user.type(screen.getByLabelText("الاسم بالفرنسية"), "Plomberie");
-    await user.type(screen.getByLabelText("الرابط المختصر (slug)"), "plomberie");
+    await user.type(screen.getAllByLabelText("الرابط المختصر (slug)")[0], "plomberie");
     await user.click(screen.getByRole("button", { name: "إضافة التصنيف" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories", {
       method: "POST",
