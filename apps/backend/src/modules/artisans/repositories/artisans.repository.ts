@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 import type { ArtisanOfferingCreateInput, ArtisanProfileUpdateInput } from "../schema";
 export interface ArtisanProfileRow {
- user_id:string; display_name:string; bio:string|null; commune:string; latitude:number|null; longitude:number|null;
+ user_id:string; display_name:string; bio:string|null; commune:string; address_text:string|null; latitude:number|null; longitude:number|null;
  years_experience:number; is_available:number; is_showcase:number; approval_status:"pending"|"approved"|"rejected"; approval_reason:string|null; reviewed_at:number|null; reviewed_by:string|null; created_at:number; updated_at:number;
 }
 export interface ArtisanOfferingRow {
@@ -33,6 +33,10 @@ export class ArtisansRepository {
    ...publishOutbox(this.db,{id:ulid(),aggregateId:userId,aggregateType:"Artisan",eventType:"Artisans.ProfileUpdated",schemaVersion:1,partitionKey:userId,payload:{userId},createdAt:now}),
   ]);
   return result[0].meta.changes===1;
+ }
+ async updateDirectoryAddress(userId:string,addressText:string|null):Promise<boolean> {
+  const result=await this.db.prepare("UPDATE artisan_profiles SET address_text=?,updated_at=? WHERE user_id=?").bind(addressText,Date.now(),userId).run();
+  return result.meta.changes===1;
  }
  async listAllProfiles():Promise<ArtisanProfileRow[]> {
   const result=await this.db.prepare("SELECT * FROM artisan_profiles ORDER BY created_at DESC LIMIT 500").all<ArtisanProfileRow>();

@@ -14,6 +14,7 @@ const adminArtisanCreateSchema=z.object({
  displayName:z.string().trim().min(2).max(80),
  bio:z.string().trim().max(1000).nullable().optional(),
  commune:z.string().trim().min(2).max(100),
+ addressText:z.string().trim().max(250).nullable().optional(),
  yearsExperience:z.number().int().min(0).max(60).default(0),
  initialOffering:artisanOfferingCreateSchema.optional(),
 }).strict();
@@ -52,6 +53,7 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
   const userId=ulid(),now=Date.now();
   await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,now});
   await svc(c).updateProfile(userId,{displayName:input.displayName,bio:input.bio??null,commune:input.commune,yearsExperience:input.yearsExperience});
+  if(input.addressText)await svc(c).updateDirectoryAddress(userId,input.addressText);
   if(input.initialOffering)await svc(c).createOffering(userId,input.initialOffering);
   return c.json({userId,approvalStatus:"pending"},201);
  });
