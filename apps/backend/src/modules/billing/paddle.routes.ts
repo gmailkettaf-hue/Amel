@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
+import { persistPaddleSubscription } from "./repositories/paddle.repository";
 import type { AppEnv } from "../../types";
 
 const PROFESSIONAL_PRICE_ID = "pri_01manwv7g62mzgxgsq1rrz0cbs";
@@ -124,56 +125,27 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   if (!artisan) return c.json({ error: "Subscription owner is not an active artisan" }, 400);
 
   const item = subscription.items?.find(entry => entry.price?.id === priceId);
-  const now = Date.now();
-  const status = eventStatus(event.event_type, subscription.status);
-  const periodStart = subscription.current_billing_period?.starts_at ?? null;
-  const periodEnd = subscription.current_billing_period?.ends_at ?? null;
-  const scheduledAction = subscription.scheduled_change?.action ?? null;
-  const scheduledEffectiveAt = subscription.scheduled_change?.effective_at ?? null;
-  const amount = item?.price?.unit_price?.amount ?? plan.amount;
-  const currency = item?.price?.unit_price?.currency_code ?? "USD";
-  const interval = item?.price?.billing_cycle?.interval ?? "month";
-  const frequency = item?.price?.billing_cycle?.frequency ?? 1;
+  const inserted = await persistPaddleSubscription(c.env.DB, {
+    eventId: event.event_id,
+    eventType: event.event_type,
+    subscriptionId: subscription.id,
+    occurredAt: event.occurred_at,
+    receivedAt: Date.now(),
+    artisanId: userId,
+    paddleCustomerId: subscription.customer_id ?? null,
+    priceId,
+    plan: plan.plan,
+    status: eventStatus(event.event_type, subscription.status),
+    currencyCode: item?.price?.unit_price?.currency_code ?? "USD",
+    unitAmount: item?.price?.unit_price?.amount ?? plan.amount,
+    billingInterval: item?.price?.billing_cycle?.interval ?? "month",
+    billingFrequency: item?.price?.billing_cycle?.frequency ?? 1,
+    currentPeriodStartsAt: subscription.current_billing_period?.starts_at ?? null,
+    currentPeriodEndsAt: subscription.current_billing_period?.ends_at ?? null,
+    scheduledChangeAction: subscription.scheduled_change?.action ?? null,
+    scheduledChangeEffectiveAt: subscription.scheduled_change?.effective_at ?? null,
+  });
 
-  const result = await c.env.DB.batch([
-    c.env.DB.prepare(
-      "INSERT OR IGNORE INTO paddle_webhook_events(event_id,event_type,paddle_subscription_id,occurred_at,received_at) VALUES(?,?,?,?,?)",
-    ).bind(event.event_id, event.event_type, subscription.id, event.occurred_at, now),
-    c.env.DB.prepare(
-      `INSERT INTO artisan_subscriptions(
-        paddle_subscription_id,artisan_id,paddle_customer_id,paddle_price_id,plan,status,currency_code,unit_amount,
-        billing_interval,billing_frequency,current_period_starts_at,current_period_ends_at,scheduled_change_action,
-        scheduled_change_effective_at,last_event_occurred_at,created_at,updated_at
-      )
-      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
-      WHERE changes() = 1
-      ON CONFLICT(paddle_subscription_id) DO UPDATE SET
-        artisan_id=excluded.artisan_id,
-        paddle_customer_id=excluded.paddle_customer_id,
-        paddle_price_id=excluded.paddle_price_id,
-        plan=excluded.plan,
-        status=excluded.status,
-        currency_code=excluded.currency_code,
-        unit_amount=excluded.unit_amount,
-        billing_interval=excluded.billing_interval,
-        billing_frequency=excluded.billing_frequency,
-        current_period_starts_at=excluded.current_period_starts_at,
-        current_period_ends_at=excluded.current_period_ends_at,
-        scheduled_change_action=excluded.scheduled_change_action,
-        scheduled_change_effective_at=excluded.scheduled_change_effective_at,
-        last_event_occurred_at=excluded.last_event_occurred_at,
-        updated_at=excluded.updated_at
-      WHERE excluded.last_event_occurred_at >= artisan_subscriptions.last_event_occurred_at`,
-    ).bind(
-      subscription.id, userId, subscription.customer_id ?? null, priceId, plan.plan, status, currency, amount,
-      interval, frequency, periodStart, periodEnd, scheduledAction, scheduledEffectiveAt, event.occurred_at, now, now,
-    ),
-    c.env.DB.prepare(
-      "UPDATE paddle_webhook_events SET processed_at = ? WHERE event_id = ? AND processed_at IS NULL",
-    ).bind(now, event.event_id),
-  ]);
-
-  const inserted = Number(result[0]?.meta?.changes ?? 0) === 1;
   return c.json({ received: true, duplicate: !inserted });
 }
 
