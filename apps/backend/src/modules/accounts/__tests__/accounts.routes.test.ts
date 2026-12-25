@@ -180,6 +180,11 @@ describe("Accounts HTTP routes", () => {
       env.DB.prepare(
         "INSERT INTO user_credentials (user_id, password_hash, password_updated_at, created_at, updated_at) VALUES (?, 'preserved-credential-hash', ?, ?, ?)",
       ).bind(ownerId, now, now, now),
+      env.DB.prepare(`
+        INSERT INTO sessions
+          (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
+        VALUES (?, ?, 'preexisting-owner-session-hash', ?, ?, ?, '127.0.0.1', 'legacy-session')
+      `).bind(ulid(), ownerId, now + 86_400_000, now, now),
       env.DB.prepare(
         "INSERT INTO owner_bootstrap_lock (singleton, owner_user_id, created_at) VALUES (1, ?, ?)",
       ).bind(ownerId, now),
@@ -250,7 +255,7 @@ describe("Accounts HTTP routes", () => {
       `).bind(ownerId, ownerId, ownerId).first<{
         role_count: number; credential_count: number; session_count: number;
       }>();
-      expect(preserved).toEqual({ role_count: 3, credential_count: 1, session_count: 1 });
+      expect(preserved).toEqual({ role_count: 3, credential_count: 1, session_count: 2 });
     } finally {
       fetchMock.mockRestore();
       delete workerEnv.OWNER_BOOTSTRAP_EMAIL;
