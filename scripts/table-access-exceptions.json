@@ -7,5 +7,8 @@
   },
   "modules/artisans/artisans.routes.ts": {
     "users": "The public artisan profile detail endpoint joins the Accounts-owned user status with the Artisans-owned profile in one read to avoid returning suspended accounts; user status mutation remains exclusively in Accounts."
+  },
+  "modules/accounts/repositories/accounts.repository.ts": {
+    "artisan_profiles": "Admin-managed artisan creation writes the Accounts-owned user and role rows and the Artisans-owned profile in one D1 batch, preserving atomic creation; profile reads and subsequent profile mutations remain in the Artisans module."
   }
 }
