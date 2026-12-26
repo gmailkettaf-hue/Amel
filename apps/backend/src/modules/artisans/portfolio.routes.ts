@@ -71,6 +71,13 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     return c.json({ items: result.results });
   });
 
+  app.get("/api/v1/artisans/portfolio/likes/me", auth, roles, interact, validateInput(emptyInputSchema, "none"), async c => {
+    const user = await activeAccount(c);
+    const result = await c.env.DB.prepare("SELECT item_id FROM artisan_portfolio_likes WHERE user_id=?")
+      .bind(user.user.id).all<{ item_id: string }>();
+    return c.json({ itemIds: result.results.map(row => row.item_id) });
+  });
+
   app.post("/api/v1/artisans/portfolio/:itemId/like", auth, roles, interact, validateInput(emptyInputSchema, "none"), async c => {
     const user = await activeAccount(c);
     const id = itemId(c);
