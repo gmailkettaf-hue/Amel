@@ -218,7 +218,7 @@ declare global {
 }
 
 const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-const CORE_APP_URL = socialEnv.VITE_CORE_APP_URL?.trim() || (socialEnv.DEV === "true" ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+const CORE_APP_URL = socialEnv.VITE_CORE_APP_URL?.trim() || ((socialEnv.DEV === "true" || (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true) ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 function isCoreAuthHost(): boolean {
   if (typeof window === "undefined") return false;
   try { return window.location.origin === new URL(CORE_APP_URL).origin; } catch { return false; }
