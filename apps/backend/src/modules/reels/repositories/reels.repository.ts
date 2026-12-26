@@ -145,6 +145,11 @@ export class ReelsRepository {
     const r=await this.db.prepare("SELECT id,reel_id,actor_id,from_status,to_status,created_at FROM reel_publication_audit ORDER BY created_at DESC LIMIT ?").bind(limit).all();
     return r.results;
   }
+  async countFollowers(type:ReelPublisherType,publisherId:string){
+    const result=await this.db.prepare("SELECT COUNT(*) AS count FROM reel_follows WHERE publisher_type=? AND publisher_id=?")
+      .bind(type,publisherId).first<{count:number}>();
+    return result?.count??0;
+  }
   async listFollowing(userId:string){
     const r=await this.db.prepare("SELECT publisher_type,publisher_id,created_at FROM reel_follows WHERE follower_id=? ORDER BY created_at DESC LIMIT 500").bind(userId).all();
     return r.results;
