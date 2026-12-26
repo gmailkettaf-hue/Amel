@@ -75,17 +75,17 @@ jobs:
             .head_sha == $sha and
             .head_branch == "main"
           ' <<< "$RUN" >/dev/null || { echo "::error::Production restore drill must pass for this exact main commit."; exit 1; }
-      - name: Export and encrypt production D1 before deployment
-        run: bash scripts/backup-d1-encrypted.sh production amal-production
-      - name: Upload encrypted production D1 backup
-        uses: actions/upload-artifact@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          name: amal-production-d1-backup-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
-            ${{ runner.temp }}/amal-d1-backups/*.sha256
-          if-no-files-found: error
-          retention-days: 30
+          version: 9.15.0
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies once
+        run: pnpm install --frozen-lockfile
       - name: Validate release selection
         shell: bash
         run: |
@@ -106,17 +106,17 @@ jobs:
           fi
           echo "Release scope: $RELEASE_SCOPE"
           echo "Selected components: $(grep '^APPS=' "$GITHUB_ENV" | tail -n1 | cut -d= -f2-)"
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Export and encrypt production D1 before deployment
+        run: bash scripts/backup-d1-encrypted.sh production amal-production
+      - name: Upload encrypted production D1 backup
+        uses: actions/upload-artifact@v4
         with:
-          version: 9.15.0
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Install locked dependencies once
-        run: pnpm install --frozen-lockfile
+          name: amal-production-d1-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/*.sha256
+          if-no-files-found: error
+          retention-days: 30
       - name: Require Firebase public key for Core authentication
         run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Verify production release ref and credentials
