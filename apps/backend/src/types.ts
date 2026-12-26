@@ -17,6 +17,8 @@ export interface Env {
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_API_KEY?: string;
   GOOGLE_CLIENT_ID?: string;
+  FIREBASE_PROJECT_ID?: string;
+  FIREBASE_WEB_API_KEY?: string;
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
 }

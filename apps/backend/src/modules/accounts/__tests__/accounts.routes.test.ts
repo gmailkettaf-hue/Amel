@@ -11,11 +11,14 @@ const workerEnv: Env = {
   JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum",
   AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum",
   GOOGLE_CLIENT_ID: "test-google-client-id",
+  CORS_ALLOWED_ORIGINS: "https://amal-customer.pages.dev",
 };
 const secret = workerEnv.JWT_SECRET;
 
 async function clearDatabase() {
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM auth_handoff_codes"),
+    env.DB.prepare("DELETE FROM firebase_auth_attempts"),
     env.DB.prepare("DELETE FROM social_auth_nonces"),
     env.DB.prepare("DELETE FROM social_auth_rate_limits"),
     env.DB.prepare("DELETE FROM user_identities"),
@@ -79,6 +82,32 @@ async function createSession(role: "customer" | "artisan" = "customer") {
 
 describe("Accounts HTTP routes", () => {
   beforeEach(clearDatabase);
+
+
+  it("exchanges a short-lived Core handoff code once and only for its bound application origin", async () => {
+    const session = await createSession("customer");
+    const issued = await jsonRequest("/api/v1/accounts/handoff", {
+      targetUrl: "https://amal-customer.pages.dev/",
+    }, session.accessToken);
+    expect(issued.status).toBe(201);
+    const payload = await issued.json() as { code: string };
+    expect(payload.code.length).toBeGreaterThanOrEqual(40);
+
+    const exchange = (origin: string) => app.request("/api/v1/accounts/handoff/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ code: payload.code }),
+    }, workerEnv);
+    expect((await exchange("https://amal-artisan.pages.dev")).status).toBe(401);
+    const accepted = await exchange("https://amal-customer.pages.dev");
+    expect(accepted.status).toBe(200);
+    const returned = await accepted.json() as { accessToken: string; refreshToken: string; user: { id: string; roles: string[] } };
+    expect(returned.accessToken).toBeTruthy();
+    expect(returned.refreshToken).toBeTruthy();
+    expect(returned.user.id).toBe(session.user.id);
+    expect(returned.user.roles).toEqual(["customer"]);
+    expect((await exchange("https://amal-customer.pages.dev")).status).toBe(401);
+  }, 20_000);
 
   it("keeps provisioned email/password login while retiring public registration and OTP routes", async () => {
     expect((await jsonRequest("/api/v1/accounts/register", {})).status).toBe(404);

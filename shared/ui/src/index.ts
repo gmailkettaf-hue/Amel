@@ -13,15 +13,46 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
-const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
+const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
 export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
-export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ } }
+export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
 export async function restoreSession(): Promise<AmalSession | null> {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const handoffCode = params.get("amal_handoff") ?? fragment.get("amal_handoff");
+    if (handoffCode) {
+      params.delete("amal_handoff");
+      const returnHash = fragment.get("returnHash") ?? "";
+      const query = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${returnHash}`);
+      const response = await fetch(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ code: handoffCode }),
+      });
+      if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
+      const session = await response.json() as AmalSession;
+      setSession(session);
+      try { localStorage.setItem(CORE_GATEWAY_KEY, "1"); } catch { /* storage may be unavailable */ }
+      return session;
+    }
+  }
   const token = getRefreshToken();
+  if (token && !isCoreAuthHost()) {
+    let gatewaySession = false;
+    try { gatewaySession = localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { /* storage may be unavailable */ }
+    if (!gatewaySession) {
+      clearSession();
+      redirectToCoreAuth();
+      return null;
+    }
+  }
   if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
@@ -200,6 +231,17 @@ declare global {
 }
 
 const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+const CORE_APP_URL = socialEnv.VITE_CORE_APP_URL?.trim() || ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+function isCoreAuthHost(): boolean {
+  if (typeof window === "undefined") return false;
+  try { return window.location.origin === new URL(CORE_APP_URL).origin; } catch { return false; }
+}
+function redirectToCoreAuth(): void {
+  if (typeof window === "undefined") return;
+  const destination = new URL(CORE_APP_URL);
+  destination.searchParams.set("returnTo", window.location.href);
+  window.location.assign(destination.toString());
+}
 const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
 const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
 
@@ -243,7 +285,7 @@ export function SocialAuthButtons(props: {
 
   React.useEffect(() => {
     let active = true;
-    if (!providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
+    if (!isCoreAuthHost() || !providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
     const configureGoogle = async () => {
       await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
       const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
@@ -283,7 +325,7 @@ export function SocialAuthButtons(props: {
 
   React.useEffect(() => {
     let active = true;
-    if (!providers.includes("facebook") || !FACEBOOK_WEB_APP_ID) return () => { active = false; };
+    if (!isCoreAuthHost() || !providers.includes("facebook") || !FACEBOOK_WEB_APP_ID) return () => { active = false; };
     void (async () => {
       try {
         await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
@@ -343,6 +385,10 @@ export function SocialAuthButtons(props: {
     }
   }
 
+  if (!isCoreAuthHost()) return React.createElement("section", { className: "social-auth", "aria-label": "بوابة الدخول الرئيسية" },
+    React.createElement("p", { className: "muted" }, "تسجيل الدخول يتم من بوابة أمال الرئيسية."),
+    React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
+  );
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
     providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
       React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
@@ -360,6 +406,8 @@ export function SocialAuthButtons(props: {
 export { SupportCenter } from "./SupportCenter";
 
 
+const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
+
 export function EmailPasswordLogin(props: {
   roles: SocialRole[];
   disabled?: boolean;
@@ -367,43 +415,116 @@ export function EmailPasswordLogin(props: {
 }) {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [displayName, setDisplayName] = React.useState("");
+  const [mode, setMode] = React.useState<"login" | "register" | "reset">("login");
   const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState("");
   const [error, setError] = React.useState("");
   const onAuthenticated = React.useRef(props.onAuthenticated);
   React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
 
+  async function firebaseRequest(endpoint: string, body: Record<string, unknown>) {
+    if (!FIREBASE_API_KEY) throw new Error("Firebase غير مهيأ في إعدادات بناء الواجهة (VITE_FIREBASE_API_KEY).");
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const result = await response.json() as { idToken?: string; email?: string; localId?: string; error?: { message?: string } };
+    if (!response.ok) {
+      const code = result.error?.message ?? "";
+      const messages: Record<string, string> = {
+        EMAIL_EXISTS: "هذا البريد مسجل مسبقاً.",
+        INVALID_LOGIN_CREDENTIALS: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        USER_DISABLED: "هذا الحساب معطل.",
+        WEAK_PASSWORD: "كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.",
+        TOO_MANY_ATTEMPTS_TRY_LATER: "محاولات كثيرة. حاول لاحقاً.",
+        INVALID_EMAIL: "صيغة البريد الإلكتروني غير صحيحة.",
+      };
+      throw new Error(messages[code] ?? "تعذر إكمال طلب المصادقة. تحقق من البيانات وحاول مجدداً.");
+    }
+    return result;
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || props.disabled) return;
-    setBusy(true);
-    setError("");
+    setBusy(true); setError(""); setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
     try {
-      const session = await api<AmalSession>("/api/v1/accounts/login", {
-        method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      if (mode === "reset") {
+        await firebaseRequest("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: normalizedEmail });
+        setMessage("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
+        return;
+      }
+      if (mode === "register") {
+        const created = await firebaseRequest("accounts:signUp", {
+          email: normalizedEmail, password, returnSecureToken: true,
+        });
+        const profile = await firebaseRequest("accounts:update", {
+          idToken: created.idToken, displayName: displayName.trim(), returnSecureToken: true,
+        });
+        await firebaseRequest("accounts:sendOobCode", {
+          requestType: "VERIFY_EMAIL", idToken: profile.idToken ?? created.idToken,
+        });
+        setMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني عبر رابط التفعيل، ثم سجّل الدخول.");
+        setMode("login");
+        setPassword("");
+        return;
+      }
+      const signedIn = await firebaseRequest("accounts:signInWithPassword", {
+        email: normalizedEmail, password, returnSecureToken: true,
       });
+      if (!signedIn.idToken) throw new Error("لم تُرجع Firebase رمز هوية صالحاً.");
+      const accountInfo = await firebaseRequest("accounts:lookup", { idToken: signedIn.idToken });
+      const userInfo = (accountInfo as unknown as { users?: Array<{ emailVerified?: boolean }> }).users?.[0];
+      if (!userInfo?.emailVerified) {
+        await firebaseRequest("accounts:sendOobCode", { requestType: "VERIFY_EMAIL", idToken: signedIn.idToken });
+        throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. أرسلنا رابط التحقق مجدداً.");
+      }
+      const response = await fetch(`${API_BASE}/api/v1/accounts/firebase/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ idToken: signedIn.idToken }),
+      });
+      const session = await response.json() as AmalSession & { message?: string };
+      if (!response.ok) throw new Error(session.message ?? "تعذر ربط حساب Firebase بمنصة أمال.");
       if (!props.roles.every(role => session.user.roles.includes(role))) {
-        throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة.");
+        throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة. يحدد المسؤول الأدوار.");
       }
       setSession(session);
       onAuthenticated.current(session);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول بالبريد الإلكتروني.");
+      setError(reason instanceof Error ? reason.message : "تعذر إكمال عملية المصادقة.");
     } finally {
       setBusy(false);
     }
   }
 
-  return React.createElement("section", { className: "email-password-auth", "aria-label": "تسجيل الدخول بالبريد الإلكتروني" },
+  if (!isCoreAuthHost()) return React.createElement("section", { className: "email-password-auth", "aria-label": "بوابة الدخول الرئيسية" },
+    React.createElement("p", { className: "muted" }, "إنشاء الحساب وتسجيل الدخول يتمان من بوابة أمال الرئيسية."),
+    React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
+  );
+  return React.createElement("section", { className: "email-password-auth", "aria-label": "المصادقة بالبريد الإلكتروني" },
     React.createElement("form", { onSubmit: submit },
+      mode === "register" ? React.createElement("label", null, "الاسم الظاهر",
+        React.createElement("input", { type: "text", value: displayName, maxLength: 120, required: true, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setDisplayName(event.target.value), disabled: busy || props.disabled }),
+      ) : null,
       React.createElement("label", null, "البريد الإلكتروني",
         React.createElement("input", { type: "email", name: "email", autoComplete: "username", required: true, maxLength: 254, value: email, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEmail(event.target.value), placeholder: "name@example.com", disabled: busy || props.disabled }),
       ),
-      React.createElement("label", null, "كلمة المرور",
-        React.createElement("input", { type: "password", name: "password", autoComplete: "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
-      ),
-      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || !password }, busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول بالبريد الإلكتروني"),
+      mode !== "reset" ? React.createElement("label", null, "كلمة المرور",
+        React.createElement("input", { type: "password", name: "password", autoComplete: mode === "register" ? "new-password" : "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
+      ) : null,
+      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || (mode !== "reset" && !password) },
+        busy ? "جارٍ التنفيذ…" : mode === "register" ? "إنشاء حساب جديد" : mode === "reset" ? "إرسال رابط الاستعادة" : "تسجيل الدخول بالبريد الإلكتروني"),
     ),
+    React.createElement("div", { className: "auth-mode-actions" },
+      mode !== "login" ? React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("login"); setError(""); setMessage(""); } }, "العودة لتسجيل الدخول") : null,
+      mode === "login" ? React.createElement(React.Fragment, null,
+        React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("register"); setError(""); setMessage(""); } }, "إنشاء حساب جديد"),
+        React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("reset"); setError(""); setMessage(""); } }, "نسيت كلمة المرور؟"),
+      ) : null,
+    ),
+    message ? React.createElement("p", { className: "success", role: "status" }, message) : null,
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
   );
 }

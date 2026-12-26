@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { z } from "zod";
 
 import {
   blockUserSchema,
@@ -19,6 +20,11 @@ import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
 import { SocialAuthService } from "./services/social-auth.service";
+import { FirebaseAuthService } from "./services/firebase-auth.service";
+import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./services/crypto";
+import { ulid } from "ulid";
+
+const authHandoffSchema = z.object({ targetUrl: z.string().url().max(2048) }).strict();
 
 function requestMeta(context: Context<AppEnv>) {
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
@@ -55,6 +61,88 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     const result = await new SocialAuthService(context.env.DB, context.env)
       .authenticateWithChallenge(input, requestMeta(context));
     return context.json(result, 200);
+  });
+
+  app.post(`${base}/firebase/session`, async context => {
+    let body: { idToken?: unknown };
+    try { body = await context.req.json() as { idToken?: unknown }; }
+    catch { return context.json({ message: "Invalid request body" }, 400); }
+    if (typeof body.idToken !== "string" || body.idToken.length < 100 || body.idToken.length > 12000) {
+      return context.json({ message: "A valid Firebase ID token is required" }, 400);
+    }
+    const result = await new FirebaseAuthService(context.env.DB, context.env)
+      .createAmalSession(body.idToken, requestMeta(context));
+    return context.json(result, 200);
+  });
+
+  app.post(
+    `${base}/handoff`,
+    accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]),
+    accountsAuth.requirePermission("auth:handoff"),
+    validateInput(authHandoffSchema),
+    async context => {
+    const body = context.get("validatedInput") as { targetUrl: string };
+    const target = new URL(body.targetUrl);
+    const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
+    const localDevelopmentOrigin = context.env.APP_ENV === "dev" && target.protocol === "http:" &&
+      (target.hostname === "localhost" || target.hostname === "127.0.0.1");
+    if ((!localDevelopmentOrigin && (target.protocol !== "https:" || !allowedOrigins.includes(target.origin))) ||
+        target.username || target.password) {
+      return context.json({ message: "Destination is not an approved Amal application" }, 403);
+    }
+    const code = createOpaqueToken();
+    const now = Date.now();
+    await context.env.DB.prepare("DELETE FROM auth_handoff_codes WHERE expires_at <= ?").bind(now).run();
+    const issued = await context.env.DB.prepare(`
+      INSERT INTO auth_handoff_codes (id, user_id, code_hash, target_origin, expires_at, created_at)
+      SELECT ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM auth_handoff_codes WHERE user_id = ? AND created_at > ?) < 20
+    `).bind(ulid(), context.get("auth").userId, await hashOpaqueToken(code), target.origin, now + 60_000, now,
+      context.get("auth").userId, now - 60_000).run();
+    if ((issued.meta?.changes ?? 0) !== 1) return context.json({ message: "Too many application handoffs; try again shortly" }, 429);
+    return context.json({ code, expiresAt: now + 60_000 }, 201);
+  });
+
+  app.post(`${base}/handoff/exchange`, async context => {
+    let body: { code?: unknown };
+    try { body = await context.req.json() as { code?: unknown }; }
+    catch { return context.json({ message: "Invalid request body" }, 400); }
+    const code = typeof body.code === "string" ? body.code : "";
+    const origin = context.req.header("Origin") ?? "";
+    const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
+    const localDevelopmentOrigin = context.env.APP_ENV === "dev" &&
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    if (code.length < 40 || code.length > 256 || (!allowedOrigins.includes(origin) && !localDevelopmentOrigin)) {
+      return context.json({ message: "Invalid or expired sign-in handoff" }, 401);
+    }
+    const now = Date.now();
+    const consumed = await context.env.DB.prepare(
+      "UPDATE auth_handoff_codes SET consumed_at = ? WHERE code_hash = ? AND target_origin = ? AND consumed_at IS NULL AND expires_at > ? RETURNING user_id",
+    ).bind(now, await hashOpaqueToken(code), origin, now).first<{ user_id: string }>();
+    if (!consumed) return context.json({ message: "Invalid or expired sign-in handoff" }, 401);
+    if (!context.env.JWT_SECRET || context.env.JWT_SECRET.length < 32) {
+      return context.json({ message: "Authentication service is not configured" }, 503);
+    }
+    const user = await context.env.DB.prepare(
+      "SELECT id, phone, display_name, status FROM users WHERE id = ? LIMIT 1",
+    ).bind(consumed.user_id).first<{ id: string; phone: string | null; display_name: string; status: string }>();
+    if (!user || user.status !== "active") return context.json({ message: "Account is unavailable" }, 403);
+    const roleRows = await context.env.DB.prepare(
+      "SELECT role FROM user_roles WHERE user_id = ? ORDER BY role",
+    ).bind(user.id).all<{ role: string }>();
+    const roles = roleRows.results.map(row => row.role);
+    if (!roles.length) return context.json({ message: "Account has no assigned role" }, 403);
+    const refreshToken = createOpaqueToken();
+    const refreshHash = await hashOpaqueToken(refreshToken);
+    const access = await signAccessToken(user.id, roles, context.env.JWT_SECRET, now);
+    await context.env.DB.prepare(
+      "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(ulid(), user.id, refreshHash, now + 30 * 24 * 60 * 60 * 1000, now, now, context.req.header("CF-Connecting-IP") ?? "unknown", context.req.header("User-Agent") ?? null).run();
+    return context.json({
+      accessToken: access.token, refreshToken, tokenType: "Bearer" as const, expiresIn: access.expiresIn,
+      user: { id: user.id, phone: user.phone, displayName: user.display_name, roles },
+    }, 200);
   });
 
   app.post(`${base}/refresh`, validateInput(refreshSchema), async context => {

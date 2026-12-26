@@ -17,37 +17,37 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @amal/customer exec vite --host 127.0.0.1 --port 4173 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/customer exec vite --host 127.0.0.1 --port 4173 --strictPort",
       url: "http://127.0.0.1:4173",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: "pnpm --filter @amal/artisan exec vite --host 127.0.0.1 --port 4174 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/artisan exec vite --host 127.0.0.1 --port 4174 --strictPort",
       url: "http://127.0.0.1:4174",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: "pnpm --filter @amal/admin exec vite --host 127.0.0.1 --port 4175 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/admin exec vite --host 127.0.0.1 --port 4175 --strictPort",
       url: "http://127.0.0.1:4175",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: "pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
       url: "http://127.0.0.1:4176",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: "pnpm --filter @amal/reels exec vite --host 127.0.0.1 --port 4177 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/reels exec vite --host 127.0.0.1 --port 4177 --strictPort",
       url: "http://127.0.0.1:4177",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: "pnpm --filter @amal/advertising exec vite --host 127.0.0.1 --port 4178 --strictPort",
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/advertising exec vite --host 127.0.0.1 --port 4178 --strictPort",
       url: "http://127.0.0.1:4178",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
