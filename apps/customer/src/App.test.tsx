@@ -343,4 +343,19 @@ it("prompts a signed-out visitor to sign in before direct artisan contact",async
  expect(within(result.closest("article") as HTMLElement).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
 });
 
+it("maps trade names to the matching layered category photo positions",async()=>{
+ const categories=["نجارة","كهرباء","حدادة","سباكة","تبريد","ميكانيك","دهان"].map((name,index)=>({id:`cat-${index}`,nameAr:name,nameFr:name}));
+ vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories} as never:{} as never);
+ render(<App/>);
+ for(const name of categories.map(x=>x.nameAr)) await screen.findByRole("button",{name:new RegExp(name)});
+ const photos=document.querySelectorAll(".category-tile-photo");
+ expect(photos).toHaveLength(7);
+ expect((photos[0] as HTMLElement).style.backgroundPosition).toBe("50% 0%");
+ expect((photos[1] as HTMLElement).style.backgroundPosition).toBe("0% 0%");
+ expect((photos[2] as HTMLElement).style.backgroundPosition).toBe("100% 0%");
+ expect((photos[3] as HTMLElement).style.backgroundPosition).toBe("0% 100%");
+ expect((photos[4] as HTMLElement).style.backgroundPosition).toBe("50% 100%");
+ expect((photos[5] as HTMLElement).style.backgroundPosition).toBe("100% 100%");
+});
+
 });
