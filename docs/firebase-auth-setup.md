@@ -50,4 +50,4 @@ Apply these migrations to staging first. Run the complete CI and staging end-to-
 - A Firebase UID or email collision across different Amal accounts is rejected.
 - Handoff codes are origin-bound, one-time, hashed at rest, and short-lived.
 - Amal access tokens are short-lived; refresh sessions are stored and revocable in D1.
-- Firebase account status and revocation are checked when establishing a new Amal session. Existing Amal sessions remain governed by D1 session revocation and Amal account status.
+- Firebase account status and revocation are checked when establishing a new Amal session. Existing Amal sessions are independent of Firebase: Amal account status and roles are checked by the Worker, D1 refresh-token revocation applies immediately to refreshes, and already-issued access tokens expire within 15 minutes.
