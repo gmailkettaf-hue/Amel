@@ -50,5 +50,7 @@
   "support_cases": "support",
   "support_case_messages": "support",
   "support_case_status_history": "support",
-  "artisan_profile_review_history": "artisans"
+  "artisan_profile_review_history": "artisans",
+  "firebase_auth_attempts": "accounts",
+  "auth_handoff_codes": "accounts"
 }
