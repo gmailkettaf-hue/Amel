@@ -9,6 +9,7 @@ import {ReelsService} from "./services/reels.service";
 import type {ReelPublisherType} from "./repositories/reels.repository";
 const service=(c:Context<AppEnv>)=>new ReelsService(c.env.DB);
 function reelId(c:Context<AppEnv>){return requireUlidParam(c, "id");}
+function validPublisherId(id:string){return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id);}
 async function activeAccount(c:Context<AppEnv>,role?:"artisan"|"admin"){
  const a=await getAccountById(c.env.DB,c.get("auth").userId);
  if(!a||a.user.status!=="active")throw new ForbiddenError("Active account required");
@@ -77,7 +78,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
  });
  app.post("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
-  if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
+  if(!["artisan","admin"].includes(type)||!validPublisherId(id))throw new BadRequestError("Invalid publisher");
   if(id===c.get("auth").userId)throw new BadRequestError("You cannot follow yourself");
   await assertFollowTarget(c,type,id);
   await service(c).follow(c.get("auth").userId,type,id);
@@ -85,7 +86,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
  });
  app.delete("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
-  if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
+  if(!["artisan","admin"].includes(type)||!validPublisherId(id))throw new BadRequestError("Invalid publisher");
   return c.json({following:false,changed:await service(c).unfollow(c.get("auth").userId,type,id)});
  });
  app.get("/api/v1/admin/reels/pending",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
