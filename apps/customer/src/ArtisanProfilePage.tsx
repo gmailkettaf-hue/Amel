@@ -144,7 +144,7 @@ export default function ArtisanProfilePage() {
       {loading ? <div className="empty" role="status">جارٍ تحميل ملف الحرفي…</div> : error && !artisan ? <div className="error" role="alert">{error}</div> : !artisan ? <div className="empty">لم يتم العثور على ملف الحرفي.</div> : <>
         <section className="artisan-profile-hero">
           <div className="artisan-profile-avatar" aria-hidden="true">{artisan.display_name.trim().charAt(0) || "ح"}</div>
-          <div className="artisan-profile-heading"><span className="eyebrow">ملف حرفي معتمد</span><h1>{artisan.display_name}</h1><p>{artisan.commune} · {artisan.years_experience} سنوات خبرة</p><div className="artisan-profile-status">{artisan.is_available ? "متاح لاستقبال الطلبات" : "غير متاح حالياً"}</div></div>
+          <div className="artisan-profile-heading"><span className="eyebrow">ملف حرفي معتمد</span><h1>{artisan.display_name}</h1><p>{artisan.commune} · {artisan.years_experience} سنوات خبرة</p><div className="artisan-profile-status">{artisan.is_available ? "متاح لاستقبال الطلبات" : "غير متاح حالياً"}</div><div className="artisan-social-summary"><span>{followersCount} متابع</span>{(!session || session.user.roles.includes("customer")) && session?.user.id !== artisan.user_id && <button type="button" className="ghost" disabled={busy} onClick={() => void toggleFollow()}>{isFollowing ? "إلغاء المتابعة" : "متابعة الحرفي"}</button>}</div></div>
           <button className="primary" type="button" disabled={busy} onClick={() => void contact()}>تواصل مع الحرفي مباشرة</button>
         </section>
         {notice && <p className="notice" role="status">{notice}{notice.includes("سجّل الدخول") && <> <Link to="/#account">الانتقال لتسجيل الدخول</Link></>}</p>}
