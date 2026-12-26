@@ -1,8 +1,8 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { ConflictError, ForbiddenError, NotFoundError } from "@amal/errors";
+import { ForbiddenError, NotFoundError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
-import { ulid } from "ulid";
+import { ArtisanPortfolioService } from "./portfolio.service";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
@@ -92,28 +92,15 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     const user = await activeAccount(c);
     const id = itemId(c);
     await assertPublicItem(c, id);
-    const now = Date.now();
-    const result = await c.env.DB.batch([
-      c.env.DB.prepare(`INSERT OR IGNORE INTO artisan_portfolio_likes(item_id,user_id,created_at)
-        SELECT ?,?,? WHERE EXISTS(
-          SELECT 1 FROM artisan_portfolio_items i JOIN artisan_profiles p ON p.user_id=i.artisan_id
-          JOIN users u ON u.id=p.user_id
-          WHERE i.id=? AND i.status='active' AND u.status='active' AND p.approval_status='approved'
-            AND (p.is_available=1 OR p.is_showcase=1)
-        )`).bind(id, user.user.id, now, id),
-      c.env.DB.prepare("UPDATE artisan_portfolio_items SET like_count=like_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, id),
-    ]);
-    return c.json({ liked: true, changed: result[0].meta.changes === 1 });
+    const changed = await ArtisanPortfolioService.like(c.env.DB, id, user.user.id);
+    return c.json({ liked: true, changed });
   });
 
   app.delete("/api/v1/artisans/portfolio/:itemId/like", auth, roles, interact, validateInput(emptyInputSchema, "none"), async c => {
     const user = await activeAccount(c);
     const id = itemId(c);
-    const result = await c.env.DB.batch([
-      c.env.DB.prepare("DELETE FROM artisan_portfolio_likes WHERE item_id=? AND user_id=?").bind(id, user.user.id),
-      c.env.DB.prepare("UPDATE artisan_portfolio_items SET like_count=MAX(0,like_count-1),updated_at=? WHERE id=? AND changes()=1").bind(Date.now(), id),
-    ]);
-    return c.json({ liked: false, changed: result[0].meta.changes === 1 });
+    const changed = await ArtisanPortfolioService.unlike(c.env.DB, id, user.user.id);
+    return c.json({ liked: false, changed });
   });
 
   app.get("/api/v1/artisans/portfolio/:itemId/comments", validateInput(emptyInputSchema, "none"), async c => {
@@ -131,49 +118,15 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     const user = await activeAccount(c);
     const item = await assertPublicItem(c, itemId(c));
     const { body } = c.get("validatedInput") as z.infer<typeof commentSchema>;
-    const previous = await c.env.DB.prepare(`
-      SELECT body FROM artisan_portfolio_comments
-      WHERE item_id=? AND user_id=? AND status='visible'
-      ORDER BY created_at DESC LIMIT 1
-    `).bind(item.id, user.user.id).first<{ body: string }>();
-    if (previous?.body === body) throw new ConflictError("Repeated consecutive comments are not allowed");
-    const id = ulid(), now = Date.now();
-    const result = await c.env.DB.batch([
-      c.env.DB.prepare(`INSERT INTO artisan_portfolio_comments(id,item_id,user_id,body,created_at,updated_at)
-        SELECT ?,?,?,?, ?,? WHERE EXISTS(
-          SELECT 1 FROM artisan_portfolio_items i JOIN artisan_profiles p ON p.user_id=i.artisan_id
-          JOIN users u ON u.id=p.user_id WHERE i.id=? AND i.status='active'
-          AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
-        )
-        AND NOT EXISTS(
-          SELECT 1 FROM (SELECT body FROM artisan_portfolio_comments
-            WHERE item_id=? AND user_id=? AND status='visible'
-            ORDER BY created_at DESC LIMIT 1) previous WHERE previous.body=?
-        )`).bind(id, item.id, user.user.id, body, now, now, item.id, item.id, user.user.id, body),
-      c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=comment_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, item.id),
-    ]);
-    if (result[0].meta.changes !== 1) {
-      const latest = await c.env.DB.prepare("SELECT body FROM artisan_portfolio_comments WHERE item_id=? AND user_id=? AND status='visible' ORDER BY created_at DESC LIMIT 1")
-        .bind(item.id, user.user.id).first<{ body: string }>();
-      if (latest?.body === body) throw new ConflictError("Repeated consecutive comments are not allowed");
-      throw new NotFoundError("Portfolio item not found");
-    }
+    const id = await ArtisanPortfolioService.addComment(c.env.DB, item.id, user.user.id, body);
     return c.json({ id }, 201);
   });
 
   app.delete("/api/v1/artisans/portfolio/comments/:commentId", auth, roles, interact, validateInput(emptyInputSchema, "none"), async c => {
     const user = await activeAccount(c);
     const commentId = c.req.param("commentId") ?? "";
-    const comment = await c.env.DB.prepare("SELECT id,item_id,user_id FROM artisan_portfolio_comments WHERE id=? AND status='visible' LIMIT 1")
-      .bind(commentId).first<{ id: string; item_id: string; user_id: string }>();
-    if (!comment || comment.user_id !== user.user.id) throw new NotFoundError("Your visible comment was not found");
-    const result = await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE artisan_portfolio_comments SET status='deleted',updated_at=? WHERE id=? AND user_id=? AND status='visible'")
-        .bind(Date.now(), commentId, user.user.id),
-      c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=MAX(0,comment_count-1),updated_at=? WHERE id=? AND changes()=1")
-        .bind(Date.now(), comment.item_id),
-    ]);
-    return c.json({ deleted: result[0].meta.changes === 1 });
+    const deleted = await ArtisanPortfolioService.deleteOwnComment(c.env.DB, commentId, user.user.id);
+    return c.json({ deleted });
   });
 
   app.patch("/api/v1/artisans/me/portfolio/:itemId", auth, artisanRole, manageProfile, validateInput(itemUpdateSchema), async c => {
@@ -220,25 +173,7 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     const admin = await activeAccount(c);
     const commentId = c.req.param("commentId") ?? "";
     const input = c.get("validatedInput") as z.infer<typeof moderationSchema>;
-    const current = await c.env.DB.prepare("SELECT id,item_id,status FROM artisan_portfolio_comments WHERE id=? LIMIT 1")
-      .bind(commentId).first<{ id: string; item_id: string; status: "visible" | "hidden" | "deleted" }>();
-    if (!current || current.status === "deleted") throw new NotFoundError("Comment not found");
-    const next = input.action === "hide" ? "hidden" : input.action === "restore" ? "visible" : "deleted";
-    if ((input.action === "hide" && current.status !== "visible") || (input.action === "restore" && current.status !== "hidden")) {
-      throw new ConflictError("Comment status changed or action is not allowed");
-    }
-    const delta = current.status === "visible" && next !== "visible" ? -1 : current.status !== "visible" && next === "visible" ? 1 : 0;
-    const now = Date.now();
-    const result = await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE artisan_portfolio_comments SET status=?,updated_at=? WHERE id=? AND status=?")
-        .bind(next, now, commentId, current.status),
-      c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=MAX(0,comment_count+?),updated_at=? WHERE id=? AND changes()=1")
-        .bind(delta, now, current.item_id),
-      c.env.DB.prepare(`INSERT INTO artisan_portfolio_moderation_audit(id,comment_id,actor_id,action,reason,created_at)
-        SELECT ?,?,?,?,?,? WHERE changes()=1`)
-        .bind(ulid(), commentId, admin.user.id, input.action, input.reason ?? null, now),
-    ]);
-    if (result[0].meta.changes !== 1) throw new ConflictError("Comment status changed concurrently");
-    return c.json({ id: commentId, status: next });
+    const status = await ArtisanPortfolioService.moderateComment(c.env.DB, commentId, admin.user.id, input.action, input.reason);
+    return c.json({ id: commentId, status });
   });
 }
