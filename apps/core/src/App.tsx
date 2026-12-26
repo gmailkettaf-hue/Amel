@@ -20,20 +20,28 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const handoffStarted = useRef(false);
 
-  async function continueToDestination(destinationUrl: string): Promise<void> {
+  async function continueToDestination(destinationUrl: string, currentSession: AmalSession | null = session): Promise<void> {
     if (handoffStarted.current) return;
     handoffStarted.current = true;
     try {
       const destination = new URL(destinationUrl);
-      const allowed = appEntries.some(entry => {
+      const targetEntry = appEntries.find(entry => {
         if (!entry.href) return false;
         try { return new URL(entry.href, window.location.href).origin === destination.origin; }
         catch { return false; }
       });
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
-      if ((!localDevelopment && destination.protocol !== "https:") || !allowed) {
-        throw new Error("رابط العودة لا ينتمي إلى تطبيق معتمد في أمال.");
+      const currentRoles = currentSession?.user.roles ?? [];
+      const administrator = currentRoles.includes("admin") || currentRoles.includes("super_admin");
+      const roleAllowsTarget = Boolean(targetEntry && currentRoles.length > 0 && (
+        administrator ||
+        (targetEntry.id === "customer" && currentRoles.includes("customer")) ||
+        (targetEntry.id === "artisan" && currentRoles.includes("artisan")) ||
+        targetEntry.id === "reels" || targetEntry.id === "advertising"
+      ));
+      if ((!localDevelopment && destination.protocol !== "https:") || !roleAllowsTarget) {
+        throw new Error("حسابك لا يملك صلاحية فتح هذه المساحة في أمال.");
       }
       const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
         method: "POST", body: JSON.stringify({ targetUrl: destination.toString() }),
@@ -53,7 +61,7 @@ export default function App() {
     setSession(current);
     setAuthError("");
     const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-    if (returnTo) void continueToDestination(returnTo);
+    if (returnTo) void continueToDestination(returnTo, current);
   }
 
   useEffect(() => {
@@ -62,7 +70,7 @@ export default function App() {
       if (!active || !current) return;
       setSession(current);
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      if (returnTo) void continueToDestination(returnTo);
+      if (returnTo) void continueToDestination(returnTo, current);
     }).catch(error => {
       if (active) setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
     }).finally(() => { if (active) setAuthLoading(false); });
@@ -135,6 +143,7 @@ export default function App() {
             <span className="section-kicker">مساحات أمال</span>
             <span className="section-count">01 — 04</span>
           </div>
+          {authError ? <p className="error" role="alert">{authError}</p> : null}
           <div className="apps-intro">
             <div>
               <h1 id="apps-heading">كل ما تبحث عنه،<br /><span>في مكانه.</span></h1>
@@ -151,7 +160,6 @@ export default function App() {
               {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
               <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
               <SocialAuthButtons roles={["customer"]} onAuthenticated={onAuthenticated} />
-              {authError ? <p className="error" role="alert">{authError}</p> : null}
             </div>
           ) : (
           <nav className="app-grid" aria-label="التطبيقات المتاحة لحسابك">
