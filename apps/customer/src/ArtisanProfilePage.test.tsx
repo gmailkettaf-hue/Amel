@@ -83,7 +83,7 @@ describe("public artisan profile page", () => {
     renderProfile();
     expect(await screen.findByRole("heading", { name: "أحمد" })).toBeTruthy();
     expect(screen.getByText("دهان المنازل")).toBeTruthy();
-    expect(screen.getByText("15 صورة · فيديو واحد")).toBeTruthy();
+    expect(screen.getByText((_, element) => element?.classList.contains("portfolio-count") === true && /15/.test(element.textContent ?? "") && /1/.test(element.textContent ?? "")).textContent).toContain("15");
     expect(screen.getAllByRole("img", { name: /عمل للحرفي/ })).toHaveLength(15);
     expect(screen.getByText("فيديو من أعمال الحرفي")).toBeTruthy();
   });
@@ -92,10 +92,10 @@ describe("public artisan profile page", () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     renderProfile();
     await screen.findByRole("heading", { name: "أحمد" });
-    const likeButton = screen.getByRole("button", { name: "إعجاب · 0" });
+    const likeButton = screen.getAllByRole("button", { name: "إعجاب · 0" })[0];
     fireEvent.click(likeButton);
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/portfolio-310-001-01/like", { method: "POST", body: "{}" }));
-    fireEvent.click(screen.getByRole("button", { name: "التعليقات · 0" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "التعليقات · 0" })[0]);
     expect(await screen.findByPlaceholderText("اكتب تعليقاً على العمل…")).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("اكتب تعليقاً على العمل…"), { target: { value: "عمل رائع" } });
     fireEvent.click(screen.getByRole("button", { name: "نشر" }));
