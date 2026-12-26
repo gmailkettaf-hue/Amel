@@ -321,7 +321,7 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
  await u.click(screen.getByRole("button",{name:"بحث"}));
  await screen.findByText("أحمد");
  const result=screen.getByText("أحمد").closest("article") as HTMLElement;
- expect(within(result).getByRole("link",{name:/عرض الملف والتواصل/})).toHaveAttribute("href","/artisans/a1");
+ expect(within(result).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
 });
 
 
@@ -339,7 +339,7 @@ it("prompts a signed-out visitor to sign in before direct artisan contact",async
  render(<App/>);
  await u.click(screen.getByRole("button",{name:"بحث"}));
  const result=await screen.findByText("أحمد");
- expect(within(result.closest("article") as HTMLElement).getByRole("link",{name:/عرض الملف والتواصل/})).toHaveAttribute("href","/artisans/a1");
+ expect(within(result.closest("article") as HTMLElement).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
 });
 
 });
