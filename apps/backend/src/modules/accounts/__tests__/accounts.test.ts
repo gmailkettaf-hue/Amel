@@ -97,6 +97,15 @@ describe("Accounts service", () => {
     }, meta)).rejects.toBeInstanceOf(ConflictError);
   });
 
+  it("allows email/password login for an active account with a provisioned email", async () => {
+    const { accounts, session } = await registerAndVerify();
+    await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?")
+      .bind("test@example.com", session.user.id).run();
+    const login = await accounts.login({ email: "test@example.com", password }, meta);
+    expect(login.user.id).toBe(session.user.id);
+    expect(login.user.roles).toContain("customer");
+  }, 20_000);
+
   it("logs in, rotates refresh tokens, and revokes the new session on logout", async () => {
     const { accounts, session } = await registerAndVerify();
     const login = await accounts.login({ phone: "0551234567", password }, meta);
