@@ -73,7 +73,7 @@ describe("Firebase Authentication bridge", () => {
     return vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
       const url = String(input);
       if (url.includes("/jwk/")) {
-        return new Response(JSON.stringify({ keys: [{ ...signingJwk, kid: "amal-firebase-test-key", use: "sig" }] }), {
+        return new Response(JSON.stringify({ keys: [{ ...signingJwk, kid: currentKid, use: "sig" }] }), {
           status: 200, headers: { "Cache-Control": "public, max-age=300" },
         });
       }
