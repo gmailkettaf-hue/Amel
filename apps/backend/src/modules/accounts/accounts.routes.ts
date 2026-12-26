@@ -19,6 +19,7 @@ import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
 import { SocialAuthService } from "./services/social-auth.service";
+import { FirebaseAuthService } from "./services/firebase-auth.service";
 
 function requestMeta(context: Context<AppEnv>) {
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
@@ -54,6 +55,18 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     const input = context.get("validatedInput") as SocialAuthInput;
     const result = await new SocialAuthService(context.env.DB, context.env)
       .authenticateWithChallenge(input, requestMeta(context));
+    return context.json(result, 200);
+  });
+
+  app.post(`${base}/firebase/session`, async context => {
+    let body: { idToken?: unknown };
+    try { body = await context.req.json() as { idToken?: unknown }; }
+    catch { return context.json({ message: "Invalid request body" }, 400); }
+    if (typeof body.idToken !== "string" || body.idToken.length < 100 || body.idToken.length > 12000) {
+      return context.json({ message: "A valid Firebase ID token is required" }, 400);
+    }
+    const result = await new FirebaseAuthService(context.env.DB, context.env)
+      .createAmalSession(body.idToken, requestMeta(context));
     return context.json(result, 200);
   });
 
