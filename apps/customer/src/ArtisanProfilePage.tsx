@@ -30,7 +30,7 @@ export default function ArtisanProfilePage() {
     Promise.all([
       api<{ artisan: Artisan; offerings: Offering[] }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/profile`),
       api<{ items: PortfolioItem[] }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(() => ({ items: [] })),
-      api<{ count: number }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/followers/count`).catch(() => ({ count: 0 })),
+      api<{ count: number }>(`/api/v1/reels/followers/artisan/${encodeURIComponent(artisanId)}/count`).catch(() => ({ count: 0 })),
       restoreSession().catch(() => null),
      ]).then(async ([profile, gallery, followers, currentSession]) => {
       if (!active) return;
