@@ -74,7 +74,7 @@ describe("public artisan profile page", () => {
     await screen.findByRole("heading", { name: "أحمد" });
     fireEvent.click(screen.getByRole("button", { name: "تواصل مع الحرفي مباشرة" }));
     expect(await screen.findByText(/سجّل الدخول أولاً/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "الانتقال لتسجيل الدخول" })).toHaveAttribute("href", "/#account");
+    expect(screen.getByRole("link", { name: "الانتقال لتسجيل الدخول" }).getAttribute("href")).toBe("/#account");
   });
 
   it("creates a direct conversation for an authenticated customer", async () => {
