@@ -7,6 +7,8 @@ import {
   socialNonceSchema,
   logoutSchema,
   refreshSchema,
+  loginSchema,
+  type LoginInput,
   type BlockUserInput,
   type SocialAuthInput,
   type RefreshInput,
@@ -36,6 +38,11 @@ function userIdParam(context: Context<AppEnv>): string {
 
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
+
+  app.post(`${base}/login`, validateInput(loginSchema), async context => {
+    const input = context.get("validatedInput") as LoginInput;
+    return context.json(await service(context).login(input, requestMeta(context)), 200);
+  });
 
   app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
     const input = context.get("validatedInput") as SocialNonceInput;

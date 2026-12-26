@@ -82,7 +82,7 @@ describe("Accounts HTTP routes", () => {
 
   it("retires phone/password/OTP routes and enforces single-use social challenges", async () => {
     expect((await jsonRequest("/api/v1/accounts/register", {})).status).toBe(404);
-    expect((await jsonRequest("/api/v1/accounts/login", {})).status).toBe(404);
+    expect((await jsonRequest("/api/v1/accounts/login", {})).status).toBe(422);
     expect((await jsonRequest("/api/v1/accounts/request-otp", {})).status).toBe(404);
     expect((await jsonRequest("/api/v1/accounts/verify-otp", {})).status).toBe(404);
 

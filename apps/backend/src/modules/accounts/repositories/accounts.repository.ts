@@ -1,4 +1,5 @@
 import { ulid } from "ulid";
+import { ConflictError } from "@amal/errors";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 
 export interface AccountRow {
@@ -91,21 +92,27 @@ export class AccountsRepository {
     return result.results.map(row => row.role);
   }
 
-  async createAdminManagedArtisan(input: { id: string; displayName: string; commune: string; addressText: string | null; bio: string | null; yearsExperience: number; now: number }): Promise<void> {
-    await retrySqliteBusy(() => this.db.batch([
-      this.db.prepare("INSERT INTO users (id, phone_legacy, phone, display_name, status, created_at, updated_at) VALUES (?, ?, NULL, ?, 'active', ?, ?)")
-        .bind(input.id, `legacy-admin:${input.id}`, input.displayName, input.now, input.now),
+  async createAdminManagedArtisan(input: { id: string; displayName: string; commune: string; addressText: string | null; bio: string | null; yearsExperience: number; email?: string | null; passwordHash?: string | null; now: number }): Promise<void> {
+    if (input.email && await this.findUserByEmail(input.email)) {
+      throw new ConflictError("An account with this email already exists");
+    }
+    const statements = [
+      this.db.prepare("INSERT INTO users (id, phone_legacy, phone, display_name, status, created_at, updated_at, email) VALUES (?, ?, NULL, ?, 'active', ?, ?, ?)")
+        .bind(input.id, `legacy-admin:${input.id}`, input.displayName, input.now, input.now, input.email ?? null),
       this.db.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'artisan', ?)")
         .bind(input.id, input.now),
       this.db.prepare("INSERT INTO artisan_profiles (user_id, display_name, bio, commune, address_text, years_experience, approval_status, is_available, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)")
         .bind(input.id, input.displayName, input.bio, input.commune, input.addressText, input.yearsExperience, input.now, input.now),
+      ...(input.passwordHash ? [this.db.prepare("INSERT INTO user_credentials (user_id, password_hash, password_updated_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(input.id, input.passwordHash, input.now, input.now, input.now)] : []),
       ...publishOutbox(this.db, {
         id: ulid(), aggregateId: input.id, aggregateType: "User",
         eventType: "Accounts.AdminManagedArtisanCreated", schemaVersion: 1,
         partitionKey: input.id, payload: { userId: input.id, createdByAdmin: true },
         createdAt: input.now,
       }),
-    ]));
+    ];
+    await retrySqliteBusy(() => this.db.batch(statements));
   }
 
   async createAccount(input: {
