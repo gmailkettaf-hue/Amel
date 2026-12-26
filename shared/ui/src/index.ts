@@ -13,7 +13,7 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
-const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
@@ -358,3 +358,52 @@ export function SocialAuthButtons(props: {
 }
 
 export { SupportCenter } from "./SupportCenter";
+
+
+export function EmailPasswordLogin(props: {
+  roles: SocialRole[];
+  disabled?: boolean;
+  onAuthenticated: (session: AmalSession) => void;
+}) {
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const onAuthenticated = React.useRef(props.onAuthenticated);
+  React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || props.disabled) return;
+    setBusy(true);
+    setError("");
+    try {
+      const session = await api<AmalSession>("/api/v1/accounts/login", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      if (!props.roles.every(role => session.user.roles.includes(role))) {
+        throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة.");
+      }
+      setSession(session);
+      onAuthenticated.current(session);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول بالبريد الإلكتروني.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return React.createElement("section", { className: "email-password-auth", "aria-label": "تسجيل الدخول بالبريد الإلكتروني" },
+    React.createElement("form", { onSubmit: submit },
+      React.createElement("label", null, "البريد الإلكتروني",
+        React.createElement("input", { type: "email", name: "email", autoComplete: "username", required: true, maxLength: 254, value: email, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEmail(event.target.value), placeholder: "name@example.com", disabled: busy || props.disabled }),
+      ),
+      React.createElement("label", null, "كلمة المرور",
+        React.createElement("input", { type: "password", name: "password", autoComplete: "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
+      ),
+      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || !password }, busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول بالبريد الإلكتروني"),
+    ),
+    error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
+  );
+}
