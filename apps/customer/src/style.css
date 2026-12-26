@@ -45,3 +45,24 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Dedicated public artisan profile */
+.artisan-profile-shell{max-width:980px;margin:30px auto 70px;padding:0 20px;min-height:65vh}
+.back-link{display:inline-flex;margin:8px 0 18px;text-decoration:none}
+.artisan-profile-hero{display:flex;align-items:center;gap:22px;padding:28px;background:#fff;border:1px solid #e5ebe3;border-radius:16px;box-shadow:0 8px 30px #173f3409}
+.artisan-profile-avatar{width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border-radius:50%;background:#e7eee4;color:#174b3c;font-size:46px;font-weight:800}
+.artisan-profile-heading{flex:1;min-width:0}
+.artisan-profile-heading h1{font-size:clamp(25px,4vw,36px);margin:7px 0;color:#173f34}
+.artisan-profile-heading p{margin:0 0 10px;color:#75837b}
+.artisan-profile-status{display:inline-flex;padding:6px 12px;border-radius:30px;background:#eaf4eb;color:#286344;font-size:12px}
+.artisan-profile-section{margin-top:18px;padding:24px;background:#fff;border:1px solid #e5ebe3;border-radius:13px}
+.artisan-profile-section h2{margin:7px 0 14px;font-size:22px}
+.artisan-bio{color:#586a60;line-height:2;white-space:pre-wrap}
+.artisan-offerings{display:grid;gap:10px}
+.artisan-offering{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:15px;border:1px solid #edf0eb;border-radius:9px}
+.artisan-offering h3{margin:0;color:#254c3b;font-size:15px}
+.artisan-offering p{margin:6px 0 0;color:#77847c;font-size:13px;line-height:1.7}
+.artisan-offering strong{color:#a8732e;white-space:nowrap;font-size:13px}
+.portfolio-placeholder{background:#f7faf5;border-style:dashed}
+.portfolio-placeholder p{color:#78867d;line-height:1.8;font-size:13px}
+@media(max-width:650px){.artisan-profile-shell{padding:0 12px}.artisan-profile-hero{align-items:flex-start;flex-wrap:wrap;padding:20px}.artisan-profile-avatar{width:76px;height:76px;flex-basis:76px;font-size:34px}.artisan-profile-hero>.primary{width:100%}.artisan-profile-section{padding:18px}.artisan-offering{align-items:flex-start;flex-direction:column}}
