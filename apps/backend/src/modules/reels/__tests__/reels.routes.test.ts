@@ -128,11 +128,12 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/follow/artisan/" + artisanId, "DELETE", customerToken)).status).toBe(200);
 
     const directoryArtisanId = "directory-310-999";
+    const directoryCreatedAt = Date.now();
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,'active',?,?)")
-        .bind(directoryArtisanId, "directory-test:" + directoryArtisanId, "Directory Artisan", now, now),
+        .bind(directoryArtisanId, "directory-test:" + directoryArtisanId, "Directory Artisan", directoryCreatedAt, directoryCreatedAt),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)")
-        .bind(directoryArtisanId, now),
+        .bind(directoryArtisanId, directoryCreatedAt),
       env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?")
         .bind(directoryArtisanId),
     ]);
