@@ -137,3 +137,11 @@
  .feed-section .price{align-self:flex-start;padding:5px 7px;font-size:10px;white-space:normal}
  .feed-section .artisan-card>.ghost{width:100%;padding:7px 5px;font-size:10px;line-height:1.35;text-align:center;white-space:normal}
 }
+
+/* Default artisan avatar: white surface with a solid black user silhouette */
+.avatar-placeholder{background:#fff!important;color:#000!important;border:1px solid #e7e7e7}
+.avatar-placeholder-icon{display:block;width:72%;height:72%;color:#000}
+.avatar-availability{position:absolute;width:9px;height:9px;border:2px solid #fff;border-radius:50%;inset-inline-end:0;bottom:0}
+.feed-section .avatar-placeholder{position:relative;display:grid;place-items:center}
+.artisan-profile-avatar.avatar-placeholder{background:#fff!important;color:#000!important}
+.artisan-profile-avatar.avatar-placeholder .avatar-placeholder-icon{width:68%;height:68%}
