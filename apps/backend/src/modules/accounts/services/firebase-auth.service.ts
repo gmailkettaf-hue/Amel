@@ -81,6 +81,34 @@ async function verifyFirebaseIdToken(token: string, projectId: string): Promise<
   return claims;
 }
 
+type FirebaseAccount = { localId?: string; email?: string; emailVerified?: boolean; disabled?: boolean; validSince?: string };
+async function verifyFirebaseAccountStatus(idToken: string, apiKey: string, claims: FirebaseClaims): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }),
+    });
+  } catch {
+    throw new ServiceUnavailableError("Firebase account status could not be checked");
+  }
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 401 || response.status === 404) {
+      throw new UnauthorizedError("Firebase identity is no longer valid");
+    }
+    throw new ServiceUnavailableError("Firebase account status could not be checked");
+  }
+  const payload = await response.json() as { users?: FirebaseAccount[] };
+  const account = payload.users?.[0];
+  if (!account || account.localId !== claims.sub || account.disabled === true ||
+      account.emailVerified !== true || account.email?.trim().toLowerCase() !== claims.email?.trim().toLowerCase()) {
+    throw new UnauthorizedError("Firebase account is disabled, unverified, or no longer valid");
+  }
+  const validSince = Number(account.validSince ?? "0");
+  if (Number.isFinite(validSince) && validSince > 0 && typeof claims.auth_time === "number" && claims.auth_time < validSince) {
+    throw new UnauthorizedError("Firebase session has been revoked; sign in again");
+  }
+}
+
 export class FirebaseAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
 
@@ -97,10 +125,14 @@ export class FirebaseAuthService {
 
   async createAmalSession(idToken: string, meta: { ip: string; userAgent: string | null }) {
     const projectId = this.env.FIREBASE_PROJECT_ID?.trim() || "amal-production-518812";
+    if (!this.env.FIREBASE_WEB_API_KEY?.trim()) {
+      throw new ServiceUnavailableError("FIREBASE_WEB_API_KEY is not configured");
+    }
     if (!this.env.JWT_SECRET || this.env.JWT_SECRET.length < 32) {
       throw new ServiceUnavailableError("JWT_SECRET is not configured");
     }
     const claims = await verifyFirebaseIdToken(idToken, projectId);
+    await verifyFirebaseAccountStatus(idToken, this.env.FIREBASE_WEB_API_KEY, claims);
     const uid = claims.sub!;
     const email = claims.email!.trim().toLowerCase();
     const now = Date.now();
@@ -110,7 +142,7 @@ export class FirebaseAuthService {
       "SELECT id, phone, email, display_name, status, firebase_uid FROM users WHERE firebase_uid = ? LIMIT 1",
     ).bind(uid).first<AmalUser>();
     const byEmail = await this.db.prepare(
-      "SELECT id, phone, email, display_name, status, firebase_uid FROM users WHERE email = ? LIMIT 1",
+      "SELECT id, phone, email, display_name, status, firebase_uid FROM users WHERE LOWER(email) = ? LIMIT 1",
     ).bind(email).first<AmalUser>();
     if (byUid && byEmail && byUid.id !== byEmail.id) {
       throw new ConflictError("The Firebase identity and email belong to different Amal accounts");
