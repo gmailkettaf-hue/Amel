@@ -17,7 +17,7 @@ let customerToken = "", artisanToken = "", secondCustomerToken = "", adminToken 
 async function makeToken(id: string, roles: string[]) {
   return (await signAccessToken(id, roles, workerEnv.JWT_SECRET)).token;
 }
-function headers(token?: string) {
+function headers(token?: string): Record<string, string> {
   return token ? { Authorization: "Bearer " + token } : {};
 }
 function send(path: string, method: string, token?: string, body?: unknown) {
