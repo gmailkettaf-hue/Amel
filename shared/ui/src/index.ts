@@ -360,6 +360,8 @@ export function SocialAuthButtons(props: {
 export { SupportCenter } from "./SupportCenter";
 
 
+const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
+
 export function EmailPasswordLogin(props: {
   roles: SocialRole[];
   disabled?: boolean;
@@ -367,43 +369,109 @@ export function EmailPasswordLogin(props: {
 }) {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [displayName, setDisplayName] = React.useState("");
+  const [mode, setMode] = React.useState<"login" | "register" | "reset">("login");
   const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState("");
   const [error, setError] = React.useState("");
   const onAuthenticated = React.useRef(props.onAuthenticated);
   React.useEffect(() => { onAuthenticated.current = props.onAuthenticated; }, [props.onAuthenticated]);
 
+  async function firebaseRequest(endpoint: string, body: Record<string, unknown>) {
+    if (!FIREBASE_API_KEY) throw new Error("Firebase غير مهيأ في إعدادات بناء الواجهة (VITE_FIREBASE_API_KEY).");
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const result = await response.json() as { idToken?: string; email?: string; localId?: string; error?: { message?: string } };
+    if (!response.ok) {
+      const code = result.error?.message ?? "";
+      const messages: Record<string, string> = {
+        EMAIL_EXISTS: "هذا البريد مسجل مسبقاً.",
+        INVALID_LOGIN_CREDENTIALS: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        USER_DISABLED: "هذا الحساب معطل.",
+        WEAK_PASSWORD: "كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.",
+        TOO_MANY_ATTEMPTS_TRY_LATER: "محاولات كثيرة. حاول لاحقاً.",
+        INVALID_EMAIL: "صيغة البريد الإلكتروني غير صحيحة.",
+      };
+      throw new Error(messages[code] ?? "تعذر إكمال طلب المصادقة. تحقق من البيانات وحاول مجدداً.");
+    }
+    return result;
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || props.disabled) return;
-    setBusy(true);
-    setError("");
+    setBusy(true); setError(""); setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
     try {
-      const session = await api<AmalSession>("/api/v1/accounts/login", {
-        method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      if (mode === "reset") {
+        await firebaseRequest("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: normalizedEmail });
+        setMessage("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
+        return;
+      }
+      if (mode === "register") {
+        const created = await firebaseRequest("accounts:signUp", {
+          email: normalizedEmail, password, returnSecureToken: true,
+        });
+        await firebaseRequest("accounts:sendOobCode", {
+          requestType: "VERIFY_EMAIL", idToken: created.idToken,
+        });
+        setMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني عبر رابط التفعيل، ثم سجّل الدخول.");
+        setMode("login");
+        setPassword("");
+        return;
+      }
+      const signedIn = await firebaseRequest("accounts:signInWithPassword", {
+        email: normalizedEmail, password, returnSecureToken: true,
       });
+      if (!signedIn.idToken) throw new Error("لم تُرجع Firebase رمز هوية صالحاً.");
+      const accountInfo = await firebaseRequest("accounts:lookup", { idToken: signedIn.idToken });
+      const userInfo = (accountInfo as unknown as { users?: Array<{ emailVerified?: boolean }> }).users?.[0];
+      if (!userInfo?.emailVerified) {
+        await firebaseRequest("accounts:sendOobCode", { requestType: "VERIFY_EMAIL", idToken: signedIn.idToken });
+        throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. أرسلنا رابط التحقق مجدداً.");
+      }
+      const response = await fetch(`${API_BASE}/api/v1/accounts/firebase/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ idToken: signedIn.idToken }),
+      });
+      const session = await response.json() as AmalSession & { message?: string };
+      if (!response.ok) throw new Error(session.message ?? "تعذر ربط حساب Firebase بمنصة أمال.");
       if (!props.roles.every(role => session.user.roles.includes(role))) {
-        throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة.");
+        throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة. يحدد المسؤول الأدوار.");
       }
       setSession(session);
       onAuthenticated.current(session);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول بالبريد الإلكتروني.");
+      setError(reason instanceof Error ? reason.message : "تعذر إكمال عملية المصادقة.");
     } finally {
       setBusy(false);
     }
   }
 
-  return React.createElement("section", { className: "email-password-auth", "aria-label": "تسجيل الدخول بالبريد الإلكتروني" },
+  return React.createElement("section", { className: "email-password-auth", "aria-label": "المصادقة بالبريد الإلكتروني" },
     React.createElement("form", { onSubmit: submit },
+      mode === "register" ? React.createElement("label", null, "الاسم الظاهر",
+        React.createElement("input", { type: "text", value: displayName, maxLength: 120, required: true, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setDisplayName(event.target.value), disabled: busy || props.disabled }),
+      ) : null,
       React.createElement("label", null, "البريد الإلكتروني",
         React.createElement("input", { type: "email", name: "email", autoComplete: "username", required: true, maxLength: 254, value: email, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEmail(event.target.value), placeholder: "name@example.com", disabled: busy || props.disabled }),
       ),
-      React.createElement("label", null, "كلمة المرور",
-        React.createElement("input", { type: "password", name: "password", autoComplete: "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
-      ),
-      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || !password }, busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول بالبريد الإلكتروني"),
+      mode !== "reset" ? React.createElement("label", null, "كلمة المرور",
+        React.createElement("input", { type: "password", name: "password", autoComplete: mode === "register" ? "new-password" : "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
+      ) : null,
+      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || (mode !== "reset" && !password) },
+        busy ? "جارٍ التنفيذ…" : mode === "register" ? "إنشاء حساب جديد" : mode === "reset" ? "إرسال رابط الاستعادة" : "تسجيل الدخول بالبريد الإلكتروني"),
     ),
+    React.createElement("div", { className: "auth-mode-actions" },
+      mode !== "login" ? React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("login"); setError(""); setMessage(""); } }, "العودة لتسجيل الدخول") : null,
+      mode === "login" ? React.createElement(React.Fragment, null,
+        React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("register"); setError(""); setMessage(""); } }, "إنشاء حساب جديد"),
+        React.createElement("button", { type: "button", disabled: busy, onClick: () => { setMode("reset"); setError(""); setMessage(""); } }, "نسيت كلمة المرور؟"),
+      ) : null,
+    ),
+    message ? React.createElement("p", { className: "success", role: "status" }, message) : null,
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
   );
 }
