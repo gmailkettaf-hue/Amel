@@ -61,3 +61,12 @@
 .portfolio-manager-meta small{color:#77847c}
 .portfolio-manager-actions{display:flex;flex-wrap:wrap;gap:6px}
 .portfolio-manager-actions button{font-size:12px;padding:7px 9px}
+
+.artisan-media-preparation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.media-prep-card{min-width:0;border:1px solid #e5ebe3;border-radius:14px;background:#fbfcfa;padding:14px}
+.media-prep-card h3{margin:0 0 5px;font-size:16px}
+.media-prep-card label{display:grid;gap:8px;margin-top:12px;font-weight:600}
+.media-prep-card input[type=file]{width:100%;max-width:100%;font:inherit;font-size:13px}
+.media-prep-card input:disabled{opacity:.55;cursor:not-allowed}
+.media-limit{flex:none;border-radius:999px;background:#edf1ec;padding:5px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.artisan-media-preparation{grid-template-columns:1fr}}
