@@ -47,7 +47,6 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
   const offerings = await c.env.DB.prepare(
     "SELECT id AS offering_id,category_id,item_id,title,description,price_min,price_max,price_type FROM artisan_service_offerings WHERE artisan_id=? AND is_active=1 ORDER BY created_at DESC LIMIT 50",
   ).bind(artisanId).all();
-  if (!offerings.results.length) return c.json({ status: 404, title: "Artisan not found" }, 404);
   return c.json({ artisan, offerings: offerings.results });
  });
 
