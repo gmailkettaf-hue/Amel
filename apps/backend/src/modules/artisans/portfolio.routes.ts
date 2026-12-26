@@ -202,6 +202,20 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     return c.json({ id, deleted: true });
   });
 
+  app.get("/api/v1/admin/artisan-portfolio/comments", auth, adminRole, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const result = await c.env.DB.prepare(`
+      SELECT c.id,c.item_id,c.user_id,u.display_name,c.body,c.status,c.created_at,
+        i.artisan_id,p.display_name AS artisan_name
+      FROM artisan_portfolio_comments c
+      JOIN users u ON u.id=c.user_id
+      JOIN artisan_portfolio_items i ON i.id=c.item_id
+      JOIN artisan_profiles p ON p.user_id=i.artisan_id
+      WHERE c.status IN ('visible','hidden')
+      ORDER BY c.created_at DESC LIMIT 100
+    `).all();
+    return c.json({ items: result.results });
+  });
+
   app.patch("/api/v1/admin/artisan-portfolio/comments/:commentId", auth, adminRole, moderate, validateInput(moderationSchema), async c => {
     const admin = await activeAccount(c);
     const commentId = c.req.param("commentId") ?? "";
