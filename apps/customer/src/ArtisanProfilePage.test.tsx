@@ -177,6 +177,36 @@ describe("public artisan profile page", () => {
     expect(await screen.findByText("conversation unavailable")).toBeTruthy();
   });
 
+  it("lets a signed-in user unlike an item and delete only their own comment", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    const original = vi.mocked(api).getMockImplementation();
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      const p = String(path);
+      if (p === "/api/v1/artisans/portfolio/likes/me") return { itemIds: ["portfolio-310-001-01"] } as never;
+      if (p.endsWith("/comments") && options?.method !== "POST") return { comments: [{ id: "comment-own", user_id: "customer-1", display_name: "زبون", body: "تعليق خاص بي", created_at: 1 }] } as never;
+      if (p.endsWith("/like") && options?.method === "DELETE") return { liked: false, changed: true } as never;
+      if (p.endsWith("/comment-own") && options?.method === "DELETE") return { deleted: true } as never;
+      return await original!(path, options) as never;
+    });
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    fireEvent.click(screen.getAllByRole("button", { name: "أعجبني · 0" })[0]);
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/portfolio-310-001-01/like", { method: "DELETE" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "التعليقات · 0" })[0]);
+    expect(await screen.findByText("تعليق خاص بي")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "حذف" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/comments/comment-own", { method: "DELETE" }));
+  });
+
+  it("prompts signed-out visitors before liking or commenting on portfolio media", async () => {
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    fireEvent.click(screen.getAllByRole("button", { name: "إعجاب · 0" })[0]);
+    expect(await screen.findByText(/سجّل الدخول أولاً للإعجاب/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "التعليقات · 0" })[0]);
+    expect(await screen.findByText("سجّل الدخول لإضافة تعليق.")).toBeTruthy();
+  });
+
   it("creates a direct conversation for an authenticated customer", async () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     renderProfile();
