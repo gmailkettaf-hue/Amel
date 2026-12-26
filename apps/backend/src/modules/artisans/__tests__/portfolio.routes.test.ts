@@ -102,6 +102,8 @@ describe("Artisan portfolio routes", () => {
   it("allows admins to hide, restore and delete comments with an audit trail", async () => {
     const created = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "POST", customerToken, { body: "تعليق للمراجعة" });
     const commentId = (await created.json() as { id: string }).id;
+    const queue = await send("/api/v1/admin/artisan-portfolio/comments", "GET", adminToken);
+    expect((await queue.json() as { items: Array<{ id: string }> }).items.map(item => item.id)).toContain(commentId);
     const hidden = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "hide", reason: "محتوى مخالف" });
     expect(hidden.status).toBe(200);
     expect((await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: unknown[] }).comments).toHaveLength(0);
