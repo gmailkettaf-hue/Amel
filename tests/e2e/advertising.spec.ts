@@ -8,7 +8,7 @@ test("Advertising workspace boots in Arabic RTL with social account sign-in", as
   await expect(page.getByRole("heading", { name: /اجعل نشاطك/ })).toBeVisible();
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
-  await expect(page.locator("section.social-auth")).toHaveAttribute("aria-label", "تسجيل الدخول");
+  await expect(page.locator("section.social-auth")).toHaveAttribute("aria-label", "بوابة الدخول الرئيسية");
 });
 
 test("Advertising does not expose campaign data before authentication", async ({ page }) => {
@@ -21,7 +21,7 @@ test("Advertising does not expose campaign data before authentication", async ({
 
 test("an authenticated advertiser can create a campaign draft", async ({ page }) => {
   let campaignCreated = false;
-  await page.addInitScript(() => localStorage.setItem("amal.refresh.v1", "advertiser-test-refresh"));
+  await page.addInitScript(() => { localStorage.setItem("amal.refresh.v1", "advertiser-test-refresh"); localStorage.setItem("amal.core-gateway.v1", "1"); });
   await page.route("**/api/v1/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
