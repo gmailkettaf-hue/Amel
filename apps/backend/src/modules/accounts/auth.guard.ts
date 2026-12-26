@@ -6,9 +6,9 @@ import type { AppEnv } from "../../types";
 import { verifyAccessToken } from "./services/crypto";
 
 const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
-  customer: ["accounts:read:self", "accounts:block", "accounts:unblock", "customers:profile:manage", "reels:interact", "advertising:campaign:manage"],
-  artisan: ["accounts:read:self", "accounts:block", "accounts:unblock", "artisans:profile:manage", "reels:interact", "reels:publish", "advertising:campaign:manage"],
-  admin: ["accounts:read:self", "accounts:read:any", "accounts:block", "accounts:unblock", "catalog:manage", "admin:moderation:manage", "reels:interact", "reels:publish", "advertising:campaign:manage"],
+  customer: ["accounts:read:self", "accounts:block", "accounts:unblock", "customers:profile:manage", "reels:interact", "artisans:portfolio:interact", "advertising:campaign:manage"],
+  artisan: ["accounts:read:self", "accounts:block", "accounts:unblock", "artisans:profile:manage", "reels:interact", "reels:publish", "artisans:portfolio:interact", "advertising:campaign:manage"],
+  admin: ["accounts:read:self", "accounts:read:any", "accounts:block", "accounts:unblock", "catalog:manage", "admin:moderation:manage", "reels:interact", "reels:publish", "artisans:portfolio:interact", "advertising:campaign:manage"],
   super_admin: ["*"],
 };
 

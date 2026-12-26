@@ -9,6 +9,7 @@ import {ReelsService} from "./services/reels.service";
 import type {ReelPublisherType} from "./repositories/reels.repository";
 const service=(c:Context<AppEnv>)=>new ReelsService(c.env.DB);
 function reelId(c:Context<AppEnv>){return requireUlidParam(c, "id");}
+function validPublisherId(id:string){return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id);}
 async function activeAccount(c:Context<AppEnv>,role?:"artisan"|"admin"){
  const a=await getAccountById(c.env.DB,c.get("auth").userId);
  if(!a||a.user.status!=="active")throw new ForbiddenError("Active account required");
@@ -25,7 +26,8 @@ async function ensureOwner(c:Context<AppEnv>,id:string){
 async function assertFollowTarget(c:Context<AppEnv>,type:ReelPublisherType,publisherId:string){
  if(type==="artisan"){
   const target=await getAccountById(c.env.DB,publisherId);
-  if(!target||target.user.status!=="active"||!target.roles.includes("artisan")||!await getArtisanProfile(c.env.DB,publisherId))throw new NotFoundError("Publisher not found");
+  const profile=await getArtisanProfile(c.env.DB,publisherId);
+  if(!target||target.user.status!=="active"||!target.roles.includes("artisan")||!profile||profile.approval_status!=="approved"||(!profile.is_available&&!profile.is_showcase))throw new NotFoundError("Publisher not found");
   return;
  }
  const target=await getAccountById(c.env.DB,publisherId);
@@ -40,6 +42,12 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+String(last.reel_id):null});
  });
  app.get("/api/v1/reels/following",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
+ app.get("/api/v1/reels/followers/artisan/:id/count",validateInput(emptyInputSchema,"none"),async c=>{
+  const id=c.req.param("id")??"";
+  if(!validPublisherId(id))throw new NotFoundError("Publisher not found");
+  await assertFollowTarget(c,"artisan",id);
+  return c.json({count:await service(c).countFollowers("artisan",id)});
+ });
  app.get("/api/v1/reels/:id",validateInput(emptyInputSchema,"none"),async c=>{const r=await service(c).getPublic(reelId(c));if(!r)throw new NotFoundError("Reel not found");return c.json({reel:r});});
  app.get("/api/v1/reels/:id/comments",validateInput(emptyInputSchema,"none"),async c=>{const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({comments:await service(c).listComments(id)});});
  app.post("/api/v1/reels/drafts",auth,publisher,publish,validateInput(reelDraftSchema),async c=>{
@@ -75,9 +83,15 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   const v=c.get("validatedInput") as ReelReportInput;
   try{return c.json({id:await service(c).report(id,c.get("auth").userId,v.reason,v.details),status:"pending"},201);}catch(e){if(e instanceof Error&&e.message==="REEL_NOT_PUBLIC")throw new NotFoundError("Reel not found");if(e instanceof Error&&/UNIQUE constraint failed/.test(e.message))throw new ConflictError("You have already reported this Reel");throw e;}
  });
+ app.get("/api/v1/reels/followers/artisan/:publisherId/count",validateInput(emptyInputSchema,"none"),async c=>{
+  const id=c.req.param("publisherId")??"";
+  if(!validPublisherId(id))throw new NotFoundError("Publisher not found");
+  await assertFollowTarget(c,"artisan",id);
+  return c.json({count:await service(c).countFollowers("artisan",id)});
+ });
  app.post("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
-  if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
+  if(!["artisan","admin"].includes(type)||!validPublisherId(id))throw new BadRequestError("Invalid publisher");
   if(id===c.get("auth").userId)throw new BadRequestError("You cannot follow yourself");
   await assertFollowTarget(c,type,id);
   await service(c).follow(c.get("auth").userId,type,id);
@@ -85,7 +99,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
  });
  app.delete("/api/v1/reels/follow/:type/:publisherId",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);const type=c.req.param("type") as ReelPublisherType,id=c.req.param("publisherId")??"";
-  if(!["artisan","admin"].includes(type)||!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id))throw new BadRequestError("Invalid publisher");
+  if(!["artisan","admin"].includes(type)||!validPublisherId(id))throw new BadRequestError("Invalid publisher");
   return c.json({following:false,changed:await service(c).unfollow(c.get("auth").userId,type,id)});
  });
  app.get("/api/v1/admin/reels/pending",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{

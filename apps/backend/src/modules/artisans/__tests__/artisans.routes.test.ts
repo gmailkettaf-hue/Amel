@@ -36,6 +36,15 @@ describe("Artisans routes", () => {
     expect(body.offerings.length).toBeGreaterThan(0);
   });
 
+  it("returns an approved public profile even when it has no active offerings", async () => {
+    await env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved', is_available=1 WHERE user_id=?").bind(userId).run();
+    const response = await app.request("/api/v1/artisans/" + userId + "/profile", {}, workerEnv);
+    expect(response.status).toBe(200);
+    const body = await response.json() as { artisan: { user_id: string }; offerings: unknown[] };
+    expect(body.artisan.user_id).toBe(userId);
+    expect(body.offerings).toHaveLength(0);
+  });
+
   it("updates profile and rejects unpaired coordinates", async () => {
     const ok = await app.request("/api/v1/artisans/me", { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ bio: "Plumbing", yearsExperience: 8 }) }, workerEnv);
     expect(ok.status).toBe(200);

@@ -60,6 +60,8 @@ describe("Reels HTTP routes", () => {
         .bind(adminId, "+21355" + adminId.slice(-8), "Reels Admin", now, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',?)").bind(customerId, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(artisanId, now),
+      env.DB.prepare("INSERT OR IGNORE INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,'Reels Artisan','سطيف',?,?)").bind(artisanId, now, now),
+      env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?").bind(artisanId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'admin',?)").bind(adminId, now),
       env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'ready',?,?)")
         .bind(publishedMediaId, artisanId, ulid(), now, now),
@@ -126,6 +128,19 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/follow/artisan/" + customerId, "POST", customerToken, {})).status).toBe(400);
     expect((await send("/api/v1/reels/follow/artisan/" + ulid(), "POST", customerToken, {})).status).toBe(404);
     expect((await send("/api/v1/reels/follow/artisan/" + artisanId, "DELETE", customerToken)).status).toBe(200);
+
+    const directoryArtisanId = "directory-310-999";
+    const directoryCreatedAt = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,'active',?,?)")
+        .bind(directoryArtisanId, "directory-test:" + directoryArtisanId, "Directory Artisan", directoryCreatedAt, directoryCreatedAt),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)")
+        .bind(directoryArtisanId, directoryCreatedAt),
+      env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?")
+        .bind(directoryArtisanId),
+    ]);
+    expect((await send("/api/v1/reels/follow/artisan/" + directoryArtisanId, "POST", customerToken, {})).status).toBe(200);
+    expect((await send("/api/v1/reels/follow/artisan/" + directoryArtisanId, "DELETE", customerToken)).status).toBe(200);
 
     const pending = await get("/api/v1/admin/reels/pending", adminToken);
     expect(pending.status).toBe(200);

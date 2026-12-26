@@ -152,5 +152,41 @@ expect(screen.getByText("لم تضف خدمات بعد.")).toBeTruthy();
 });
 
 
+it("manages portfolio ordering, visibility and removal",async()=>{
+const u=userEvent.setup();
+workspace();
+const original=vi.mocked(api).getMockImplementation();
+const item={id:"portfolio-1",media_type:"image" as const,media_url:"/artisans/a1/work.jpg",position:2,status:"active" as const,like_count:3,comment_count:1};
+vi.mocked(api).mockImplementation(async(path,init)=>{if(String(path)==="/api/v1/artisans/me/portfolio")return {items:[item]} as never;if(String(path).includes("/me/portfolio/")&&(init?.method==="PATCH"||init?.method==="DELETE"))return {} as never;return await original!(path,init) as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+expect(await screen.findByText("صورة · الترتيب 2")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"↑ تقديم"}));
+expect(api).toHaveBeenCalledWith("/api/v1/artisans/me/portfolio/portfolio-1",{method:"PATCH",body:JSON.stringify({position:1})});
+await u.click(screen.getByRole("button",{name:"إخفاء"}));
+expect(api).toHaveBeenCalledWith("/api/v1/artisans/me/portfolio/portfolio-1",{method:"PATCH",body:JSON.stringify({status:"hidden"})});
+await u.click(screen.getByRole("button",{name:"حذف"}));
+expect(api).toHaveBeenCalledWith("/api/v1/artisans/me/portfolio/portfolio-1",{method:"DELETE"});
+expect(await screen.findByText("تم حذف العنصر من معرضك.")).toBeTruthy();
+});
+
+it("reports portfolio management API failures",async()=>{
+const u=userEvent.setup();
+workspace();
+const original=vi.mocked(api).getMockImplementation();
+const item={id:"portfolio-2",media_type:"video" as const,media_url:"/artisans/a1/work.mp4",position:1,status:"active" as const,like_count:0,comment_count:0};
+vi.mocked(api).mockImplementation(async(path,init)=>{if(String(path)==="/api/v1/artisans/me/portfolio")return {items:[item]} as never;return await original!(path,init) as never;});
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+expect(await screen.findByText("فيديو · الترتيب 1")).toBeTruthy();
+failPath="/api/v1/artisans/me/portfolio/portfolio-2";
+failWithError=true;
+await u.click(screen.getByRole("button",{name:"إخفاء"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"حذف"}));
+expect(await screen.findByText("api failure")).toBeTruthy();
+});
+
+
 
 });

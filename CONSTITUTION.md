@@ -439,6 +439,7 @@ The fixed role-to-permission map in `apps/backend/src/modules/accounts/auth.guar
 | Permission | Customer | Artisan | Admin | Super-admin |
 |---|---:|---:|---:|---:|
 | `reels:interact` | Yes | Yes | Yes | Wildcard |
+| `artisans:portfolio:interact` | Yes | Yes | Yes | Wildcard |
 | `reels:publish` | No | Yes | Yes | Wildcard |
 | `advertising:campaign:manage` | Yes | Yes | Yes | Wildcard |
 | `admin:moderation:manage` | No | No | Yes | Wildcard |

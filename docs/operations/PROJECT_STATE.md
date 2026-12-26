@@ -683,3 +683,11 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Migration `0032_direct_artisan_conversations.sql` adds a partial unique index for one direct thread per customer/artisan pair. Both participant inboxes render direct threads without assuming a request ID.
 - Direct creation rejects self-messaging and blocked pairs; message sending retains the existing atomic bidirectional block enforcement. ConversationCreated continues to follow the explicit notification recipient contract.
 - Source changes committed to `main`; migration has not been applied to production. No tests, build, CI, browser validation or deployment were run.
+
+
+### Artisan portfolio interactions — source implementation
+
+- Added additive migration `0036_artisan_portfolio_interactions.sql` for portfolio items, likes, comments and moderation audit; seeded the supplied 15 images and one video for `directory-310-001`.
+- Added public portfolio reads, idempotent likes, comments with consecutive-duplicate prevention, owner-only comment deletion, artisan hide/reorder/soft-delete controls, and admin hide/restore/delete moderation with audit history.
+- Added customer profile UI for gallery interactions, artisan dashboard controls for existing items, and admin moderation queue UI.
+- Dynamic uploads/replacements are intentionally not enabled: no storage provider or media lifecycle has been approved. Do not apply migration 0036 to production without explicit approval.

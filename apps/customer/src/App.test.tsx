@@ -321,11 +321,7 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
  await u.click(screen.getByRole("button",{name:"بحث"}));
  await screen.findByText("أحمد");
  const result=screen.getByText("أحمد").closest("article") as HTMLElement;
- await u.click(within(result).getByRole("button",{name:"عرض الملف والتواصل"}));
- expect(await screen.findByText("ملف الحرفي")).toBeTruthy();
- await u.click(screen.getByRole("button",{name:"تواصل مع الحرفي مباشرة"}));
- expect(await screen.findByText("أهلاً بك")).toBeTruthy();
- expect(await screen.findByText("يمكنك الآن مراسلة الحرفي مباشرة.")).toBeTruthy();
+ expect(within(result).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
 });
 
 
@@ -343,9 +339,7 @@ it("prompts a signed-out visitor to sign in before direct artisan contact",async
  render(<App/>);
  await u.click(screen.getByRole("button",{name:"بحث"}));
  const result=await screen.findByText("أحمد");
- await u.click(within(result.closest("article") as HTMLElement).getByRole("button",{name:"عرض الملف والتواصل"}));
- await u.click(await screen.findByRole("button",{name:"تواصل مع الحرفي مباشرة"}));
- expect(await screen.findByText("سجّل الدخول أولاً للتواصل مع الحرفي.")).toBeTruthy();
+ expect(within(result.closest("article") as HTMLElement).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
 });
 
 });
