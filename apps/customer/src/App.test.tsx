@@ -166,6 +166,7 @@ it("adds and removes artisan favorites and hides/restores conversations",async()
   return {} as never;
  });
  render(<App/>);
+ await screen.findByRole("button",{name:"تسجيل الخروج"});
  await u.click(screen.getByRole("button",{name:"بحث"}));
  await screen.findByText("أحمد");
  await u.click(screen.getByRole("button",{name:"إضافة للمفضّلة"}));
@@ -246,6 +247,7 @@ it("loads the category-first discovery feed and handles search errors",async()=>
   return {} as never;
  });
  render(<App/>);
+ await screen.findByRole("button",{name:/كهرباء/});
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect(await screen.findByText("أحمد")).toBeTruthy();
  expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
