@@ -46,6 +46,8 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Require Firebase public key for Core authentication
+        run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Build the single AMAL Core entry interface
         run: pnpm --filter @amal/core build
       - name: Verify independent app destinations
