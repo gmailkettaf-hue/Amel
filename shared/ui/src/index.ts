@@ -413,8 +413,11 @@ export function EmailPasswordLogin(props: {
         const created = await firebaseRequest("accounts:signUp", {
           email: normalizedEmail, password, returnSecureToken: true,
         });
+        const profile = await firebaseRequest("accounts:update", {
+          idToken: created.idToken, displayName: displayName.trim(), returnSecureToken: true,
+        });
         await firebaseRequest("accounts:sendOobCode", {
-          requestType: "VERIFY_EMAIL", idToken: created.idToken,
+          requestType: "VERIFY_EMAIL", idToken: profile.idToken ?? created.idToken,
         });
         setMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني عبر رابط التفعيل، ثم سجّل الدخول.");
         setMode("login");
