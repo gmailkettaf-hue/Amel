@@ -115,6 +115,19 @@ describe("Artisan portfolio routes", () => {
     expect(audit.results.map(x => x.action)).toEqual(["hide", "restore", "delete"]);
   });
 
+  it("returns public follower counts for an approved artisan", async () => {
+    const initial = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    expect(initial.status).toBe(200);
+    expect((await initial.json() as { count: number }).count).toBe(0);
+    const followed = await send("/api/v1/reels/follow/artisan/" + artisanId, "POST", customerToken, {});
+    expect(followed.status).toBe(200);
+    const afterFollow = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    expect((await afterFollow.json() as { count: number }).count).toBe(1);
+    await send("/api/v1/reels/follow/artisan/" + artisanId, "DELETE", customerToken);
+    const afterUnfollow = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    expect((await afterUnfollow.json() as { count: number }).count).toBe(0);
+  });
+
   it("does not expose portfolio items of an unapproved artisan", async () => {
     await env.DB.prepare("UPDATE artisan_profiles SET approval_status='pending' WHERE user_id=?").bind(artisanId).run();
     expect((await send("/api/v1/artisans/" + artisanId + "/portfolio", "GET")).status).toBe(404);
