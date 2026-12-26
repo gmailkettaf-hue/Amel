@@ -134,7 +134,12 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
           SELECT 1 FROM artisan_portfolio_items i JOIN artisan_profiles p ON p.user_id=i.artisan_id
           JOIN users u ON u.id=p.user_id WHERE i.id=? AND i.status='active'
           AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
-        )`).bind(id, item.id, user.user.id, body, now, now, item.id),
+        )
+        AND NOT EXISTS(
+          SELECT 1 FROM artisan_portfolio_comments previous
+          WHERE previous.item_id=? AND previous.user_id=? AND previous.status='visible'
+          ORDER BY previous.created_at DESC LIMIT 1
+        )`).bind(id, item.id, user.user.id, body, now, now, item.id, item.id, user.user.id),
       c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=comment_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, item.id),
     ]);
     if (result[0].meta.changes !== 1) throw new NotFoundError("Portfolio item not found");
@@ -201,8 +206,8 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
       c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=MAX(0,comment_count+?),updated_at=? WHERE id=? AND changes()=1")
         .bind(delta, now, current.item_id),
       c.env.DB.prepare(`INSERT INTO artisan_portfolio_moderation_audit(id,comment_id,actor_id,action,reason,created_at)
-        SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM artisan_portfolio_comments WHERE id=? AND status=?)`)
-        .bind(ulid(), commentId, admin.user.id, input.action, input.reason ?? null, now, commentId, next),
+        SELECT ?,?,?,?,?,? WHERE changes()=1`)
+        .bind(ulid(), commentId, admin.user.id, input.action, input.reason ?? null, now),
     ]);
     if (result[0].meta.changes !== 1) throw new ConflictError("Comment status changed concurrently");
     return c.json({ id: commentId, status: next });
