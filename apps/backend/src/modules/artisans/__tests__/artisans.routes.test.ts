@@ -27,6 +27,13 @@ describe("Artisans routes", () => {
     token = (await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET)).token;
     adminToken = (await signAccessToken(adminId, ["admin"], workerEnv.JWT_SECRET)).token;
   });
+  it("accepts directory-backed IDs when resolving public artisan profiles", async () => {
+    const response = await app.request("/api/v1/artisans/directory-310-001/profile", {}, workerEnv);
+    // The test database has no such profile; 404 proves the public route accepts the non-ULID ID
+    // and reaches the profile lookup instead of rejecting the ID format.
+    expect(response.status).toBe(404);
+  });
+
   it("updates profile and rejects unpaired coordinates", async () => {
     const ok = await app.request("/api/v1/artisans/me", { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ bio: "Plumbing", yearsExperience: 8 }) }, workerEnv);
     expect(ok.status).toBe(200);
