@@ -1,19 +1,53 @@
-# Firebase Authentication configuration
+# Amal Authentication and Core Gateway
 
-Firebase Authentication is enabled for project `amal-production-518812`.
+Firebase Authentication is the identity provider for email/password registration, email verification, password reset, and Firebase-backed social identity. Amal remains authoritative for application accounts, roles, permissions, and sessions in Cloudflare D1.
 
-## Cloudflare Pages build variables
+## Firebase project
 
-Add the following **build-time** variable to every Pages project that builds an Amal frontend using `@amal/ui`:
+Project ID: `amal-production-518812`.
 
-- `VITE_FIREBASE_API_KEY`: the Web API key from Firebase Project settings → General → Your apps → Amal Core.
+Enable Email/Password in Firebase Authentication. Add `amal-core.pages.dev` to Firebase Authentication → Settings → Authorized domains. Configure the Firebase Web API key as a build-time variable on each Pages project that builds the shared authentication UI:
 
-Apply it to `amal-core`, `amal-customer`, `amal-artisan`, `amal-reels`, `amal-admin`, and `amal-advertising` where those apps use the shared email/password component. Trigger a new Pages build after saving the variable.
+- `VITE_FIREBASE_API_KEY`
+- `VITE_CORE_APP_URL=https://amal-core.pages.dev/`
 
-The Web API key is a public Firebase client configuration value; never place a service-account private key in a Vite variable.
+The Web API key is a public Firebase client configuration value. Do not place a service-account private key in a Vite variable.
 
-## Backend
+## Cloudflare Worker variables
 
-The Worker must run database migrations through `0037_firebase_auth.sql` before enabling the new endpoint. The endpoint verifies Firebase ID-token signatures against Google's Secure Token JWK set, validates the project audience/issuer and verified email claim, maps the Firebase UID to the existing D1 user, and issues an Amal session. New public registrations receive only the `customer` role. Other roles remain controlled by existing trusted admin workflows.
+Configure these Worker variables in staging and production:
 
-No production Worker deployment or D1 migration is performed by this change. Configure the variable and deploy the migration/Worker only after the pull request and CI are reviewed.
+- `FIREBASE_PROJECT_ID=amal-production-518812`
+- `FIREBASE_WEB_API_KEY`: the same Firebase Web API key used by the frontend. This key is used server-side only to call Firebase `accounts:lookup` and check account state, disabled status, email verification, and token revocation boundary.
+
+Do not configure or upload a Firebase service-account private key. The backend verifies Firebase ID-token signatures using Google's Secure Token JWK set and uses the public Web API key for account-status verification.
+
+## Authentication flow
+
+1. Users create an account or sign in at Amal Core.
+2. Email/password registration sends a Firebase email-verification message. The backend refuses to issue an Amal session until Firebase reports a verified email.
+3. The Worker verifies the ID-token signature, issuer, audience, subject, issue/expiry times, and verified email claim.
+4. The Worker calls Firebase `accounts:lookup` to reject deleted, disabled, unverified, or revoked Firebase identities.
+5. The Worker links the Firebase UID to the existing active Amal account by normalized email, or creates a new active account with the `customer` role only. It never accepts a role from the client.
+6. Amal issues its own access and refresh tokens. D1 remains the source of truth for account status, roles, and application permissions.
+7. When Core opens another Amal application, it issues a short-lived, one-time handoff code. The destination exchanges that code for a separate Amal session. The code is stored only as a hash, expires after 60 seconds, is bound to the destination origin, and can be consumed once.
+8. Authentication controls shown outside Core redirect users to Core. The child app restores its session through the one-time handoff.
+
+## Database migrations
+
+The feature adds:
+
+- `0037_firebase_auth.sql`: Firebase UID mapping.
+- `0038_firebase_auth_rate_limits.sql`: per-UID and per-IP Firebase sign-in rate limits.
+- `0039_auth_handoff.sql`: short-lived one-time Core-to-app handoff codes.
+
+Apply these migrations to staging first. Run the complete CI and staging end-to-end tests before considering production. Do not run production migrations or deploy the Worker until the pull request is approved.
+
+## Security behavior
+
+- New public accounts receive only `customer`.
+- Existing Amal roles and account states are preserved; pending or suspended accounts cannot be activated by Firebase sign-in.
+- A Firebase UID or email collision across different Amal accounts is rejected.
+- Handoff codes are origin-bound, one-time, hashed at rest, and short-lived.
+- Amal access tokens are short-lived; refresh sessions are stored and revocable in D1.
+- Firebase account status and revocation are checked when establishing a new Amal session. Existing Amal sessions remain governed by D1 session revocation and Amal account status.
