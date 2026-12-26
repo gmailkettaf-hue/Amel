@@ -8,6 +8,7 @@ import type { AppEnv } from "../../types";
 import { accountsAuth, createAdminManagedArtisan } from "../accounts";
 import { ulid } from "ulid";
 import { ArtisansService } from "./services/artisans.service";
+import { registerArtisanPortfolioRoutes } from "./portfolio.routes";
 import { artisanOfferingCreateSchema, artisanProfileUpdateSchema, artisanSearchSchema, type ArtisanOfferingCreateInput, type ArtisanProfileUpdateInput, type ArtisanSearchInput } from "./schema";
 function svc(c:Context<AppEnv>){return new ArtisansService(c.env.DB);}
 function idParam(c:Context<AppEnv>){return requireUlidParam(c, "id");}
@@ -77,4 +78,5 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
  app.get(base+"/offerings",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>c.json({offerings:await svc(c).listOfferings(c.get("auth").userId)}));
  app.post(base+"/offerings",auth,role,permission,validateInput(artisanOfferingCreateSchema),async c=>c.json(await svc(c).createOffering(c.get("auth").userId,c.get("validatedInput") as ArtisanOfferingCreateInput),201));
  app.delete(base+"/offerings/:id",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{await svc(c).deactivateOffering(c.get("auth").userId,idParam(c));return c.body(null,204);});
+ registerArtisanPortfolioRoutes(app);
 }
