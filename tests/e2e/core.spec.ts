@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 async function signInAsAdmin(page: import("@playwright/test").Page) {
-  await page.addInitScript(() => localStorage.setItem("amal.refresh.v1", "core-admin-refresh"));
+  await page.addInitScript(() => { localStorage.setItem("amal.refresh.v1", "core-admin-refresh"); localStorage.setItem("amal.core-gateway.v1", "1"); });
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/accounts/refresh")) {
