@@ -70,7 +70,10 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    void restoreSession().then(current => {
+    const restoreTimeout = new Promise<null>(resolve => {
+      window.setTimeout(() => resolve(null), 8000);
+    });
+    void Promise.race([restoreSession(), restoreTimeout]).then(current => {
       if (!active || !current) return;
       setSession(current);
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
