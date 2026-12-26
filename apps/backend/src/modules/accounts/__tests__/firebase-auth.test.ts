@@ -13,6 +13,7 @@ const workerEnv: Env = {
   FIREBASE_WEB_API_KEY: "test-firebase-web-api-key",
 };
 const meta = { ip: "198.51.100.25", userAgent: "AMAL Firebase tests" };
+let currentKid = "";
 
 function encodeBase64Url(value: string | Uint8Array): string {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
@@ -23,7 +24,7 @@ function encodeBase64Url(value: string | Uint8Array): string {
 
 async function createSignedToken(pair: CryptoKeyPair, overrides: Record<string, unknown> = {}) {
   const now = Math.floor(Date.now() / 1000);
-  const header = encodeBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "amal-firebase-test-key" }));
+  const header = encodeBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: currentKid }));
   const claims = {
     aud: workerEnv.FIREBASE_PROJECT_ID,
     iss: `https://securetoken.google.com/${workerEnv.FIREBASE_PROJECT_ID}`,
@@ -61,6 +62,7 @@ describe("Firebase Authentication bridge", () => {
     await clearDatabase();
     const publicExponent = new ArrayBuffer(3);
     new Uint8Array(publicExponent).set([1, 0, 1]);
+    currentKid = "amal-firebase-test-key-" + ulid();
     pair = await crypto.subtle.generateKey({
       name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent, hash: "SHA-256",
     } as unknown as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
