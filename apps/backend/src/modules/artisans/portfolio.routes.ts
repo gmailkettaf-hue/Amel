@@ -36,12 +36,13 @@ async function assertPublicItem(c: Context<AppEnv>, id: string) {
     SELECT i.id,i.artisan_id,i.like_count,i.comment_count
     FROM artisan_portfolio_items i
     JOIN artisan_profiles p ON p.user_id=i.artisan_id
-    JOIN users u ON u.id=p.user_id
-    WHERE i.id=? AND i.status='active' AND u.status='active'
+    WHERE i.id=? AND i.status='active'
       AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
     LIMIT 1
   `).bind(id).first<{ id: string; artisan_id: string; like_count: number; comment_count: number }>();
   if (!item) throw new NotFoundError("Portfolio item not found");
+  const artisanAccount = await getAccountById(c.env.DB, item.artisan_id);
+  if (!artisanAccount || artisanAccount.user.status !== "active") throw new NotFoundError("Portfolio item not found");
   return item;
 }
 
@@ -68,11 +69,12 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     const artisanId = c.req.param("id") ?? "";
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(artisanId)) throw new NotFoundError("Artisan not found");
     const profile = await c.env.DB.prepare(`
-      SELECT p.user_id FROM artisan_profiles p JOIN users u ON u.id=p.user_id
-      WHERE p.user_id=? AND u.status='active' AND p.approval_status='approved'
+      SELECT p.user_id FROM artisan_profiles p
+      WHERE p.user_id=? AND p.approval_status='approved'
         AND (p.is_available=1 OR p.is_showcase=1) LIMIT 1
     `).bind(artisanId).first<{ user_id: string }>();
-    if (!profile) throw new NotFoundError("Artisan not found");
+    const artisanAccount = await getAccountById(c.env.DB, artisanId);
+    if (!profile || !artisanAccount || artisanAccount.user.status !== "active") throw new NotFoundError("Artisan not found");
     const result = await c.env.DB.prepare(`
       SELECT id,artisan_id,media_type,media_url,position,like_count,comment_count,created_at
       FROM artisan_portfolio_items WHERE artisan_id=? AND status='active'
@@ -106,12 +108,16 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
   app.get("/api/v1/artisans/portfolio/:itemId/comments", validateInput(emptyInputSchema, "none"), async c => {
     const item = await assertPublicItem(c, itemId(c));
     const result = await c.env.DB.prepare(`
-      SELECT c.id,c.user_id,u.display_name,c.body,c.created_at
-      FROM artisan_portfolio_comments c JOIN users u ON u.id=c.user_id
-      WHERE c.item_id=? AND c.status='visible' AND u.status='active'
+      SELECT c.id,c.user_id,c.body,c.created_at
+      FROM artisan_portfolio_comments c
+      WHERE c.item_id=? AND c.status='visible'
       ORDER BY c.created_at DESC LIMIT 50
-    `).bind(item.id).all();
-    return c.json({ comments: result.results });
+    `).bind(item.id).all<{ id: string; user_id: string; body: string; created_at: number }>();
+    const comments = await Promise.all(result.results.map(async comment => {
+      const account = await getAccountById(c.env.DB, comment.user_id);
+      return account?.user.status === "active" ? { ...comment, display_name: account.user.display_name } : null;
+    }));
+    return c.json({ comments: comments.filter(Boolean) });
   });
 
   app.post("/api/v1/artisans/portfolio/:itemId/comments", auth, roles, interact, validateInput(commentSchema), async c => {
@@ -157,16 +163,19 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
 
   app.get("/api/v1/admin/artisan-portfolio/comments", auth, adminRole, moderate, validateInput(emptyInputSchema, "none"), async c => {
     const result = await c.env.DB.prepare(`
-      SELECT c.id,c.item_id,c.user_id,u.display_name,c.body,c.status,c.created_at,
+      SELECT c.id,c.item_id,c.user_id,c.body,c.status,c.created_at,
         i.artisan_id,p.display_name AS artisan_name
       FROM artisan_portfolio_comments c
-      JOIN users u ON u.id=c.user_id
       JOIN artisan_portfolio_items i ON i.id=c.item_id
       JOIN artisan_profiles p ON p.user_id=i.artisan_id
       WHERE c.status IN ('visible','hidden')
       ORDER BY c.created_at DESC LIMIT 100
-    `).all();
-    return c.json({ items: result.results });
+    `).all<{ id: string; item_id: string; user_id: string; body: string; status: "visible" | "hidden"; created_at: number; artisan_id: string; artisan_name: string }>();
+    const items = await Promise.all(result.results.map(async comment => {
+      const account = await getAccountById(c.env.DB, comment.user_id);
+      return account ? { ...comment, display_name: account.user.display_name } : { ...comment, display_name: "حساب غير متاح" };
+    }));
+    return c.json({ items });
   });
 
   app.patch("/api/v1/admin/artisan-portfolio/comments/:commentId", auth, adminRole, moderate, validateInput(moderationSchema), async c => {
