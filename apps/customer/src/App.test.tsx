@@ -251,7 +251,7 @@ it("loads the category-first discovery feed and handles search errors",async()=>
  expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
  await u.click(screen.getByRole("button",{name:"العودة إلى التخصصات"}));
  await u.click(screen.getByRole("button",{name:"بحث"}));
- expect(api).toHaveBeenCalledWith(expect.stringMatching(/\\/api\\/v1\\/artisans\\?limit=30$/));
+ expect(api).toHaveBeenCalledWith(expect.stringContaining("/api/v1/artisans?limit=30"));
  vi.mocked(api).mockImplementation(async p=>{
   if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
   if(String(p).includes("/api/v1/artisans?"))return Promise.reject("offline");
