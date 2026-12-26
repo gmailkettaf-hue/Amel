@@ -79,3 +79,18 @@
 .artisan-video-section h3{margin:0 0 12px;color:#254c3b;font-size:16px}
 .artisan-video-section video{display:block;width:100%;max-height:560px;border-radius:12px;background:#111}
 @media(max-width:650px){.artisan-portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+
+.artisan-portfolio-card{min-width:0;overflow:hidden;border:1px solid #edf0eb;border-radius:12px;background:#fff}
+.artisan-portfolio-card>.artisan-portfolio-item{border-radius:0}
+.artisan-portfolio-card>video{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#111}
+.portfolio-actions{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+.portfolio-actions button{font-size:12px;padding:7px 10px}
+.portfolio-actions .active{background:#eaf4eb;color:#286344}
+.portfolio-comments{padding:0 10px 12px}
+.portfolio-comment-list{display:grid;gap:8px;max-height:240px;overflow:auto}
+.portfolio-comment{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px;border-radius:8px;background:#f7faf5}
+.portfolio-comment p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.portfolio-comment .danger{flex:none}
+.portfolio-comments form{display:flex;gap:6px;margin-top:10px}
+.portfolio-comments input{min-width:0;flex:1;padding:9px;border:1px solid #dce5dc;border-radius:8px}
+.portfolio-comments .primary{flex:none}
