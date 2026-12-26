@@ -83,14 +83,22 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     try { target = new URL(body.targetUrl); }
     catch { return context.json({ message: "Invalid destination" }, 400); }
     const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
-    if (target.protocol !== "https:" || target.username || target.password || !allowedOrigins.includes(target.origin)) {
+    const localDevelopmentOrigin = context.env.APP_ENV === "dev" && target.protocol === "http:" &&
+      (target.hostname === "localhost" || target.hostname === "127.0.0.1");
+    if ((!localDevelopmentOrigin && (target.protocol !== "https:" || !allowedOrigins.includes(target.origin))) ||
+        target.username || target.password) {
       return context.json({ message: "Destination is not an approved Amal application" }, 403);
     }
     const code = createOpaqueToken();
     const now = Date.now();
-    await context.env.DB.prepare(
-      "INSERT INTO auth_handoff_codes (id, user_id, code_hash, target_origin, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(ulid(), context.get("auth").userId, await hashOpaqueToken(code), target.origin, now + 60_000, now).run();
+    await context.env.DB.prepare("DELETE FROM auth_handoff_codes WHERE expires_at <= ?").bind(now).run();
+    const issued = await context.env.DB.prepare(`
+      INSERT INTO auth_handoff_codes (id, user_id, code_hash, target_origin, expires_at, created_at)
+      SELECT ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM auth_handoff_codes WHERE user_id = ? AND created_at > ?) < 20
+    `).bind(ulid(), context.get("auth").userId, await hashOpaqueToken(code), target.origin, now + 60_000, now,
+      context.get("auth").userId, now - 60_000).run();
+    if ((issued.meta?.changes ?? 0) !== 1) return context.json({ message: "Too many application handoffs; try again shortly" }, 429);
     return context.json({ code, expiresAt: now + 60_000 }, 201);
   });
 
