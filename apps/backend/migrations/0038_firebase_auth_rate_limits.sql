@@ -8,3 +8,5 @@ CREATE INDEX IF NOT EXISTS idx_firebase_auth_attempts_uid_time
   ON firebase_auth_attempts(firebase_uid, attempted_at);
 CREATE INDEX IF NOT EXISTS idx_firebase_auth_attempts_ip_time
   ON firebase_auth_attempts(ip, attempted_at);
+CREATE INDEX IF NOT EXISTS idx_firebase_auth_attempts_time
+  ON firebase_auth_attempts(attempted_at);
