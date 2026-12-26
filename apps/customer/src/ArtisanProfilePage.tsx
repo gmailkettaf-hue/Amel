@@ -13,6 +13,8 @@ export default function ArtisanProfilePage() {
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [likedItemIds, setLikedItemIds] = useState<string[]>([]);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [isFollowing, setIsFollowing] = useState(false);
   const [comments, setComments] = useState<Record<string, PortfolioComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [session, setSession] = useState<AmalSession | null>(null);
@@ -28,6 +30,7 @@ export default function ArtisanProfilePage() {
     Promise.all([
       api<{ artisan: Artisan; offerings: Offering[] }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/profile`),
       api<{ items: PortfolioItem[] }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(() => ({ items: [] })),
+      api<{ count: number }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/followers/count`).catch(() => ({ count: 0 })),
       restoreSession().catch(() => null),
     ]).then(async ([profile, gallery, currentSession]) => {
       if (!active) return;
@@ -58,6 +61,19 @@ export default function ArtisanProfilePage() {
     } catch (e) {
       if (!isStaleSessionRequest(e)) setError(e instanceof Error ? e.message : "تعذر تحميل التعليقات");
     }
+  }
+
+  async function toggleFollow() {
+    if (!session) { setNotice("سجّل الدخول أولاً لمتابعة الحرفي."); return; }
+    if (!session.user.roles.includes("customer")) { setNotice("المتابعة متاحة من حساب الزبون."); return; }
+    setBusy(true); setError("");
+    try {
+      await api(`/api/v1/reels/follow/artisan/${encodeURIComponent(artisanId)}`, { method: isFollowing ? "DELETE" : "POST", ...(!isFollowing ? { body: "{}" } : {}) });
+      setIsFollowing(current => !current);
+      setFollowersCount(current => Math.max(0, current + (isFollowing ? -1 : 1)));
+    } catch (e) {
+      if (!isStaleSessionRequest(e)) setError(e instanceof Error ? e.message : "تعذرت متابعة الحرفي");
+    } finally { setBusy(false); }
   }
 
   async function toggleLike(item: PortfolioItem) {
