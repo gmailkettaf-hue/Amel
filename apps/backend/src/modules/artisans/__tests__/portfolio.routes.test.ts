@@ -116,15 +116,15 @@ describe("Artisan portfolio routes", () => {
   });
 
   it("returns public follower counts for an approved artisan", async () => {
-    const initial = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    const initial = await send("/api/v1/reels/followers/artisan/" + artisanId + "/count", "GET");
     expect(initial.status).toBe(200);
     expect((await initial.json() as { count: number }).count).toBe(0);
     const followed = await send("/api/v1/reels/follow/artisan/" + artisanId, "POST", customerToken, {});
     expect(followed.status).toBe(200);
-    const afterFollow = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    const afterFollow = await send("/api/v1/reels/followers/artisan/" + artisanId + "/count", "GET");
     expect((await afterFollow.json() as { count: number }).count).toBe(1);
     await send("/api/v1/reels/follow/artisan/" + artisanId, "DELETE", customerToken);
-    const afterUnfollow = await send("/api/v1/artisans/" + artisanId + "/followers/count", "GET");
+    const afterUnfollow = await send("/api/v1/reels/followers/artisan/" + artisanId + "/count", "GET");
     expect((await afterUnfollow.json() as { count: number }).count).toBe(0);
   });
 
