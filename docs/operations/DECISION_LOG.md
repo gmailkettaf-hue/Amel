@@ -13,7 +13,7 @@ This is the durable record of approved decisions and material changes. It comple
 | D-005 | Do not touch unrelated Worker `amel`; application Worker names are `amal-backend` and `amal-backend-staging`. | Safe repair blueprint and environment inventory | Safety invariant; verify names before deployment |
 | D-006 | Keep OTP registration fail-closed in production until a real Algeria-capable provider, rate controls and delivery evidence are implemented. | ADR-002 and safe repair blueprint | Release gate |
 | D-007 | Preserve the Cron-inline outbox model unless measured evidence and a superseding ADR justify a change. | ADR-003 and safe repair blueprint | Current architecture decision |
-| D-008 | Do not implement media uploads/R2 ad hoc; first approve a media architecture ADR covering upload, scanning, transcoding, moderation, delivery, deletion and retention. | ADR-005 and safe repair blueprint | Required prerequisite |
+| D-008 | Do not implement media uploads/R2 ad hoc; first approve a media architecture ADR covering upload, scanning, transcoding, moderation, delivery, deletion and retention. | Original ADR-005 | Superseded by D-016; historical guardrail retained |
 
 ## Change-control rules
 
@@ -117,3 +117,14 @@ This entry resolves stale historical descriptions without deleting their history
 - **Behavior:** each attempt is provisionally unsuccessful until credential verification marks it successful. Consequently, a burst of more than five simultaneous valid logins for one account may be temporarily throttled while successful attempts finish; this conservative behavior is explicit and should be measured in authorized concurrency tests.
 - **Schema:** no migration required. Regression coverage was added for six concurrent failed attempts from distinct IPs; it has not been run under the active check hold.
 - **Status:** source committed and re-fetched; runtime correctness remains unverified pending release of the test hold.
+
+
+## Provider-neutral media preparation — 2026-12-26
+
+| ID | Decision | Authority / evidence | Status |
+|---|---|---|---|
+| D-016 | Prepare provider-neutral artisan media UI/contracts for up to 15 portfolio images and one active free Reel. No storage provider has been selected. R2 is a likely candidate only; do not provision resources, add credentials/bindings, activate Mux, or enable uploads. Real upload remains fail-closed until a provider and full lifecycle are separately approved and verified. | Explicit user approval on 2026-12-26; superseding ADR-005 | Approved preparation only |
+
+- Existing static portfolio items and interactions remain intact; portfolio video items are distinct from Reels.
+- Future integration must enforce ownership, validation, moderation, delivery, deletion/retention, quotas and cost ceilings server-side.
+- This decision authorizes source preparation only. No production D1 migration, Cloudflare resource, secret, provider API, deployment, or paid service is authorized.
