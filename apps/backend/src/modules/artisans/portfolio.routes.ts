@@ -6,7 +6,6 @@ import { ArtisanPortfolioService } from "./services/portfolio.service";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
-import { ReelsService } from "../reels";
 
 const commentSchema = z.object({ body: z.string().trim().min(1).max(1000) }).strict();
 const moderationSchema = z.object({
@@ -55,17 +54,6 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
   const manageProfile = accountsAuth.requirePermission("artisans:profile:manage");
   const adminRole = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
-
-  app.get("/api/v1/artisans/:id/followers/count", validateInput(emptyInputSchema, "none"), async c => {
-    const artisanId = c.req.param("id") ?? "";
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(artisanId)) throw new NotFoundError("Artisan not found");
-    const profile = await c.env.DB.prepare("SELECT user_id FROM artisan_profiles WHERE user_id=? AND approval_status='approved' AND (is_available=1 OR is_showcase=1) LIMIT 1")
-      .bind(artisanId).first<{ user_id: string }>();
-    const account = profile ? await getAccountById(c.env.DB, artisanId) : null;
-    if (!profile || !account || account.user.status !== "active") throw new NotFoundError("Artisan not found");
-    const count = await new ReelsService(c.env.DB).countFollowers("artisan", artisanId);
-    return c.json({ count });
-  });
 
   app.get("/api/v1/artisans/me/portfolio", auth, artisanRole, manageProfile, validateInput(emptyInputSchema, "none"), async c => {
     const user = await activeAccount(c);
