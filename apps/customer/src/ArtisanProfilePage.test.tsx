@@ -15,7 +15,7 @@ const session: AmalSession = {
   refreshToken: "refresh",
   tokenType: "Bearer",
   expiresIn: 900,
-  user: { id: "customer-1", phone: null, displayName: "زبون", roles: ["customer"] },
+  user: { id: "customer-1", phone: "0550000000", displayName: "زبون", roles: ["customer"] },
 };
 
 function renderProfile() {
