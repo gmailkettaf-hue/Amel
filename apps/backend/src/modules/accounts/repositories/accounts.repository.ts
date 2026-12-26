@@ -1,4 +1,5 @@
 import { ulid } from "ulid";
+import { ConflictError } from "@amal/errors";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
 
 export interface AccountRow {
@@ -93,7 +94,7 @@ export class AccountsRepository {
 
   async createAdminManagedArtisan(input: { id: string; displayName: string; commune: string; addressText: string | null; bio: string | null; yearsExperience: number; email?: string | null; passwordHash?: string | null; now: number }): Promise<void> {
     if (input.email && await this.findUserByEmail(input.email)) {
-      throw new Error("An account with this email already exists");
+      throw new ConflictError("An account with this email already exists");
     }
     const statements = [
       this.db.prepare("INSERT INTO users (id, phone_legacy, phone, display_name, status, created_at, updated_at, email) VALUES (?, ?, NULL, ?, 'active', ?, ?, ?)")
