@@ -77,6 +77,73 @@ describe("public artisan profile page", () => {
     expect(screen.getByRole("link", { name: "الانتقال لتسجيل الدخول" }).getAttribute("href")).toBe("/#account");
   });
 
+
+  it("renders a non-showcase artisan without a bio or services and omits the showcase gallery", async () => {
+    vi.mocked(api).mockResolvedValue({
+      artisan: {
+        user_id: "artisan-2",
+        display_name: "",
+        bio: null,
+        commune: "العلمة",
+        years_experience: 0,
+        is_available: 0,
+        is_showcase: 0,
+      },
+      offerings: [],
+    } as never);
+    render(
+      <MemoryRouter initialEntries={["/artisans/artisan-2"]}>
+        <Routes><Route path="/artisans/:artisanId" element={<ArtisanProfilePage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("لم يضف الحرفي نبذة تعريفية بعد.")).toBeTruthy();
+    expect(screen.getByText("لا توجد خدمات منشورة حالياً.")).toBeTruthy();
+    expect(screen.getByText("غير متاح حالياً")).toBeTruthy();
+    expect(screen.queryByText("معرض الأعمال")).toBeNull();
+  });
+
+  it("shows a profile loading error returned by the API", async () => {
+    vi.mocked(api).mockRejectedValueOnce(new Error("profile unavailable"));
+    renderProfile();
+    expect(await screen.findByText("profile unavailable")).toBeTruthy();
+  });
+
+  it("rejects direct contact from a non-customer account", async () => {
+    vi.mocked(restoreSession).mockResolvedValue({
+      ...session,
+      user: { ...session.user, roles: ["artisan"] },
+    });
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    fireEvent.click(screen.getByRole("button", { name: "تواصل مع الحرفي مباشرة" }));
+    expect(await screen.findByText("يجب استخدام حساب زبون لبدء المحادثة.")).toBeTruthy();
+  });
+
+  it("shows a direct-conversation API error", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (String(path).endsWith("/profile")) {
+        return {
+          artisan: {
+            user_id: "directory-310-001",
+            display_name: "أحمد",
+            bio: "أعمال الدهان",
+            commune: "سطيف",
+            years_experience: 8,
+            is_available: 1,
+            is_showcase: 0,
+          },
+          offerings: [],
+        } as never;
+      }
+      throw new Error("conversation unavailable");
+    });
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    fireEvent.click(screen.getByRole("button", { name: "تواصل مع الحرفي مباشرة" }));
+    expect(await screen.findByText("conversation unavailable")).toBeTruthy();
+  });
+
   it("creates a direct conversation for an authenticated customer", async () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     renderProfile();
