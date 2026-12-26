@@ -102,6 +102,26 @@ describe("public artisan profile page", () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/portfolio-310-001-01/comments", { method: "POST", body: JSON.stringify({ body: "عمل رائع" }) }));
   });
 
+  it("shows follower count and lets a customer follow and unfollow an artisan", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (String(path).endsWith("/followers/count")) return { count: 12 } as never;
+      if (String(path) === "/api/v1/reels/following") return { items: [] } as never;
+      if (String(path) === "/api/v1/reels/follow/artisan/directory-310-001" && options?.method === "POST") return { following: true } as never;
+      if (String(path) === "/api/v1/reels/follow/artisan/directory-310-001" && options?.method === "DELETE") return { following: false, changed: true } as never;
+      return {} as never;
+    });
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    expect(screen.getByText("12 متابع")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "متابعة الحرفي" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/reels/follow/artisan/directory-310-001", { method: "POST", body: "{}" }));
+    expect(await screen.findByText("13 متابع")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "إلغاء المتابعة" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/reels/follow/artisan/directory-310-001", { method: "DELETE" }));
+    expect(await screen.findByText("12 متابع")).toBeTruthy();
+  });
+
   it("asks signed-out visitors to sign in before starting a conversation", async () => {
     renderProfile();
     await screen.findByRole("heading", { name: "أحمد" });
