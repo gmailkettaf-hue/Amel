@@ -99,3 +99,21 @@
 
 .artisan-social-summary{display:flex;align-items:center;gap:12px;margin-top:12px;color:#52645a;font-size:14px}
 .artisan-social-summary .ghost{padding:7px 12px;font-size:13px}
+
+
+/* Artisan directory: two large category cards per row */
+.category-directory{padding-top:22px}
+.category-directory>.section-head{margin-bottom:20px}
+.category-directory>.section-head h2{margin:5px 0;font-size:clamp(24px,3vw,30px);color:#173f34}
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.category-tile{display:flex;align-items:center;gap:16px;min-height:112px;padding:20px 22px;border:1px solid #e0e9df;border-radius:15px;background:#fff;color:#173f34;text-align:right;cursor:pointer;box-shadow:0 5px 18px #173f3408;transition:transform .18s,border-color .18s,box-shadow .18s}
+.category-tile:hover{transform:translateY(-2px);border-color:#9bb6a1;box-shadow:0 10px 26px #173f3412}
+.category-tile-symbol{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border-radius:14px;background:#e5eee5;color:#174b3c;font-size:25px;font-weight:800}
+.category-tile-symbol.category-1{background:#f4ead8;color:#a66f2c}.category-tile-symbol.category-2{background:#e9e4f2;color:#6b5594}.category-tile-symbol.category-3{background:#e2edf0;color:#456b7a}.category-tile-symbol.category-4{background:#f1e4e1;color:#985f4d}
+.category-tile-copy{display:grid;gap:6px;min-width:0}
+.category-tile-copy strong{font-size:17px}
+.category-tile-copy small{font-size:12px;color:#7b897f}
+.category-tile-arrow{margin-inline-start:auto;font-size:23px;color:#9a7848}
+.category-results-head{align-items:center}
+.category-results-head .ghost{white-space:nowrap}
+@media(max-width:600px){.category-grid{gap:10px}.category-tile{min-height:94px;padding:13px 11px;gap:10px}.category-tile-symbol{width:44px;height:44px;flex-basis:44px;border-radius:11px;font-size:20px}.category-tile-copy strong{font-size:14px}.category-tile-copy small{font-size:10px}.category-results-head{align-items:flex-start;flex-direction:column}.category-results-head .ghost{width:100%}}
