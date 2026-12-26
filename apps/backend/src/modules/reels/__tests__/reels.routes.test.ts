@@ -60,6 +60,7 @@ describe("Reels HTTP routes", () => {
         .bind(adminId, "+21355" + adminId.slice(-8), "Reels Admin", now, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',?)").bind(customerId, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(artisanId, now),
+      env.DB.prepare("INSERT OR IGNORE INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,'Reels Artisan','سطيف',?,?)").bind(artisanId, now, now),
       env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?").bind(artisanId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'admin',?)").bind(adminId, now),
       env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'ready',?,?)")
