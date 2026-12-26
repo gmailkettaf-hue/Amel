@@ -75,22 +75,57 @@ jobs:
         run: |
           set -Eeuo pipefail
           base="$PAGES_DEPLOY_URL"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$base/" -o "$RUNNER_TEMP/amal-core.html"
-          grep -q "أمال" "$RUNNER_TEMP/amal-core.html"
+
+          fetch_and_report() {
+            local url="$1"
+            local label="$2"
+            local headers="$RUNNER_TEMP/http-headers.txt"
+            local body="$RUNNER_TEMP/http-body.txt"
+            local status="000"
+            local curl_exit=0
+            : > "$headers"
+            : > "$body"
+            status="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$url")" || curl_exit=$?
+            echo "::group::HTTP diagnostic: $label"
+            echo "URL: $url"
+            echo "HTTP status: $status"
+            echo "curl exit code: $curl_exit"
+            echo "--- Response headers ---"
+            sed -n '1,40p' "$headers" || true
+            echo "--- Response body (first 40 lines) ---"
+            sed -n '1,40p' "$body" || true
+            echo "::endgroup::"
+            [[ "$curl_exit" -eq 0 && "$status" == "200" && -s "$body" ]]
+          }
+
+          fetch_and_report "$base/" "Core homepage"
+          grep -q "أمال" "$RUNNER_TEMP/http-body.txt"
+          cp "$RUNNER_TEMP/http-body.txt" "$RUNNER_TEMP/amal-core.html"
           JS_PATH="$(sed -nE 's/.*src="([^"]+\.js)".*/\1/p' "$RUNNER_TEMP/amal-core.html" | head -n1)"
           CSS_PATH="$(sed -nE 's/.*href="([^"]+\.css)".*/\1/p' "$RUNNER_TEMP/amal-core.html" | head -n1)"
           test -n "$JS_PATH"
           test -n "$CSS_PATH"
-          curl --fail --silent --show-error "$base$JS_PATH" -o "$RUNNER_TEMP/amal-core.js"
-          curl --fail --silent --show-error "$base$CSS_PATH" -o "$RUNNER_TEMP/amal-core.css"
+          fetch_and_report "$base$JS_PATH" "Core JavaScript bundle"
+          cp "$RUNNER_TEMP/http-body.txt" "$RUNNER_TEMP/amal-core.js"
+          fetch_and_report "$base$CSS_PATH" "Core CSS bundle"
+          cp "$RUNNER_TEMP/http-body.txt" "$RUNNER_TEMP/amal-core.css"
           test -s "$RUNNER_TEMP/amal-core.js"
           test -s "$RUNNER_TEMP/amal-core.css"
+
+          failures=0
           for file in pricing.html terms.html privacy.html refunds.html legal.css; do
-            echo "Checking $base/$file"
-            curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$base/$file" -o "$RUNNER_TEMP/$file"
-            test -s "$RUNNER_TEMP/$file"
-            if [[ "$file" == *.html ]]; then
-              grep -qi "<html" "$RUNNER_TEMP/$file"
+            if fetch_and_report "$base/$file" "$file"; then
+              if [[ "$file" == *.html ]] && ! grep -qi "<html" "$RUNNER_TEMP/http-body.txt"; then
+                echo "::error::HTTP 200 but $file does not contain an HTML document."
+                failures=$((failures + 1))
+              fi
+            else
+              echo "::error::Failed HTTP/content verification for $file."
+              failures=$((failures + 1))
             fi
           done
+          if [[ "$failures" -ne 0 ]]; then
+            echo "::error::$failures deployed legal asset(s) failed verification. See HTTP diagnostics above."
+            exit 1
+          fi
           echo "Verified immutable Pages deployment, Core entry, bundles, all four legal pages, and legal stylesheet."
