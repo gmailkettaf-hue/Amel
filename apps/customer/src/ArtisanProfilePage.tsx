@@ -1,5 +1,5 @@
 import { useEffect,useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api, isStaleSessionRequest, restoreSession } from "@amal/ui";
 
 type Artisan = { user_id:string; display_name:string; bio:string|null; commune:string; years_experience:number; is_available:number; is_showcase:number };
@@ -26,7 +26,6 @@ const portfolioVideo = "/artisans/artisan-001/videos/AQPLAlfMlLVlj46TjSg6Jl6IpGN
 
 export default function ArtisanProfilePage(){
  const {artisanId=""}=useParams();
- const navigate=useNavigate();
  const [artisan,setArtisan]=useState<Artisan|null>(null);
  const [offerings,setOfferings]=useState<Offering[]>([]);
  const [loading,setLoading]=useState(true);
