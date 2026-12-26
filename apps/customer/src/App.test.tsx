@@ -235,7 +235,7 @@ render(<App/>);
 expect((await screen.findAllByText("تعذر تحميل طلباتك")).length).toBeGreaterThan(0);
 });
 
-it("loads the discovery feed and exercises category shortcuts and errors",async()=>{
+it("loads the category-first discovery feed and handles search errors",async()=>{
  const u=userEvent.setup();
  const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
  const artisanWithoutDescription={...artisan,user_id:"a2",display_name:"علي",offering_id:"o2",description:null};
@@ -246,15 +246,12 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
   return {} as never;
  });
  render(<App/>);
- expect(await screen.findByText("أحمد")).toBeTruthy();
- await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");
- await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect(await screen.findByText("أحمد")).toBeTruthy();
  expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
- await u.clear(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}));
- await u.clear(screen.getByRole("textbox",{name:"البلدية"}));
- await u.click(screen.getByRole("button",{name:"كل التخصصات"}));
- expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
+ await u.click(screen.getByRole("button",{name:"العودة إلى التخصصات"}));
+ await u.click(screen.getByRole("button",{name:"بحث"}));
+ expect(api).toHaveBeenCalledWith(expect.stringMatching(/\\/api\\/v1\\/artisans\\?limit=30$/));
  vi.mocked(api).mockImplementation(async p=>{
   if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
   if(String(p).includes("/api/v1/artisans?"))return Promise.reject("offline");
@@ -262,6 +259,7 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  });
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect((await screen.findAllByText("تعذر تحميل التخصص")).length).toBeGreaterThan(0);
+ await u.click(screen.getByRole("button",{name:"العودة إلى التخصصات"}));
  vi.mocked(api).mockRejectedValue(new Error("category unavailable"));
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect((await screen.findAllByText("category unavailable")).length).toBeGreaterThan(0);
