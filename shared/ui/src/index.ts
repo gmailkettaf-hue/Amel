@@ -13,12 +13,13 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
+const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
 const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
 export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
-export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ } }
+export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
 export async function restoreSession(): Promise<AmalSession | null> {
   if (typeof window !== "undefined") {
@@ -38,10 +39,20 @@ export async function restoreSession(): Promise<AmalSession | null> {
       if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
       const session = await response.json() as AmalSession;
       setSession(session);
+      try { localStorage.setItem(CORE_GATEWAY_KEY, "1"); } catch { /* storage may be unavailable */ }
       return session;
     }
   }
   const token = getRefreshToken();
+  if (token && !isCoreAuthHost()) {
+    let gatewaySession = false;
+    try { gatewaySession = localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { /* storage may be unavailable */ }
+    if (!gatewaySession) {
+      clearSession();
+      redirectToCoreAuth();
+      return null;
+    }
+  }
   if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
