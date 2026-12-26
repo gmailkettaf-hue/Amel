@@ -131,6 +131,8 @@ describe("Artisan portfolio routes", () => {
   it("does not expose portfolio items of an unapproved artisan", async () => {
     await env.DB.prepare("UPDATE artisan_profiles SET approval_status='pending' WHERE user_id=?").bind(artisanId).run();
     expect((await send("/api/v1/artisans/" + artisanId + "/portfolio", "GET")).status).toBe(404);
+    expect((await send("/api/v1/reels/followers/artisan/" + artisanId + "/count", "GET")).status).toBe(404);
+    expect((await send("/api/v1/reels/follow/artisan/" + artisanId, "POST", customerToken, {})).status).toBe(404);
     expect((await send("/api/v1/artisans/portfolio/" + itemId + "/like", "POST", customerToken, {})).status).toBe(404);
   });
 });
