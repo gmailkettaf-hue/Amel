@@ -142,7 +142,12 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
         )`).bind(id, item.id, user.user.id, body, now, now, item.id, item.id, user.user.id, body),
       c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=comment_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, item.id),
     ]);
-    if (result[0].meta.changes !== 1) throw new NotFoundError("Portfolio item not found");
+    if (result[0].meta.changes !== 1) {
+      const latest = await c.env.DB.prepare("SELECT body FROM artisan_portfolio_comments WHERE item_id=? AND user_id=? AND status='visible' ORDER BY created_at DESC LIMIT 1")
+        .bind(item.id, user.user.id).first<{ body: string }>();
+      if (latest?.body === body) throw new ConflictError("Repeated consecutive comments are not allowed");
+      throw new NotFoundError("Portfolio item not found");
+    }
     return c.json({ id }, 201);
   });
 
