@@ -1,7 +1,8 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 
-import { emptyInputSchema } from "@amal/schemas";
+import { emptyInputSchema, passwordSchema, emailSchema } from "@amal/schemas";
+import { hashPassword } from "../accounts/services/crypto";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, createAdminManagedArtisan } from "../accounts";
@@ -16,8 +17,10 @@ const adminArtisanCreateSchema=z.object({
  commune:z.string().trim().min(2).max(100),
  addressText:z.string().trim().max(250).nullable().optional(),
  yearsExperience:z.number().int().min(0).max(60).default(0),
+ email:emailSchema.optional(),
+ password:passwordSchema.optional(),
  initialOffering:artisanOfferingCreateSchema.optional(),
-}).strict();
+}).strict().refine(value => Boolean(value.email) === Boolean(value.password), { message: "Email and password must be provided together", path: ["email"] });
 const artisanReviewSchema=z.object({decision:z.enum(["approve","reject"]),reason:z.string().trim().min(5).max(500).optional()}).strict().superRefine((value,context)=>{if(value.decision==="reject"&&!value.reason)context.addIssue({code:z.ZodIssueCode.custom,path:["reason"],message:"A rejection reason is required"});});
 export function registerArtisanRoutes(app:Hono<AppEnv>){
   app.get("/api/v1/artisans", validateInput(artisanSearchSchema, "query"), async c => {
@@ -51,7 +54,7 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
  app.post("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(adminArtisanCreateSchema),async c=>{
   const input=c.get("validatedInput") as z.infer<typeof adminArtisanCreateSchema>;
   const userId=ulid(),now=Date.now();
-  await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,commune:input.commune,addressText:input.addressText??null,bio:input.bio??null,yearsExperience:input.yearsExperience,now});
+  await createAdminManagedArtisan(c.env.DB,{id:userId,displayName:input.displayName,commune:input.commune,addressText:input.addressText??null,bio:input.bio??null,yearsExperience:input.yearsExperience,email:input.email??null,passwordHash:input.password?await hashPassword(input.password,c.env.AUTH_PEPPER):null,now});
   if(input.initialOffering)await svc(c).createOffering(userId,input.initialOffering);
   return c.json({userId,approvalStatus:"pending"},201);
  });
