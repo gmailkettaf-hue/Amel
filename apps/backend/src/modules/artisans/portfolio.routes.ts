@@ -54,6 +54,16 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
   const adminRole = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
+  app.get("/api/v1/artisans/me/portfolio", auth, artisanRole, manageProfile, validateInput(emptyInputSchema, "none"), async c => {
+    const user = await activeAccount(c);
+    const result = await c.env.DB.prepare(`
+      SELECT id,artisan_id,media_type,media_url,position,status,like_count,comment_count,created_at
+      FROM artisan_portfolio_items WHERE artisan_id=? AND status!='deleted'
+      ORDER BY position ASC,created_at ASC LIMIT 100
+    `).bind(user.user.id).all();
+    return c.json({ items: result.results });
+  });
+
   app.get("/api/v1/artisans/:id/portfolio", validateInput(emptyInputSchema, "none"), async c => {
     const artisanId = c.req.param("id") ?? "";
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(artisanId)) throw new NotFoundError("Artisan not found");
