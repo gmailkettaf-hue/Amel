@@ -27,8 +27,12 @@ export default function App() {
       const destination = new URL(destinationUrl);
       const targetEntry = appEntries.find(entry => {
         if (!entry.href) return false;
-        try { return new URL(entry.href, window.location.href).origin === destination.origin; }
-        catch { return false; }
+        try {
+          const configured = new URL(entry.href, window.location.href);
+          const basePath = configured.pathname.endsWith("/") ? configured.pathname : `${configured.pathname}/`;
+          return configured.origin === destination.origin &&
+            (destination.pathname === configured.pathname || destination.pathname.startsWith(basePath));
+        } catch { return false; }
       });
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
