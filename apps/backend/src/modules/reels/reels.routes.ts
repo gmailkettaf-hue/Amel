@@ -26,7 +26,8 @@ async function ensureOwner(c:Context<AppEnv>,id:string){
 async function assertFollowTarget(c:Context<AppEnv>,type:ReelPublisherType,publisherId:string){
  if(type==="artisan"){
   const target=await getAccountById(c.env.DB,publisherId);
-  if(!target||target.user.status!=="active"||!target.roles.includes("artisan")||!await getArtisanProfile(c.env.DB,publisherId))throw new NotFoundError("Publisher not found");
+  const profile=await getArtisanProfile(c.env.DB,publisherId);
+  if(!target||target.user.status!=="active"||!target.roles.includes("artisan")||!profile||profile.approval_status!=="approved"||(!profile.is_available&&!profile.is_showcase))throw new NotFoundError("Publisher not found");
   return;
  }
  const target=await getAccountById(c.env.DB,publisherId);
@@ -41,6 +42,12 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+String(last.reel_id):null});
  });
  app.get("/api/v1/reels/following",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
+ app.get("/api/v1/reels/followers/artisan/:id/count",validateInput(emptyInputSchema,"none"),async c=>{
+  const id=c.req.param("id")??"";
+  if(!validPublisherId(id))throw new NotFoundError("Publisher not found");
+  await assertFollowTarget(c,"artisan",id);
+  return c.json({count:await service(c).countFollowers("artisan",id)});
+ });
  app.get("/api/v1/reels/:id",validateInput(emptyInputSchema,"none"),async c=>{const r=await service(c).getPublic(reelId(c));if(!r)throw new NotFoundError("Reel not found");return c.json({reel:r});});
  app.get("/api/v1/reels/:id/comments",validateInput(emptyInputSchema,"none"),async c=>{const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({comments:await service(c).listComments(id)});});
  app.post("/api/v1/reels/drafts",auth,publisher,publish,validateInput(reelDraftSchema),async c=>{
