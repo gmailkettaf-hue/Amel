@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { z } from "zod";
 
 import {
   blockUserSchema,
@@ -22,6 +23,8 @@ import { SocialAuthService } from "./services/social-auth.service";
 import { FirebaseAuthService } from "./services/firebase-auth.service";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./services/crypto";
 import { ulid } from "ulid";
+
+const authHandoffSchema = z.object({ targetUrl: z.string().url().max(2048) }).strict();
 
 function requestMeta(context: Context<AppEnv>) {
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
@@ -72,16 +75,15 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     return context.json(result, 200);
   });
 
-  app.post(`${base}/handoff`, accountsAuth.requireAuth(), async context => {
-    let body: { targetUrl?: unknown };
-    try { body = await context.req.json() as { targetUrl?: unknown }; }
-    catch { return context.json({ message: "Invalid request body" }, 400); }
-    if (typeof body.targetUrl !== "string" || body.targetUrl.length > 2048) {
-      return context.json({ message: "A valid destination is required" }, 400);
-    }
-    let target: URL;
-    try { target = new URL(body.targetUrl); }
-    catch { return context.json({ message: "Invalid destination" }, 400); }
+  app.post(
+    `${base}/handoff`,
+    accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]),
+    accountsAuth.requirePermission("auth:handoff"),
+    validateInput(authHandoffSchema),
+    async context => {
+    const body = context.get("validatedInput") as { targetUrl: string };
+    const target = new URL(body.targetUrl);
     const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
     const localDevelopmentOrigin = context.env.APP_ENV === "dev" && target.protocol === "http:" &&
       (target.hostname === "localhost" || target.hostname === "127.0.0.1");
