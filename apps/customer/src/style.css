@@ -94,3 +94,5 @@
 .portfolio-comments form{display:flex;gap:6px;margin-top:10px}
 .portfolio-comments input{min-width:0;flex:1;padding:9px;border:1px solid #dce5dc;border-radius:8px}
 .portfolio-comments .primary{flex:none}
+
+.artisan-profile-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.artisan-followers{margin:8px 0 0;color:#64746a;font-size:14px}
