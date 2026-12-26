@@ -19,7 +19,7 @@ The Web API key is a public Firebase client configuration value. Do not place a 
 
 Configure these Worker variables in staging and production:
 
-- `FIREBASE_PROJECT_ID=amal-production-518812` (pinned in `apps/backend/wrangler.toml` for staging and production)
+- `FIREBASE_PROJECT_ID=amal-production-518812` (configured as a Worker secret in staging and production)
 - `FIREBASE_WEB_API_KEY`: the same Firebase Web API key used by the frontend. This key is used server-side only to call Firebase `accounts:lookup` and check account state, disabled status, email verification, and token revocation boundary.
 
 Do not configure or upload a Firebase service-account private key. The backend verifies Firebase ID-token signatures using Google's Secure Token JWK set and uses the public Web API key for account-status verification.
