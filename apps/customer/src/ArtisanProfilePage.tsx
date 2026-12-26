@@ -5,6 +5,25 @@ import { api, isStaleSessionRequest, restoreSession } from "@amal/ui";
 type Artisan = { user_id:string; display_name:string; bio:string|null; commune:string; years_experience:number; is_available:number; is_showcase:number };
 type Offering = { offering_id:string; title:string; description:string|null; price_min:number|null; price_max:number|null; price_type:string };
 
+const portfolioImages = [
+  "/artisans/artisan-001/63a4706d54bda.jpg",
+  "/artisans/artisan-001/930baa9d31d81a530e96edc9edf87422.jpg",
+  "/artisans/artisan-001/images%20(1).jpeg",
+  "/artisans/artisan-001/images%20(2).jpeg",
+  "/artisans/artisan-001/images%20(3).jpeg",
+  "/artisans/artisan-001/images%20(4).jpeg",
+  "/artisans/artisan-001/images%20(5).jpeg",
+  "/artisans/artisan-001/images%20(6).jpeg",
+  "/artisans/artisan-001/images%20(7).jpeg",
+  "/artisans/artisan-001/images%20(8).jpeg",
+  "/artisans/artisan-001/images%20(9).jpeg",
+  "/artisans/artisan-001/images%20(10).jpeg",
+  "/artisans/artisan-001/images%20(11).jpeg",
+  "/artisans/artisan-001/images.jpeg",
+  "/artisans/artisan-001/%D8%AF%D9%87%D8%A7%D9%86%D8%A7%D8%AA-%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83.webp"
+];
+const portfolioVideo = "/artisans/artisan-001/videos/AQPLAlfMlLVlj46TjSg6Jl6IpGN79gRMNTDXhS5dPrQWpD0ccafo3mW_9GqcNFjc6dmaL5AGZ5np3IMTh2OOExE1BDEkcZD6skEIGdTNYlaLdw.mp4";
+
 export default function ArtisanProfilePage(){
  const {artisanId=""}=useParams();
  const navigate=useNavigate();
@@ -50,7 +69,7 @@ export default function ArtisanProfilePage(){
     {notice&&<p className="notice" role="status">{notice}{notice.includes("سجّل الدخول")&&<> <Link to="/#account">الانتقال لتسجيل الدخول</Link></>}</p>}
     <section className="artisan-profile-section"><span className="eyebrow">نبذة تعريفية</span><h2>عن الحرفي</h2><p className="artisan-bio">{artisan.bio||"لم يضف الحرفي نبذة تعريفية بعد."}</p></section>
     <section className="artisan-profile-section"><span className="eyebrow">الخدمات</span><h2>الخدمات والأسعار</h2>{offerings.length?<div className="artisan-offerings">{offerings.map(item=><article className="artisan-offering" key={item.offering_id}><div><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}</div><strong>{item.price_min!=null?(item.price_max!=null&&item.price_max!==item.price_min?`${item.price_min} – ${item.price_max} دج`:`ابتداءً من ${item.price_min} دج`):"السعر بالاتفاق"}</strong></article>)}</div>:<p className="muted">لا توجد خدمات منشورة حالياً.</p>}</section>
-    <section className="artisan-profile-section portfolio-placeholder"><span className="eyebrow">معرض الأعمال</span><h2>أعمال الحرفي</h2><p>سيظهر هنا ألبوم صور أعمال الحرفي ومقاطع الفيديو بعد استكمال مرحلة الوسائط.</p></section>
+    <section className="artisan-profile-section artisan-portfolio"><span className="eyebrow">معرض الأعمال</span><h2>أعمال الحرفي</h2><p className="portfolio-count">{portfolioImages.length} صورة · فيديو واحد</p><div className="artisan-portfolio-grid">{portfolioImages.map((src,index)=><a className="artisan-portfolio-item" href={src} target="_blank" rel="noreferrer" key={src}><img src={src} alt={`عمل للحرفي ${index+1}`} loading="lazy" decoding="async"/></a>)}</div><div className="artisan-video-section"><h3>فيديو من أعمال الحرفي</h3><video controls preload="metadata" playsInline src={portfolioVideo}>متصفحك لا يدعم تشغيل الفيديو.</video></div></section>
    </>}
   </div>
   <footer>أمال © 2026 <span>من سطيف، لكل الجزائر.</span></footer>
