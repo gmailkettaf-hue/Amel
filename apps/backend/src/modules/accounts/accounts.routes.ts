@@ -110,7 +110,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     const origin = context.req.header("Origin") ?? "";
     const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
     const localDevelopmentOrigin = context.env.APP_ENV === "dev" &&
-      /^http:\/\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (code.length < 40 || code.length > 256 || (!allowedOrigins.includes(origin) && !localDevelopmentOrigin)) {
       return context.json({ message: "Invalid or expired sign-in handoff" }, 401);
     }
