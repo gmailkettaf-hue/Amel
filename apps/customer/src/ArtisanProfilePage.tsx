@@ -32,16 +32,23 @@ export default function ArtisanProfilePage() {
       api<{ items: PortfolioItem[] }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(() => ({ items: [] })),
       api<{ count: number }>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/followers/count`).catch(() => ({ count: 0 })),
       restoreSession().catch(() => null),
-    ]).then(async ([profile, gallery, currentSession]) => {
+     ]).then(async ([profile, gallery, followers, currentSession]) => {
       if (!active) return;
       setArtisan(profile.artisan);
       setOfferings(profile.offerings ?? []);
       setPortfolio(gallery.items ?? []);
+      setFollowersCount(followers.count ?? 0);
       setSession(currentSession);
       if (currentSession) {
         try {
-          const likes = await api<{ itemIds: string[] }>("/api/v1/artisans/portfolio/likes/me");
-          if (active) setLikedItemIds(likes.itemIds ?? []);
+          const [likes, following] = await Promise.all([
+            api<{ itemIds: string[] }>("/api/v1/artisans/portfolio/likes/me"),
+            api<{ items: { publisher_type: string; publisher_id: string }[] }>("/api/v1/reels/following"),
+          ]);
+          if (active) {
+            setLikedItemIds(likes.itemIds ?? []);
+            setIsFollowing((following.items ?? []).some(item => item.publisher_type === "artisan" && item.publisher_id === artisanId));
+          }
         } catch (e) {
           if (!isStaleSessionRequest(e) && active) setError(e instanceof Error ? e.message : "تعذر تحميل إعجاباتك");
         }
