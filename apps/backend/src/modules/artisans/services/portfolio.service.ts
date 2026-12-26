@@ -10,8 +10,7 @@ export class ArtisanPortfolioService {
       db.prepare(`INSERT OR IGNORE INTO artisan_portfolio_likes(item_id,user_id,created_at)
         SELECT ?,?,? WHERE EXISTS(
           SELECT 1 FROM artisan_portfolio_items i JOIN artisan_profiles p ON p.user_id=i.artisan_id
-          JOIN users u ON u.id=p.user_id
-          WHERE i.id=? AND i.status='active' AND u.status='active' AND p.approval_status='approved'
+          WHERE i.id=? AND i.status='active' AND p.approval_status='approved'
             AND (p.is_available=1 OR p.is_showcase=1)
         )`).bind(itemId, userId, now, itemId),
       db.prepare("UPDATE artisan_portfolio_items SET like_count=like_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, itemId),
@@ -39,8 +38,7 @@ export class ArtisanPortfolioService {
       db.prepare(`INSERT INTO artisan_portfolio_comments(id,item_id,user_id,body,created_at,updated_at)
         SELECT ?,?,?,?, ?,? WHERE EXISTS(
           SELECT 1 FROM artisan_portfolio_items i JOIN artisan_profiles p ON p.user_id=i.artisan_id
-          JOIN users u ON u.id=p.user_id WHERE i.id=? AND i.status='active'
-          AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
+          WHERE i.id=? AND i.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
         )
         AND NOT EXISTS(
           SELECT 1 FROM (SELECT body FROM artisan_portfolio_comments
