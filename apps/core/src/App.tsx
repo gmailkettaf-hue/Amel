@@ -38,7 +38,10 @@ export default function App() {
       const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
         method: "POST", body: JSON.stringify({ targetUrl: destination.toString() }),
       });
-      destination.searchParams.set("amal_handoff", result.code);
+      const fragment = new URLSearchParams();
+      fragment.set("amal_handoff", result.code);
+      if (destination.hash) fragment.set("returnHash", destination.hash);
+      destination.hash = fragment.toString();
       window.location.assign(destination.toString());
     } catch (error) {
       handoffStarted.current = false;
