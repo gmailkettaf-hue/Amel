@@ -13,7 +13,7 @@ let accessToken: string | null = null;
 let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
-const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce"]);
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
@@ -21,6 +21,24 @@ export function setSession(session: AmalSession): void { sessionVersion += 1; re
 export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ } }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
 export async function restoreSession(): Promise<AmalSession | null> {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const handoffCode = params.get("amal_handoff");
+    if (handoffCode) {
+      params.delete("amal_handoff");
+      const query = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+      const response = await fetch(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ code: handoffCode }),
+      });
+      if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
+      const session = await response.json() as AmalSession;
+      setSession(session);
+      return session;
+    }
+  }
   const token = getRefreshToken();
   if (!token) return null;
   if (!refreshInFlight) {
@@ -200,6 +218,17 @@ declare global {
 }
 
 const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+const CORE_APP_URL = socialEnv.VITE_CORE_APP_URL?.trim() || (socialEnv.DEV === "true" ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+function isCoreAuthHost(): boolean {
+  if (typeof window === "undefined") return false;
+  try { return window.location.origin === new URL(CORE_APP_URL).origin; } catch { return false; }
+}
+function redirectToCoreAuth(): void {
+  if (typeof window === "undefined") return;
+  const destination = new URL(CORE_APP_URL);
+  destination.searchParams.set("returnTo", window.location.href);
+  window.location.assign(destination.toString());
+}
 const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
 const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
 
@@ -243,7 +272,7 @@ export function SocialAuthButtons(props: {
 
   React.useEffect(() => {
     let active = true;
-    if (!providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
+    if (!isCoreAuthHost() || !providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
     const configureGoogle = async () => {
       await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
       const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
@@ -283,7 +312,7 @@ export function SocialAuthButtons(props: {
 
   React.useEffect(() => {
     let active = true;
-    if (!providers.includes("facebook") || !FACEBOOK_WEB_APP_ID) return () => { active = false; };
+    if (!isCoreAuthHost() || !providers.includes("facebook") || !FACEBOOK_WEB_APP_ID) return () => { active = false; };
     void (async () => {
       try {
         await loadExternalScript("amal-facebook-sdk", "https://connect.facebook.net/en_US/sdk.js");
@@ -343,6 +372,10 @@ export function SocialAuthButtons(props: {
     }
   }
 
+  if (!isCoreAuthHost()) return React.createElement("section", { className: "social-auth", "aria-label": "بوابة الدخول الرئيسية" },
+    React.createElement("p", { className: "muted" }, "تسجيل الدخول يتم من بوابة أمال الرئيسية."),
+    React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
+  );
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
     providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
       React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
@@ -453,6 +486,10 @@ export function EmailPasswordLogin(props: {
     }
   }
 
+  if (!isCoreAuthHost()) return React.createElement("section", { className: "email-password-auth", "aria-label": "بوابة الدخول الرئيسية" },
+    React.createElement("p", { className: "muted" }, "إنشاء الحساب وتسجيل الدخول يتمان من بوابة أمال الرئيسية."),
+    React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
+  );
   return React.createElement("section", { className: "email-password-auth", "aria-label": "المصادقة بالبريد الإلكتروني" },
     React.createElement("form", { onSubmit: submit },
       mode === "register" ? React.createElement("label", null, "الاسم الظاهر",
