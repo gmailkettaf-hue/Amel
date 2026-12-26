@@ -83,6 +83,18 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
     return c.json({ items: result.results });
   });
 
+  app.get("/api/v1/artisans/:id/followers/count", validateInput(emptyInputSchema, "none"), async c => {
+    const artisanId = c.req.param("id") ?? "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(artisanId)) throw new NotFoundError("Artisan not found");
+    const profile = await c.env.DB.prepare("SELECT user_id FROM artisan_profiles WHERE user_id=? AND approval_status='approved' AND (is_available=1 OR is_showcase=1) LIMIT 1")
+      .bind(artisanId).first<{ user_id: string }>();
+    const account = profile ? await getAccountById(c.env.DB, artisanId) : null;
+    if (!profile || !account || account.user.status !== "active") throw new NotFoundError("Artisan not found");
+    const result = await c.env.DB.prepare("SELECT COUNT(*) AS count FROM reel_follows WHERE publisher_type='artisan' AND publisher_id=?")
+      .bind(artisanId).first<{ count: number }>();
+    return c.json({ count: result?.count ?? 0 });
+  });
+
   app.get("/api/v1/artisans/portfolio/likes/me", auth, roles, interact, validateInput(emptyInputSchema, "none"), async c => {
     const user = await activeAccount(c);
     const result = await c.env.DB.prepare("SELECT item_id FROM artisan_portfolio_likes WHERE user_id=?")
