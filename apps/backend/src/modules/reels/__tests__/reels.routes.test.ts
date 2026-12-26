@@ -127,6 +127,18 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/follow/artisan/" + ulid(), "POST", customerToken, {})).status).toBe(404);
     expect((await send("/api/v1/reels/follow/artisan/" + artisanId, "DELETE", customerToken)).status).toBe(200);
 
+    const directoryArtisanId = "directory-310-999";
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,'active',?,?)")
+        .bind(directoryArtisanId, "directory-test:" + directoryArtisanId, "Directory Artisan", now, now),
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)")
+        .bind(directoryArtisanId, now),
+      env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?")
+        .bind(directoryArtisanId),
+    ]);
+    expect((await send("/api/v1/reels/follow/artisan/" + directoryArtisanId, "POST", customerToken, {})).status).toBe(200);
+    expect((await send("/api/v1/reels/follow/artisan/" + directoryArtisanId, "DELETE", customerToken)).status).toBe(200);
+
     const pending = await get("/api/v1/admin/reels/pending", adminToken);
     expect(pending.status).toBe(200);
     expect((await pending.json() as { items: Array<{ id: string }> }).items.map(item => item.id)).toContain(pendingReelId);
