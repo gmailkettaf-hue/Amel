@@ -80,12 +80,12 @@ describe("public artisan profile page", () => {
   });
 
   it("loads artisan details, services and the static portfolio gallery", async () => {
-    renderProfile();
+    const { container } = renderProfile();
     expect(await screen.findByRole("heading", { name: "أحمد" })).toBeTruthy();
     expect(screen.getByText("دهان المنازل")).toBeTruthy();
     expect(screen.getByText((_, element) => element?.classList.contains("portfolio-count") === true && /15/.test(element.textContent ?? "") && /1/.test(element.textContent ?? "")).textContent).toContain("15");
     expect(screen.getAllByRole("img", { name: /عمل للحرفي/ })).toHaveLength(15);
-    expect(screen.getByText("فيديو من أعمال الحرفي")).toBeTruthy();
+    expect(container.querySelectorAll("video")).toHaveLength(1);
   });
 
   it("loads portfolio likes and comments for a signed-in visitor", async () => {
