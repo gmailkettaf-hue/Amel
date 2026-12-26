@@ -80,7 +80,7 @@ async function createSession(role: "customer" | "artisan" = "customer") {
 describe("Accounts HTTP routes", () => {
   beforeEach(clearDatabase);
 
-  it("retires phone/password/OTP routes and enforces single-use social challenges", async () => {
+  it("keeps provisioned email/password login while retiring public registration and OTP routes", async () => {
     expect((await jsonRequest("/api/v1/accounts/register", {})).status).toBe(404);
     expect((await jsonRequest("/api/v1/accounts/login", {})).status).toBe(422);
     expect((await jsonRequest("/api/v1/accounts/request-otp", {})).status).toBe(404);
