@@ -29,9 +29,11 @@ describe("Artisans routes", () => {
   });
   it("accepts directory-backed IDs when resolving public artisan profiles", async () => {
     const response = await app.request("/api/v1/artisans/directory-310-001/profile", {}, workerEnv);
-    // The test database has no such profile; 404 proves the public route accepts the non-ULID ID
-    // and reaches the profile lookup instead of rejecting the ID format.
-    expect(response.status).toBe(404);
+    // The seeded directory fixture is public and has active offerings.
+    expect(response.status).toBe(200);
+    const body = await response.json() as { artisan: { user_id: string }; offerings: unknown[] };
+    expect(body.artisan.user_id).toBe("directory-310-001");
+    expect(body.offerings.length).toBeGreaterThan(0);
   });
 
   it("updates profile and rejects unpaired coordinates", async () => {
