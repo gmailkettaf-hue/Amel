@@ -17,6 +17,8 @@ const secret = workerEnv.JWT_SECRET;
 
 async function clearDatabase() {
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM auth_handoff_codes"),
+    env.DB.prepare("DELETE FROM firebase_auth_attempts"),
     env.DB.prepare("DELETE FROM social_auth_nonces"),
     env.DB.prepare("DELETE FROM social_auth_rate_limits"),
     env.DB.prepare("DELETE FROM user_identities"),
