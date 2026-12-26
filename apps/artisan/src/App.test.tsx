@@ -3,7 +3,7 @@ import { cleanup,fireEvent,render,screen,waitFor,within } from "@testing-library
 import userEvent from "@testing-library/user-event";
 import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
-vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:()=>null,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
+vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SocialAuthButtons:({onAuthenticated}:{onAuthenticated:(value:AmalSession)=>void})=><button type="button" onClick={()=>onAuthenticated({accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}})}>محاكاة الدخول</button>,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true,approvalStatus:"approved" as const,approvalReason:null};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
@@ -188,5 +188,14 @@ expect(await screen.findByText("api failure")).toBeTruthy();
 });
 
 
+
+it("loads the artisan workspace after social authentication",async()=>{
+ const u=userEvent.setup();
+ workspace();
+ render(<App/>);
+ await u.click(screen.getByRole("button",{name:"محاكاة الدخول"}));
+ expect(await screen.findByText("إصلاح منزل")).toBeTruthy();
+ expect(screen.getByText("حالة الاعتماد: معتمد")).toBeTruthy();
+});
 
 });

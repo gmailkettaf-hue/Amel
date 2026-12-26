@@ -166,6 +166,8 @@ it("adds and removes artisan favorites and hides/restores conversations",async()
   return {} as never;
  });
  render(<App/>);
+ await screen.findByRole("button",{name:"تسجيل الخروج"});
+ await u.click(screen.getByRole("button",{name:"بحث"}));
  await screen.findByText("أحمد");
  await u.click(screen.getByRole("button",{name:"إضافة للمفضّلة"}));
  expect(await screen.findByRole("button",{name:"إزالة من المفضّلة"})).toBeTruthy();
@@ -234,7 +236,7 @@ render(<App/>);
 expect((await screen.findAllByText("تعذر تحميل طلباتك")).length).toBeGreaterThan(0);
 });
 
-it("loads the discovery feed and exercises category shortcuts and errors",async()=>{
+it("loads the category-first discovery feed and handles search errors",async()=>{
  const u=userEvent.setup();
  const artisan={user_id:"a1",display_name:"أحمد",bio:null,commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب",price_min:null,price_max:null};
  const artisanWithoutDescription={...artisan,user_id:"a2",display_name:"علي",offering_id:"o2",description:null};
@@ -245,15 +247,13 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
   return {} as never;
  });
  render(<App/>);
- expect(await screen.findByText("أحمد")).toBeTruthy();
- await u.type(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}),"كهرب");
- await u.type(screen.getByRole("textbox",{name:"البلدية"}),"سطيف");
+ await screen.findByRole("button",{name:/كهرباء/});
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
+ expect(await screen.findByText("أحمد")).toBeTruthy();
  expect(api).toHaveBeenCalledWith(expect.stringContaining("categoryId=cat1"));
- await u.clear(screen.getByRole("textbox",{name:"الخدمة أو اسم الحرفي"}));
- await u.clear(screen.getByRole("textbox",{name:"البلدية"}));
- await u.click(screen.getByRole("button",{name:"كل التخصصات"}));
- expect(api).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/artisans\?limit=30$/));
+ await u.click(screen.getByRole("button",{name:"العودة إلى التخصصات"}));
+ await u.click(screen.getByRole("button",{name:"بحث"}));
+ expect(api).toHaveBeenCalledWith(expect.stringContaining("/api/v1/artisans?limit=30"));
  vi.mocked(api).mockImplementation(async p=>{
   if(String(p).includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electric"}]} as never;
   if(String(p).includes("/api/v1/artisans?"))return Promise.reject("offline");
@@ -261,6 +261,7 @@ it("loads the discovery feed and exercises category shortcuts and errors",async(
  });
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect((await screen.findAllByText("تعذر تحميل التخصص")).length).toBeGreaterThan(0);
+ await u.click(screen.getByRole("button",{name:"العودة إلى التخصصات"}));
  vi.mocked(api).mockRejectedValue(new Error("category unavailable"));
  await u.click(screen.getByRole("button",{name:/كهرباء/}));
  expect((await screen.findAllByText("category unavailable")).length).toBeGreaterThan(0);
@@ -340,6 +341,21 @@ it("prompts a signed-out visitor to sign in before direct artisan contact",async
  await u.click(screen.getByRole("button",{name:"بحث"}));
  const result=await screen.findByText("أحمد");
  expect(within(result.closest("article") as HTMLElement).getByRole("link",{name:/عرض الملف والتواصل/}).getAttribute("href")).toBe("/artisans/a1");
+});
+
+it("maps trade names to the matching layered category photo positions",async()=>{
+ const categories=["نجارة","كهرباء","حدادة","سباكة","تبريد","ميكانيك","دهان"].map((name,index)=>({id:`cat-${index}`,nameAr:name,nameFr:name}));
+ vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categories")?{categories} as never:{} as never);
+ render(<App/>);
+ for(const name of categories.map(x=>x.nameAr)) await screen.findByRole("button",{name:new RegExp(name)});
+ const photos=document.querySelectorAll(".category-tile-photo");
+ expect(photos).toHaveLength(7);
+ expect((photos[0] as HTMLElement).style.backgroundPosition).toBe("50% 0%");
+ expect((photos[1] as HTMLElement).style.backgroundPosition).toBe("0% 0%");
+ expect((photos[2] as HTMLElement).style.backgroundPosition).toBe("100% 0%");
+ expect((photos[3] as HTMLElement).style.backgroundPosition).toBe("0% 100%");
+ expect((photos[4] as HTMLElement).style.backgroundPosition).toBe("50% 100%");
+ expect((photos[5] as HTMLElement).style.backgroundPosition).toBe("100% 100%");
 });
 
 });
