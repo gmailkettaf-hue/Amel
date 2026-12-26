@@ -50,6 +50,8 @@ describe("public artisan profile page", () => {
           ],
         } as never;
       }
+      if (String(path).endsWith("/followers/count")) return { count: 12 } as never;
+      if (String(path) === "/api/v1/reels/following") return { items: [] } as never;
       if (String(path) === "/api/v1/artisans/portfolio/likes/me") return { itemIds: [] } as never;
       if (String(path).endsWith("/comments") && options?.method !== "POST") return { comments: [] } as never;
       if (String(path).endsWith("/comments") && options?.method === "POST") return { id: "comment-1" } as never;
@@ -86,6 +88,18 @@ describe("public artisan profile page", () => {
     expect(screen.getByText((_, element) => element?.classList.contains("portfolio-count") === true && /15/.test(element.textContent ?? "") && /1/.test(element.textContent ?? "")).textContent).toContain("15");
     expect(screen.getAllByRole("img", { name: /عمل للحرفي/ })).toHaveLength(15);
     expect(container.querySelectorAll("video")).toHaveLength(1);
+  });
+
+  it("shows follower count and lets customers follow and unfollow the artisan", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    renderProfile();
+    expect(await screen.findByText("12 متابع")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "متابعة الحرفي" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/reels/follow/artisan/directory-310-001", { method: "POST", body: "{}" }));
+    expect(await screen.findByText("13 متابع")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "إلغاء المتابعة" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/reels/follow/artisan/directory-310-001", { method: "DELETE" }));
+    expect(await screen.findByText("12 متابع")).toBeTruthy();
   });
 
   it("loads portfolio likes and comments for a signed-in visitor", async () => {
