@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "@amal/ui";
+import { api, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 
@@ -15,6 +15,52 @@ type SponsoredCreative = { campaign_id: string; creative_id: string; title: stri
 
 export default function App() {
   const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
+  const [session, setSession] = useState<AmalSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+  const handoffStarted = useRef(false);
+
+  async function continueToDestination(destinationUrl: string): Promise<void> {
+    if (handoffStarted.current) return;
+    handoffStarted.current = true;
+    try {
+      const destination = new URL(destinationUrl);
+      const allowed = appEntries.some(entry => {
+        if (!entry.href) return false;
+        try { return new URL(entry.href, window.location.href).origin === destination.origin; }
+        catch { return false; }
+      });
+      if (destination.protocol !== "https:" || !allowed) throw new Error("رابط العودة لا ينتمي إلى تطبيق معتمد في أمال.");
+      const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
+        method: "POST", body: JSON.stringify({ targetUrl: destination.toString() }),
+      });
+      destination.searchParams.set("amal_handoff", result.code);
+      window.location.assign(destination.toString());
+    } catch (error) {
+      handoffStarted.current = false;
+      setAuthError(error instanceof Error ? error.message : "تعذر فتح التطبيق المطلوب.");
+    }
+  }
+
+  function onAuthenticated(current: AmalSession): void {
+    setSession(current);
+    setAuthError("");
+    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    if (returnTo) void continueToDestination(returnTo);
+  }
+
+  useEffect(() => {
+    let active = true;
+    void restoreSession().then(current => {
+      if (!active || !current) return;
+      setSession(current);
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      if (returnTo) void continueToDestination(returnTo);
+    }).catch(error => {
+      if (active) setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
+    }).finally(() => { if (active) setAuthLoading(false); });
+    return () => { active = false; };
+  }, []);
   const sponsoredRequestRef = useRef(0);
   const impressionTokenRef = useRef("");
   useEffect(() => {
@@ -37,8 +83,16 @@ export default function App() {
       });
     return () => { sponsoredRequestRef.current += 1; };
   }, []);
-  const publicApps = appEntries.filter((entry) => entry.id !== "admin");
-  const adminApp = appEntries.find((entry) => entry.id === "admin");
+  const roles = session?.user.roles ?? [];
+  const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+  const publicApps = appEntries.filter(entry => {
+    if (!session || entry.id === "admin") return false;
+    if (isAdmin) return true;
+    if (entry.id === "customer") return roles.includes("customer");
+    if (entry.id === "artisan") return roles.includes("artisan");
+    return roles.length > 0;
+  });
+  const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
 
   return (
     <main className="amal-home" dir="rtl">
@@ -53,6 +107,7 @@ export default function App() {
         </div>
         <div className="header-actions">
           <InstallButton />
+          {session ? <button type="button" className="admin-link" onClick={() => { void logout().then(() => { setSession(null); window.location.assign("/"); }); }}>تسجيل الخروج</button> : null}
         {adminApp?.href ? (
           <a className="admin-link" href={adminApp.href}>
             <span className="admin-link-icon">⌘</span>
@@ -81,7 +136,18 @@ export default function App() {
             <span className="intro-spark" aria-hidden="true">✳</span>
           </div>
 
-          <nav className="app-grid" aria-label="التطبيقات المستقلة">
+          {!session ? (
+            <div className="panel auth-panel" style={{ maxWidth: 520, margin: "0 auto", padding: 24, background: "#fff", border: "1px solid #e5edf6", borderRadius: 18 }}>
+              <span className="section-kicker">بوابة الدخول الرئيسية</span>
+              <h2 style={{ margin: "8px 0", color: "#203247" }}>مرحباً بك في أمال</h2>
+              <p style={{ color: "#64788d", lineHeight: 1.8 }}>أنشئ حسابك أو سجّل الدخول بالبريد الإلكتروني، ثم تابع إلى المساحة التي تسمح بها صلاحياتك.</p>
+              {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
+              <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
+              <SocialAuthButtons roles={["customer"]} onAuthenticated={onAuthenticated} />
+              {authError ? <p className="error" role="alert">{authError}</p> : null}
+            </div>
+          ) : (
+          <nav className="app-grid" aria-label="التطبيقات المتاحة لحسابك">
             {publicApps.map((entry, index) => {
               const content = (
                 <>
@@ -111,11 +177,12 @@ export default function App() {
               );
             })}
           </nav>
+          )}
 
-          <div className="apps-footnote">
+          {session ? <div className="apps-footnote">
             <span className="footnote-line" />
             <span>كل تطبيق يعمل بشكل مستقل، وتجربتك تبدأ من هنا.</span>
-          </div>
+          </div> : null}
         </section>
 
         <section className="ad-space" aria-labelledby="ad-heading">
