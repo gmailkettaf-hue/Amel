@@ -108,7 +108,7 @@ describe("public artisan profile page", () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     const original = vi.mocked(api).getMockImplementation();
     vi.mocked(api).mockImplementation(async (path, options) => {
-      if (String(path).endsWith("/followers/count")) return { count: 12 } as never;
+      if (String(path).includes("/reels/followers/artisan/")) return { count: 12 } as never;
       if (String(path) === "/api/v1/reels/following") return { items: [] } as never;
       if (String(path) === "/api/v1/reels/follow/artisan/directory-310-001" && options?.method === "POST") return { following: true } as never;
       if (String(path) === "/api/v1/reels/follow/artisan/directory-310-001" && options?.method === "DELETE") return { following: false, changed: true } as never;
