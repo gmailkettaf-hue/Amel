@@ -50,24 +50,20 @@ CREATE INDEX IF NOT EXISTS idx_artisan_portfolio_moderation_audit
   ON artisan_portfolio_moderation_audit(comment_id,created_at DESC);
 
 -- Seed the 15 supplied portfolio images and the supplied portfolio video for the first profile.
-INSERT OR IGNORE INTO artisan_portfolio_items(id,artisan_id,media_type,media_url,position,status,created_at,updated_at)
-SELECT seed.id, profile.user_id, seed.media_type, seed.media_url, seed.position, 'active', 1766750000000, 1766750000000
-FROM artisan_profiles profile
-JOIN (
-  SELECT 'portfolio-310-001-01' id,'image' media_type,'/artisans/artisan-001/63a4706d54bda.jpg' media_url,1 position UNION ALL
-  SELECT 'portfolio-310-001-02','image','/artisans/artisan-001/930baa9d31d81a530e96edc9edf87422.jpg',2 UNION ALL
-  SELECT 'portfolio-310-001-03','image','/artisans/artisan-001/images%20(1).jpeg',3 UNION ALL
-  SELECT 'portfolio-310-001-04','image','/artisans/artisan-001/images%20(2).jpeg',4 UNION ALL
-  SELECT 'portfolio-310-001-05','image','/artisans/artisan-001/images%20(3).jpeg',5 UNION ALL
-  SELECT 'portfolio-310-001-06','image','/artisans/artisan-001/images%20(4).jpeg',6 UNION ALL
-  SELECT 'portfolio-310-001-07','image','/artisans/artisan-001/images%20(5).jpeg',7 UNION ALL
-  SELECT 'portfolio-310-001-08','image','/artisans/artisan-001/images%20(6).jpeg',8 UNION ALL
-  SELECT 'portfolio-310-001-09','image','/artisans/artisan-001/images%20(7).jpeg',9 UNION ALL
-  SELECT 'portfolio-310-001-10','image','/artisans/artisan-001/images%20(8).jpeg',10 UNION ALL
-  SELECT 'portfolio-310-001-11','image','/artisans/artisan-001/images%20(9).jpeg',11 UNION ALL
-  SELECT 'portfolio-310-001-12','image','/artisans/artisan-001/images%20(10).jpeg',12 UNION ALL
-  SELECT 'portfolio-310-001-13','image','/artisans/artisan-001/images%20(11).jpeg',13 UNION ALL
-  SELECT 'portfolio-310-001-14','image','/artisans/artisan-001/images.jpeg',14 UNION ALL
-  SELECT 'portfolio-310-001-15','image','/artisans/artisan-001/%D8%AF%D9%87%D8%A7%D9%86%D8%A7%D8%AA-%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83.webp',15 UNION ALL
-  SELECT 'portfolio-310-001-video-01','video','/artisans/artisan-001/videos/AQPLAlfMlLVlj46TjSg6Jl6IpGN79gRMNTDXhS5dPrQWpD0ccafo3mW_9GqcNFjc6dmaL5AGZ5np3IMTh2OOExE1BDEkcZD6skEIGdTNYlaLdw.mp4',16
-) seed ON profile.user_id='directory-310-001';
+INSERT OR IGNORE INTO artisan_portfolio_items(id,artisan_id,media_type,media_url,position,status,created_at,updated_at) VALUES
+('portfolio-310-001-01','directory-310-001','image','/artisans/artisan-001/63a4706d54bda.jpg',1,'active',1766750000000,1766750000000),
+('portfolio-310-001-02','directory-310-001','image','/artisans/artisan-001/930baa9d31d81a530e96edc9edf87422.jpg',2,'active',1766750000000,1766750000000),
+('portfolio-310-001-03','directory-310-001','image','/artisans/artisan-001/images%20(1).jpeg',3,'active',1766750000000,1766750000000),
+('portfolio-310-001-04','directory-310-001','image','/artisans/artisan-001/images%20(2).jpeg',4,'active',1766750000000,1766750000000),
+('portfolio-310-001-05','directory-310-001','image','/artisans/artisan-001/images%20(3).jpeg',5,'active',1766750000000,1766750000000),
+('portfolio-310-001-06','directory-310-001','image','/artisans/artisan-001/images%20(4).jpeg',6,'active',1766750000000,1766750000000),
+('portfolio-310-001-07','directory-310-001','image','/artisans/artisan-001/images%20(5).jpeg',7,'active',1766750000000,1766750000000),
+('portfolio-310-001-08','directory-310-001','image','/artisans/artisan-001/images%20(6).jpeg',8,'active',1766750000000,1766750000000),
+('portfolio-310-001-09','directory-310-001','image','/artisans/artisan-001/images%20(7).jpeg',9,'active',1766750000000,1766750000000),
+('portfolio-310-001-10','directory-310-001','image','/artisans/artisan-001/images%20(8).jpeg',10,'active',1766750000000,1766750000000),
+('portfolio-310-001-11','directory-310-001','image','/artisans/artisan-001/images%20(9).jpeg',11,'active',1766750000000,1766750000000),
+('portfolio-310-001-12','directory-310-001','image','/artisans/artisan-001/images%20(10).jpeg',12,'active',1766750000000,1766750000000),
+('portfolio-310-001-13','directory-310-001','image','/artisans/artisan-001/images%20(11).jpeg',13,'active',1766750000000,1766750000000),
+('portfolio-310-001-14','directory-310-001','image','/artisans/artisan-001/images.jpeg',14,'active',1766750000000,1766750000000),
+('portfolio-310-001-15','directory-310-001','image','/artisans/artisan-001/%D8%AF%D9%87%D8%A7%D9%86%D8%A7%D8%AA-%D8%A8%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D9%83.webp',15,'active',1766750000000,1766750000000),
+('portfolio-310-001-video-01','directory-310-001','video','/artisans/artisan-001/videos/AQPLAlfMlLVlj46TjSg6Jl6IpGN79gRMNTDXhS5dPrQWpD0ccafo3mW_9GqcNFjc6dmaL5AGZ5np3IMTh2OOExE1BDEkcZD6skEIGdTNYlaLdw.mp4',16,'active',1766750000000,1766750000000);
