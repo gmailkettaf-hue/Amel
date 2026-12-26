@@ -90,17 +90,19 @@ export class FirebaseAuthService {
       const id = ulid();
       const displayName = claims.name?.trim().slice(0, 120) || email.split("@")[0];
       try {
-        await this.db.prepare(
-          "INSERT INTO users (id, phone, email, firebase_uid, display_name, status, created_at, updated_at) VALUES (?, NULL, ?, ?, ?, 'active', ?, ?)",
-        ).bind(id, email, uid, displayName, now, now).run();
+        await this.db.batch([
+          this.db.prepare(
+            "INSERT INTO users (id, phone, email, firebase_uid, display_name, status, created_at, updated_at) VALUES (?, NULL, ?, ?, ?, 'active', ?, ?)",
+          ).bind(id, email, uid, displayName, now, now),
+          this.db.prepare(
+            "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', ?)",
+          ).bind(id, now),
+        ]);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (/UNIQUE constraint failed/i.test(message)) throw new ConflictError("An account with this email already exists");
         throw error;
       }
-      await this.db.prepare(
-        "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', ?)",
-      ).bind(id, now).run();
       user = { id, phone: null, email, display_name: displayName, status: "active", firebase_uid: uid };
     } else {
       await this.db.prepare(
