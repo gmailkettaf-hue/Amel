@@ -30,7 +30,11 @@ export default function App() {
         try { return new URL(entry.href, window.location.href).origin === destination.origin; }
         catch { return false; }
       });
-      if (destination.protocol !== "https:" || !allowed) throw new Error("رابط العودة لا ينتمي إلى تطبيق معتمد في أمال.");
+      const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
+        (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
+      if ((!localDevelopment && destination.protocol !== "https:") || !allowed) {
+        throw new Error("رابط العودة لا ينتمي إلى تطبيق معتمد في أمال.");
+      }
       const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
         method: "POST", body: JSON.stringify({ targetUrl: destination.toString() }),
       });
