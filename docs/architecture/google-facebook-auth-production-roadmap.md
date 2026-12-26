@@ -3,8 +3,9 @@
 **Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 was merged with the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
-- Google and Facebook are the only public sign-in and registration methods.
-- Phone is optional; no phone OTP, SMS, or password is required.
+- Google and Facebook are the public registration methods.
+- Email/password sign-in is available only to active accounts with an already provisioned password credential; no public password-registration or reset flow is introduced.
+- Phone is optional; social signup does not require phone OTP or SMS.
 - Public signup can request only `customer` and `artisan`.
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
 - No synthetic phone values are created.
@@ -15,8 +16,9 @@
 - Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched. The JavaScript SDK uses Graph API `v27.0`.
 - Google/Facebook identities are stored by stable provider subject. Email-only automatic account linking is rejected.
 - Existing linked social identities can add the selected public role without receiving privileged roles.
-- Customer, Artisan, Admin, Advertising and Reels sign-in screens use shared Google/Facebook controls.
-- Public phone/password registration, phone OTP and password-login routes have been removed. Session refresh/logout remain.
+- Customer, Artisan and Reels sign-in screens support the shared email/password form alongside Google/Facebook controls; role membership is checked after authentication.
+- Admin and Advertising continue using their existing access controls.
+- Public registration and phone OTP routes remain retired. Email/password login is limited to pre-provisioned credentials; session refresh/logout remain.
 - Legacy hardcoded phone-based owner promotion has been removed; owner bootstrap is available only through the configured verified Google email.
 - The follow-up adds a narrowly allowlisted Google owner-link path for an already bootstrapped super-admin account. It requires the verified allowlisted email plus matching bootstrap lock, audit row and super-admin role.
 
