@@ -136,10 +136,10 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
           AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1)
         )
         AND NOT EXISTS(
-          SELECT 1 FROM artisan_portfolio_comments previous
-          WHERE previous.item_id=? AND previous.user_id=? AND previous.status='visible'
-          ORDER BY previous.created_at DESC LIMIT 1
-        )`).bind(id, item.id, user.user.id, body, now, now, item.id, item.id, user.user.id),
+          SELECT 1 FROM (SELECT body FROM artisan_portfolio_comments
+            WHERE item_id=? AND user_id=? AND status='visible'
+            ORDER BY created_at DESC LIMIT 1) previous WHERE previous.body=?
+        )`).bind(id, item.id, user.user.id, body, now, now, item.id, item.id, user.user.id, body),
       c.env.DB.prepare("UPDATE artisan_portfolio_items SET comment_count=comment_count+1,updated_at=? WHERE id=? AND changes()=1").bind(now, item.id),
     ]);
     if (result[0].meta.changes !== 1) throw new NotFoundError("Portfolio item not found");
