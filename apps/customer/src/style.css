@@ -101,19 +101,20 @@
 .artisan-social-summary .ghost{padding:7px 12px;font-size:13px}
 
 
-/* Artisan directory: two large category cards per row */
+/* Artisan directory: layered paper-folder cards with trade photography */
 .category-directory{padding-top:22px}
 .category-directory>.section-head{margin-bottom:20px}
 .category-directory>.section-head h2{margin:5px 0;font-size:clamp(24px,3vw,30px);color:#173f34}
-.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.category-tile{display:flex;align-items:center;gap:16px;min-height:112px;padding:20px 22px;border:1px solid #e0e9df;border-radius:15px;background:#fff;color:#173f34;text-align:right;cursor:pointer;box-shadow:0 5px 18px #173f3408;transition:transform .18s,border-color .18s,box-shadow .18s}
-.category-tile:hover{transform:translateY(-2px);border-color:#9bb6a1;box-shadow:0 10px 26px #173f3412}
-.category-tile-symbol{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border-radius:14px;background:#e5eee5;color:#174b3c;font-size:25px;font-weight:800}
-.category-tile-symbol.category-1{background:#f4ead8;color:#a66f2c}.category-tile-symbol.category-2{background:#e9e4f2;color:#6b5594}.category-tile-symbol.category-3{background:#e2edf0;color:#456b7a}.category-tile-symbol.category-4{background:#f1e4e1;color:#985f4d}
-.category-tile-copy{display:grid;gap:6px;min-width:0}
-.category-tile-copy strong{font-size:17px}
-.category-tile-copy small{font-size:12px;color:#7b897f}
-.category-tile-arrow{margin-inline-start:auto;font-size:23px;color:#9a7848}
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;padding:8px 5px 12px}
+.category-tile{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;min-height:0;padding:0 0 15px;overflow:visible;border:1px solid #e2dfd5;border-radius:13px;background:#fff;color:#173f34;text-align:right;cursor:pointer;box-shadow:0 5px 16px #3c382b12;transition:transform .18s,box-shadow .18s}
+.category-tile:before,.category-tile:after{content:"";position:absolute;z-index:-1;inset:5px -5px -5px 5px;border:1px solid #e5e0d4;border-radius:13px;background:#f8f6ef;box-shadow:0 3px 8px #3c382b0a}
+.category-tile:after{inset:10px -9px -9px 9px;background:#f0ede4;z-index:-2}
+.category-tile:hover{transform:translateY(-3px);box-shadow:0 12px 24px #3c382b18}
+.category-tile-photo{display:block;width:100%;height:clamp(112px,18vw,176px);border-radius:12px 12px 0 0;background-image:url("https://careersofthefuture.ca/hubfs/AI-Generated%20Media/Images/skilled%20trades%20real%20people%20photo%20with%20diverse%20people%20at%20work%20doing%20different%20jobs%20under%201%20MB-1.png");background-size:300% 200%;background-repeat:no-repeat;background-color:#e7e9e4}
+.category-tile-copy{display:grid;gap:5px;padding:12px 14px 0;min-width:0}
+.category-tile-copy strong{font-size:clamp(14px,2vw,18px);font-weight:800}
+.category-tile-copy small{font-size:11px;color:#7b897f;line-height:1.5}
+.category-tile-arrow{position:absolute;left:12px;bottom:15px;font-size:21px;color:#a0783e}
 .category-results-head{align-items:center}
 .category-results-head .ghost{white-space:nowrap}
-@media(max-width:600px){.category-grid{gap:10px}.category-tile{min-height:94px;padding:13px 11px;gap:10px}.category-tile-symbol{width:44px;height:44px;flex-basis:44px;border-radius:11px;font-size:20px}.category-tile-copy strong{font-size:14px}.category-tile-copy small{font-size:10px}.category-results-head{align-items:flex-start;flex-direction:column}.category-results-head .ghost{width:100%}}
+@media(max-width:600px){.category-grid{gap:18px 13px;padding-inline:3px}.category-tile-photo{height:clamp(105px,30vw,145px)}.category-tile-copy{padding:10px 10px 0}.category-tile-copy small{font-size:10px}.category-tile-arrow{left:9px;bottom:12px}.category-results-head{align-items:flex-start;flex-direction:column}.category-results-head .ghost{width:100%}}
