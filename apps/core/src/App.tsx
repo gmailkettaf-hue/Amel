@@ -162,8 +162,8 @@ export default function App() {
               <h2 style={{ margin: "8px 0", color: "#203247" }}>مرحباً بك في أمال</h2>
               <p style={{ color: "#64788d", lineHeight: 1.8 }}>أنشئ حسابك أو سجّل الدخول بالبريد الإلكتروني، ثم تابع إلى المساحة التي تسمح بها صلاحياتك.</p>
               {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
-              <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
-              <SocialAuthButtons roles={["customer"]} onAuthenticated={onAuthenticated} />
+              <EmailPasswordLogin roles={[]} disabled={authLoading} onAuthenticated={onAuthenticated} />
+              <SocialAuthButtons roles={["customer"]} disabled={authLoading} onAuthenticated={onAuthenticated} />
             </div>
           ) : (
           <nav className="app-grid" aria-label="التطبيقات المتاحة لحسابك">
