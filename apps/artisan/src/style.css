@@ -51,3 +51,13 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Artisan portfolio manager */
+.artisan-portfolio-manager{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.portfolio-manager-item{overflow:hidden;border:1px solid #e5ebe3;border-radius:12px;background:#fff}
+.portfolio-manager-preview{aspect-ratio:4/3;background:#edf1ec}
+.portfolio-manager-preview img,.portfolio-manager-preview video{display:block;width:100%;height:100%;object-fit:cover}
+.portfolio-manager-meta{display:grid;gap:7px;padding:12px}
+.portfolio-manager-meta small{color:#77847c}
+.portfolio-manager-actions{display:flex;flex-wrap:wrap;gap:6px}
+.portfolio-manager-actions button{font-size:12px;padding:7px 9px}
