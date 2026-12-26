@@ -23,11 +23,13 @@ export function hasSession(): boolean { return Boolean(accessToken || getRefresh
 export async function restoreSession(): Promise<AmalSession | null> {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
-    const handoffCode = params.get("amal_handoff");
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const handoffCode = params.get("amal_handoff") ?? fragment.get("amal_handoff");
     if (handoffCode) {
       params.delete("amal_handoff");
+      const returnHash = fragment.get("returnHash") ?? "";
       const query = params.toString();
-      window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+      window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${returnHash}`);
       const response = await fetch(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
