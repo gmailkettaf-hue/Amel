@@ -33,7 +33,26 @@ describe("public artisan profile page", () => {
     cleanup();
     vi.clearAllMocks();
     vi.mocked(restoreSession).mockResolvedValue(null);
-    vi.mocked(api).mockImplementation(async (path) => {
+    vi.mocked(api).mockImplementation(async (path, options) => {
+      if (String(path).endsWith("/portfolio") && !String(path).includes("/portfolio/")) {
+        return {
+          items: [
+            ...Array.from({ length: 15 }, (_, index) => ({
+              id: `portfolio-310-001-${String(index + 1).padStart(2, "0")}`,
+              artisan_id: "directory-310-001",
+              media_type: "image",
+              media_url: `/artisans/artisan-001/images-${index + 1}.jpg`,
+              position: index + 1,
+              like_count: 0,
+              comment_count: 0,
+            })),
+            { id: "portfolio-310-001-video-01", artisan_id: "directory-310-001", media_type: "video", media_url: "/artisans/artisan-001/videos/sample.mp4", position: 16, like_count: 0, comment_count: 0 },
+          ],
+        } as never;
+      }
+      if (String(path) === "/api/v1/artisans/portfolio/likes/me") return { itemIds: [] } as never;
+      if (String(path).endsWith("/comments") && options?.method !== "POST") return { comments: [] } as never;
+      if (String(path).endsWith("/comments") && options?.method === "POST") return { id: "comment-1" } as never;
       if (String(path).endsWith("/profile")) {
         return {
           artisan: {
@@ -67,6 +86,20 @@ describe("public artisan profile page", () => {
     expect(screen.getByText("15 صورة · فيديو واحد")).toBeTruthy();
     expect(screen.getAllByRole("img", { name: /عمل للحرفي/ })).toHaveLength(15);
     expect(screen.getByText("فيديو من أعمال الحرفي")).toBeTruthy();
+  });
+
+  it("loads portfolio likes and comments for a signed-in visitor", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    renderProfile();
+    await screen.findByRole("heading", { name: "أحمد" });
+    const likeButton = screen.getByRole("button", { name: "إعجاب · 0" });
+    fireEvent.click(likeButton);
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/portfolio-310-001-01/like", { method: "POST", body: "{}" }));
+    fireEvent.click(screen.getByRole("button", { name: "التعليقات · 0" }));
+    expect(await screen.findByPlaceholderText("اكتب تعليقاً على العمل…")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("اكتب تعليقاً على العمل…"), { target: { value: "عمل رائع" } });
+    fireEvent.click(screen.getByRole("button", { name: "نشر" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/artisans/portfolio/portfolio-310-001-01/comments", { method: "POST", body: JSON.stringify({ body: "عمل رائع" }) }));
   });
 
   it("asks signed-out visitors to sign in before starting a conversation", async () => {
