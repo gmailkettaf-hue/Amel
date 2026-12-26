@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { ForbiddenError, NotFoundError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
-import { ArtisanPortfolioService } from "./portfolio.service";
+import { ArtisanPortfolioService } from "./services/portfolio.service";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
