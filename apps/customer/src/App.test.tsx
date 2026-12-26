@@ -166,6 +166,7 @@ it("adds and removes artisan favorites and hides/restores conversations",async()
   return {} as never;
  });
  render(<App/>);
+ await u.click(screen.getByRole("button",{name:"بحث"}));
  await screen.findByText("أحمد");
  await u.click(screen.getByRole("button",{name:"إضافة للمفضّلة"}));
  expect(await screen.findByRole("button",{name:"إزالة من المفضّلة"})).toBeTruthy();
