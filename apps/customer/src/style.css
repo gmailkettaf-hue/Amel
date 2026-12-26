@@ -118,3 +118,22 @@
 .category-results-head{align-items:center}
 .category-results-head .ghost{white-space:nowrap}
 @media(max-width:600px){.category-grid{gap:18px 13px;padding-inline:3px}.category-tile-photo{height:clamp(105px,30vw,145px)}.category-tile-copy{padding:10px 10px 0}.category-tile-copy small{font-size:10px}.category-tile-arrow{left:9px;bottom:12px}.category-results-head{align-items:flex-start;flex-direction:column}.category-results-head .ghost{width:100%}}
+
+
+/* Compact artisan results: keep two cards visible per row on phones */
+.feed-section .results{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.feed-section .artisan-card{min-height:132px;padding:14px;gap:10px}
+@media(max-width:600px){
+ .feed-section .results{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .feed-section .artisan-card{min-width:0;min-height:0;align-items:stretch;flex-direction:column;gap:7px;margin:0;padding:10px;border-radius:10px}
+ .feed-section .avatar{width:36px;height:36px;flex:0 0 36px;font-size:17px}
+ .feed-section .card-content{width:100%;flex:none}
+ .feed-section .card-title{display:grid;gap:3px;justify-content:start}
+ .feed-section .card-title h3{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+ .feed-section .card-title span{font-size:10px}
+ .feed-section .card-content b{margin-top:4px;font-size:11px;line-height:1.5}
+ .feed-section .card-content p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:10px;line-height:1.45;margin:3px 0}
+ .feed-section .card-content small{font-size:9px}
+ .feed-section .price{align-self:flex-start;padding:5px 7px;font-size:10px;white-space:normal}
+ .feed-section .artisan-card>.ghost{width:100%;padding:7px 5px;font-size:10px;line-height:1.35;text-align:center;white-space:normal}
+}
