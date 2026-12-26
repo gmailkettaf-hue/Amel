@@ -20,9 +20,14 @@ on:
         required: true
         type: boolean
         default: false
+      production_restore_drill_run_id:
+        description: "Successful production restore drill run ID for this exact main commit"
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: amal-unified-production
@@ -38,6 +43,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
       VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '2080175902699700' }}
       VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
@@ -54,6 +60,32 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+      - name: Verify successful production restore drill for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
+          EXPECTED_DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required."; exit 1; }
+          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
+          jq -e --arg sha "$EXPECTED_DEPLOY_SHA" '
+            .name == "AMAL Production Backup Restore Drill" and
+            .conclusion == "success" and
+            .head_sha == $sha and
+            .head_branch == "main"
+          ' <<< "$RUN" >/dev/null || { echo "::error::Production restore drill must pass for this exact main commit."; exit 1; }
+      - name: Export and encrypt production D1 before deployment
+        run: bash scripts/backup-d1-encrypted.sh production amal-production
+      - name: Upload encrypted production D1 backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: amal-production-d1-backup-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/*.sha256
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate release selection
         shell: bash
         run: |
