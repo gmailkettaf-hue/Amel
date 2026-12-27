@@ -32,6 +32,8 @@ jobs:
       VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
       VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,6 +48,10 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Require social provider IDs for Core authentication
+        run: |
+          test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set the GitHub repository variable GOOGLE_CLIENT_ID to the Google OAuth Web Client ID.'; exit 1; }
+          test -n "$VITE_FACEBOOK_APP_ID" || { echo '::error::Set the GitHub repository variable FACEBOOK_APP_ID to the Meta App ID.'; exit 1; }
       - name: Require Firebase public key for Core authentication
         run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Build the single AMAL Core entry interface
