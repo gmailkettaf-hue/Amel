@@ -225,6 +225,11 @@ describe("Advertising HTTP routes", () => {
     const notYetLive = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
     expect((await notYetLive.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaign.id)).toBe(false);
 
+    const schedule = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id + "/schedule", "PATCH", {
+      startsAt: now - 2000, endsAt: now + 172_800_000,
+    }, adminToken);
+    expect(schedule.status).toBe(200);
+
     const activate = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id + "/activate", "POST", {}, adminToken);
     expect(activate.status).toBe(200);
     const live = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
