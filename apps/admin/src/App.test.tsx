@@ -377,6 +377,9 @@ describe("admin DOM workflows", () => {
     });
     render(<App />);
     const user = userEvent.setup();
+    const waitForAdminRefresh = async (count: number) => waitFor(() => {
+      expect(api.mock.calls.filter(([requestPath]) => requestPath === "/api/v1/admin/moderation").length).toBeGreaterThanOrEqual(count);
+    });
     expect(await screen.findByRole("heading", { name: "إنشاء إعلان من الإدارة" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "الإعلانات وإدارة النشر" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "تفعيل الإعلان" })).toBeTruthy();
@@ -399,6 +402,7 @@ describe("admin DOM workflows", () => {
         title: "عرض خاص", assetId: "asset-1", destinationUrl: "https://example.com/offer",
       }),
     }));
+    await waitForAdminRefresh(2);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "حفظ الجدولة" }).hasAttribute("disabled")).toBe(false));
     await user.click(screen.getByRole("button", { name: "حفظ الجدولة" }));
@@ -409,10 +413,12 @@ describe("admin DOM workflows", () => {
         endsAt: managedCampaign.ends_at,
       }),
     }));
+    await waitForAdminRefresh(3);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "تفعيل الإعلان" }).hasAttribute("disabled")).toBe(false));
     await user.click(screen.getByRole("button", { name: "تفعيل الإعلان" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/activate", { method: "POST" }));
+    await waitForAdminRefresh(4);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "حذف" }).hasAttribute("disabled")).toBe(false));
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
