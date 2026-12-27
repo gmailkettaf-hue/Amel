@@ -5,7 +5,7 @@ test("Advertising workspace directs sign-in to Core", async ({ page }) => {
   await expect(page).toHaveTitle(/أمال.*الإعلانات/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByText("بوابة الدخول الموحدة")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "إدارة الحملات الإعلانية." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "طلبات الإعلانات المحلية." })).toBeVisible();
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toHaveAttribute("href", /returnTo=/);
@@ -15,13 +15,13 @@ test("Advertising workspace directs sign-in to Core", async ({ page }) => {
 
 test("Advertising does not expose campaign data before authentication", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "إدارة الحملات الإعلانية." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "طلبات الإعلانات المحلية." })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "قائمة الإعلانات" })).toHaveCount(0);
   await expect(page.getByText("لا توجد بيانات تجريبية أو معاملات مالية مفعّلة")).toHaveCount(0);
 });
 
 
-test("an authenticated advertiser can create a campaign draft", async ({ page }) => {
+test("an authenticated advertiser can create an ad request draft", async ({ page }) => {
   let campaignCreated = false;
   await page.addInitScript(() => { localStorage.setItem("amal.refresh.v1", "advertiser-test-refresh"); localStorage.setItem("amal.core-gateway.v1", "1"); });
   await page.route("**/api/v1/**", async route => {
@@ -80,14 +80,14 @@ test("an authenticated advertiser can create a campaign draft", async ({ page })
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "نظرة عامة" })).toBeVisible();
-  await page.getByRole("button", { name: "الحملات" }).click();
+  await page.getByRole("button", { name: "طلبات الإعلانات" }).click();
   await page.getByLabel("اسم الحملة").fill("حملة سطيف");
   await page.getByLabel("الميزانية المخططة (دج)").fill("2500");
   await page.getByLabel("تاريخ البداية").fill("2027-01-01T10:00");
   await page.getByLabel("تاريخ النهاية").fill("2027-01-02T10:00");
-  await page.getByRole("button", { name: "إنشاء مسودة الحملة" }).click();
+  await page.getByRole("button", { name: "إنشاء طلب الإعلان" }).click();
 
-  await expect(page.getByRole("status").filter({ hasText: "تم إنشاء الحملة كمسودة." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "تم إنشاء طلب الإعلان كمسودة." })).toBeVisible();
   await expect(page.getByRole("cell", { name: "حملة سطيف" })).toBeVisible();
   expect(campaignCreated).toBe(true);
 });
