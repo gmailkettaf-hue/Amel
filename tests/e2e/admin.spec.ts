@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-test("admin application exposes Google owner sign-in without legacy password fields", async ({ page }) => {
+test("admin application directs unauthenticated users to Core sign-in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/أمال/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "دخول المشرفين." })).toBeVisible();
   await expect(page.getByLabel("رقم الهاتف أو الإيميل")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
-  await expect(page.getByText("الدخول عبر Google أو Facebook. صلاحيات الإدارة تُمنح حصراً من الخادم للحسابات المعتمدة.")).toBeVisible();
+  await expect(page.getByText("سجّل الدخول من أمال Core. صلاحيات الإدارة تُمنح حصراً من الخادم للحسابات المعتمدة.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول" })).toHaveAttribute("href", /returnTo=/);
+  await expect(page.getByText(/Facebook/i)).toHaveCount(0);
 });
 
 test("a restored admin session can review and resolve a report", async ({ page }) => {
