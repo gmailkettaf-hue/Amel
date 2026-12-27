@@ -1,7 +1,7 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession } from "@amal/ui";
 
-const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+const coreAppUrl = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:5173/" : "https://amal-core.pages.dev/";
 type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
 type Case={id:string;target_type:string;target_id:string;reporter_id:string;reason:string;created_at:number;updated_at:number;status:"pending"|"reviewing"|"resolved"|"dismissed"};
 type PendingReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;media_asset_id:string;created_at:number};
