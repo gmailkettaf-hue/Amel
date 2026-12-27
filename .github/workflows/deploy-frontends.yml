@@ -67,7 +67,7 @@ jobs:
       - name: Verify all public legal pages are in the build
         run: |
           set -Eeuo pipefail
-          for file in pricing.html terms.html privacy.html refunds.html legal.css; do
+          for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
             test -s "apps/core/dist/$file"
           done
       - name: Deploy the single Core interface
@@ -119,7 +119,7 @@ jobs:
           test -s "$RUNNER_TEMP/amal-core.css"
 
           failures=0
-          for file in pricing.html terms.html privacy.html refunds.html legal.css; do
+          for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
             if fetch_and_report "$base/$file" "$file"; then
               if [[ "$file" == *.html ]] && ! grep -qi "<html" "$RUNNER_TEMP/http-body.txt"; then
                 echo "::error::HTTP 200 but $file does not contain an HTML document."
