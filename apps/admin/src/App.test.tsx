@@ -9,22 +9,6 @@ vi.mock("@amal/ui", () => ({
   logout: vi.fn(),
   restoreSession: vi.fn(),
   SupportCenter: () => null,
-  SocialAuthButtons: ({ onAuthenticated }: { onAuthenticated: (session: AmalSession) => void }) => (
-    <div>
-      <button type="button" onClick={() => {
-        try {
-          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
-            user: { id: "social-admin", phone: null, displayName: "مشرف", roles: ["super_admin"] } });
-        } catch { /* The real social button reports callback errors in its own status region. */ }
-      }}>Mock admin social auth</button>
-      <button type="button" onClick={() => {
-        try {
-          onAuthenticated({ accessToken: "social-access", refreshToken: "social-refresh", tokenType: "Bearer", expiresIn: 900,
-            user: { id: "social-customer", phone: null, displayName: "عميل", roles: ["customer"] } });
-        } catch { /* The real social button reports callback errors in its own status region. */ }
-      }}>Mock customer social auth</button>
-    </div>
-  ),
   isStaleSessionRequest: vi.fn(() => false),
 }));
 
@@ -95,29 +79,20 @@ describe("admin DOM workflows", () => {
     expect(await screen.findByText("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.")).toBeTruthy();
   });
 
-  it("renders the unauthenticated owner sign-in gate", async () => {
+  it("routes unauthenticated administrators to the Core sign-in gateway", async () => {
     vi.mocked(restoreSession).mockRejectedValue(new Error("expired"));
     render(<App />);
     expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "المتابعة إلى تسجيل الدخول" });
+    expect(link.getAttribute("href")).toContain("returnTo=");
+    expect(screen.queryByText(/Facebook/i)).toBeNull();
   });
 
   
 
-  it("accepts an authenticated admin returned by the social sign-in control", async () => {
-    const user = userEvent.setup();
-    mockDashboard();
-    render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Mock admin social auth" }));
-    expect(await screen.findByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeTruthy();
-  });
 
-  it("rejects a customer returned by the social sign-in control", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Mock customer social auth" }));
-    expect(await screen.findByText("هذا الحساب لا يملك صلاحية الإدارة.")).toBeTruthy();
-    expect(logout).toHaveBeenCalled();
-  });
+
+
 
   it("restores an admin session, loads cases and notifications, and displays counters", async () => {
     mockDashboard();
