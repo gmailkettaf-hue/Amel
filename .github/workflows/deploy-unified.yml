@@ -45,7 +45,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
-      VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '2080175902699700' }}
       VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
       VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
