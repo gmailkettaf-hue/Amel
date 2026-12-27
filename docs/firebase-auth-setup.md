@@ -6,12 +6,12 @@ Firebase Authentication is the identity provider for email/password registration
 
 Project ID: `amal-production-518812`.
 
-Enable Email/Password in Firebase Authentication. Add `amal-core.pages.dev` to Firebase Authentication → Settings → Authorized domains. Configure the Firebase Web API key as a build-time variable on each Pages project that builds the shared authentication UI:
+Enable Email/Password in Firebase Authentication. Add `amal-core.pages.dev` to Firebase Authentication → Settings → Authorized domains. The sign-in and registration UI is built into Amal Core only. Its Pages build needs:
 
 - `VITE_FIREBASE_API_KEY`
 - `VITE_CORE_APP_URL=https://amal-core.pages.dev/`
 
-For GitHub Actions production builds, create the repository Actions variable `FIREBASE_WEB_API_KEY` with the same public Web API key. Core deployment workflows fail early if this variable is missing.
+For GitHub Actions builds, create the repository Actions variable `FIREBASE_WEB_API_KEY` with the same public Web API key. Both the manual Staging Pages preview and Core/Unified production build workflows pass this value to the Core build and fail early if it is missing. The staging preview uses the same Firebase project and API key; its Worker still uses the separate staging Worker configuration.
 
 The Web API key is a public Firebase client configuration value. Do not place a service-account private key in a Vite variable.
 
