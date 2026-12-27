@@ -181,8 +181,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   });
   app.delete(base + "/admin/campaigns/:id", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     const id = idParam(c);
-    const result = await c.env.DB.prepare("DELETE FROM advertising_campaigns WHERE id=?").bind(id).run();
-    if (result.meta.changes !== 1) throw new NotFoundError("Campaign not found");
+    const deleted = await c.env.DB.prepare("DELETE FROM advertising_campaigns WHERE id=? RETURNING id").bind(id).first<{ id: string }>();
+    if (!deleted) throw new NotFoundError("Campaign not found");
     return c.body(null, 204);
   });
   app.get(base + "/inventory", validateInput(advertisingInventoryQuerySchema, "query"), async c => {
