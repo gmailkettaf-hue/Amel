@@ -406,12 +406,16 @@ describe("admin DOM workflows", () => {
     await waitForAdminRefresh(2);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "حفظ الجدولة" }).hasAttribute("disabled")).toBe(false));
-    await user.click(screen.getByRole("button", { name: "حفظ الجدولة" }));
+    fireEvent.change(screen.getByLabelText("بداية"), { target: { value: "2026-12-29T11:00" } });
+    fireEvent.change(screen.getByLabelText("نهاية"), { target: { value: "2026-12-31T11:00" } });
+    const scheduleForm = screen.getByRole("button", { name: "حفظ الجدولة" }).closest("form");
+    if (!scheduleForm) throw new Error("Schedule form not found");
+    fireEvent.submit(scheduleForm);
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/schedule", {
       method: "PATCH",
       body: JSON.stringify({
-        startsAt: managedCampaign.starts_at,
-        endsAt: managedCampaign.ends_at,
+        startsAt: new Date("2026-12-29T11:00").getTime(),
+        endsAt: new Date("2026-12-31T11:00").getTime(),
       }),
     }));
     await waitForAdminRefresh(3);
