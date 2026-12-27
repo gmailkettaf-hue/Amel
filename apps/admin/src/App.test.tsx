@@ -345,4 +345,43 @@ describe("admin DOM workflows", () => {
     expect(screen.getByText("لا توجد مقاطع بانتظار المراجعة.")).toBeTruthy();
   });
 
+
+  it("shows the Admin direct-ad creator and manual activation controls", async () => {
+    const managedCampaign = {
+      id: "ad-1", owner_id: "admin-1", name: "إعلان الإدارة", objective: "awareness",
+      budget_minor: 0, starts_at: 1700000000000, ends_at: 1900000000000,
+      status: "approved", activated_at: null, created_at: 1700000000000,
+      creative_count: 1,
+      creatives: [{ id: "creative-1", title: "عرض Amal", asset_id: "asset-1", destination_url: "https://example.com", status: "approved", review_note: null, created_at: 1700000000000 }],
+    };
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(api).mockImplementation(async path => {
+      const p = String(path);
+      if (p === "/api/v1/admin/moderation") return { cases: [] } as never;
+      if (p === "/api/v1/notifications") return { notifications: [] } as never;
+      if (p === "/api/v1/advertising/admin/pending") return { campaigns: [] } as never;
+      if (p === "/api/v1/advertising/admin/campaigns") return { campaigns: [managedCampaign] } as never;
+      if (p === "/api/v1/admin/artisans") return { items: [] } as never;
+      if (p === "/api/v1/admin/reels/pending") return { items: [] } as never;
+      if (p === "/api/v1/admin/reels/reports") return { items: [] } as never;
+      if (p === "/api/v1/admin/artisan-portfolio/comments") return { items: [] } as never;
+      if (p === "/api/v1/admin/reels/publication-audit") return { items: [] } as never;
+      if (p === "/api/v1/admin/users") return { users: [] } as never;
+      if (p === "/api/v1/admin/outbox/dead-letters") return { items: [] } as never;
+      if (p === "/api/v1/admin/outbox/summary") return { counts: [], deadLetterCount: 0, oldestPendingAt: null } as never;
+      if (p === "/api/v1/catalog/admin/categories") return { categories: [] } as never;
+      if (p === "/api/v1/catalog/admin/items") return { items: [] } as never;
+      if (p === "/api/v1/admin/audit") return { items: [] } as never;
+      if (p === "/api/v1/admin/metrics") return metrics as never;
+      return {} as never;
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "إنشاء إعلان من الإدارة" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "الإعلانات وإدارة النشر" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "تفعيل الإعلان" })).toBeTruthy();
+    expect(screen.getByLabelText("معرّف الوسيط")).toBeTruthy();
+    expect(screen.getByText(/رفع الصور والفيديو غير مفعّل/)).toBeTruthy();
+  });
+
+
 });
