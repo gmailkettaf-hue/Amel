@@ -191,6 +191,8 @@ describe("Advertising HTTP routes", () => {
     }, adminToken);
     expect(approved.status).toBe(200);
     expect((await approved.json() as { status: string }).status).toBe("approved");
+    const approvedButNotActivated = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
+    expect((await approvedButNotActivated.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaignId)).toBe(false);
 
     const duplicate = await jsonRequest(`/api/v1/advertising/admin/campaigns/${campaignId}/review`, "PATCH", {
       decision: "reject", note: "Too late",
