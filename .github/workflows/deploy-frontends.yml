@@ -51,7 +51,7 @@ jobs:
       - name: Require social provider IDs for Core authentication
         run: |
           test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set the GitHub repository variable GOOGLE_CLIENT_ID to the Google OAuth Web Client ID.'; exit 1; }
-          test -n "$VITE_FACEBOOK_APP_ID" || { echo '::error::Set the GitHub repository variable FACEBOOK_APP_ID to the Meta App ID.'; exit 1; }
+          if [ -z "$VITE_FACEBOOK_APP_ID" ]; then echo '::warning::Facebook OAuth is not configured yet; Google and email authentication remain available.'; fi
       - name: Require Firebase public key for Core authentication
         run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Build the single AMAL Core entry interface
