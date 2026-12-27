@@ -18,14 +18,14 @@ type ReviewCampaign = Campaign & { owner_id: string; creative_count: number; cre
 type Report = { campaignId: string; events: { event_type: string; surface: string; total: number }[] };
 const sections: { id: Section; label: string; mark: string }[] = [
   { id: "overview", label: "نظرة عامة", mark: "◫" },
-  { id: "campaigns", label: "الحملات", mark: "▤" },
+  { id: "campaigns", label: "طلبات الإعلانات", mark: "▤" },
   { id: "creatives", label: "المواد الإعلانية", mark: "▧" },
   { id: "reports", label: "النتائج والقياس", mark: "⌁" },
-  { id: "review", label: "مراجعة الحملات", mark: "✓" },
+  { id: "review", label: "مراجعة الطلبات", mark: "✓" },
   { id: "settings", label: "إعدادات الحساب", mark: "⚙" },
 ];
 const statusLabels: Record<string, string> = {
-  draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة",
+  draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة بانتظار التفعيل",
   rejected: "مرفوضة", paused: "متوقفة", completed: "مكتملة",
 };
 const money = (minor: number) => new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(minor / 100) + " دج";
@@ -127,7 +127,7 @@ export default function App() {
         name: String(form.get("name")), objective: String(form.get("objective")),
         budgetMinor: Math.round(Number(form.get("budget")) * 100), startsAt, endsAt,
       }) });
-      formElement.reset(); setNotice("تم إنشاء الحملة كمسودة."); await loadWorkspace();
+      formElement.reset(); setNotice("تم إنشاء طلب الإعلان كمسودة. أضف مادته ثم أرسله للمراجعة."); await loadWorkspace();
     } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
     finally { setBusy(false); }
   }
@@ -140,7 +140,7 @@ export default function App() {
       await api(`/api/v1/advertising/campaigns/${selectedCampaign.id}/creatives`, {
         method: "POST", body: JSON.stringify({ title: String(form.get("title")), assetId: String(form.get("assetId")), destinationUrl: String(form.get("destinationUrl")) }),
       });
-      formElement.reset(); setNotice("تمت إضافة المادة الإعلانية.");
+      formElement.reset(); setNotice("تمت إضافة مادة إلى الطلب الإعلاني.");
       if (selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
       await loadWorkspace();
     } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
@@ -160,7 +160,7 @@ export default function App() {
   }
   async function submitCampaign(id: string) {
     setBusy(true); setError(""); setNotice("");
-    try { await api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }); setNotice("أُرسلت الحملة إلى المراجعة."); await loadWorkspace(); }
+    try { await api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }); setNotice("تم إرسال طلب الإعلان إلى الإدارة للمراجعة."); await loadWorkspace(); }
     catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إرسال الحملة"); }
     finally { setBusy(false); }
   }
@@ -177,7 +177,7 @@ export default function App() {
   if (!session) return <main className="auth-page" dir="rtl">
     <section className="auth-card">
       <div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div>
-      <span className="eyebrow">بوابة الدخول الموحدة</span><h1>إدارة الحملات الإعلانية.</h1>
+      <span className="eyebrow">بوابة الدخول الموحدة</span><h1>طلبات الإعلانات المحلية.</h1>
       <p>تسجيل الدخول إلى جميع مساحات أمال يتم حصرياً من صفحة Core.</p>
       <a className="back-core" href={`${coreAppUrl}?returnTo=${encodeURIComponent(window.location.href)}`}>المتابعة إلى تسجيل الدخول في Core</a>
       {error && <p className="error-message" role="alert">{error}</p>}
@@ -195,7 +195,7 @@ export default function App() {
     </aside>
     <section className="main-area">
       <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href={coreAppUrl}>الرئيسية ↗</a></div></header>
-      <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أنشئ حملاتك، جهّز موادك الإعلانية، وأرسلها للمراجعة وتابع نتائجها.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
+      <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أرسل طلبك الإعلاني وتابع حالته ونتائجه. قرار النشر والتفعيل بيد الإدارة فقط.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
       {error && <div className="status-banner warning" role="alert">{error}</div>}
       {notice && <div className="status-banner info" role="status">{notice}</div>}
       {apiReady === false && <div className="status-banner warning" role="status">تعذر تحميل بيانات الإعلانات من الخادم.</div>}
@@ -210,19 +210,19 @@ export default function App() {
         <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">LATEST CAMPAIGNS</span><h2>أحدث الحملات</h2></div></div><CampaignTable items={campaigns.slice(0,5)} onSelect={id => { void loadCreatives(id); setSection("creatives"); }}/></section>
       </>}
       {section === "campaigns" && <section className="content-panel">
-        <div className="panel-heading"><div><span className="eyebrow">CAMPAIGN CENTER</span><h2>إنشاء حملة وإدارتها</h2></div></div>
+        <div className="panel-heading"><div><span className="eyebrow">CAMPAIGN CENTER</span><h2>إرسال طلب إعلان</h2></div></div>
         <form className="data-form" onSubmit={createCampaign}>
           <label>اسم الحملة<input name="name" required minLength={3} maxLength={120}/></label>
           <label>الهدف<select name="objective"><option value="awareness">زيادة الوعي</option><option value="traffic">زيارات</option><option value="leads">عملاء محتملون</option></select></label>
           <label>الميزانية المخططة (دج)<input name="budget" type="number" min="0" step="0.01" required/></label>
           <label>تاريخ البداية<input name="startsAt" type="datetime-local" required/></label>
           <label>تاريخ النهاية<input name="endsAt" type="datetime-local" required/></label>
-          <button type="submit" className="primary-button" disabled={busy}>إنشاء مسودة الحملة</button>
+          <button type="submit" className="primary-button" disabled={busy}>إنشاء طلب الإعلان</button>
         </form>
         <CampaignTable items={campaigns} onSelect={id => { void loadCreatives(id); setSection("creatives"); }}/>
       </section>}
       {section === "creatives" && <section className="content-panel">
-        <div className="panel-heading"><div><span className="eyebrow">CREATIVE LIBRARY</span><h2>المواد الإعلانية</h2></div></div>
+        <div className="panel-heading"><div><span className="eyebrow">CREATIVE LIBRARY</span><h2>مواد الطلب الإعلاني</h2></div></div><p className="muted-copy">رفع الصور والفيديو غير مفعّل حالياً. حقل معرّف الوسيط يشير إلى أصل موجود فقط؛ لا ترفع بيانات وهمية.</p>
         <label className="field-inline">اختر الحملة<select value={selectedId} onChange={event => void loadCreatives(event.target.value)}><option value="">اختر حملة</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         {selectedCampaign && <><p className="muted-copy">حالة الحملة: {statusLabels[selectedCampaign.status] ?? selectedCampaign.status}</p>
           <form className="data-form" onSubmit={addCreative}>
