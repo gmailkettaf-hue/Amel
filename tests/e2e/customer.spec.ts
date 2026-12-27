@@ -36,9 +36,12 @@ test("customer can search and see artisan results by category and commune", asyn
   await expect(page.getByText("العلمة", { exact: true }).first()).toBeVisible();
 });
 
-test("customer sign-in no longer asks for phone, password or OTP", async ({ page }) => {
+test("customer sign-in is redirected to the Core gateway", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
   await expect(page.getByLabel("رمز التحقق")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toHaveAttribute("href", /returnTo=/);
+  await expect(page.locator("section.social-auth")).toHaveCount(0);
+  await expect(page.getByText(/Facebook/i)).toHaveCount(0);
 });
