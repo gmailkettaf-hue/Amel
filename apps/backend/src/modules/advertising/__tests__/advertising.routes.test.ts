@@ -160,7 +160,7 @@ describe("Advertising HTTP routes", () => {
     expect(inactive.status).toBe(401);
   });
 
-  it("lets super admins review pending campaigns and prevents duplicate decisions", async () => {
+  it("lets admins review pending campaigns and prevents duplicate decisions", async () => {
     campaignId = await createCampaign();
     creativeId = await createCreative(campaignId);
     await env.DB.prepare("UPDATE advertising_campaigns SET status='pending_review' WHERE id=?").bind(campaignId).run();
