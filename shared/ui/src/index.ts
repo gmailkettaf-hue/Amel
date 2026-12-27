@@ -391,13 +391,13 @@ export function SocialAuthButtons(props: {
   );
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
     providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
-      React.createElement("p", { className: "muted" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
+      React.createElement("p", { className: "muted google-setup-note" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
     providers.includes("facebook") ? (FACEBOOK_WEB_APP_ID ? React.createElement("button", {
       type: "button", className: "primary social-facebook-button",
       disabled: busy || props.disabled || !facebookReady,
       onClick: signInWithFacebook,
     }, facebookReady ? "المتابعة باستخدام Facebook" : "جارٍ تجهيز Facebook…") :
-      React.createElement("p", { className: "muted" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة.")) : null,
+      React.createElement("p", { className: "muted facebook-setup-note" }, "Facebook غير مهيأ بعد: أضف VITE_FACEBOOK_APP_ID لإعدادات بناء الواجهة.")) : null,
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
     busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ تسجيل الدخول…") : null,
   );
