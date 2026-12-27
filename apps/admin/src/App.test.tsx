@@ -377,8 +377,9 @@ describe("admin DOM workflows", () => {
     });
     render(<App />);
     const user = userEvent.setup();
+    const apiMock = api as unknown as { mock: { calls: Array<[string, unknown?]> } };
     const waitForAdminRefresh = async (count: number) => waitFor(() => {
-      expect(api.mock.calls.filter(([requestPath]) => requestPath === "/api/v1/admin/moderation").length).toBeGreaterThanOrEqual(count);
+      expect(apiMock.mock.calls.filter(([requestPath]) => requestPath === "/api/v1/admin/moderation").length).toBeGreaterThanOrEqual(count);
     });
     expect(await screen.findByRole("heading", { name: "إنشاء إعلان من الإدارة" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "الإعلانات وإدارة النشر" })).toBeTruthy();
