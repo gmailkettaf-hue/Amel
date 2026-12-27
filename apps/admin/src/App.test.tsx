@@ -400,6 +400,7 @@ describe("admin DOM workflows", () => {
       }),
     }));
 
+    await waitFor(() => expect(screen.getByRole("button", { name: "حفظ الجدولة" }).hasAttribute("disabled")).toBe(false));
     await user.click(screen.getByRole("button", { name: "حفظ الجدولة" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/schedule", {
       method: "PATCH",
@@ -409,9 +410,11 @@ describe("admin DOM workflows", () => {
       }),
     }));
 
+    await waitFor(() => expect(screen.getByRole("button", { name: "تفعيل الإعلان" }).hasAttribute("disabled")).toBe(false));
     await user.click(screen.getByRole("button", { name: "تفعيل الإعلان" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/activate", { method: "POST" }));
 
+    await waitFor(() => expect(screen.getByRole("button", { name: "حذف" }).hasAttribute("disabled")).toBe(false));
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(screen.getByRole("button", { name: "حذف" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1", { method: "DELETE" }));
