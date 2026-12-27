@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, isStaleSessionRequest, logout, restoreSession, SocialAuthButtons, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
@@ -175,14 +175,12 @@ export default function App() {
   }
 
   if (!session) return <main className="auth-page" dir="rtl">
-    <a className="back-core" href={coreAppUrl}>← العودة إلى أمال CORE</a>
     <section className="auth-card">
       <div className="brand-lockup"><span className="brand-mark">أ</span><span>أمال <b>ADVERTISING</b></span></div>
-      <span className="eyebrow">مساحة الأعمال والإعلان</span><h1>اجعل نشاطك<br/><em>أقرب إلى الناس.</em></h1>
-      <p>بوابة إدارة الحملات الإعلانية ومتابعة أدائها داخل منصة أمال.</p>
-      <SocialAuthButtons roles={["customer"]} disabled={busy} onAuthenticated={current => { setSession(current); setError(""); }} />
+      <span className="eyebrow">بوابة الدخول الموحدة</span><h1>إدارة الحملات الإعلانية.</h1>
+      <p>تسجيل الدخول إلى جميع مساحات أمال يتم حصرياً من صفحة Core.</p>
+      <a className="back-core" href={`${coreAppUrl}?returnTo=${encodeURIComponent(window.location.href)}`}>المتابعة إلى تسجيل الدخول في Core</a>
       {error && <p className="error-message" role="alert">{error}</p>}
-      <small className="auth-footnote">يستخدم الدخول حساب أمال نفسه. يتطلب الدخول بالبريد ربط البريد بحساب موثّق.</small>
     </section>
   </main>;
 
