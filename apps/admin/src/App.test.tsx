@@ -136,7 +136,6 @@ describe("admin DOM workflows", () => {
   });
 
   it("keeps the dashboard usable when optional outbox and catalog sections fail", async () => {
-    let campaignActivated = false;
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockImplementation(async path => {
       if (String(path).includes("/admin/moderation")) return { cases } as never;
@@ -355,6 +354,7 @@ describe("admin DOM workflows", () => {
       creative_count: 1,
       creatives: [{ id: "creative-1", title: "عرض Amal", asset_id: "asset-1", destination_url: "https://example.com", status: "approved", review_note: null, created_at: 1700000000000 }],
     };
+    let campaignActivated = false;
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockImplementation(async path => {
       const p = String(path);
