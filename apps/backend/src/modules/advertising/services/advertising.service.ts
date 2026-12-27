@@ -3,6 +3,28 @@ import { ulid } from "ulid";
 export class AdvertisingService {
   constructor(private readonly db: D1Database) {}
 
+  async createAdminCampaign(input: {
+    campaignId: string;
+    creativeId: string;
+    adminId: string;
+    name: string;
+    objective: "awareness" | "traffic" | "leads";
+    budgetMinor: number;
+    startsAt: number;
+    endsAt: number;
+    title: string;
+    assetId: string;
+    destinationUrl: string;
+  }, now = Date.now()): Promise<boolean> {
+    const results = await this.db.batch([
+      this.db.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,reviewed_by,reviewed_at,activated_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'approved',?,?,NULL,?,?)")
+        .bind(input.campaignId, input.adminId, input.name, input.objective, input.budgetMinor, input.startsAt, input.endsAt, input.adminId, now, now, now),
+      this.db.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,reviewed_by,reviewed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,'approved',?,?,?,?)")
+        .bind(input.creativeId, input.campaignId, input.adminId, input.title, input.assetId, input.destinationUrl, input.adminId, now, now, now),
+    ]);
+    return results[0]?.meta.changes === 1 && results[1]?.meta.changes === 1;
+  }
+
   async submitCampaign(campaignId: string, ownerId: string, now = Date.now()): Promise<boolean> {
     const results = await this.db.batch([
       this.db.prepare("UPDATE advertising_campaigns SET status='pending_review',review_note=NULL,updated_at=? WHERE id=? AND owner_id=? AND status IN ('draft','rejected') AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status IN ('draft','rejected'))")
