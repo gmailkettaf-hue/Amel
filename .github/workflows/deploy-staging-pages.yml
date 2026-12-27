@@ -20,7 +20,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-      VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
+      VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
       VITE_API_BASE_URL: https://amal-backend-staging.wissal-algeria.workers.dev
       VITE_CUSTOMER_APP_URL: https://staging.amal-customer.pages.dev
       VITE_ARTISAN_APP_URL: https://staging.amal-artisan.pages.dev
@@ -48,6 +48,9 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Require Firebase public key for Core authentication
+        run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY (the Firebase Web API key).'; exit 1; }
+
       - name: Build all six independent applications
         run: |
           set -Eeuo pipefail
@@ -57,6 +60,17 @@ jobs:
           pnpm --filter @amal/reels build
           pnpm --filter @amal/advertising build
           pnpm --filter @amal/admin build
+
+      - name: Verify Firebase configuration is embedded in Core only
+        run: |
+          set -Eeuo pipefail
+          grep -R -q "$VITE_FIREBASE_API_KEY" apps/core/dist/assets
+          for app in customer artisan reels advertising admin; do
+            if grep -R -q "$VITE_FIREBASE_API_KEY" "apps/$app/dist/assets"; then
+              echo "::error::Firebase Web API key unexpectedly appeared in $app bundle."
+              exit 1
+            fi
+          done
 
       - name: Verify staging app destinations are embedded in built bundles
         run: |
