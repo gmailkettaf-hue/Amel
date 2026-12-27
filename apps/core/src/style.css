@@ -245,8 +245,8 @@ a.app-card:hover .app-card-arrow { color: #92596d; }
 .social-auth { display: grid; justify-items: center; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .social-google-button { max-width: 100%; min-height: 44px; }
 .social-facebook-button { width: min(320px, 100%); min-height: 44px; border: 0; border-radius: 10px; background: #1877f2; color: #fff; font: inherit; font-weight: 600; }
-/* Hide configuration-only notices; keep real authentication errors visible. */
-.social-auth > p.muted:not([role]) { display: none; }
+/* Hide only the Facebook setup note; preserve Google setup and real auth errors. */
+.social-auth > .facebook-setup-note { display: none; }
 /* Keep the login form as the first task instead of competing hero content. */
 .discover-apps:has(.auth-panel) .section-topline,
 .discover-apps:has(.auth-panel) .apps-intro { display: none; }
