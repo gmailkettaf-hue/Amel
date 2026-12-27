@@ -22,6 +22,8 @@ export const advertisingCreativeInputSchema = z.object({
   destinationUrl: z.string().url().max(2048).refine(value => value.startsWith("https://"), "https_required"),
 }).strict();
 export const advertisingReviewInputSchema = z.object({ decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000).optional() }).strict();
+export const advertisingAdminCreateInputSchema = z.object({ name: z.string().trim().min(3).max(120), objective: z.enum(["awareness", "traffic", "leads"]), budgetMinor: z.number().int().min(0).max(2_000_000_000), startsAt: z.number().int().positive(), endsAt: z.number().int().positive(), title: z.string().trim().min(2).max(120), assetId: z.string().trim().min(1).max(160), destinationUrl: z.string().url().max(2048).refine(value => value.startsWith("https://"), "https_required") }).strict().refine(v => v.endsAt > v.startsAt, { path: ["endsAt"], message: "invalid_range" });
+export const advertisingScheduleInputSchema = z.object({ startsAt: z.number().int().positive(), endsAt: z.number().int().positive() }).strict().refine(v => v.endsAt > v.startsAt, { path: ["endsAt"], message: "invalid_range" });
 export const advertisingEventInputSchema = z.object({ trackingToken: z.string().min(40).max(2048) }).strict();
 export const advertisingInventoryQuerySchema = z.object({ surface: z.enum(["core", "reels"]).default("core") }).strict();
 type CampaignInput = z.infer<typeof advertisingCampaignInputSchema>;
@@ -44,25 +46,25 @@ async function ownedCampaign(c: Context<AppEnv>, id: string) {
 export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/advertising";
   const auth = accountsAuth.requireAuth();
-  const advertiser = accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]);
-  const manageCampaigns = accountsAuth.requirePermission("advertising:campaign:manage");
+  const requester = accountsAuth.requireRole(["customer", "artisan"]);
+  const submitRequests = accountsAuth.requirePermission("advertising:request:manage");
   const admin = accountsAuth.requireRole(["admin", "super_admin"]);
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
-  app.post(base + "/campaigns", auth, advertiser, manageCampaigns, validateInput(advertisingCampaignInputSchema), async c => {
+  app.post(base + "/campaigns", auth, requester, submitRequests, validateInput(advertisingCampaignInputSchema), async c => {
     await activeUser(c);
     const v = c.get("validatedInput") as CampaignInput, now = Date.now(), id = ulid();
     await c.env.DB.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'draft',?,?)")
       .bind(id, c.get("auth").userId, v.name, v.objective, v.budgetMinor, v.startsAt, v.endsAt, now, now).run();
     return c.json({ id, status: "draft" }, 201);
   });
-  app.get(base + "/campaigns/me", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/campaigns/me", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c);
     const result = await c.env.DB.prepare("SELECT id,name,objective,budget_minor,starts_at,ends_at,status,review_note,created_at,updated_at FROM advertising_campaigns WHERE owner_id=? ORDER BY created_at DESC LIMIT 100")
       .bind(c.get("auth").userId).all();
     return c.json({ campaigns: result.results });
   });
-  app.post(base + "/campaigns/:id/creatives", auth, advertiser, manageCampaigns, validateInput(advertisingCreativeInputSchema), async c => {
+  app.post(base + "/campaigns/:id/creatives", auth, requester, submitRequests, validateInput(advertisingCreativeInputSchema), async c => {
     await activeUser(c);
     const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
     if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Creatives can only be changed while the campaign is a draft or rejected");
@@ -71,12 +73,12 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
       .bind(id, campaignId, c.get("auth").userId, v.title, v.assetId, v.destinationUrl, now, now).run();
     return c.json({ id, status: "draft" }, 201);
   });
-  app.get(base + "/campaigns/:id/creatives", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/campaigns/:id/creatives", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const campaignId = idParam(c); await ownedCampaign(c, campaignId);
     const result = await c.env.DB.prepare("SELECT id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id=? ORDER BY created_at DESC").bind(campaignId).all();
     return c.json({ creatives: result.results });
   });
-  app.post(base + "/campaigns/:id/submit", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
+  app.post(base + "/campaigns/:id/submit", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
     if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Campaign is not eligible for review");
     const count = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM advertising_creatives WHERE campaign_id=?").bind(campaignId).first<{total:number}>();
@@ -157,7 +159,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (result.rateLimited) return c.json({ recorded: false, reason: "rate_limited" }, 429);
     return c.json({ recorded: result.recorded, duplicate: !result.recorded }, result.recorded ? 201 : 200);
   });
-  app.get(base + "/campaigns/:id/report", auth, advertiser, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/campaigns/:id/report", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
     await activeUser(c); const id = idParam(c); await ownedCampaign(c,id);
     const rows = await c.env.DB.prepare("SELECT event_type,surface,COUNT(*) AS total FROM advertising_events WHERE campaign_id=? GROUP BY event_type,surface").bind(id).all();
     return c.json({ campaignId:id, events:rows.results });
