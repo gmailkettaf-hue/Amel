@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState } from "react";
-import { api,isStaleSessionRequest,logout,restoreSession,EmailPasswordLogin,SocialAuthButtons,SupportCenter,type AmalSession } from "@amal/ui";
+import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession } from "@amal/ui";
 type Category={id:string;nameAr:string;nameFr:string};
 type Artisan={user_id:string;display_name:string;bio:string|null;commune:string;years_experience:number;is_available:number;is_showcase:number;offering_id:string;title:string;description:string|null;price_min:number|null;price_max:number|null};
 type RequestRow={id:string;title:string;description:string;commune:string;status:string;created_at:number};
