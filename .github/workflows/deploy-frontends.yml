@@ -33,7 +33,6 @@ jobs:
       VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
-      VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,10 +47,8 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Require social provider IDs for Core authentication
-        run: |
-          test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set the existing GitHub Actions variable VITE_GOOGLE_CLIENT_ID to the Google OAuth Web Client ID.'; exit 1; }
-          if [ -z "$VITE_FACEBOOK_APP_ID" ]; then echo '::warning::Facebook OAuth is not configured yet; Google and email authentication remain available.'; fi
+      - name: Require Google provider ID for Core authentication
+        run: test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set the existing GitHub Actions variable VITE_GOOGLE_CLIENT_ID to the Google OAuth Web Client ID.'; exit 1; }
       - name: Require Firebase public key for Core authentication
         run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Build the single AMAL Core entry interface
