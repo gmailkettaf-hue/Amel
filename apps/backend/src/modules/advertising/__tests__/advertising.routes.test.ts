@@ -55,7 +55,7 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'No Role test','active',1,1,1)").bind(noRoleId, "+21355" + noRoleId.slice(-8)),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(ownerId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(otherId),
-      env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'super_admin',1)").bind(adminId),
+      env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'admin',1)").bind(adminId),
     ]);
     ownerToken = (await signAccessToken(ownerId, ["customer"], workerEnv.JWT_SECRET)).token;
     otherToken = (await signAccessToken(otherId, ["customer"], workerEnv.JWT_SECRET)).token;
