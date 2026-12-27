@@ -198,11 +198,54 @@ describe("Advertising HTTP routes", () => {
     expect(duplicate.status).toBe(409);
   });
 
+  it("restricts customer requests and gives Admin exclusive creation, activation, pause and deletion", async () => {
+    const now = Date.now();
+    const request = await jsonRequest("/api/v1/advertising/campaigns", "POST", {
+      name: "Customer request", objective: "awareness", budgetMinor: 0,
+      startsAt: now + 1000, endsAt: now + 86_400_000,
+    }, ownerToken);
+    expect(request.status).toBe(201);
+
+    const deniedCreate = await jsonRequest("/api/v1/advertising/admin/campaigns", "POST", {
+      name: "Unauthorized", objective: "awareness", budgetMinor: 0,
+      startsAt: now + 1000, endsAt: now + 86_400_000,
+      title: "Ad", assetId: "asset-admin", destinationUrl: "https://example.com",
+    }, ownerToken);
+    expect(deniedCreate.status).toBe(403);
+
+    const created = await jsonRequest("/api/v1/advertising/admin/campaigns", "POST", {
+      name: "Admin campaign", objective: "traffic", budgetMinor: 0,
+      startsAt: now + 1000, endsAt: now + 86_400_000,
+      title: "Admin creative", assetId: "asset-admin", destinationUrl: "https://example.com/ad",
+    }, adminToken);
+    expect(created.status).toBe(201);
+    const campaign = await created.json() as { id: string; activated: boolean };
+    expect(campaign.activated).toBe(false);
+
+    const notYetLive = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
+    expect((await notYetLive.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaign.id)).toBe(false);
+
+    const activate = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id + "/activate", "POST", {}, adminToken);
+    expect(activate.status).toBe(200);
+    const live = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
+    expect((await live.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaign.id)).toBe(true);
+
+    const deniedPause = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id + "/pause", "POST", {}, ownerToken);
+    expect(deniedPause.status).toBe(403);
+    const pause = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id + "/pause", "POST", {}, adminToken);
+    expect(pause.status).toBe(200);
+    const paused = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
+    expect((await paused.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaign.id)).toBe(false);
+
+    const remove = await jsonRequest("/api/v1/advertising/admin/campaigns/" + campaign.id, "DELETE", {}, adminToken);
+    expect(remove.status).toBe(204);
+  });
+
   it("serves surface-bound inventory tokens, records events and protects campaign reports", async () => {
     campaignId = await createCampaign();
     creativeId = await createCreative(campaignId);
     await env.DB.batch([
-      env.DB.prepare("UPDATE advertising_campaigns SET status='approved' WHERE id=?").bind(campaignId),
+      env.DB.prepare("UPDATE advertising_campaigns SET status='approved',activated_at=? WHERE id=?").bind(Date.now(), campaignId),
       env.DB.prepare("UPDATE advertising_creatives SET status='approved' WHERE id=?").bind(creativeId),
     ]);
 
@@ -240,23 +283,15 @@ describe("Advertising HTTP routes", () => {
 
     const reelsInventory = await app.request("/api/v1/advertising/inventory?surface=reels", undefined, workerEnv);
     expect(reelsInventory.status).toBe(200);
-    const reelsItems = (await reelsInventory.json() as { items: { creative_id: string; impressionToken: string; clickToken: string }[] }).items;
-    const reelsCreative = reelsItems.find(item => item.creative_id === creativeId);
-    expect(reelsCreative).toBeDefined();
-
-    const reelsEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
-      trackingToken: reelsCreative!.clickToken,
-    });
-    expect(reelsEvent.status).toBe(201);
+    expect((await reelsInventory.json() as { items: unknown[] }).items).toHaveLength(0);
 
     const report = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${ownerToken}` },
     }, workerEnv);
     expect(report.status).toBe(200);
     const reportEvents = (await report.json() as { events: { event_type: string; surface: string; total: number }[] }).events;
-    expect(reportEvents.reduce((sum, item) => sum + item.total, 0)).toBe(2);
+    expect(reportEvents.reduce((sum, item) => sum + item.total, 0)).toBe(1);
     expect(reportEvents.some(item => item.surface === "core" && item.event_type === "impression")).toBe(true);
-    expect(reportEvents.some(item => item.surface === "reels" && item.event_type === "click")).toBe(true);
 
     const foreignReport = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${otherToken}` },
