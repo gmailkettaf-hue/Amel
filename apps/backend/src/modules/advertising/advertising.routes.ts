@@ -123,6 +123,66 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id, status });
   });
+  app.get(base + "/admin/campaigns", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const rows = await c.env.DB.prepare("SELECT id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,activated_at,review_note,created_at FROM advertising_campaigns ORDER BY created_at DESC LIMIT 200").all<Record<string, unknown>>();
+    const ids = rows.results.map(row => String(row.id));
+    if (!ids.length) return c.json({ campaigns: [] });
+    const placeholders = ids.map(() => "?").join(",");
+    const creativeRows = await c.env.DB.prepare("SELECT id,campaign_id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id IN (" + placeholders + ") ORDER BY created_at ASC").bind(...ids).all<Record<string, unknown>>();
+    const grouped = new Map<string, Record<string, unknown>[]>();
+    for (const creative of creativeRows.results) {
+      const key = String(creative.campaign_id);
+      const list = grouped.get(key) ?? [];
+      list.push(creative);
+      grouped.set(key, list);
+    }
+    return c.json({ campaigns: rows.results.map(row => ({ ...row, creatives: grouped.get(String(row.id)) ?? [] })) });
+  });
+  app.post(base + "/admin/campaigns", auth, admin, moderate, validateInput(advertisingAdminCreateInputSchema), async c => {
+    const v = c.get("validatedInput") as z.infer<typeof advertisingAdminCreateInputSchema>;
+    const now = Date.now(), campaignId = ulid(), creativeId = ulid(), adminId = c.get("auth").userId;
+    await c.env.DB.batch([
+      c.env.DB.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,reviewed_by,reviewed_at,activated_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'approved',?,?,NULL,?,?)").bind(campaignId, adminId, v.name, v.objective, v.budgetMinor, v.startsAt, v.endsAt, adminId, now, now, now),
+      c.env.DB.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,reviewed_by,reviewed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,'approved',?,?,?,?)").bind(creativeId, campaignId, adminId, v.title, v.assetId, v.destinationUrl, adminId, now, now, now),
+    ]);
+    return c.json({ id: campaignId, creativeId, status: "approved", activated: false }, 201);
+  });
+  app.patch(base + "/admin/campaigns/:id/schedule", auth, admin, moderate, validateInput(advertisingScheduleInputSchema), async c => {
+    const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof advertisingScheduleInputSchema>, now = Date.now();
+    const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET starts_at=?,ends_at=?,updated_at=? WHERE id=? AND status IN ('approved','paused')").bind(v.startsAt, v.endsAt, now, id).run();
+    if (result.meta.changes !== 1) {
+      const exists = await c.env.DB.prepare("SELECT id FROM advertising_campaigns WHERE id=?").bind(id).first();
+      if (!exists) throw new NotFoundError("Campaign not found");
+      throw new ConflictError("Only approved or paused campaigns can be rescheduled");
+    }
+    return c.json({ id, startsAt: v.startsAt, endsAt: v.endsAt });
+  });
+  app.post(base + "/admin/campaigns/:id/activate", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const id = idParam(c), now = Date.now();
+    const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET status='approved',activated_at=?,updated_at=? WHERE id=? AND status IN ('approved','paused') AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='approved')").bind(now, now, id, id).run();
+    if (result.meta.changes !== 1) {
+      const exists = await c.env.DB.prepare("SELECT id FROM advertising_campaigns WHERE id=?").bind(id).first();
+      if (!exists) throw new NotFoundError("Campaign not found");
+      throw new ConflictError("Campaign must be approved and have an approved creative before activation");
+    }
+    return c.json({ id, status: "approved", activated: true });
+  });
+  app.post(base + "/admin/campaigns/:id/pause", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const id = idParam(c), now = Date.now();
+    const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET status='paused',activated_at=NULL,updated_at=? WHERE id=? AND status='approved' AND activated_at IS NOT NULL").bind(now, id).run();
+    if (result.meta.changes !== 1) {
+      const exists = await c.env.DB.prepare("SELECT id FROM advertising_campaigns WHERE id=?").bind(id).first();
+      if (!exists) throw new NotFoundError("Campaign not found");
+      throw new ConflictError("Only an active approved campaign can be paused");
+    }
+    return c.json({ id, status: "paused", activated: false });
+  });
+  app.delete(base + "/admin/campaigns/:id", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    const id = idParam(c);
+    const result = await c.env.DB.prepare("DELETE FROM advertising_campaigns WHERE id=?").bind(id).run();
+    if (result.meta.changes !== 1) throw new NotFoundError("Campaign not found");
+    return c.body(null, 204);
+  });
   app.get(base + "/inventory", validateInput(advertisingInventoryQuerySchema, "query"), async c => {
     const { surface } = c.get("validatedInput") as z.infer<typeof advertisingInventoryQuerySchema>;
     const secret = c.env.JWT_SECRET;
