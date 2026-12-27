@@ -215,7 +215,7 @@ describe("Advertising HTTP routes", () => {
 
     const created = await jsonRequest("/api/v1/advertising/admin/campaigns", "POST", {
       name: "Admin campaign", objective: "traffic", budgetMinor: 0,
-      startsAt: now + 1000, endsAt: now + 86_400_000,
+      startsAt: now - 1000, endsAt: now + 86_400_000,
       title: "Admin creative", assetId: "asset-admin", destinationUrl: "https://example.com/ad",
     }, adminToken);
     expect(created.status).toBe(201);
