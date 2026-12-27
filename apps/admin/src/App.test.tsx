@@ -388,6 +388,7 @@ describe("admin DOM workflows", () => {
     fireEvent.change(screen.getByLabelText("بداية العرض"), { target: { value: "2026-12-28T10:00" } });
     fireEvent.change(screen.getByLabelText("نهاية العرض"), { target: { value: "2026-12-30T10:00" } });
     await user.type(screen.getByLabelText("عنوان الإعلان"), "عرض خاص");
+    await user.type(screen.getByLabelText("معرّف الوسيط"), "asset-1");
     await user.type(screen.getByLabelText("رابط الوجهة الآمن"), "https://example.com/offer");
     await user.click(screen.getByRole("button", { name: "إنشاء الإعلان" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns", {
@@ -403,8 +404,8 @@ describe("admin DOM workflows", () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/schedule", {
       method: "PATCH",
       body: JSON.stringify({
-        startsAt: new Date(managedCampaign.starts_at - new Date(managedCampaign.starts_at).getTimezoneOffset() * 60000).getTime(),
-        endsAt: new Date(managedCampaign.ends_at - new Date(managedCampaign.ends_at).getTimezoneOffset() * 60000).getTime(),
+        startsAt: managedCampaign.starts_at,
+        endsAt: managedCampaign.ends_at,
       }),
     }));
 
