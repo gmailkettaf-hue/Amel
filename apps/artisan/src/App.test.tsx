@@ -15,6 +15,12 @@ afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
 
 
+it("rejects a restored customer session from the artisan workspace",async()=>{
+ vi.mocked(restoreSession).mockResolvedValue({...session,user:{...session.user,roles:["customer"]}});
+ render(<App/>);
+ await waitFor(()=>expect(logout).toHaveBeenCalled());
+ expect(await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"})).toBeTruthy();
+});
 it("directs unauthenticated artisans to the Core sign-in page",async()=>{
  render(<App/>);
  const link=await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"});
