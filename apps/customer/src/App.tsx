@@ -1,7 +1,7 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession } from "@amal/ui";
 
-const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+const coreAppUrl = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:5173/" : "https://amal-core.pages.dev/";
 type Category={id:string;nameAr:string;nameFr:string};
 type Artisan={user_id:string;display_name:string;bio:string|null;commune:string;years_experience:number;is_available:number;is_showcase:number;offering_id:string;title:string;description:string|null;price_min:number|null;price_max:number|null};
 type RequestRow={id:string;title:string;description:string;commune:string;status:string;created_at:number};
