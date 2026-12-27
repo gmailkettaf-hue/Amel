@@ -49,6 +49,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   const requester = accountsAuth.requireRole(["customer", "artisan"]);
   const submitRequests = accountsAuth.requirePermission("advertising:request:manage");
   const admin = accountsAuth.requireRole(["admin", "super_admin"]);
+  const manageCampaigns = accountsAuth.requirePermission("advertising:campaign:manage");
   const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
   app.post(base + "/campaigns", auth, requester, submitRequests, validateInput(advertisingCampaignInputSchema), async c => {
@@ -123,7 +124,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
     return c.json({ id, status });
   });
-  app.get(base + "/admin/campaigns", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/admin/campaigns", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     const rows = await c.env.DB.prepare("SELECT id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,activated_at,review_note,created_at FROM advertising_campaigns ORDER BY created_at DESC LIMIT 200").all<Record<string, unknown>>();
     const ids = rows.results.map(row => String(row.id));
     if (!ids.length) return c.json({ campaigns: [] });
@@ -138,7 +139,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     }
     return c.json({ campaigns: rows.results.map(row => ({ ...row, creatives: grouped.get(String(row.id)) ?? [] })) });
   });
-  app.post(base + "/admin/campaigns", auth, admin, moderate, validateInput(advertisingAdminCreateInputSchema), async c => {
+  app.post(base + "/admin/campaigns", auth, admin, manageCampaigns, validateInput(advertisingAdminCreateInputSchema), async c => {
     const v = c.get("validatedInput") as z.infer<typeof advertisingAdminCreateInputSchema>;
     const now = Date.now(), campaignId = ulid(), creativeId = ulid(), adminId = c.get("auth").userId;
     await c.env.DB.batch([
@@ -147,7 +148,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     ]);
     return c.json({ id: campaignId, creativeId, status: "approved", activated: false }, 201);
   });
-  app.patch(base + "/admin/campaigns/:id/schedule", auth, admin, moderate, validateInput(advertisingScheduleInputSchema), async c => {
+  app.patch(base + "/admin/campaigns/:id/schedule", auth, admin, manageCampaigns, validateInput(advertisingScheduleInputSchema), async c => {
     const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof advertisingScheduleInputSchema>, now = Date.now();
     const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET starts_at=?,ends_at=?,updated_at=? WHERE id=? AND status IN ('approved','paused')").bind(v.startsAt, v.endsAt, now, id).run();
     if (result.meta.changes !== 1) {
@@ -157,7 +158,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     }
     return c.json({ id, startsAt: v.startsAt, endsAt: v.endsAt });
   });
-  app.post(base + "/admin/campaigns/:id/activate", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+  app.post(base + "/admin/campaigns/:id/activate", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     const id = idParam(c), now = Date.now();
     const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET status='approved',activated_at=?,updated_at=? WHERE id=? AND status IN ('approved','paused') AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='approved')").bind(now, now, id, id).run();
     if (result.meta.changes !== 1) {
@@ -167,7 +168,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     }
     return c.json({ id, status: "approved", activated: true });
   });
-  app.post(base + "/admin/campaigns/:id/pause", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+  app.post(base + "/admin/campaigns/:id/pause", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     const id = idParam(c), now = Date.now();
     const result = await c.env.DB.prepare("UPDATE advertising_campaigns SET status='paused',activated_at=NULL,updated_at=? WHERE id=? AND status='approved' AND activated_at IS NOT NULL").bind(now, id).run();
     if (result.meta.changes !== 1) {
@@ -177,7 +178,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     }
     return c.json({ id, status: "paused", activated: false });
   });
-  app.delete(base + "/admin/campaigns/:id", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+  app.delete(base + "/admin/campaigns/:id", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
     const id = idParam(c);
     const result = await c.env.DB.prepare("DELETE FROM advertising_campaigns WHERE id=?").bind(id).run();
     if (result.meta.changes !== 1) throw new NotFoundError("Campaign not found");
