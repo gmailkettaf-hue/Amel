@@ -441,7 +441,8 @@ The fixed role-to-permission map in `apps/backend/src/modules/accounts/auth.guar
 | `reels:interact` | Yes | Yes | Yes | Wildcard |
 | `artisans:portfolio:interact` | Yes | Yes | Yes | Wildcard |
 | `reels:publish` | No | Yes | Yes | Wildcard |
-| `advertising:campaign:manage` | Yes | Yes | Yes | Wildcard |
+| `advertising:request:manage` | Yes | Yes | No | Wildcard |
+| `advertising:campaign:manage` | No | No | Yes | Wildcard |
 | `admin:moderation:manage` | No | No | Yes | Wildcard |
 
 Protected endpoints must apply auth, role, permission, and input-validation middleware in that order. Public reads and public advertising delivery/event ingestion remain public only where explicitly defined by their module contracts.
