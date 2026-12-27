@@ -1,19 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-test("Advertising workspace boots in Arabic RTL with social account sign-in", async ({ page }) => {
+test("Advertising workspace directs sign-in to Core", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/أمال.*الإعلانات/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByText("مساحة الأعمال والإعلان")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /اجعل نشاطك/ })).toBeVisible();
+  await expect(page.getByText("بوابة الدخول الموحدة")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "إدارة الحملات الإعلانية." })).toBeVisible();
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
-  await expect(page.locator("section.social-auth")).toHaveAttribute("aria-label", "بوابة الدخول الرئيسية");
+  await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toHaveAttribute("href", /returnTo=/);
+  await expect(page.locator("section.social-auth")).toHaveCount(0);
+  await expect(page.getByText(/Facebook/i)).toHaveCount(0);
 });
 
 test("Advertising does not expose campaign data before authentication", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /اجعل نشاطك/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "إدارة الحملات الإعلانية." })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "قائمة الإعلانات" })).toHaveCount(0);
   await expect(page.getByText("لا توجد بيانات تجريبية أو معاملات مالية مفعّلة")).toHaveCount(0);
 });

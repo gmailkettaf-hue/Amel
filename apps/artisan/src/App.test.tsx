@@ -3,7 +3,7 @@ import { cleanup,fireEvent,render,screen,waitFor,within } from "@testing-library
 import userEvent from "@testing-library/user-event";
 import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
-vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),EmailPasswordLogin:({onAuthenticated}:{onAuthenticated:(value:AmalSession)=>void})=><button type="button" onClick={()=>onAuthenticated({accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}})}>محاكاة دخول البريد</button>,SocialAuthButtons:({onAuthenticated}:{onAuthenticated:(value:AmalSession)=>void})=><button type="button" onClick={()=>onAuthenticated({accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}})}>محاكاة الدخول</button>,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
+vi.mock("@amal/ui",()=>({api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true,approvalStatus:"approved" as const,approvalReason:null};
 const requests=[{id:"r1",category_id:"cat1",title:"إصلاح منزل",description:"تفاصيل",commune:"سطيف",created_at:1700000000000,status:"open"},{id:"r2",category_id:"cat1",title:"سباكة",description:"تفاصيل",commune:"العلمة",created_at:1700000000000,status:"open"}];
@@ -15,13 +15,17 @@ afterEach(()=>cleanup());
 describe("artisan DOM",()=>{
 
 
-it("accepts a Core email sign-in callback and loads the artisan workspace",async()=>{
- const u=userEvent.setup();
- workspace();
- vi.mocked(restoreSession).mockResolvedValue(null);
+it("rejects a restored customer session from the artisan workspace",async()=>{
+ vi.mocked(restoreSession).mockResolvedValue({...session,user:{...session.user,roles:["customer"]}});
  render(<App/>);
- await u.click(screen.getByRole("button",{name:"محاكاة دخول البريد"}));
- expect(await screen.findByText("إصلاح منزل")).toBeTruthy();
+ await waitFor(()=>expect(logout).toHaveBeenCalled());
+ expect(await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"})).toBeTruthy();
+});
+it("directs unauthenticated artisans to the Core sign-in page",async()=>{
+ render(<App/>);
+ const link=await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"});
+ expect(link.getAttribute("href")).toContain("returnTo=");
+ expect(screen.queryByText(/Facebook/i)).toBeNull();
 });
 it("loads the dashboard and filters requests",async()=>{const u=userEvent.setup();workspace();vi.mocked(restoreSession).mockResolvedValue(session);render(<App/>);expect(await screen.findByText("إصلاح منزل")).toBeTruthy();expect(screen.getByText("حالة الاعتماد: معتمد")).toBeTruthy();await u.type(screen.getByPlaceholderText("اسم البلدية"),"العلمة");expect(screen.getByText("سباكة")).toBeTruthy();expect(screen.queryByText("إصلاح منزل")).toBeNull();await u.clear(screen.getByPlaceholderText("اسم البلدية"));await u.type(screen.getByPlaceholderText("اسم البلدية"),"قسنطينة");expect(screen.getByText("لا توجد طلبات في هذه البلدية.")).toBeTruthy();});
 it("shows the pending approval state for a newly registered artisan",async()=>{
@@ -197,13 +201,6 @@ expect(await screen.findByText("api failure")).toBeTruthy();
 
 
 
-it("loads the artisan workspace after social authentication",async()=>{
- const u=userEvent.setup();
- workspace();
- render(<App/>);
- await u.click(screen.getByRole("button",{name:"محاكاة الدخول"}));
- expect(await screen.findByText("إصلاح منزل")).toBeTruthy();
- expect(screen.getByText("حالة الاعتماد: معتمد")).toBeTruthy();
-});
+
 
 });
