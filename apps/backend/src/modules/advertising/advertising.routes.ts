@@ -188,8 +188,8 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const secret = c.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
     const now = Date.now();
-    const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? ORDER BY c.created_at DESC LIMIT 20")
-      .bind(now, now).all();
+    const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? AND ?='core' ORDER BY c.created_at DESC LIMIT 20")
+      .bind(now, now, surface).all();
     const items = await Promise.all((rows.results as Array<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>).map(async row => ({
       ...row,
       impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface }, now),
@@ -203,7 +203,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const v = c.get("validatedInput") as z.infer<typeof advertisingEventInputSchema>, now = Date.now();
     const payload = await verifyAdvertisingTrackingToken(secret, v.trackingToken, now);
     if (!payload) throw new ForbiddenError("Advertising tracking token is invalid or expired");
-    const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
+    const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
       .bind(payload.creativeId, now, now).first<{id:string}>();
     if (!eligible) throw new NotFoundError("Active approved creative not found");
     const ipAddress = c.req.header("CF-Connecting-IP") ?? "unknown";
