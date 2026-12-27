@@ -75,6 +75,11 @@ export default function App() {
     const requestId = ++workspaceRequestRef.current;
     setLoading(true); setError("");
     try {
+      if (isAdmin) {
+        await loadReviewQueue(requestId);
+        if (requestId === workspaceRequestRef.current) { setCampaigns([]); setReports([]); setApiReady(true); }
+        return;
+      }
       const result = await api<{ campaigns: Campaign[] }>("/api/v1/advertising/campaigns/me");
       if (requestId !== workspaceRequestRef.current) return;
       setCampaigns(result.campaigns);
@@ -88,7 +93,7 @@ export default function App() {
     } finally {
       if (requestId === workspaceRequestRef.current) setLoading(false);
     }
-  }, [loadReviewQueue, loadReports]);
+  }, [isAdmin, loadReviewQueue, loadReports]);
 
   useEffect(() => {
     void restoreSession().then(current => { if (current) setSession(current); }).catch(() => undefined);
