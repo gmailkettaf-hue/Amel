@@ -136,6 +136,7 @@ describe("admin DOM workflows", () => {
   });
 
   it("keeps the dashboard usable when optional outbox and catalog sections fail", async () => {
+    let campaignActivated = false;
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(api).mockImplementation(async path => {
       if (String(path).includes("/admin/moderation")) return { cases } as never;
@@ -360,7 +361,9 @@ describe("admin DOM workflows", () => {
       if (p === "/api/v1/admin/moderation") return { cases: [] } as never;
       if (p === "/api/v1/notifications") return { notifications: [] } as never;
       if (p === "/api/v1/advertising/admin/pending") return { campaigns: [] } as never;
-      if (p === "/api/v1/advertising/admin/campaigns") return { campaigns: [managedCampaign] } as never;
+      if (p.endsWith("/activate")) { campaignActivated = true; return {} as never; }
+      if (p.endsWith("/pause")) { campaignActivated = false; return {} as never; }
+      if (p === "/api/v1/advertising/admin/campaigns") return { campaigns: [{ ...managedCampaign, activated_at: campaignActivated ? 1800000000000 : null }] } as never;
       if (p === "/api/v1/admin/artisans") return { items: [] } as never;
       if (p === "/api/v1/admin/reels/pending") return { items: [] } as never;
       if (p === "/api/v1/admin/reels/reports") return { items: [] } as never;
@@ -424,6 +427,11 @@ describe("admin DOM workflows", () => {
     await user.click(screen.getByRole("button", { name: "تفعيل الإعلان" }));
     await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/activate", { method: "POST" }));
     await waitForAdminRefresh(4);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "إيقاف الإعلان" }).hasAttribute("disabled")).toBe(false));
+    await user.click(screen.getByRole("button", { name: "إيقاف الإعلان" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/pause", { method: "POST" }));
+    await waitForAdminRefresh(5);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "حذف" }).hasAttribute("disabled")).toBe(false));
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
