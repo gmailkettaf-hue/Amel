@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import App from "./App";
@@ -376,11 +376,45 @@ describe("admin DOM workflows", () => {
       return {} as never;
     });
     render(<App />);
+    const user = userEvent.setup();
     expect(await screen.findByRole("heading", { name: "إنشاء إعلان من الإدارة" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "الإعلانات وإدارة النشر" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "تفعيل الإعلان" })).toBeTruthy();
     expect(screen.getByLabelText("معرّف الوسيط")).toBeTruthy();
     expect(screen.getByText(/رفع الصور والفيديو غير مفعّل/)).toBeTruthy();
+
+    await user.type(screen.getByLabelText("اسم الحملة"), "إعلان تجريبي");
+    await user.type(screen.getByLabelText("الميزانية التخطيطية (دج)"), "100");
+    fireEvent.change(screen.getByLabelText("بداية العرض"), { target: { value: "2026-12-28T10:00" } });
+    fireEvent.change(screen.getByLabelText("نهاية العرض"), { target: { value: "2026-12-30T10:00" } });
+    await user.type(screen.getByLabelText("عنوان الإعلان"), "عرض خاص");
+    await user.type(screen.getByLabelText("رابط الوجهة الآمن"), "https://example.com/offer");
+    await user.click(screen.getByRole("button", { name: "إنشاء الإعلان" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns", {
+      method: "POST",
+      body: JSON.stringify({
+        name: "إعلان تجريبي", objective: "awareness", budgetMinor: 10000,
+        startsAt: new Date("2026-12-28T10:00").getTime(), endsAt: new Date("2026-12-30T10:00").getTime(),
+        title: "عرض خاص", assetId: "asset-1", destinationUrl: "https://example.com/offer",
+      }),
+    }));
+
+    await user.click(screen.getByRole("button", { name: "حفظ الجدولة" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/schedule", {
+      method: "PATCH",
+      body: JSON.stringify({
+        startsAt: new Date(managedCampaign.starts_at - new Date(managedCampaign.starts_at).getTimezoneOffset() * 60000).getTime(),
+        endsAt: new Date(managedCampaign.ends_at - new Date(managedCampaign.ends_at).getTimezoneOffset() * 60000).getTime(),
+      }),
+    }));
+
+    await user.click(screen.getByRole("button", { name: "تفعيل الإعلان" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1/activate", { method: "POST" }));
+
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: "حذف" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/advertising/admin/campaigns/ad-1", { method: "DELETE" }));
+    confirmSpy.mockRestore();
   });
 
 
