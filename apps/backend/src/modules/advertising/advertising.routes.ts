@@ -142,10 +142,11 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
   app.post(base + "/admin/campaigns", auth, admin, manageCampaigns, validateInput(advertisingAdminCreateInputSchema), async c => {
     const v = c.get("validatedInput") as z.infer<typeof advertisingAdminCreateInputSchema>;
     const now = Date.now(), campaignId = ulid(), creativeId = ulid(), adminId = c.get("auth").userId;
-    await c.env.DB.batch([
-      c.env.DB.prepare("INSERT INTO advertising_campaigns(id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,reviewed_by,reviewed_at,activated_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'approved',?,?,NULL,?,?)").bind(campaignId, adminId, v.name, v.objective, v.budgetMinor, v.startsAt, v.endsAt, adminId, now, now, now),
-      c.env.DB.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,reviewed_by,reviewed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,'approved',?,?,?,?)").bind(creativeId, campaignId, adminId, v.title, v.assetId, v.destinationUrl, adminId, now, now, now),
-    ]);
+    const created = await new AdvertisingService(c.env.DB).createAdminCampaign({
+      campaignId, creativeId, adminId, name: v.name, objective: v.objective, budgetMinor: v.budgetMinor,
+      startsAt: v.startsAt, endsAt: v.endsAt, title: v.title, assetId: v.assetId, destinationUrl: v.destinationUrl,
+    }, now);
+    if (!created) throw new ConflictError("Admin campaign could not be created; reload and try again");
     return c.json({ id: campaignId, creativeId, status: "approved", activated: false }, 201);
   });
   app.patch(base + "/admin/campaigns/:id/schedule", auth, admin, manageCampaigns, validateInput(advertisingScheduleInputSchema), async c => {
