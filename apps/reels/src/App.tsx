@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
-import { api, isStaleSessionRequest, logout, restoreSession, EmailPasswordLogin, SocialAuthButtons, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
@@ -416,7 +416,7 @@ export default function App() {
             <button type="button" className="modal-close" onClick={() => setShowLogin(false)} aria-label="إغلاق">×</button>
             <span className="eyebrow">حساب أمال</span><h2 id="login-title">تابع التفاعل مع المجتمع</h2>
             <p>المشاهدة عامة. سجّل الدخول للإعجاب والتعليق والوصول إلى مكتبتك.</p>
-            <><EmailPasswordLogin roles={["customer"]} onAuthenticated={current => { sessionActionRef.current += 1; setSession(current); void loadFollowing(); setShowLogin(false); if (tab === "library") void loadLibrary(current); }} /><SocialAuthButtons roles={["customer"]} onAuthenticated={current => { sessionActionRef.current += 1; setSession(current); void loadFollowing(); setShowLogin(false); if (tab === "library") void loadLibrary(current); }} /></>
+            <a className="primary" href={`${coreAppUrl}?returnTo=${encodeURIComponent(window.location.href)}`}>المتابعة إلى تسجيل الدخول في Core</a>
             {error && <p className="modal-error" role="alert">{error}</p>}
           </section>
         </div>
