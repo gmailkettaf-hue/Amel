@@ -203,6 +203,7 @@ export function registerAdvertisingRoutes(app: Hono<AppEnv>): void {
     const v = c.get("validatedInput") as z.infer<typeof advertisingEventInputSchema>, now = Date.now();
     const payload = await verifyAdvertisingTrackingToken(secret, v.trackingToken, now);
     if (!payload) throw new ForbiddenError("Advertising tracking token is invalid or expired");
+    if (payload.surface !== "core") throw new ForbiddenError("Advertising is delivered only on the Core homepage");
     const eligible = await c.env.DB.prepare("SELECT c.id FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE x.id=? AND c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>?")
       .bind(payload.creativeId, now, now).first<{id:string}>();
     if (!eligible) throw new NotFoundError("Active approved creative not found");
