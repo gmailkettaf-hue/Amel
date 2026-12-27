@@ -86,14 +86,14 @@ async function reviewReelReport(id:string,status:"reviewing"|"resolved"|"dismiss
 async function reviewPortfolioComment(id:string,action:"hide"|"restore"|"delete"){setBusy(true);setError("");try{await api(`/api/v1/admin/artisan-portfolio/comments/${id}`,{method:"PATCH",body:JSON.stringify({action})});setNotice(action==="hide"?"تم إخفاء التعليق.":action==="restore"?"تمت استعادة التعليق.":"تم حذف التعليق المخالف.");await load();}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذرت مراجعة التعليق");}finally{setBusy(false);}}
 async function reviewCampaign(id:string,decision:"approve"|"reject"){setBusy(true);setError("");try{await api(`/api/v1/advertising/admin/campaigns/${id}/review`,{method:"PATCH",body:JSON.stringify({decision})});setNotice(decision==="approve"?"تم اعتماد الحملة الإعلانية.":"تم رفض الحملة الإعلانية.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذرت مراجعة الحملة");}finally{setBusy(false);}}
 async function createAdminCampaign(e:React.FormEvent<HTMLFormElement>){
- e.preventDefault();const form=new FormData(e.currentTarget);setBusy(true);setError("");
+ e.preventDefault();const formElement=e.currentTarget;const form=new FormData(formElement);setBusy(true);setError("");
  try{
   const startsAt=new Date(String(form.get("startsAt"))).getTime(),endsAt=new Date(String(form.get("endsAt"))).getTime();
   await api("/api/v1/advertising/admin/campaigns",{method:"POST",body:JSON.stringify({
    name:String(form.get("name")),objective:String(form.get("objective")),budgetMinor:Math.round(Number(form.get("budget"))*100),
    startsAt,endsAt,title:String(form.get("title")),assetId:String(form.get("assetId")),destinationUrl:String(form.get("destinationUrl"))
   })});
-  e.currentTarget.reset();setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");await load();
+  formElement.reset();setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");await load();
  }catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر إنشاء الإعلان");}
  finally{setBusy(false);}
 }
