@@ -19,3 +19,108 @@ test("Core keeps the sign-in gateway usable on a mobile viewport", async ({ page
   await expect(page.locator("section.email-password-auth")).toBeVisible();
   await expect(page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" })).toBeVisible();
 });
+
+
+async function mockUnifiedCustomerSession(page: import("@playwright/test").Page, roles = ["customer"]) {
+  const session = {
+    accessToken: "e2e-access-token",
+    refreshToken: "e2e-refresh-token",
+    tokenType: "Bearer",
+    expiresIn: 900,
+    user: {
+      id: "01J00000000000000000000000",
+      phone: null,
+      displayName: "مستخدم اختبار",
+      roles,
+    },
+  };
+
+  await page.addInitScript(() => {
+    localStorage.setItem("amal.refresh.v1", "e2e-refresh-token");
+  });
+
+  await page.route("**/api/v1/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type, Idempotency-Key",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        },
+      });
+      return;
+    }
+
+    let body: Record<string, unknown> = {
+      items: [], artisans: [], categories: [], notifications: [], conversations: [],
+      requests: [], offers: [], results: [], unread: 0, count: 0, nextCursor: null,
+    };
+    if (url.pathname.endsWith("/api/v1/accounts/refresh")) body = session;
+    else if (url.pathname.endsWith("/api/v1/advertising/inventory")) body = { items: [] };
+    else if (/\/api\/v1\/artisans\/[^/]+\/profile$/.test(url.pathname)) {
+      body = {
+        artisan: {
+          user_id: "01J00000000000000000000000",
+          display_name: "أحمد بن صالح",
+          bio: "حرفي تجريبي لاختبار المسارات العميقة.",
+          commune: "العلمة",
+          years_experience: 8,
+          is_available: 1,
+          is_showcase: 0,
+        },
+        offerings: [],
+      };
+    } else if (url.pathname.endsWith("/portfolio")) body = { items: [] };
+    else if (url.pathname.endsWith("/count")) body = { count: 4 };
+    else if (url.pathname.endsWith("/portfolio/likes/me")) body = { itemIds: [] };
+    else if (url.pathname.endsWith("/reels/following")) body = { items: [] };
+    else if (url.pathname.endsWith("/catalog/categories")) body = { categories: [] };
+    else if (url.pathname.endsWith("/community/feed")) body = { items: [], nextCursor: null };
+    else if (url.pathname.endsWith("/community/notifications")) body = { items: [], unread: 0 };
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify(body),
+    });
+  });
+}
+
+test("unified SPA preserves customer artisan deep links and browser history", async ({ page }) => {
+  await mockUnifiedCustomerSession(page);
+  await page.goto("/customer/artisans/01J00000000000000000000000");
+
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "customer");
+  await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
+  await expect(page).toHaveURL(/\/customer\/artisans\/01J00000000000000000000000$/);
+
+  const artisanNav = page.getByRole("link", { name: /الحرفي.*يتطلب حساب حرفي معتمد/ });
+  const adminNav = page.getByRole("link", { name: /الإدارة.*يتطلب صلاحية إدارة/ });
+  await expect(artisanNav).toHaveAttribute("aria-disabled", "true");
+  await expect(adminNav).toHaveAttribute("aria-disabled", "true");
+
+  await page.getByRole("link", { name: "Reels" }).click();
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "reels");
+  await expect(page).toHaveURL(/\/reels\/?$/);
+
+  await page.getByRole("link", { name: "المنشورات" }).click();
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "community");
+  await expect(page).toHaveURL(/\/community\/?$/);
+
+  await page.goBack();
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "reels");
+  await page.goBack();
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "customer");
+  await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
+});
+
+test("unified SPA rejects direct links to workspaces without the required role", async ({ page }) => {
+  await mockUnifiedCustomerSession(page, ["customer"]);
+  await page.goto("/admin");
+  await expect(page.locator(".amal-workspace-content")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText("هذا الحساب لا يملك صلاحية فتح هذه المساحة");
+});
