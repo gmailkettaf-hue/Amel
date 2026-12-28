@@ -76,7 +76,7 @@ jobs:
       - name: Verify Firebase Email and Password provider without creating an account
         run: |
           set -Eeuo pipefail
-          BODY="$(curl --silent --show-error --max-time 20 -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$VITE_FIREBASE_API_KEY" -H 'Content-Type: application/json' -d '{"email":"amal-staging-preflight@invalid.example","password":"not-a-real-preflight-password","returnSecureToken":true}')"
+          BODY="$(curl --silent --show-error --max-time 20 -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$VITE_FIREBASE_API_KEY" -H 'Content-Type: application/json' -H 'Origin: https://staging.amal-core.pages.dev' -H 'Referer: https://staging.amal-core.pages.dev/' -d '{"email":"amal-staging-preflight@invalid.example","password":"not-a-real-preflight-password","returnSecureToken":true}')"
           MESSAGE="$(printf '%s' "$BODY" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).error.message||"")}catch{process.exit(2)}})')"
           case "$MESSAGE" in
             INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD)
