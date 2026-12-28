@@ -552,10 +552,8 @@ type AmalAppNavigationProps = {
   onNavigate?: (url: string) => void | Promise<void>;
 };
 
-const isStagingHost = typeof window !== "undefined" && window.location.hostname.startsWith("staging.");
 const workspaceUrl = (path: string): string => new URL(path, CORE_APP_URL).toString();
-const configuredAppUrl = (path: string): string | null =>
-  isStagingHost ? null : workspaceUrl(path);
+const configuredAppUrl = (path: string): string => workspaceUrl(path);
 const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string | null; icon: string; role?: string }> = [
   { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
   { id: "customer", title: "الزبائن", href: configuredAppUrl("customer/"), icon: "⌕", role: "customer" },
