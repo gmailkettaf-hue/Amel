@@ -1,5 +1,4 @@
-import { AmalAppNavigation, useEffect, useRef, useState } from "react";
-
+import { useEffect, useRef, useState  } from "react";
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
 import { AmalAppNavigation, api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 
