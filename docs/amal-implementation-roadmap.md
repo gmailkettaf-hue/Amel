@@ -692,3 +692,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لم تُطبق أي migration على D1 عن بُعد، ولم تحدث كتابة بيانات عن بُعد، ولم يُنشر Worker أو Pages، ولم تُفعّل خدمة مدفوعة أو تُغيّر الأسرار. أوامر Wrangler في CI كانت dry-run للبناء فقط.
 - المتبقي: حماية فرع main وفحوصاته المطلوبة، مطابقة مخطط الإنتاج/المرحلة وبيانات التشغيل، قبول PWA على أجهزة فعلية، وقرارات/مزودات SMS والبريد والوسائط والدفع والسياسات غير المعتمدة.
 - الخطوة التالية: مواصلة الأعمال غير المعتمدة على مزود خارجي من هذه الخطة، مع إبقاء النشر والتغييرات الإنتاجية والمدفوعة وغير القابلة للعكس خلف موافقاتها الصريحة.
+
+
+## Acquisition-readiness work — 2026-12-28
+
+- Added bilingual root README and linked documentation for UAT, demo capture, acquisition evidence, custom-domain setup, legal review and optional Jobs & Recruitment scope.
+- Updated the readiness boundary: documentation preparation is complete on the feature branch, but the UAT plan is not a completed UAT run; the demo storyboard is not a recorded demo; the legal checklist is not counsel sign-off; the Jobs brief is not an implementation.
+- Media remains fail-closed. Existing Mux upload routes require explicit enablement and no new paid provider is authorized. R2 is not provisioned or bound. The current repository lacks a complete verified image/video pipeline including scanning, transformations/transcoding, moderation, controlled delivery, deletion/retention, orphan cleanup and usage limits.
+- Custom domain remains blocked: no DNS zone was present in the connected Cloudflare account and no domain was supplied/verified.
+- No paid service, provider binding, bucket, secret, remote D1 migration, production deployment or DNS change was performed.
+- Next technical milestone: implement and test a provider adapter plus safe media lifecycle in isolated staging after a cost-reviewed storage/processing path is selected; do not bypass the current fail-closed gates.
