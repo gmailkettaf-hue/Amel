@@ -8,11 +8,29 @@ type Comment = {id:string;reply_to_id:string|null;author_id:string;author_name:s
 type Notice = {id:string;type:string;post_id:string;comment_id:string|null;message:string;created_at:number;read_at:number|null};
 type Report = {id:string;post_id:string;reason:string;post_body:string;author_name:string;created_at:number};
 let latestAccessToken:string|null=null;
+let sessionRefreshInFlight:Promise<AmalSession|null>|null=null;
+function refreshCommunitySession():Promise<AmalSession|null>{
+ if(!sessionRefreshInFlight){
+  sessionRefreshInFlight=restoreSession().then(refreshed=>{
+   if(refreshed?.accessToken)latestAccessToken=refreshed.accessToken;
+   return refreshed;
+  }).finally(()=>{sessionRefreshInFlight=null;});
+ }
+ return sessionRefreshInFlight;
+}
 async function request<T>(path:string, token:string, init:RequestInit={}):Promise<T>{
  const send=(accessToken:string)=>{const headers=new Headers(init.headers);headers.set("Authorization",`Bearer ${accessToken}`);headers.set("Accept","application/json");if(init.body && !(init.body instanceof FormData))headers.set("Content-Type","application/json");return fetch(API+path,{...init,headers});};
- let response=await send(latestAccessToken||token);
+ const firstToken=latestAccessToken||token;
+ let response=await send(firstToken);
  if(response.status===401){
-  try{const refreshed=await restoreSession();if(refreshed?.accessToken&&refreshed.accessToken!==(latestAccessToken||token)){latestAccessToken=refreshed.accessToken;response=await send(refreshed.accessToken);}}catch{/* Preserve the original API response when refresh is unavailable. */}
+  try{
+   if(latestAccessToken&&latestAccessToken!==firstToken){
+    response=await send(latestAccessToken);
+   }else{
+    const refreshed=await refreshCommunitySession();
+    if(refreshed?.accessToken&&refreshed.accessToken!==firstToken)response=await send(refreshed.accessToken);
+   }
+  }catch{/* Preserve the original API response when refresh is unavailable. */}
  }
  if(!response.ok){let message="تعذر إكمال الطلب";try{const data=await response.json() as {message?:string};message=data.message||message;}catch{message="تعذر إكمال الطلب";}throw new Error(message);}
  if(response.status===204)return undefined as T;return response.json() as Promise<T>;
