@@ -17,7 +17,78 @@ test("Core keeps the sign-in gateway usable on a mobile viewport", async ({ page
   await page.goto("/");
   await expect(page.locator(".auth-panel")).toBeVisible();
   await expect(page.locator("section.email-password-auth")).toBeVisible();
-  await expect(page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" })).toBeVisible();
+  const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
+  await expect(signInButton).toBeVisible();
+  await expect(signInButton).toBeEnabled({ timeout: 10_000 });
+});
+
+
+test("email/password sign-in verifies Firebase and creates an Amal session", async ({ page }) => {
+  const session = {
+    accessToken: "e2e-access-token",
+    refreshToken: "e2e-refresh-token",
+    tokenType: "Bearer",
+    expiresIn: 900,
+    user: {
+      id: "01J00000000000000000000000",
+      phone: null,
+      displayName: "مستخدم اختبار",
+      roles: ["customer"],
+    },
+  };
+
+  await page.route("https://identitytoolkit.googleapis.com/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/accounts:signInWithPassword")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ idToken: "firebase-e2e-id-token", email: "amal-e2e@example.invalid" }),
+      });
+      return;
+    }
+    if (path.endsWith("/accounts:lookup")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ users: [{ emailVerified: true }] }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+  });
+
+  await page.route("**/api/v1/accounts/firebase/session", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    });
+  });
+
+  await page.goto("/");
+  const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
+  await expect(signInButton).toBeEnabled({ timeout: 10_000 });
+  await page.getByLabel("البريد الإلكتروني").fill("amal-e2e@example.invalid");
+  await page.getByLabel("كلمة المرور").fill("not-a-real-password");
+  await signInButton.click();
+
+  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
+});
+
+
+test("email/password sign-in reports network failures and re-enables the button", async ({ page }) => {
+  await page.route("https://identitytoolkit.googleapis.com/v1/**", route => route.abort());
+  await page.goto("/");
+  const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
+  await expect(signInButton).toBeEnabled({ timeout: 10_000 });
+  await page.getByLabel("البريد الإلكتروني").fill("amal-e2e@example.invalid");
+  await page.getByLabel("كلمة المرور").fill("not-a-real-password");
+  await signInButton.click();
+
+  await expect(page.getByRole("alert")).toContainText("تعذر الاتصال بخدمة تسجيل الدخول");
+  await expect(signInButton).toBeEnabled();
 });
 
 
