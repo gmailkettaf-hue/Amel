@@ -159,3 +159,13 @@ test("customer service request draft survives reload and is scoped to the signed
     localStorage.getItem("amal.customer.request-draft.v1:01J00000000000000000000000"),
   )).toBeNull();
 });
+
+
+test("Core home explains restricted customer artisan and admin workspaces", async ({ page }) => {
+  await mockUnifiedCustomerSession(page);
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
+  await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب حساب حرفي معتمد" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب صلاحية إدارة" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
+});
