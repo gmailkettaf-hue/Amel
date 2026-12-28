@@ -210,6 +210,48 @@ describe("Quote decision transaction", () => {
     expect(completedEvents?.total).toBe(2);
   }, 30_000);
 
+  it("replays concurrent quote submissions with the same idempotency key exactly once", async () => {
+    const customer = await createSocialSession("customer");
+    const artisan = await createSocialSession("artisan");
+    const createdRequest = await jsonRequest("/api/v1/requests", {
+      categoryId: "01ARZ3NDEKTSV4RRFFQ69G5F01",
+      itemId: "01ARZ3NDEKTSV4RRFFQ69G5G01",
+      title: "Concurrent quote idempotency test",
+      description: "Two identical submissions must create one quote.",
+      commune: "El Eulma",
+    }, customer.accessToken);
+    expect(createdRequest.status).toBe(201);
+    const request = await createdRequest.json() as { id: string };
+    const payload = {
+      requestId: request.id,
+      amount: 5200,
+      description: "One quote despite concurrent retries",
+      estimatedDays: 3,
+    };
+    const key = "01ARZ3NDEKTSV4RRFFQ69G5FD0";
+    const submissions = await Promise.all([
+      jsonRequest("/api/v1/quotes", payload, artisan.accessToken, key),
+      jsonRequest("/api/v1/quotes", payload, artisan.accessToken, key),
+    ]);
+    expect(submissions.map(response => response.status)).toEqual([201, 201]);
+    const bodies = await Promise.all(submissions.map(response => response.json() as Promise<{ id: string; status: string }>));
+    expect(bodies[0]).toEqual(bodies[1]);
+    expect(bodies[0].status).toBe("pending");
+
+    const persisted = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM quotes WHERE request_id=? AND artisan_id=?",
+    ).bind(request.id, artisan.user.id).first<{ total: number }>();
+    expect(persisted?.total).toBe(1);
+    const idempotency = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _idempotency WHERE key=?",
+    ).bind(artisan.user.id + ":" + key).first<{ total: number }>();
+    expect(idempotency?.total).toBe(1);
+    const events = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Quotes.Submitted'",
+    ).bind(bodies[0].id).first<{ total: number }>();
+    expect(events?.total).toBe(1);
+  }, 30_000);
+
   it("blocks quote submission until an artisan profile is approved", async () => {
     const customer = await createSocialSession("customer");
     const artisan = await createSocialSession("artisan", false);
