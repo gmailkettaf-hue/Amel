@@ -15,6 +15,8 @@ Ship these before expanding the enterprise surface:
 - Save customer service-request drafts locally per account; clear a draft only after successful submission.
 - Keep Arabic RTL as the default, use logical CSS properties, preserve visible keyboard focus, accessible labels, and reduced-motion behavior.
 - Add Playwright coverage for deep links, role gates, navigation history, mobile layouts, and draft restoration.
+- Complete the Reels-to-artisan flow: open the publisher profile from a Reel, carry the Reel reference into the service-request journey, and restore the previous Reel position when returning.
+- Audit dialogs and menus for focus entry/return, Escape handling, keyboard operation, and correct ARIA state.
 - Keep Community Firebase-free and retain its independent Worker/D1 boundary.
 - Keep release workflows explicit, preflighted, backed up, and verifiable. Do not deploy production from this PR.
 
