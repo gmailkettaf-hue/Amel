@@ -39,13 +39,15 @@ export default function App() {
   async function continueToDestination(destinationUrl: string, currentSession: AmalSession | null = session): Promise<void> {
     try {
       const destination = new URL(destinationUrl, window.location.href);
-      const hostMatch = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\\.pages\\.dev$/);
+      const hostMatch = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
       const pathApp = workspaceAppFromPath(destination.pathname);
       const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp;
-      const isCoreDestination = destination.hostname === window.location.hostname ||
+      const isCoreDestination = !targetApp && (
+        destination.hostname === window.location.hostname ||
         destination.hostname === "amal-core.pages.dev" ||
-        destination.hostname === "localhost" || destination.hostname === "127.0.0.1" &&
-        !targetApp;
+        destination.hostname === "localhost" ||
+        destination.hostname === "127.0.0.1"
+      );
 
       if (!targetApp && isCoreDestination) {
         navigateToWorkspace(null, "", destination.search, destination.hash);
@@ -55,11 +57,10 @@ export default function App() {
       const roles = currentSession?.user.roles ?? [];
       const isAdmin = roles.includes("admin") || roles.includes("super_admin");
       const allowed = Boolean(targetApp && roles.length > 0 && (
-        isAdmin ||
         (targetApp === "customer" && roles.includes("customer")) ||
         (targetApp === "artisan" && roles.includes("artisan")) ||
-        (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin") ||
-        (targetApp === "admin" && isAdmin)
+        (targetApp === "admin" && isAdmin) ||
+        (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin")
       ));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
@@ -141,7 +142,6 @@ export default function App() {
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
   const publicApps = appEntries.filter(entry => {
     if (!session || entry.id === "admin") return false;
-    if (isAdmin) return true;
     if (entry.id === "customer") return roles.includes("customer");
     if (entry.id === "artisan") return roles.includes("artisan");
     return roles.length > 0;
