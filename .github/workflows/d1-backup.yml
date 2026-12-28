@@ -47,7 +47,7 @@ jobs:
         run: bash scripts/backup-d1-encrypted.sh staging amal-staging
 
       - name: Upload encrypted staging backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amal-staging-d1-backup-${{ github.run_id }}
           path: |
@@ -71,7 +71,7 @@ jobs:
         run: bash scripts/backup-d1-encrypted.sh production amal-community
 
       - name: Upload encrypted Community production backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amal-community-production-d1-backup-${{ github.run_id }}
           path: |
@@ -81,7 +81,7 @@ jobs:
           retention-days: 30
 
       - name: Upload encrypted production backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amal-production-d1-backup-${{ github.run_id }}
           path: |

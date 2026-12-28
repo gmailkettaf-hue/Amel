@@ -100,7 +100,7 @@ jobs:
       - name: Export and encrypt production D1 before deployment
         run: bash scripts/backup-d1-encrypted.sh production amal-production
       - name: Upload encrypted production D1 backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amal-production-d1-backup-${{ github.run_id }}
           path: |

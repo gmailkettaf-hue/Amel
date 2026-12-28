@@ -47,7 +47,7 @@ jobs:
         run: bash scripts/backup-d1-encrypted.sh staging amal-staging
 
       - name: Upload the exact backup used by this restore drill
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amal-staging-restore-drill-backup-${{ github.run_id }}
           path: |
