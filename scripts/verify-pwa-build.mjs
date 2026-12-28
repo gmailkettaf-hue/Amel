@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import console from "node:console";
-const apps = ["core", "customer", "artisan", "reels", "advertising", "admin"];
+const apps = ["core", "customer", "artisan", "reels", "community", "advertising", "admin"];
 for (const app of apps) {
   const root = resolve("apps", app), dist = resolve(root, "dist");
   const manifestPath = resolve(dist, "manifest.webmanifest"), workerPath = resolve(dist, "sw.js");
