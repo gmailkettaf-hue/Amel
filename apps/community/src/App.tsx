@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { AmalAppNavigation, useCallback, useEffect, useState } from "react";
 import { restoreSession, type AmalSession } from "@amal/ui";
 
 const CORE_URL = "https://amal-core.pages.dev/";
@@ -62,6 +62,7 @@ export default function App(){
  if(!session)return <main className="loading"><p>يلزم تسجيل الدخول بحساب أمال.</p><button onClick={signIn}>تسجيل الدخول</button></main>;
  return <main className="community" dir="rtl">
   <header className="topbar"><a className="brand" href={CORE_URL}><span className="mark">أ</span><span>أمال <b>COMMUNITY</b></span></a><a href={CORE_URL} className="back">الرئيسية</a><span className="user">{session.user.displayName}</span></header>
+  <AmalAppNavigation currentApp="community" roles={session?.user.roles ?? []} />
   <section className="intro"><div><small>مجتمع أمال</small><h1>الكلمة تجمعنا،<br/><em>والخبرة تفيد الجميع.</em></h1><p>اسأل، شارك تجربتك، اعرض عملك، وتواصل مع الحرفيين والعملاء.</p></div><div className="intro-symbol">أ</div></section>
   <section className="layout"><div className="feed-column">\n   <section className="notice-panel"><div className="notice-heading"><strong>الإشعارات {unread>0&&<span className="notice-count">{unread}</span>}</strong><button type="button" onClick={()=>void readAll()} disabled={!unread}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.slice(0,8).map(n=><button type="button" key={n.id} className={`notice-item ${n.read_at?"read":"unread"}`} onClick={()=>void markNotice(n)}><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString("ar-DZ")}</small></button>):<p className="notice-empty">لا توجد إشعارات بعد.</p>}</section>
    <form className="composer" onSubmit={publish}><div className="composer-title"><span className="avatar">{session.user.displayName.slice(0,1)}</span><strong>شارك منشوراً مع مجتمع أمال</strong></div>
