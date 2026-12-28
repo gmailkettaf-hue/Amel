@@ -261,7 +261,9 @@ export default function App() {
                 </>
               );
 
-              const lockedReason = entry.id === "customer" && !roles.includes("customer")
+              const lockedReason = roles.length === 0
+                ? "يتطلب اعتماد الحساب"
+                : entry.id === "customer" && !roles.includes("customer")
                 ? "يتطلب حساب زبون"
                 : entry.id === "artisan" && !roles.includes("artisan")
                   ? "يتطلب حساب حرفي معتمد"
