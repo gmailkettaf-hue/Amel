@@ -424,6 +424,21 @@ export { SupportCenter } from "./SupportCenter";
 
 const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
 
+async function fetchAuthWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 20_000);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch {
+    if (controller.signal.aborted) {
+      throw new Error("انتهت مهلة الاتصال بخدمة تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.");
+    }
+    throw new Error("تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الاتصال وحاول مجدداً.");
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+}
+
 export function EmailPasswordLogin(props: {
   roles: SocialRole[];
   disabled?: boolean;
@@ -441,7 +456,7 @@ export function EmailPasswordLogin(props: {
 
   async function firebaseRequest(endpoint: string, body: Record<string, unknown>) {
     if (!FIREBASE_API_KEY) throw new Error("Firebase غير مهيأ في إعدادات بناء الواجهة (VITE_FIREBASE_API_KEY).");
-    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+    const response = await fetchAuthWithTimeout(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     const result = await response.json() as { idToken?: string; email?: string; localId?: string; error?: { message?: string } };
@@ -496,7 +511,7 @@ export function EmailPasswordLogin(props: {
         await firebaseRequest("accounts:sendOobCode", { requestType: "VERIFY_EMAIL", idToken: signedIn.idToken });
         throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. أرسلنا رابط التحقق مجدداً.");
       }
-      const response = await fetch(`${API_BASE}/api/v1/accounts/firebase/session`, {
+      const response = await fetchAuthWithTimeout(`${API_BASE}/api/v1/accounts/firebase/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ idToken: signedIn.idToken }),
@@ -519,7 +534,7 @@ export function EmailPasswordLogin(props: {
     React.createElement("p", { className: "muted" }, "إنشاء الحساب وتسجيل الدخول يتمان من بوابة أمال الرئيسية."),
     React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
   );
-  return React.createElement("section", { className: "email-password-auth", "aria-label": "المصادقة بالبريد الإلكتروني" },
+  return React.createElement("section", { className: "email-password-auth", "aria-label": "المصادقة بالبريد الإلكتروني", "aria-busy": busy },
     React.createElement("form", { onSubmit: submit },
       mode === "register" ? React.createElement("label", null, "الاسم الظاهر",
         React.createElement("input", { type: "text", value: displayName, maxLength: 120, required: true, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setDisplayName(event.target.value), disabled: busy || props.disabled }),
@@ -541,6 +556,7 @@ export function EmailPasswordLogin(props: {
       ) : null,
     ),
     message ? React.createElement("p", { className: "success", role: "status" }, message) : null,
+    busy ? React.createElement("p", { className: "muted", role: "status" }, "جارٍ الاتصال بخدمة المصادقة…") : null,
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
   );
 }
