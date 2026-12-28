@@ -49,6 +49,7 @@ Thirteen implemented module directories were found, each with `module.md` and pu
 Accounts, Admin, Advertising, Artisans, Catalog, Customers, Messaging, Notifications, Quotes, Reels, Requests, Reviews and Services.
 
 Constitution §4.1 defines fourteen target domains. The thirteen implemented modules are Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, Reels, Advertising and Admin. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
+- Separate Community backend: `apps/community-backend` is deployed in Staging as `amal-community-backend-staging`, uses its own `amal-community-staging` D1 database, and delegates account/session validation to the main staging backend. This is a separate service, not a fourteenth module in the main modular monolith; Community Production deployment remains unverified.
 
 ### Workflows and URLs
 
@@ -56,6 +57,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - Customer and Artisan have independent deployment jobs in `.github/workflows/deploy-customer-artisan.yml`.
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
 - Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
+- Staging deployment pipeline: `.github/workflows/deploy-staging.yml` backs up/migrates and smoke-tests the main and Community Workers; `.github/workflows/deploy-staging-pages.yml` then builds and deploys all seven Pages preview apps. This is staging-only and does not establish a Community Production deploy workflow.
 - Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Some pairs share a workflow file, but not a job or deployment lifecycle. Production jobs require the `production` GitHub Environment.
 - All production frontend deploy workflows now require the commercial release gate; Core additionally requires an explicit `workflow_dispatch` boolean approval. Pushes to `main` no longer deploy Core. Required reviewers on the GitHub `production` Environment remain unverified. The six production Pages apps retain their existing production origins; seven staging preview origins are recorded in the 2026-12-28 deployment section below.
 - Backend CORS source includes Core and the standalone app origins; staging additionally includes Community. Staging runtime evidence is recorded below. Community production CORS and production runtime remain unverified; do not infer a production deployment.
