@@ -528,3 +528,119 @@ export function EmailPasswordLogin(props: {
     error ? React.createElement("p", { className: "error", role: "alert" }, error) : null,
   );
 }
+
+
+export type AmalAppId = "core" | "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
+type AmalAppNavigationProps = {
+  currentApp: AmalAppId;
+  roles: string[];
+  onNavigate?: (url: string) => void | Promise<void>;
+};
+
+const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string; icon: string; role?: string }> = [
+  { id: "core", title: "الرئيسية", href: "https://amal-core.pages.dev/", icon: "⌂" },
+  { id: "customer", title: "الزبائن", href: "https://amal-customer.pages.dev/", icon: "⌕", role: "customer" },
+  { id: "artisan", title: "الحرفي", href: "https://amal-artisan.pages.dev/", icon: "⌑", role: "artisan" },
+  { id: "reels", title: "Reels", href: "https://amal-reels.pages.dev/", icon: "▶" },
+  { id: "community", title: "المنشورات", href: "https://amal-community.pages.dev/", icon: "▤" },
+  { id: "advertising", title: "الإعلانات", href: "https://amal-advertising.pages.dev/", icon: "◈" },
+  { id: "admin", title: "الإدارة", href: "https://amal-admin.pages.dev/", icon: "⚙", role: "admin" },
+];
+
+export async function navigateToAmalApp(targetUrl: string): Promise<void> {
+  const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
+    method: "POST",
+    body: JSON.stringify({ targetUrl }),
+  });
+  const destination = new URL(targetUrl, window.location.href);
+  const originalHash = destination.hash;
+  const fragment = new URLSearchParams();
+  fragment.set("amal_handoff", result.code);
+  if (originalHash) fragment.set("returnHash", originalHash);
+  destination.hash = fragment.toString();
+  window.location.assign(destination.toString());
+}
+
+export function AmalHammerMark(props: { size?: number; className?: string } = {}): React.ReactElement {
+  const size = props.size ?? 24;
+  return React.createElement("svg", {
+    viewBox: "0 0 64 64",
+    width: size,
+    height: size,
+    className: props.className,
+    fill: "none",
+    xmlns: "http://www.w3.org/2000/svg",
+    "aria-hidden": true,
+    focusable: false,
+  },
+    React.createElement("path", {
+      d: "M12 13 22 3 42 23 32 33 12 13Z",
+      fill: "currentColor",
+    }),
+    React.createElement("path", {
+      d: "m31 30 22 22",
+      stroke: "currentColor",
+      strokeWidth: 8,
+      strokeLinecap: "round",
+    }),
+    React.createElement("path", {
+      d: "m8 9 8-8 5 5-8 8",
+      fill: "currentColor",
+    }),
+  );
+}
+
+const AMAL_NAV_STYLES = `
+.amal-global-nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;padding:7px 12px;background:#30203D;color:#FFFCFE;border-bottom:1px solid #59416A;box-shadow:0 7px 20px rgba(48,32,61,.12);font-family:inherit}
+.amal-global-nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:7px 13px;border:1px solid transparent;border-radius:999px;color:#E9DFEA;text-decoration:none;font-size:12px;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
+.amal-global-nav a:hover,.amal-global-nav a:focus-visible{background:#59416A;border-color:#806A89;outline-offset:2px}
+.amal-global-nav a[aria-current=page]{background:#C4A5A0;color:#30203D;font-weight:700}
+.amal-global-nav-icon{font-size:15px;line-height:1}
+.amal-global-nav-status{position:fixed;z-index:60;inset-inline:12px;bottom:72px;margin:0 auto;width:fit-content;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:10px;background:#29232D;color:#FFFCFE;font-size:12px;box-shadow:0 6px 20px #0003}
+@media(max-width:700px){.amal-global-nav{position:fixed;top:auto;bottom:0;inset-inline:0;justify-content:flex-start;gap:3px;min-height:calc(60px + env(safe-area-inset-bottom));padding:7px 8px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;overscroll-behavior-x:contain;border-top:1px solid #59416A;border-bottom:0;box-shadow:0 -8px 24px rgba(48,32,61,.18)}.amal-global-nav a{flex:0 0 auto;min-width:60px;min-height:44px;flex-direction:column;gap:2px;padding:5px 9px;font-size:10px}.amal-global-nav-icon{font-size:17px}body:has(.amal-global-nav){padding-bottom:calc(64px + env(safe-area-inset-bottom))}.amal-global-nav-status{bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.amal-global-nav a{transition:none}}
+`;
+
+export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavigationProps): React.ReactElement | null {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  if (!roles.length) return null;
+  const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+  const destinations = AMAL_APP_DESTINATIONS.filter((entry) => {
+    if (entry.id === "core") return true;
+    if (entry.id === "admin") return isAdmin;
+    if (entry.role) return isAdmin || roles.includes(entry.role);
+    return true;
+  });
+  async function open(url: string): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (onNavigate) await onNavigate(url);
+      else await navigateToAmalApp(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر الانتقال إلى مساحة أمال.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return React.createElement(React.Fragment, null,
+    React.createElement("style", null, AMAL_NAV_STYLES),
+    React.createElement("nav", { className: "amal-global-nav", "aria-label": "التنقل بين تطبيقات أمال", "aria-busy": busy },
+      ...destinations.map((entry) => React.createElement("a", {
+        key: entry.id,
+        href: entry.href,
+        "aria-current": currentApp === entry.id ? "page" : undefined,
+        onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+          event.preventDefault();
+          void open(entry.href);
+        },
+      },
+        React.createElement("span", { className: "amal-global-nav-icon", "aria-hidden": true }, entry.icon),
+        React.createElement("span", null, entry.title),
+      )),
+    ),
+    error ? React.createElement("p", { className: "amal-global-nav-status", role: "alert" }, error) : null,
+  );
+}
