@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType, type MouseEvent } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 export type WorkspaceAppId = "customer" | "artisan" | "admin" | "reels" | "advertising" | "community";
@@ -67,7 +67,7 @@ async function loadWorkspace(appId: WorkspaceAppId): Promise<WorkspaceBundle> {
   }
 }
 
-export default function UnifiedWorkspace({ appId }: { appId: WorkspaceAppId }) {
+export default function UnifiedWorkspace({ appId, onNavigate }: { appId: WorkspaceAppId; onNavigate: (url: string) => void }) {
   const [bundle, setBundle] = useState<WorkspaceBundle | null>(null);
   const [error, setError] = useState("");
 
@@ -82,6 +82,23 @@ export default function UnifiedWorkspace({ appId }: { appId: WorkspaceAppId }) {
     });
     return () => { active = false; };
   }, [appId]);
+
+  function handleNavigationClick(event: MouseEvent<HTMLElement>): void {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const anchor = target.closest("a[href]");
+    if (!(anchor instanceof HTMLAnchorElement)) return;
+    const destination = new URL(anchor.href, window.location.href);
+    const appHost = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\\.pages\\.dev$/);
+    const isWorkspacePath = /^\\/(customer|artisan|admin|reels|community|advertising)(?:\\/|$)/.test(destination.pathname);
+    const isCoreHost = destination.hostname === "amal-core.pages.dev" ||
+      destination.hostname === window.location.hostname;
+    const isCoreHome = isCoreHost && destination.pathname === "/" && !destination.hash;
+    const returnTo = destination.searchParams.get("returnTo");
+    if (!appHost && !isWorkspacePath && !isCoreHome && !returnTo) return;
+    event.preventDefault();
+    onNavigate(returnTo || destination.toString());
+  }
 
   if (error) {
     return <section className="amal-workspace-error" role="alert">
@@ -100,7 +117,7 @@ export default function UnifiedWorkspace({ appId }: { appId: WorkspaceAppId }) {
 
   const Screen = bundle.Screen;
   return (
-    <section className="amal-workspace-content" data-amal-workspace={appId}>
+    <section className="amal-workspace-content" data-amal-workspace={appId} onClick={handleNavigationClick}>
       <style data-amal-workspace-style>{bundle.css}</style>
       <Screen />
     </section>
