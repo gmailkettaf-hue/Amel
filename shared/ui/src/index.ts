@@ -587,7 +587,7 @@ const AMAL_NAV_STYLES = `
 :root{--amal-plum-950:#30203D;--amal-plum-800:#59416A;--amal-mauve:#C4A5A0;--amal-rose-paper:#F5F0F2;--amal-charcoal:#29232D;--amal-surface:#FFFCFE;--amal-muted:#766D78;--amal-line:#E8DFE8;--amal-accent-soft:#F0E5E8}\nbody{color:#29232D;background:#F5F0F2}\n.topbar{background:#30203D!important;border-color:#59416A!important;color:#FFFCFE}\n.topbar .brand,.topbar nav a,.topbar .dashboard-nav a,.topbar-actions a{color:#FFFCFE!important}\n.topbar .brand span{color:#C4A5A0!important}\n.topbar .ghost{border-color:#806A89;background:#59416A;color:#FFFCFE}\n.primary,.primary-button{background:#59416A;border-color:#59416A}\n.primary:hover,.primary-button:hover{background:#30203D}\n.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card{border-color:#E8DFE8}\n.amal-global-nav{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;padding:7px 12px;background:#30203D;color:#FFFCFE;border-bottom:1px solid #59416A;box-shadow:0 7px 20px rgba(48,32,61,.12);font-family:inherit}
 .amal-global-nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:7px 13px;border:1px solid transparent;border-radius:999px;color:#E9DFEA;text-decoration:none;font-size:12px;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
 .amal-global-nav a:hover,.amal-global-nav a:focus-visible{background:#59416A;border-color:#806A89;outline-offset:2px}
-.amal-global-nav a[aria-current=page]{background:#C4A5A0;color:#30203D;font-weight:700}
+.amal-global-nav a[aria-current=page]{background:#C4A5A0;color:#30203D;font-weight:700}\n.amal-global-nav a[aria-disabled=true]{opacity:.58;cursor:not-allowed;border-color:#59416A;background:#29232D}\n.amal-global-nav a[aria-disabled=true]:hover{background:#29232D;border-color:#59416A}
 .amal-global-nav-icon{font-size:15px;line-height:1}
 .amal-global-nav-status{position:fixed;z-index:60;inset-inline:12px;bottom:72px;margin:0 auto;width:fit-content;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:10px;background:#29232D;color:#FFFCFE;font-size:12px;box-shadow:0 6px 20px #0003}
 @media(max-width:700px){.amal-global-nav{position:sticky;top:0;justify-content:flex-start;gap:3px;min-height:50px;padding:6px 8px;overflow-x:auto;overscroll-behavior-x:contain}.amal-global-nav a{flex:0 0 auto;min-width:58px;min-height:40px;flex-direction:column;gap:2px;padding:4px 9px;font-size:10px}.amal-global-nav-icon{font-size:16px}.amal-global-nav-status{bottom:18px}}
@@ -598,12 +598,15 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
-  const destinations = AMAL_APP_DESTINATIONS.filter((entry) => {
-    if (!entry.href) return false;
-    if (entry.id === "core") return true;
-    if (entry.id === "admin") return isAdmin;
-    if (entry.role) return roles.includes(entry.role);
-    return true;
+  const destinations = AMAL_APP_DESTINATIONS.filter((entry) => Boolean(entry.href)).map((entry) => {
+    const lockedReason = entry.id === "customer" && !roles.includes("customer")
+      ? "يتطلب حساب زبون"
+      : entry.id === "artisan" && !roles.includes("artisan")
+        ? "يتطلب حساب حرفي معتمد"
+        : entry.id === "admin" && !isAdmin
+          ? "يتطلب صلاحية إدارة"
+          : "";
+    return { ...entry, lockedReason };
   });
   async function open(url: string): Promise<void> {
     if (busy) return;
@@ -625,8 +628,12 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
         key: entry.id,
         href: entry.href ?? undefined,
         "aria-current": currentApp === entry.id ? "page" : undefined,
+        "aria-disabled": entry.lockedReason ? true : undefined,
+        "aria-label": entry.lockedReason ? `${entry.title} — ${entry.lockedReason}` : undefined,
+        title: entry.lockedReason || entry.title,
         onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault();
+          if (entry.lockedReason) { setError(entry.lockedReason); return; }
           if (entry.id !== currentApp && entry.href) void open(entry.href);
         },
       },
