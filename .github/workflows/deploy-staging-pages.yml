@@ -68,6 +68,8 @@ jobs:
           pnpm --filter @amal/admin build
 
       - name: Verify Firebase configuration is embedded in Core only
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
         run: |
           set -Eeuo pipefail
           grep -R -q "$VITE_FIREBASE_API_KEY" apps/core/dist/assets
