@@ -11,6 +11,7 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 [env.production]
 name = "amal-community-backend"
+main = "src/index.ts"
 [env.production.vars]
 APP_ENV = "production"
 AMAL_AUTH_ORIGIN = "https://amal-backend.wissal-algeria.workers.dev"
