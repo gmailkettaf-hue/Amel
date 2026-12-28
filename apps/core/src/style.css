@@ -326,3 +326,56 @@ a.app-card:hover .app-card-arrow { color: #92596d; }
   .app-card { padding: 10px; }
   .app-card-copy strong { font-size: 12px; }
 }
+
+
+
+/* Amal Design System v1 — Core */
+:root{color-scheme:light;--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;--amal-shadow:0 16px 42px rgba(29,48,39,.07);font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+html,body{background:var(--amal-surface);color:var(--amal-ink)}
+::selection{background:#d9c49b;color:#20352d}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #b58a4c;outline-offset:3px}
+a{color:inherit}
+.site-header{border-color:var(--amal-line)}
+.wordmark-symbol{background:var(--amal-primary);color:#fffdf7;border-radius:13px}
+.wordmark-name{color:var(--amal-primary);letter-spacing:-.04em}
+.header-center,.section-kicker{color:var(--amal-muted)}
+.header-orbit{background:var(--amal-accent);box-shadow:0 0 0 4px #b58a4c20}
+.admin-link{border-color:var(--amal-line);color:var(--amal-primary);background:#fffefa}
+.admin-link:hover{border-color:#cbb58c;background:#fff}
+.admin-link-icon{color:var(--amal-primary);background:var(--amal-accent-soft)}
+.apps-intro h1{color:var(--amal-primary)}
+.apps-intro h1 span{color:var(--amal-accent)}
+.intro-spark{color:var(--amal-accent);background:var(--amal-accent-soft)}
+.app-card{border-color:var(--amal-line);border-radius:18px;background:var(--amal-paper);box-shadow:0 5px 20px rgba(29,48,39,.035)}
+a.app-card:hover{border-color:#cbb58c;box-shadow:var(--amal-shadow)}
+.app-card-icon{border-radius:14px}
+.icon-green,.icon-blue{color:var(--amal-primary);background:#e8eee8}
+.icon-gold{color:#8a6736;background:var(--amal-accent-soft)}
+.icon-violet,.icon-rose{color:#765f68;background:#f1e9eb}
+.app-card-copy strong{color:var(--amal-ink)}
+.app-card-copy small,.apps-footnote,.ad-bottom{color:var(--amal-muted)}
+.ad-label{border-color:var(--amal-line);color:var(--amal-muted);background:#fffefa}
+.ad-label i{background:var(--amal-accent)}
+.ad-canvas{background:linear-gradient(135deg,#183d33 0%,#285747 58%,#547363 100%);box-shadow:var(--amal-shadow)}
+.ad-copy h3 em{color:#e3c99a}
+.ad-overline{color:#e9ddc5}
+.art-sun{background:linear-gradient(145deg,#e8d7b5,#b58a4c);box-shadow:0 0 90px #e8d7b544}
+.art-ring{border-color:#e9ddc588}
+.art-ring-two{border-color:#e9ddc5aa}
+.art-word{color:#f6eddd66}
+.site-footer{border-color:var(--amal-line);color:var(--amal-muted)}
+.footer-brand{color:var(--amal-primary)}
+.footer-brand span{background:var(--amal-primary)}
+.install-button{border-color:#d9c9a9;color:var(--amal-primary);background:var(--amal-accent-soft)}
+.install-button:hover{background:#eee2ca}
+.install-icon,.install-help button{background:var(--amal-primary)}
+.install-help{border-color:var(--amal-line);color:var(--amal-ink);box-shadow:var(--amal-shadow)}
+.install-help p{color:var(--amal-muted)}
+.email-password-auth input{border-color:#d9ded5;background:#fffefa}
+.email-password-auth input:focus{border-color:var(--amal-primary);box-shadow:0 0 0 4px #21483c18}
+.email-password-auth form .primary{background:var(--amal-primary);border-radius:13px}
+.email-password-auth form .primary:hover:not(:disabled){background:var(--amal-primary-hover)}
+.auth-mode-actions button{color:var(--amal-primary)}
+.social-auth{border-color:var(--amal-line)}
+@media(max-width:680px){.app-card{border-radius:16px}.site-header{border-bottom-color:var(--amal-line)}}
+
