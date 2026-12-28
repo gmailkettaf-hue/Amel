@@ -40,7 +40,7 @@ export default function App() {
   async function continueToDestination(destinationUrl: string, currentSession: AmalSession | null = session): Promise<void> {
     try {
       const destination = new URL(destinationUrl, window.location.href);
-      const hostMatch = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
+      const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
       const pathApp = workspaceAppFromPath(destination.pathname);
       const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp;
       const isCoreDestination = !targetApp && (
