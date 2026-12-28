@@ -59,6 +59,15 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
       requests: [], offers: [], results: [], unread: 0, count: 0, nextCursor: null,
     };
     if (url.pathname.endsWith("/api/v1/accounts/refresh")) body = session;
+    else if (!request.headers().authorization) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: JSON.stringify({ message: "Unauthenticated" }),
+      });
+      return;
+    }
     else if (url.pathname === "/api/v1/requests" && request.method() === "POST") body = { id: "01J00000000000000000000001", status: "open" };
     else if (url.pathname.endsWith("/api/v1/advertising/inventory")) body = { items: [] };
     else if (/\/api\/v1\/artisans\/[^/]+\/profile$/.test(url.pathname)) {
