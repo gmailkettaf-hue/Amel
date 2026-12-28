@@ -1,4 +1,4 @@
-name: AMAL Reels Pages Deploy
+name: AMAL Legacy Reels Redirect
 
 on:
   workflow_dispatch:
@@ -19,9 +19,6 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-      VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
-      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,7 +42,8 @@ jobs:
       - name: Verify Reels frontend
         run: |
           set -Eeuo pipefail
-          url="https://amal-reels.pages.dev/"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/amal-reels.html"
-          grep -q "Reels" "$RUNNER_TEMP/amal-reels.html"
-          echo "Verified $url"
+          headers="$RUNNER_TEMP/reels-redirect-headers.txt"
+          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' https://amal-reels.pages.dev/)"
+          test "$status" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/reels/" "$headers"
+          echo "Verified legacy Reels redirect to Core."
