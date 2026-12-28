@@ -7,7 +7,7 @@ export default defineConfig({
     restoreMocks: true,
     clearMocks: true,
     coverage: {
-      provider: "istanbul",
+      provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.tsx"],
       reporter: ["text", "json", "json-summary", "lcov"],

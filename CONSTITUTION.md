@@ -102,7 +102,7 @@
 
 - **Monorepo:** `pnpm` workspaces ^9.0
 - **Lint/Format:** ESLint ^9.0 (flat config) + Prettier ^3.3
-- **Testing:** Vitest ^2.0 + `@cloudflare/vitest-pool-workers` + Playwright ^1.45 (E2E)
+- **Testing:** Vitest ^5.1 + `@cloudflare/vitest-plugin` + Playwright ^1.66 (E2E)
 - **CI/CD:** GitHub Actions + Conventional Commits
 
 
