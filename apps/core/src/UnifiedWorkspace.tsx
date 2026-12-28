@@ -89,8 +89,8 @@ export default function UnifiedWorkspace({ appId, onNavigate }: { appId: Workspa
     const anchor = target.closest("a[href]");
     if (!(anchor instanceof HTMLAnchorElement)) return;
     const destination = new URL(anchor.href, window.location.href);
-    const appHost = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\\.pages\\.dev$/);
-    const isWorkspacePath = /^\\/(customer|artisan|admin|reels|community|advertising)(?:\\/|$)/.test(destination.pathname);
+    const appHost = destination.hostname.match(/^amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
+    const isWorkspacePath = /^\/(customer|artisan|admin|reels|community|advertising)(?:\/|$)/.test(destination.pathname);
     const isCoreHost = destination.hostname === "amal-core.pages.dev" ||
       destination.hostname === window.location.hostname;
     const isCoreHome = isCoreHost && destination.pathname === "/" && !destination.hash;
