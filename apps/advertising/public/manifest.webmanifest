@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait-primary",
-  "background_color": "#f3f4ef",
-  "theme_color": "#111a24",
+  "background_color": "#F5F0F2",
+  "theme_color": "#30203D",
   "icons": [
     {
       "src": "/icons/amal.svg",
