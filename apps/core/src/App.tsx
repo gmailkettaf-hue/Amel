@@ -260,9 +260,7 @@ export default function App() {
         </section>
       </section>
 
-      {session ? (
-        
-      ) : null}
+      
 
       <footer className="site-footer">
         <span className="footer-brand"><span>أ</span> أمال</span>
