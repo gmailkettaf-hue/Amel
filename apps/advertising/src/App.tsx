@@ -200,7 +200,6 @@ export default function App() {
     </aside>
     <section className="main-area">
       <header className="topbar"><div><span className="eyebrow">AMAL BUSINESS</span><h1>{sections.find(item => item.id === section)?.label}</h1></div><div className="topbar-actions"><span className="account-chip">{isAdmin ? "إدارة المالك" : "حساب معلن"}</span><a href={coreAppUrl}>الرئيسية ↗</a></div></header>
-  <AmalAppNavigation currentApp="advertising" roles={session?.user.roles ?? []} />
       <section className="welcome-panel"><div className="welcome-copy"><span className="eyebrow">مساحة مستقلة داخل أمال</span><h2>إعلانات تصنع<br/><em>فرصاً حقيقية.</em></h2><p>أرسل طلبك الإعلاني وتابع حالته ونتائجه. قرار النشر والتفعيل بيد الإدارة فقط.</p></div><div className="welcome-visual" aria-hidden="true"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><span>أ</span><small>REACH · CONNECT · GROW</small></div><div className="welcome-index">01 / ADVERTISING</div></section>
       {error && <div className="status-banner warning" role="alert">{error}</div>}
       {notice && <div className="status-banner info" role="status">{notice}</div>}
