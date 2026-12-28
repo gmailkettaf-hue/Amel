@@ -151,7 +151,7 @@
 :root{--amal-ink:#203247;--amal-muted:#71849a;--amal-line:#e1eaf4;--amal-paper:#fbfdff;--amal-blue:#315b82;--amal-blue-soft:#eaf3fc}
 body{color:var(--amal-ink);background:#f3f8ff}
 .amal{max-width:1280px}
-.topbar{position:sticky;top:0;z-index:40;height:68px;padding-inline:clamp(14px,3vw,30px);background:#f7faffed;backdrop-filter:blur(14px);border-bottom-color:var(--amal-line)}
+.topbar{position:sticky;top:0;z-index:40;height:68px;padding-inline:clamp(14px,3vw,30px);background:#f7faffed;;border-bottom-color:var(--amal-line)}
 .brand{color:var(--amal-blue)}
 .topbar nav a,.dashboard-nav a{transition:color .18s ease}
 .topbar nav a:hover,.dashboard-nav a:hover{color:var(--amal-blue)}
@@ -274,9 +274,9 @@ input,select,textarea{border-color:#d9ded5!important;border-radius:11px!importan
 .account-card{padding:22px;border-radius:18px}
 @media(max-width:760px){
  .amal{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
- .topbar{position:sticky;top:0;z-index:55;height:62px;background:rgba(248,247,241,.95);backdrop-filter:blur(14px)}
+ .topbar{position:sticky;top:0;z-index:55;height:62px;background:rgba(248,247,241,.95);}
  .topbar nav{display:none}
- .customer-mobile-nav{position:fixed;z-index:70;inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 5px;border:1px solid #e5e4da;border-radius:18px;background:rgba(255,254,250,.97);box-shadow:0 12px 36px rgba(25,42,33,.17);backdrop-filter:blur(16px)}
+ .customer-mobile-nav{position:fixed;z-index:70;inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 5px;border:1px solid #e5e4da;border-radius:18px;background:rgba(255,254,250,.97);box-shadow:0 12px 36px rgba(25,42,33,.17);}
  .customer-mobile-nav a{display:flex;min-width:0;min-height:56px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;color:#69766d;text-decoration:none}
  .customer-mobile-nav a:active,.customer-mobile-nav a:focus-visible{background:#f0eee4;color:#21483c}
  .customer-mobile-nav a span{font-size:18px;line-height:1.1}
