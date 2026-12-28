@@ -7,6 +7,7 @@ const appSymbols: Record<string, string> = {
   customer: "⌂",
   artisan: "✳",
   reels: "▶",
+  community: "▤",
   advertising: "◈",
   admin: "⌘",
 };
@@ -42,7 +43,7 @@ export default function App() {
         administrator ||
         (targetEntry.id === "customer" && currentRoles.includes("customer")) ||
         (targetEntry.id === "artisan" && currentRoles.includes("artisan")) ||
-        targetEntry.id === "reels" || targetEntry.id === "advertising"
+        targetEntry.id === "reels" || targetEntry.id === "community" || targetEntry.id === "advertising"
       ));
       if ((!localDevelopment && destination.protocol !== "https:") || !roleAllowsTarget) {
         throw new Error("حسابك لا يملك صلاحية فتح هذه المساحة في أمال.");

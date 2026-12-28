@@ -17,5 +17,5 @@ AMAL_AUTH_ORIGIN = "https://amal-backend.wissal-algeria.workers.dev"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "amal-community"
-database_id = "REPLACE_WITH_COMMUNITY_D1_DATABASE_ID"
+database_id = "a59d7195-62cf-4d48-8a54-28e285caa654"
 migrations_dir = "migrations"

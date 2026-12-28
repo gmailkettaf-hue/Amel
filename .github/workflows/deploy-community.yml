@@ -1,0 +1,76 @@
+name: AMAL Community and Core Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      approve_production_deploy:
+        description: "Approve deploying the new Community service and Core entry link"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amal-community-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.approve_production_deploy == true && github.ref == 'refs/heads/main' }}
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
+      VITE_CORE_APP_URL: https://amal-core.pages.dev/
+      VITE_COMMUNITY_API_BASE_URL: https://amal-community-backend.wissal-algeria.workers.dev
+      VITE_COMMUNITY_APP_URL: https://amal-community.pages.dev/
+      VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
+      VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
+      VITE_REELS_APP_URL: https://amal-reels.pages.dev
+      VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
+      VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
+      VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Apply Community D1 migrations
+        run: pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community --remote --env production
+      - name: Deploy independent Community Worker
+        run: pnpm --filter @amal/community-backend exec wrangler deploy --env production
+      - name: Verify Community Worker
+        run: curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-community-backend.wissal-algeria.workers.dev/health
+      - name: Build Community frontend
+        run: pnpm --filter @amal/community build
+      - name: Deploy Community Pages
+        run: pnpm --filter @amal/community-backend exec wrangler pages deploy ../../apps/community/dist --project-name amal-community --branch main
+      - name: Build Core with Community entry
+        run: pnpm --filter @amal/core build
+      - name: Deploy Core entry
+        run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch main
+      - name: Verify both Pages applications
+        run: |
+          set -Eeuo pipefail
+          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-community.pages.dev/ -o "$RUNNER_TEMP/community.html"
+          grep -q "أمال" "$RUNNER_TEMP/community.html"
+          grep -R -q "https://amal-community.pages.dev" apps/core/dist/assets
+          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-core.pages.dev/ -o "$RUNNER_TEMP/core.html"
+          grep -q "أمال" "$RUNNER_TEMP/core.html"

@@ -38,6 +38,12 @@
       "path": "./apps/reels"
     },
     {
+      "path": "./apps/community"
+    },
+    {
+      "path": "./apps/community-backend"
+    },
+    {
       "path": "./apps/advertising"
     }
   ]
