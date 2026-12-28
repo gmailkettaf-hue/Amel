@@ -704,3 +704,30 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Legal artifact is a counsel checklist, not legal advice or a compliance sign-off. Algerian counsel must verify the current consolidated laws, ANPDP requirements, processing register, international transfers, notices and retention.
 - All changes are on branch `feat/acquisition-readiness-2026-12`; no production database, Worker, Pages deployment, provider activation, secret, paid service, DNS record or custom domain was changed.
 - **Status:** DOCUMENTATION AND HANDOVER PREPARATION ADDED / MEDIA PIPELINE, LIVE UAT, VIDEO DEMO, LEGAL SIGN-OFF, CUSTOM DOMAIN AND JOBS IMPLEMENTATION NOT COMPLETE.
+
+
+## Verified staging deployment — 2026-12-28
+
+This section supersedes earlier statements in this ledger that Staging had not been deployed or that automated validation remained paused.
+
+- Authentication and staging-readiness implementation merged to `main` in PR #107 (application code baseline `b5fc5aeb01b55b9696edfe74da437e786023cc6d`). The follow-up Pages skip guard merged in PR #110; current main at this reconciliation is `72f13a495606a4b90497b0e1e108ed585493ab7f`.
+- PR validation on the application code commit passed dependency audit, TypeScript, lint, architecture validation, backup-script checks, unit/integration tests, Playwright E2E, all-workspace builds, PWA checks and CodeQL.
+- Staging backend workflow run `52410330526` succeeded. It backed up the existing staging D1 database, confirmed the main backend had no pending migrations, applied Community migration `0001_community.sql`, deployed both Workers and passed health/auth smoke tests.
+- Staging Pages workflow run `52410502521` succeeded. All seven preview applications were deployed and returned successful HTTP responses:
+  - Core: https://staging.amal-core.pages.dev
+  - Customer: https://staging.amal-customer.pages.dev
+  - Artisan: https://staging.amal-artisan.pages.dev
+  - Reels: https://staging.amal-reels.pages.dev
+  - Advertising: https://staging.amal-advertising.pages.dev
+  - Admin: https://staging.amal-admin.pages.dev
+  - Community: https://staging.amal-community.pages.dev
+- Staging APIs: `https://amal-backend-staging.wissal-algeria.workers.dev` and `https://amal-community-backend-staging.wissal-algeria.workers.dev`.
+- The new isolated D1 database `amal-community-staging` (UUID `aca1f1f3-0f7e-4e94-a238-c92720be80ae`) was created and its Community migration applied. Main staging D1 backup artifact was encrypted and uploaded.
+- Worker health checks, invalid-Firebase-token rejection, Community-to-main-auth delegation, Core/Community CORS preflights, Firebase Email/Password provider preflight from the staging Core origin, and all seven Pages preview URL checks passed.
+- Firebase preflight used a deliberately nonexistent account and did not create a user. Playwright authentication tests use mocked Firebase responses. **A real sign-in with an owner account and real email verification/reset flow remain to be manually accepted; they are not claimed as end-to-end production proof.**
+- No production Worker/Pages deployment, production D1 migration/write, production secret change, DNS change, paid provider activation or production data modification occurred.
+- Git branch cleanup preserved branch names. The temporary `staging-deploy` branch and merged/legacy feature branches were emptied after verification; active pull-request head branches were left intact. The existing `staging` branch remains empty. The Pages preview branch alias `staging` remains deployed independently of the emptied Git branch.
+
+### Remaining acceptance gates
+
+Real-account sign-in and email verification/reset, human UAT on supported phones and weak connections, real-device PWA update/rollback acceptance, demo recording, legal counsel sign-off, complete media lifecycle/provider approval, custom domain ownership and optional Jobs & Recruitment remain open. The successful staging deployment does not close these gates.
