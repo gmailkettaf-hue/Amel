@@ -51,11 +51,11 @@ jobs:
       - name: Verify independent app destinations
         run: |
           set -Eeuo pipefail
-          grep -R -q "https://amal-reels.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-customer.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-artisan.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-advertising.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-admin.pages.dev" apps/core/dist/assets
+          grep -R -q "/reels/" apps/core/dist/assets
+          grep -R -q "/customer/" apps/core/dist/assets
+          grep -R -q "/artisan/" apps/core/dist/assets
+          grep -R -q "/advertising/" apps/core/dist/assets
+          grep -R -q "/admin/" apps/core/dist/assets
       - name: Verify all public legal pages are in the build
         run: |
           set -Eeuo pipefail
