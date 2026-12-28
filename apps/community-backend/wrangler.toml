@@ -9,6 +9,10 @@ binding = "DB"
 database_name = "amal-community-dev"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+[build.upload]
+format = "modules"
+dir = "."
+main = "./src/index.ts"
 [env.production]
 name = "amal-community-backend"
 [env.production.vars]
