@@ -32,6 +32,7 @@ export default function App() {
   function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
     const pathname = appId ? `/${appId}${suffix}` : "/";
     window.history.pushState({}, "", `${pathname}${search}${hash}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
     setActiveApp(appId);
     setAuthError("");
   }
@@ -115,6 +116,20 @@ export default function App() {
     window.addEventListener("popstate", syncRoute);
     return () => window.removeEventListener("popstate", syncRoute);
   }, []);
+
+  useEffect(() => {
+    if (!session || !activeApp) return;
+    const roles = session.user.roles ?? [];
+    const allowed = activeApp === "customer" ? roles.includes("customer")
+      : activeApp === "artisan" ? roles.includes("artisan")
+      : activeApp === "admin" ? roles.includes("admin") || roles.includes("super_admin")
+      : roles.length > 0;
+    if (!allowed) {
+      window.history.replaceState({}, "", "/");
+      setActiveApp(null);
+      setAuthError("هذا الحساب لا يملك صلاحية فتح هذه المساحة.");
+    }
+  }, [session, activeApp]);
 
   const sponsoredRequestRef = useRef(0);
   const impressionTokenRef = useRef("");
