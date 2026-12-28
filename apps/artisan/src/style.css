@@ -130,3 +130,34 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
  .creator-quick-actions a{justify-content:center;padding:11px 8px;font-size:11px}
  .professional-banner{height:112px}
 }
+
+
+
+/* Amal Design System v1 — Artisan */
+:root{--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+html,body{background:var(--amal-surface);color:var(--amal-ink)}
+::selection{background:#d9c49b;color:#20352d}
+.brand{color:var(--amal-primary);letter-spacing:-.04em}
+.brand span,.eyebrow{color:var(--amal-accent)}
+.topbar{border-color:var(--amal-line)}
+.ghost{border:1px solid var(--amal-line);border-radius:11px;background:#fffefa;color:var(--amal-primary)}
+.dash-hero h1,.auth-panel h1{color:var(--amal-primary)}
+.dash-hero p,.muted{color:var(--amal-muted)}
+.dash-hero{border-color:#e2e5d9;background:radial-gradient(circle at 8% 0%,#e9eee4 0,transparent 38%),linear-gradient(125deg,#fffefa 0%,#f2f4ec 100%);box-shadow:0 14px 38px rgba(29,48,39,.055)}
+.creator-quick-actions a{border-color:var(--amal-line);border-radius:12px;color:var(--amal-primary);background:#fffefa}
+.creator-quick-actions a span{background:var(--amal-accent-soft);color:#856334}
+.professional-banner{background:radial-gradient(circle at 82% 0%,#829786 0,transparent 40%),linear-gradient(120deg,#183d33,#315b4a 64%,#82917a)}
+.professional-copy h2,.professional-metrics strong,.section-head h2{color:var(--amal-primary)}
+.professional-state{background:#edf1e9;color:#536a59}
+.professional-service{background:#fffefa;border-color:var(--amal-line);border-radius:14px}
+.professional-service .service-mark{background:var(--amal-accent-soft);color:#856334}
+.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card{border-color:var(--amal-line);border-radius:17px;background:var(--amal-paper);box-shadow:0 8px 26px rgba(29,48,39,.045)}
+.primary{background:var(--amal-primary);border-radius:12px;box-shadow:0 6px 18px #21483c20}
+.primary:hover{background:var(--amal-primary-hover)}
+input,select,textarea{border-color:#d9ded5!important;border-radius:11px!important;background:#fffefa}
+.tabs{border-color:var(--amal-line)}
+.tabs .active{color:var(--amal-primary);border-color:var(--amal-accent)}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-accent);outline-offset:3px}
+@media(max-width:760px){.amal{padding-inline:15px}.panel,.account-card,.artisan-card,.request-panel,.request-card{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
