@@ -1,19 +1,6 @@
 name: AMAL Community and Core Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/community/**"
-      - "apps/community-backend/**"
-      - "apps/core/src/App.tsx"
-      - "apps/core/src/config/apps.ts"
-      - "apps/backend/wrangler.toml"
-      - "scripts/verify-pwa-build.mjs"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "tsconfig.json"
-      - ".github/workflows/deploy-community.yml"
   workflow_dispatch:
     inputs:
       approve_production_deploy:
@@ -31,7 +18,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.approve_production_deploy == true) }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.approve_production_deploy == true }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 40
