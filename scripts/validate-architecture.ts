@@ -182,6 +182,27 @@ if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
   if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource)) {
     failures.push("Community must remain Firebase-free");
   }
+  if (!communitySource.includes("sessionRefreshInFlight") ||
+      !communitySource.includes("refreshCommunitySession")) {
+    failures.push("Community must deduplicate concurrent 401 session refreshes");
+  }
+}
+
+const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
+if (existsSync(communityDeployPath)) {
+  const workflow = readFileSync(communityDeployPath, "utf8");
+  if (/^\s+push:/m.test(workflow) ||
+      !workflow.includes("AMAL Community Production Backup Restore Drill") ||
+      !workflow.includes("production amal-community")) {
+    failures.push("Community production deploy must be manual, backed up, and gated by its own restore drill");
+  }
+}
+if (!existsSync(join(root, ".github/workflows/codeql.yml"))) {
+  failures.push("CodeQL security analysis workflow is missing");
+}
+if (!existsSync(join(root, ".github/dependabot.yml"))) {
+  failures.push("Dependabot update configuration is missing");
+}
 }
 
 if (failures.length) {
