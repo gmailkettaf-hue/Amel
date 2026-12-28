@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
+import { api, AmalAppNavigation, AmalHammerMark, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 
@@ -121,7 +121,7 @@ export default function App() {
     <main className="amal-home" dir="rtl">
       <header className="site-header">
         <a className="wordmark" href="/" aria-label="أمال، الرئيسية">
-          <span className="wordmark-symbol">أ</span>
+          <span className="wordmark-symbol"><AmalHammerMark size={25} /></span>
           <span className="wordmark-name">أمال</span>
         </a>
         <div className="header-center">
@@ -132,7 +132,7 @@ export default function App() {
           <InstallButton />
           {session ? <button type="button" className="admin-link" onClick={() => { void logout().then(() => { setSession(null); window.location.assign("/"); }); }}>تسجيل الخروج</button> : null}
         {adminApp?.href ? (
-          <a className="admin-link" href={adminApp.href}>
+          <a className="admin-link" href={adminApp.href} onClick={(event) => { event.preventDefault(); void continueToDestination(adminApp.href!, session); }}>
             <span className="admin-link-icon">⌘</span>
             <span>الإدارة</span>
           </a>
@@ -144,6 +144,7 @@ export default function App() {
         )}
         </div>
       </header>
+      <AmalAppNavigation currentApp="core" roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
 
       <section className="discovery-layout" aria-label="اكتشف خدمات أمال">
         <section className="discover-apps" aria-labelledby="apps-heading">
@@ -190,7 +191,7 @@ export default function App() {
               );
 
               return entry.href ? (
-                <a className={`app-card card-${entry.tone}`} href={entry.href} key={entry.id}>
+                <a className={`app-card card-${entry.tone}`} href={entry.href} key={entry.id} onClick={(event) => { event.preventDefault(); void continueToDestination(entry.href!, session); }}>
                   {content}
                 </a>
               ) : (
@@ -260,24 +261,7 @@ export default function App() {
       </section>
 
       {session ? (
-        <nav className="core-bottom-nav" aria-label="التنقل السريع بين مساحات أمال">
-          <a className="core-bottom-link core-bottom-home" href="/" aria-current="page">
-            <span aria-hidden="true">⌂</span><small>الرئيسية</small>
-          </a>
-          {publicApps.map((entry) => (
-            entry.href ? (
-              <a className="core-bottom-link" href={entry.href} key={entry.id}>
-                <span aria-hidden="true">{appSymbols[entry.id] ?? entry.mark}</span>
-                <small>{entry.title}</small>
-              </a>
-            ) : null
-          ))}
-          {adminApp?.href ? (
-            <a className="core-bottom-link" href={adminApp.href}>
-              <span aria-hidden="true">⌘</span><small>الإدارة</small>
-            </a>
-          ) : null}
-        </nav>
+        
       ) : null}
 
       <footer className="site-footer">
