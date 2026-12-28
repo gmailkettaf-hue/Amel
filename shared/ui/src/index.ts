@@ -554,16 +554,16 @@ type AmalAppNavigationProps = {
 
 const isStagingHost = typeof window !== "undefined" && window.location.hostname.startsWith("staging.");
 const workspaceUrl = (path: string): string => new URL(path, CORE_APP_URL).toString();
-const configuredAppUrl = (value: string | undefined, path: string): string | null =>
-  value?.trim() || (isStagingHost ? null : workspaceUrl(path));
+const configuredAppUrl = (path: string): string | null =>
+  isStagingHost ? null : workspaceUrl(path);
 const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string | null; icon: string; role?: string }> = [
   { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
-  { id: "customer", title: "الزبائن", href: configuredAppUrl(socialEnv.VITE_CUSTOMER_APP_URL, "customer/"), icon: "⌕", role: "customer" },
-  { id: "artisan", title: "الحرفي", href: configuredAppUrl(socialEnv.VITE_ARTISAN_APP_URL, "artisan/"), icon: "⌑", role: "artisan" },
-  { id: "reels", title: "Reels", href: configuredAppUrl(socialEnv.VITE_REELS_APP_URL, "reels/"), icon: "▶" },
-  { id: "community", title: "المنشورات", href: configuredAppUrl(socialEnv.VITE_COMMUNITY_APP_URL, "community/"), icon: "▤" },
-  { id: "advertising", title: "الإعلانات", href: configuredAppUrl(socialEnv.VITE_ADVERTISING_APP_URL, "advertising/"), icon: "◈" },
-  { id: "admin", title: "الإدارة", href: configuredAppUrl(socialEnv.VITE_ADMIN_APP_URL, "admin/"), icon: "⚙", role: "admin" },
+  { id: "customer", title: "الزبائن", href: configuredAppUrl("customer/"), icon: "⌕", role: "customer" },
+  { id: "artisan", title: "الحرفي", href: configuredAppUrl("artisan/"), icon: "⌑", role: "artisan" },
+  { id: "reels", title: "Reels", href: configuredAppUrl("reels/"), icon: "▶" },
+  { id: "community", title: "المنشورات", href: configuredAppUrl("community/"), icon: "▤" },
+  { id: "advertising", title: "الإعلانات", href: configuredAppUrl("advertising/"), icon: "◈" },
+  { id: "admin", title: "الإدارة", href: configuredAppUrl("admin/"), icon: "⚙", role: "admin" },
 ];
 
 export async function navigateToAmalApp(targetUrl: string): Promise<void> {
