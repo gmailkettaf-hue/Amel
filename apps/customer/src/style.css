@@ -287,3 +287,17 @@ input,select,textarea{border-color:#d9ded5!important;border-radius:11px!importan
  .request-panel{padding:15px}
 }
 @media(max-width:370px){.customer-mobile-nav{inset-inline:5px;padding-inline:2px}.customer-mobile-nav a small{font-size:8px}}
+
+
+/* Amal identity refresh — Deep Plum / mixed light and dark */
+:root{--amal-plum-950:#30203D;--amal-plum-800:#59416A;--amal-mauve:#C4A5A0;--amal-rose-paper:#F5F0F2;--amal-charcoal:#29232D;--amal-ink:#29232D;--amal-muted:#766D78;--amal-line:#E8DFE8;--amal-surface:#FFFCFE;--amal-primary:#59416A;--amal-primary-hover:#30203D;--amal-accent:#C4A5A0;--amal-accent-soft:#F0E5E8}
+::selection{background:#C4A5A0;color:#29232D}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #A985A0;outline-offset:3px}
+
+html,body{background:#F5F0F2;color:#29232D}.amal{color:#29232D}.topbar{background:#30203D;border-color:#59416A}.brand{color:#FFFCFE}.brand span,.eyebrow{color:#D9C1D8}.topbar nav a{color:#E9DFEA}.topbar nav a:hover{color:#fff}
+.customer-hero{background:linear-gradient(120deg,#30203D,#59416A 72%,#70577A);border-color:#70577A;color:#FFFCFE}.customer-hero h1,.customer-hero .eyebrow{color:#FFFCFE}.customer-hero p,.customer-hero-trust{color:#E9DFEA}.customer-hero .primary{background:#C4A5A0;color:#29232D}.customer-hero-secondary{border-color:#D7C1D4;color:#fff;background:#ffffff12}
+.discovery-strip{background:#F0E5E8;border-color:#E8DFE8}.discovery-heading h2,.feed-section .card-content b{color:#59416A}.discovery-heading p,.location,.muted{color:#766D78}.category-chip{background:#FFFCFE;border-color:#E2D6E4;color:#59416A}.category-chip.active{background:#59416A;border-color:#59416A;color:#fff}.category-symbol{background:#F0E5E8;color:#59416A}
+.artisan-card,.account-card,.request-panel,.chat-panel,.artisan-profile-hero,.artisan-profile-section{background:#FFFCFE;border-color:#E8DFE8;color:#29232D;box-shadow:0 8px 24px rgba(48,32,61,.045)}.artisan-card .card-title b,.artisan-profile-heading h1,.artisan-offering h3{color:#59416A}.artisan-card .price,.quote-decision strong,.artisan-offering strong{color:#59416A;background:#F0E5E8}.primary{background:#59416A;color:#fff}.primary:hover{background:#30203D}.ghost{background:#FFFCFE;border-color:#E2D6E4;color:#59416A}
+.mobile-bottom-nav,.customer-mobile-nav{background:rgba(48,32,61,.98);border-color:#59416A;box-shadow:0 -8px 26px rgba(48,32,61,.2)}.mobile-bottom-nav a,.customer-mobile-nav a{color:#E8DFEA}.mobile-bottom-nav a span,.customer-mobile-nav a span{color:#D8C3D6}.mobile-bottom-nav a:active,.customer-mobile-nav a:active{background:#59416A;color:#fff}
+.chat-message{background:#F5F0F2;border-color:#E8DFE8;color:#29232D}.chat-message.mine{background:#EFE4EE;border-color:#DCCBDD}.chat-compose{border-color:#E8DFE8;background:#FFFCFE}.chat-compose input,.searchbar input,.searchbar select,.directory-search input{background:#fff;border-color:#DCCEDC!important;color:#29232D}
+.notification-item.unread{background:#F7EFF4;border-inline-start-color:#C4A5A0}.artisan-profile-avatar{background:#F0E5E8;color:#59416A}.artisan-profile-status{background:#E9F1EB;color:#315C43}
+@media(max-width:760px){.topbar{background:#30203D}.mobile-bottom-nav,.customer-mobile-nav{background:rgba(48,32,61,.98)}}
