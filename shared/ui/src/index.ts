@@ -615,7 +615,9 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
   const [error, setError] = React.useState("");
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
   const destinations = AMAL_APP_DESTINATIONS.filter((entry) => Boolean(entry.href)).map((entry) => {
-    const lockedReason = entry.id === "customer" && !roles.includes("customer")
+    const lockedReason = roles.length === 0 && entry.id !== "core"
+      ? "يتطلب اعتماد الحساب"
+      : entry.id === "customer" && !roles.includes("customer")
       ? "يتطلب حساب زبون"
       : entry.id === "artisan" && !roles.includes("artisan")
         ? "يتطلب حساب حرفي معتمد"
