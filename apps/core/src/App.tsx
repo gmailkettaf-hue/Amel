@@ -113,8 +113,17 @@ export default function App() {
   }, []);
   useEffect(() => {
     const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
+    const syncLogout = () => {
+      setSession(null);
+      setActiveApp(null);
+      window.history.replaceState({}, "", "/");
+    };
     window.addEventListener("popstate", syncRoute);
-    return () => window.removeEventListener("popstate", syncRoute);
+    window.addEventListener("amal:session-cleared", syncLogout);
+    return () => {
+      window.removeEventListener("popstate", syncRoute);
+      window.removeEventListener("amal:session-cleared", syncLogout);
+    };
   }, []);
 
   useEffect(() => {
