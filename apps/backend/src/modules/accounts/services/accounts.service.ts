@@ -228,7 +228,8 @@ export class AccountsService {
     if (user.status !== "pending_verification") {
       throw new ConflictError("This phone number is already verified");
     }
-    return this.issueOtp(user, meta, Date.now());
+    const challenge = await this.issueOtp(user, meta, Date.now());
+    return challenge;
   }
 
   async verifyOtp(input: VerifyOtpInput, meta: RequestMeta): Promise<SessionResponse> {
