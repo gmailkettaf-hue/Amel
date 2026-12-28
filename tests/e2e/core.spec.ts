@@ -93,9 +93,16 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
 
 test("unified SPA preserves customer artisan deep links and browser history", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
+  page.on("console", message => console.log("[Core SPA browser]", message.type(), message.text()));
+  page.on("pageerror", error => console.log("[Core SPA page error]", error.message));
+  page.on("requestfailed", request => console.log("[Core SPA request failed]", request.url(), request.failure()?.errorText));
+  page.on("response", response => {
+    if (response.url().includes("/api/v1/artisans/")) console.log("[Core SPA artisan API]", response.status(), response.url());
+  });
   await page.goto("/customer/artisans/01J00000000000000000000000");
 
   await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "customer");
+  console.log("[Core SPA workspace text]", await page.locator(".amal-workspace-content").innerText());
   await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
   await expect(page).toHaveURL(/\/customer\/artisans\/01J00000000000000000000000$/);
 
