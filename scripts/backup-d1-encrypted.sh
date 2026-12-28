@@ -18,6 +18,12 @@ case "${ENVIRONMENT}:${DATABASE}" in
     EXPECTED_DATABASE_ID="3393dfa5-40e0-4fed-8e8c-54deeeff8472"
     BACKUP_PREFIX="amal-production"
     ;;
+  staging:amal-community-staging)
+    WRANGLER_FILTER="@amal/community-backend"
+    WRANGLER_CONFIG="wrangler.toml"
+    EXPECTED_DATABASE_ID="aca1f1f3-0f7e-4e94-a238-c92720be80ae"
+    BACKUP_PREFIX="amal-community-staging"
+    ;;
   production:amal-community)
     WRANGLER_FILTER="@amal/community-backend"
     WRANGLER_CONFIG="wrangler.toml"
