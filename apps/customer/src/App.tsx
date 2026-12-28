@@ -1,4 +1,4 @@
-import { AmalAppNavigation, useEffect,useRef,useState } from "react";
+import { useEffect,useRef,useState  } from "react";
 import { AmalAppNavigation, api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession } from "@amal/ui";
 
 const coreAppUrl = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:5173/" : "https://amal-core.pages.dev/";
