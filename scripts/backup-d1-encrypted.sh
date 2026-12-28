@@ -14,7 +14,7 @@ case "${ENVIRONMENT}:${DATABASE}" in
     ;;
   production:amal-production)
     WRANGLER_FILTER="@amal/backend"
-    WRANGLER_CONFIG_ARGS=()
+    WRANGLER_CONFIG=""
     EXPECTED_DATABASE_ID="3393dfa5-40e0-4fed-8e8c-54deeeff8472"
     BACKUP_PREFIX="amal-production"
     ;;
