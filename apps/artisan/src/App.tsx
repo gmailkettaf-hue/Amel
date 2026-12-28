@@ -1,7 +1,8 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession  } from "@amal/ui";
 
-const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
+const coreEnvironment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
+const coreAppUrl = coreEnvironment.VITE_CORE_APP_URL?.trim() || (coreEnvironment.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
 type Profile={userId:string;displayName:string;bio:string|null;commune:string;yearsExperience:number;isAvailable:boolean;approvalStatus:"pending"|"approved"|"rejected";approvalReason:string|null};
 type Offering={id:string;title:string;description:string|null;priceMin:number|null;priceMax:number|null;priceType:string;isActive:boolean};
 type Category={id:string;nameAr:string};
