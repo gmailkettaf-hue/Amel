@@ -106,7 +106,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  let response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch {
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    throw new Error(offline
+      ? "الاتصال بالإنترنت غير متاح. تحقق من الشبكة ثم أعد المحاولة."
+      : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
+  }
   if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
     try {
       const session = await restoreSession();
@@ -121,8 +129,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new StaleSessionRequestError();
   }
   if (!response.ok) {
-    let message = `تعذر إكمال الطلب (${response.status})`;
-    try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
+    let message = response.status === 401
+      ? "انتهت الجلسة. سجّل الدخول مجدداً ثم أعد المحاولة."
+      : response.status === 403
+        ? "لا تملك الصلاحية اللازمة لتنفيذ هذا الإجراء."
+        : response.status >= 500
+          ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
+          : `تعذر إكمال الطلب (${response.status})`;
+    if (response.status !== 401 && response.status !== 403 && response.status < 500) {
+      try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
+    }
     if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
     throw new Error(message);
   }
