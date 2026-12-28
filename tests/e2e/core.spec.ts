@@ -59,6 +59,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
       requests: [], offers: [], results: [], unread: 0, count: 0, nextCursor: null,
     };
     if (url.pathname.endsWith("/api/v1/accounts/refresh")) body = session;
+    else if (url.pathname === "/api/v1/requests" && request.method() === "POST") body = { id: "01J00000000000000000000001", status: "open" };
     else if (url.pathname.endsWith("/api/v1/advertising/inventory")) body = { items: [] };
     else if (/\/api\/v1\/artisans\/[^/]+\/profile$/.test(url.pathname)) {
       body = {
@@ -151,4 +152,10 @@ test("customer service request draft survives reload and is scoped to the signed
   await expect(restoredForm.getByLabel("عنوان الطلب")).toHaveValue("إصلاح تسرب في المطبخ");
   await expect(restoredForm.getByLabel("التفاصيل")).toHaveValue("يوجد تسرب ماء تحت حوض المطبخ ويحتاج إلى معاينة.");
   await expect(restoredForm.getByLabel("البلدية")).toHaveValue("العلمة");
+
+  await restoredForm.getByRole("button", { name: "إرسال الطلب" }).click();
+  await expect(page.getByText(/تم إرسال طلبك بنجاح/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem("amal.customer.request-draft.v1:01J00000000000000000000000"),
+  )).toBeNull();
 });
