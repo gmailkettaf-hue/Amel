@@ -38,7 +38,8 @@
 | Artisan | `@amal/artisan` | yes | yes | yes |
 | Reels | `@amal/reels` | yes | no | yes |
 | Advertising | `@amal/advertising` | yes | no | yes |
-| Admin | `@amal/admin` | yes | yes | yes |\n| Community | `@amal/community` | yes | no | no |
+| Admin | `@amal/admin` | yes | yes | yes |
+| Community | `@amal/community` | yes | no | no |
 
 All seven packages have independent build/typecheck scripts. Each frontend now has its own deployment job and production-environment gate, even where two jobs share a workflow file.
 
