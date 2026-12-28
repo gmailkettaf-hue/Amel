@@ -99,6 +99,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
     });
   });
   await page.route("**/api/v1/catalog/categories", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } }); return; }
     if (!route.request().headers().authorization) {
       await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
       return;
@@ -110,6 +111,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
     });
   });
   await page.route("**/api/v1/artisans/*/profile", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } }); return; }
     if (!route.request().headers().authorization) {
       await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
       return;
@@ -132,6 +134,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
     });
   });
   await page.route("**/api/v1/requests", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } }); return; }
     if (route.request().method() !== "POST") { await route.continue(); return; }
     if (!route.request().headers().authorization) {
       await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
