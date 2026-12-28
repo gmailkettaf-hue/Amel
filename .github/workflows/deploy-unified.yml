@@ -44,15 +44,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
-      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
-      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
-      VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
-      VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
-      VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
-      VITE_REELS_APP_URL: https://amal-reels.pages.dev
-      VITE_COMMUNITY_APP_URL: https://amal-community.pages.dev
-      VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
-      VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
       RELEASE_SCOPE: ${{ inputs.scope }}
       SELECTED_APPS: ${{ inputs.applications }}
     steps:
@@ -128,6 +119,14 @@ jobs:
           [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID."; exit 1; }
           git fetch origin main --depth=1
           [[ "$GITHUB_SHA" == "$(git rev-parse FETCH_HEAD)" ]] || { echo "::error::The dispatched commit is not the current main head."; exit 1; }
+      - name: Validate Core build configuration
+        if: contains(env.APPS, 'core')
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
+        run: |
+          test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the Core authentication build.'; exit 1; }
+          test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the Core authentication build.'; exit 1; }
       - name: Build and deploy selected components
         shell: bash
         run: |
@@ -147,7 +146,15 @@ jobs:
                 ;;
               core|customer|artisan|reels|admin|advertising|community)
                 echo "::group::Build and deploy $app"
-                pnpm --filter "@amal/$app" build
+                if [[ "$app" == "core" ]]; then
+                  VITE_API_BASE_URL="https://amal-backend.wissal-algeria.workers.dev" \
+                  VITE_CORE_APP_URL="https://amal-core.pages.dev/" \
+                  VITE_FIREBASE_API_KEY="${{ vars.FIREBASE_WEB_API_KEY }}" \
+                  VITE_GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}" \
+                  pnpm --filter "@amal/$app" build
+                else
+                  pnpm --filter "@amal/$app" build
+                fi
                 pnpm --filter @amal/backend exec wrangler pages deploy "../../apps/$app/dist" --project-name "amal-$app" --branch main
                 echo "::endgroup::"
                 ;;
@@ -163,7 +170,7 @@ jobs:
               backend)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
-              core|customer|artisan|reels|admin|advertising)
+              core|customer|artisan|reels|admin|advertising|community)
                 url="https://amal-$app.pages.dev/"
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/$app.html"
                 grep -q "أمال" "$RUNNER_TEMP/$app.html" || { [[ "$app" == "reels" ]] && grep -q "Reels" "$RUNNER_TEMP/$app.html"; }
