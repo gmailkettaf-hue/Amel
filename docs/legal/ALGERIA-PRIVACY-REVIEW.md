@@ -86,3 +86,13 @@ Counsel must assess:
 | Final legal sign-off | Not received | Algerian counsel |
 
 **Release gate:** no claim of legal compliance, no assertion that a filing is unnecessary, and no public legal notice should be presented as counsel-approved until the qualified Algerian lawyer confirms it in writing.
+
+
+## 7. Primary-source references for counsel
+
+- Law 18-07 as amended by Law 25-11 (Official Gazette No. 48, 24 July 2025): [Official Gazette copy hosted by Algerian Customs](https://www.douane.gov.dz/IMG/pdf/loi_18-07_du_24_07_2025_ar_dz.pdf) and [Ministry of Justice legal portal](https://droit.mjustice.gov.dz/fr/content/protection-des-personnes-physiques-dans-le-traitement-des-donn%C3%A9es-%C3%A0-caract%C3%A8re-personnel).
+- Law 18-05 on electronic commerce: [Algerian Ministry of Commerce legal text](https://commerce.gov.dz/reglementation/loi-n-deg-18-05).
+- ANPDP information notice: [ANPDP personal-data notice](https://plaintes.anpdp.dz/notice_ar.php).
+- Counsel should also assess Law 26-02 of 17 February 2026 on trust services and electronic identification, where relevant to AMAL's authentication, electronic records or contracting flows: [Ministry of Post and Telecommunications legal index](https://www.mpt.gov.dz/lois-et-ordonnances/).
+
+These links are research starting points, not a determination of AMAL's legal obligations. Counsel must obtain the official current texts, check amendments and implementing regulations, and confirm the application to the actual operator and business model.
