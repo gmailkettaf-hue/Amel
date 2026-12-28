@@ -176,3 +176,32 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
  footer{gap:10px;flex-wrap:wrap;justify-content:center;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.primary{transition:none}}
+
+
+
+/* Amal Design System v1 — Customer */
+:root{--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+html,body{background:var(--amal-surface);color:var(--amal-ink)}
+::selection{background:#d9c49b;color:#20352d}
+.brand{color:var(--amal-primary);letter-spacing:-.04em}
+.brand span{color:var(--amal-accent)}
+.topbar{border-color:var(--amal-line)}
+.topbar nav a{color:#64736a}
+.topbar nav a:hover{color:var(--amal-primary)}
+.location,.muted{color:var(--amal-muted)}
+.hero h1,.section h2,.account-section h2{color:var(--amal-primary)}
+.eyebrow{color:var(--amal-accent)}
+.hero-art{background:#e9eee7}
+.art-circle{background:var(--amal-primary);color:#f2dfbd;box-shadow:22px 18px 0 #d8dfd5}
+.art-note{border:1px solid var(--amal-line);border-radius:14px;box-shadow:0 10px 28px #20352d10}
+.primary{background:var(--amal-primary);border-radius:12px;box-shadow:0 6px 18px #21483c20}
+.primary:hover{background:var(--amal-primary-hover)}
+.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card,.service-card{border:1px solid var(--amal-line);border-radius:17px;background:var(--amal-paper);box-shadow:0 8px 26px rgba(29,48,39,.045)}
+input,select,textarea{border-color:#d9ded5!important;border-radius:11px!important;background:#fffefa}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-accent);outline-offset:3px}
+.tabs{border-color:var(--amal-line)}
+.tabs .active{color:var(--amal-primary);border-color:var(--amal-accent)}
+.ghost{border:1px solid var(--amal-line);border-radius:11px;background:#fffefa;color:var(--amal-primary)}
+@media(max-width:760px){.amal{padding-inline:15px}.topbar{border-color:var(--amal-line)}.panel,.account-card,.artisan-card,.request-panel,.request-card{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
