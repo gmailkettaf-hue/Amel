@@ -6,6 +6,11 @@ import { defineConfig } from "vitest/config";
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      ulid: path.join(root, "test/ulid-test-shim.ts"),
+    },
+  },
   plugins: [
     cloudflareTest(async () => {
       const migrations = await readD1Migrations(path.join(root, "migrations"));
