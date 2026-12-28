@@ -38,7 +38,19 @@ self.addEventListener("fetch", event => {
   // Standalone legal documents must be served directly, never replaced by the SPA shell.
   if (request.mode === "navigate" && url.pathname.endsWith(".html") && url.pathname !== "/index.html") return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => response.ok ? response : caches.open(CACHE_NAME).then(cache => cache.match("/index.html")).then(cached => cached || response)).catch(() => caches.open(CACHE_NAME).then(cache => cache.match("/index.html")).then(cached => cached || Response.error())));
+    const refresh = fetch(request).then(async response => {
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put("/index.html", response.clone());
+      }
+      return response;
+    });
+    // Keep the refresh alive after returning the cached shell to the page.
+    event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+    event.respondWith(caches.open(CACHE_NAME)
+      .then(cache => cache.match("/index.html"))
+      .then(cached => cached || refresh)
+      .catch(() => refresh.catch(() => Response.error())));
     return;
   }
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/")) event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)));
