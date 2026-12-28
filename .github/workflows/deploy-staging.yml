@@ -4,8 +4,7 @@ on:
   push:
     branches: [staging-deploy]
     paths:
-      - "apps/backend/**"
-      - "apps/community-backend/**"
+      - "apps/**"
       - "shared/**"
       - "packages/**"
       - "scripts/backup-d1-encrypted.sh"
