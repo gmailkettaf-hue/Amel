@@ -1,4 +1,4 @@
-import { AmalAppNavigation, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState  } from "react";
 import { AmalAppNavigation, restoreSession, type AmalSession } from "@amal/ui";
 
 const CORE_URL = "https://amal-core.pages.dev/";
