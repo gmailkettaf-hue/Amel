@@ -67,7 +67,7 @@ INFO="$(wrangler d1 info "${DATABASE}" --env "${ENVIRONMENT}" 2>&1)" || {
   exit 1
 }
 printf '%s\n' "${INFO}"
-# Wrangler 3.114.17's `d1 info` output does not expose a backend
+# Wrangler 4.177.0's `d1 info` output does not expose a backend
 # version field. Verify the exact database name AND immutable D1 UUID
 # declared in wrangler.toml instead of grepping for a nonexistent field.
 if ! grep -Fq "${DATABASE}" <<<"${INFO}" || ! grep -Fq "${EXPECTED_DATABASE_ID}" <<<"${INFO}"; then
