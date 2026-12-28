@@ -51,8 +51,8 @@ importers:
         specifier: workspace:*
         version: link:../../shared/ui
       '@tanstack/react-query':
-        specifier: ^5.50.0
-        version: 5.108.9(@types/react@18.3.33)(react@18.3.1)
+        specifier: ^5.108.10
+        version: 5.108.10(@types/react@18.3.33)(react@18.3.1)
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@18.3.1)
@@ -140,8 +140,8 @@ importers:
         specifier: workspace:*
         version: link:../../shared/ui
       '@tanstack/react-query':
-        specifier: ^5.50.0
-        version: 5.108.9(@types/react@18.3.33)(react@18.3.1)
+        specifier: ^5.108.10
+        version: 5.108.10(@types/react@18.3.33)(react@18.3.1)
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@18.3.1)
@@ -319,8 +319,8 @@ importers:
         specifier: workspace:*
         version: link:../../shared/ui
       '@tanstack/react-query':
-        specifier: ^5.50.0
-        version: 5.108.9(@types/react@18.3.33)(react@18.3.1)
+        specifier: ^5.108.10
+        version: 5.108.10(@types/react@18.3.33)(react@18.3.1)
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@18.3.1)
@@ -1310,11 +1310,11 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@tanstack/query-core@5.108.9':
-    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+  '@tanstack/query-core@5.108.10':
+    resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.108.10':
+    resolution: {integrity: sha512-HkZpBMJxoi8ueAC2Zyz3QjcOIB6I0S6F2fkF07tH4M0SigD84rr+5VrIcavhfXgP9ihm67RE8WOiP53EpgzM6w==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -3242,11 +3242,11 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@tanstack/query-core@5.108.9': {}
+  '@tanstack/query-core@5.108.10': {}
 
-  '@tanstack/react-query@5.108.9(@types/react@18.3.33)(react@18.3.1)':
+  '@tanstack/react-query@5.108.10(@types/react@18.3.33)(react@18.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.108.10
       react: 18.3.1
     optionalDependencies:
       '@types/react': 18.3.33
