@@ -204,6 +204,36 @@ if (!existsSync(join(root, ".github/dependabot.yml"))) {
   failures.push("Dependabot update configuration is missing");
 }
 
+const navigationSource = readFileSync(join(root, "shared/ui/src/index.ts"), "utf8");
+if (!navigationSource.includes('"aria-disabled": entry.lockedReason ? true : undefined') ||
+    !navigationSource.includes("يتطلب حساب حرفي معتمد") ||
+    !navigationSource.includes("يتطلب صلاحية إدارة")) {
+  failures.push("workspace navigation must explain role-restricted destinations accessibly");
+}
+const workspaceUxSource = readFileSync(join(root, "apps/core/src/UnifiedWorkspace.tsx"), "utf8");
+if (!workspaceUxSource.includes("WorkspaceErrorBoundary") ||
+    !workspaceUxSource.includes("workspaceLoadErrorMessage") ||
+    !workspaceUxSource.includes("setAttempt(value => value + 1)")) {
+  failures.push("lazy workspace failures must be isolated and retryable without a full reload");
+}
+const customerUxSource = readFileSync(join(root, "apps/customer/src/App.tsx"), "utf8");
+if (!customerUxSource.includes("amal.customer.request-draft.v1:") ||
+    !customerUxSource.includes("requestDraftOwner")) {
+  failures.push("customer service-request drafts must persist locally per account");
+}
+const unifiedE2eSource = readFileSync(join(root, "tests/e2e/core.spec.ts"), "utf8");
+for (const scenario of [
+  "unified SPA preserves customer artisan deep links and browser history",
+  "unified SPA rejects direct links to workspaces without the required role",
+  "customer service request draft survives reload",
+]) {
+  if (!unifiedE2eSource.includes(scenario)) failures.push(`unified SPA E2E coverage is missing: ${scenario}`);
+}
+const playwrightConfig = readFileSync(join(root, "playwright.config.ts"), "utf8");
+if (!playwrightConfig.includes("VITE_CORE_APP_URL=http://127.0.0.1:4176/")) {
+  failures.push("Core E2E server must use its own canonical auth origin");
+}
+
 if (failures.length) {
   console.error("Architecture validation failed:\n" + failures.map(x => `- ${x}`).join("\n"));
   process.exit(1);
