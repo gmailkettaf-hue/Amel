@@ -408,7 +408,7 @@ export default function App() {
         </section>
       )}
 
-      <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة مستقلة لاكتشاف المهارات والأعمال</span><b>AMAL · REELS</b></footer>
+      <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة الفيديو لاكتشاف المهارات والأعمال داخل أمال</span><b>AMAL · REELS</b></footer>
 
       {showLogin && (
         <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowLogin(false); }}>
