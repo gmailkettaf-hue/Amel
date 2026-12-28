@@ -634,7 +634,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
         "aria-current": currentApp === entry.id ? "page" : undefined,
         onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault();
-          void open(entry.href);
+          if (entry.id !== currentApp) void open(entry.href);
         },
       },
         React.createElement("span", { className: "amal-global-nav-icon", "aria-hidden": true }, entry.icon),
