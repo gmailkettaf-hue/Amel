@@ -15,3 +15,40 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+
+/* Amal Design System v1 — Reels */
+:root{--amal-night:#151a17;--amal-night-panel:#1d241f;--amal-line:#354139;--amal-ink:#f6f2e9;--amal-muted:#b2b7ac;--amal-primary:#d7bd8b;--amal-accent:#d7bd8b;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;color:var(--amal-ink);background:var(--amal-night);text-rendering:optimizeLegibility}
+html,body,.reels-app{background:var(--amal-night);color:var(--amal-ink)}
+.reels-app{background:radial-gradient(ellipse at 82% 8%,#2b392f 0,transparent 36%),var(--amal-night)}
+.topbar{border-color:var(--amal-line);background:#151a17ed;backdrop-filter:blur(16px)}
+.brand-mark{background:var(--amal-primary);color:#1c241f}
+.brand b,.eyebrow{color:var(--amal-primary)}
+.intro h1{color:#f7f3e9}
+.intro h1 em{color:var(--amal-primary)}
+.intro p,.caption{color:#c2c4b9}
+.art-core{background:linear-gradient(145deg,#ead8b2,#b58a4c);color:#1b211b;box-shadow:0 18px 70px #d7bd8b28}
+.feed-heading{border-color:var(--amal-line)}
+.feed-heading h2{color:#f7f3e9}
+.reel-card{background:var(--amal-night-panel);border-color:var(--amal-line);border-radius:20px}
+.reel-media{background:linear-gradient(145deg,#303a32,#171d19 62%,#2d3027)}
+.media-decoration span{color:#d7bd8b}
+.media-decoration i,.media-decoration b{border-color:#d7bd8b}
+.status-icon{border-color:var(--amal-primary);color:var(--amal-primary)}
+.publisher-avatar{background:var(--amal-primary);color:#1c241f}
+.reel-actions{border-color:var(--amal-line)}
+.reel-actions button,.follow-button{border-color:#566052;background:#28332b;color:#e7d7b7}
+.reel-actions button:hover,.follow-button:hover{background:#354338}
+.comments{border-color:var(--amal-line)}
+.comments input,.login-modal input{border-color:#465248;background:#151a17}
+.comments form button,.submit-login,.empty-state button{background:var(--amal-primary);color:#1c241f}
+.empty-state{border-color:#566052}
+.empty-state>span{color:var(--amal-primary)}
+.empty-state h3{color:#f7f3e9}
+.login-modal{background:#1d241f;border-color:#566052}
+footer{border-color:var(--amal-line)}
+footer a{color:var(--amal-primary)}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-primary);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
