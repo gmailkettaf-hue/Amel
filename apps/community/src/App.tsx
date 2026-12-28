@@ -1,18 +1,36 @@
 import { useCallback, useEffect, useState } from "react";
-import { AmalAppNavigation, restoreSession, type AmalSession  } from "@amal/ui";
+import { restoreSession, type AmalSession  } from "@amal/ui";
 
-const CORE_URL = "https://amal-core.pages.dev/";
+const CORE_URL = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
 const API = ((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/,"");
 type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
 type Comment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
 type Notice = {id:string;type:string;post_id:string;comment_id:string|null;message:string;created_at:number;read_at:number|null};
 type Report = {id:string;post_id:string;reason:string;post_body:string;author_name:string;created_at:number};
 let latestAccessToken:string|null=null;
+let sessionRefreshInFlight:Promise<AmalSession|null>|null=null;
+function refreshCommunitySession():Promise<AmalSession|null>{
+ if(!sessionRefreshInFlight){
+  sessionRefreshInFlight=restoreSession().then(refreshed=>{
+   if(refreshed?.accessToken)latestAccessToken=refreshed.accessToken;
+   return refreshed;
+  }).finally(()=>{sessionRefreshInFlight=null;});
+ }
+ return sessionRefreshInFlight;
+}
 async function request<T>(path:string, token:string, init:RequestInit={}):Promise<T>{
  const send=(accessToken:string)=>{const headers=new Headers(init.headers);headers.set("Authorization",`Bearer ${accessToken}`);headers.set("Accept","application/json");if(init.body && !(init.body instanceof FormData))headers.set("Content-Type","application/json");return fetch(API+path,{...init,headers});};
- let response=await send(latestAccessToken||token);
+ const firstToken=latestAccessToken||token;
+ let response=await send(firstToken);
  if(response.status===401){
-  try{const refreshed=await restoreSession();if(refreshed?.accessToken&&refreshed.accessToken!==(latestAccessToken||token)){latestAccessToken=refreshed.accessToken;response=await send(refreshed.accessToken);}}catch{/* Preserve the original API response when refresh is unavailable. */}
+  try{
+   if(latestAccessToken&&latestAccessToken!==firstToken){
+    response=await send(latestAccessToken);
+   }else{
+    const refreshed=await refreshCommunitySession();
+    if(refreshed?.accessToken&&refreshed.accessToken!==firstToken)response=await send(refreshed.accessToken);
+   }
+  }catch{/* Preserve the original API response when refresh is unavailable. */}
  }
  if(!response.ok){let message="تعذر إكمال الطلب";try{const data=await response.json() as {message?:string};message=data.message||message;}catch{message="تعذر إكمال الطلب";}throw new Error(message);}
  if(response.status===204)return undefined as T;return response.json() as Promise<T>;
@@ -61,8 +79,7 @@ export default function App(){
  if(loading)return <main className="loading">جارٍ فتح مجتمع أمال…</main>;
  if(!session)return <main className="loading"><p>يلزم تسجيل الدخول بحساب أمال.</p><button onClick={signIn}>تسجيل الدخول</button></main>;
  return <main className="community" dir="rtl">
-  <header className="topbar"><a className="brand" href={CORE_URL}><span className="mark">أ</span><span>أمال <b>COMMUNITY</b></span></a><a href={CORE_URL} className="back">الرئيسية</a><span className="user">{session.user.displayName}</span></header>
-  <AmalAppNavigation currentApp="community" roles={session?.user.roles ?? []} />
+  <header className="topbar"><a className="brand" href={CORE_URL}><span className="mark">أ</span><span>أمال</span></a><a href={CORE_URL} className="back">الرئيسية</a><span className="user">{session.user.displayName}</span></header>
   <section className="intro"><div><small>مجتمع أمال</small><h1>الكلمة تجمعنا،<br/><em>والخبرة تفيد الجميع.</em></h1><p>اسأل، شارك تجربتك، اعرض عملك، وتواصل مع الحرفيين والعملاء.</p></div><div className="intro-symbol">أ</div></section>
   <section className="layout"><div className="feed-column">\n   <section className="notice-panel"><div className="notice-heading"><strong>الإشعارات {unread>0&&<span className="notice-count">{unread}</span>}</strong><button type="button" onClick={()=>void readAll()} disabled={!unread}>تحديد الكل كمقروء</button></div>{notifications.length?notifications.slice(0,8).map(n=><button type="button" key={n.id} className={`notice-item ${n.read_at?"read":"unread"}`} onClick={()=>void markNotice(n)}><span>{n.message}</span><small>{new Date(n.created_at).toLocaleString("ar-DZ")}</small></button>):<p className="notice-empty">لا توجد إشعارات بعد.</p>}</section>
    <form className="composer" onSubmit={publish}><div className="composer-title"><span className="avatar">{session.user.displayName.slice(0,1)}</span><strong>شارك منشوراً مع مجتمع أمال</strong></div>
@@ -75,7 +92,7 @@ export default function App(){
    {error&&<p className="error" role="alert">{error}</p>}
    {posts.map(post=><article className="post" key={post.id}><header><span className="avatar">{post.author_name.slice(0,1)}</span><div><strong>{post.author_name}</strong><small>{post.author_roles.includes("artisan")?"حرفي": "عضو في أمال"} · {new Date(post.created_at).toLocaleString("ar-DZ")}</small></div><span className="kind">{({question:"سؤال",service:"طلب خدمة",advice:"نصيحة",showcase:"عرض عمل",post:"منشور"} as Record<string,string>)[post.kind]||"منشور"}</span></header>
     <p className="post-body">{post.body}</p>{post.media_urls.length>0&&<div className={post.media_urls.length===1?"media-grid single":"media-grid"}>{post.media_urls.map((url,i)=><img key={url+i} src={url} loading="lazy" alt="صورة مرفقة بالمنشور" referrerPolicy="no-referrer"/>)}</div>}
-    <div className="counts"><span>{post.like_count} إعجاب</span><span>{post.comment_count} تعليق</span></div><div className="actions"><button aria-pressed={post.liked} onClick={()=>void like(post)}>{post.liked?"♥ أعجبني":"♡ إعجاب"}</button><button onClick={()=>void showComments(post.id)}>تعليق</button><button onClick={()=>navigator.clipboard?.writeText(location.origin+"/?post="+post.id)}>مشاركة</button><button className="report" onClick={()=>setReporting(post.id)}>إبلاغ</button></div>
+    <div className="counts"><span>{post.like_count} إعجاب</span><span>{post.comment_count} تعليق</span></div><div className="actions"><button aria-pressed={post.liked} onClick={()=>void like(post)}>{post.liked?"♥ أعجبني":"♡ إعجاب"}</button><button onClick={()=>void showComments(post.id)}>تعليق</button><button onClick={()=>navigator.clipboard?.writeText(location.origin+"/community/?post="+post.id)}>مشاركة</button><button className="report" onClick={()=>setReporting(post.id)}>إبلاغ</button></div>
     {activeComments===post.id&&<div className="comments">{comments.map(c=><div key={c.id} className={`comment-row ${c.reply_to_id?"nested":""}`}><p><b>{c.author_name}</b> {c.body}</p><button type="button" className="reply-link" onClick={()=>setReplyTo(c)}>رد</button></div>)}{replyTo&&<div className="replying">الرد على {replyTo.author_name}<button type="button" onClick={()=>setReplyTo(null)}>إلغاء</button></div>}<form onSubmit={addComment}><input value={commentBody} onChange={e=>setCommentBody(e.target.value)} maxLength={1500} placeholder={replyTo?`رد على ${replyTo.author_name}…`:"اكتب تعليقاً…"}/><button disabled={!commentBody.trim()}>إرسال</button></form></div>}</article>)}
    {!posts.length&&!error&&<div className="empty"><h3>لا توجد منشورات بعد</h3><p>ابدأ أول نقاش في مجتمع أمال.</p></div>}
    {cursor&&<button className="more" onClick={()=>void load(session,false)}>عرض المزيد</button>}

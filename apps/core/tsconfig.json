@@ -3,7 +3,11 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
@@ -16,7 +20,18 @@
     "composite": true,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "dist/types"
+    "outDir": "dist/types",
+    "rootDir": ".."
   },
-  "include": ["src", "vite.config.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "../customer/src/App.tsx",
+    "../customer/src/ArtisanProfilePage.tsx",
+    "../artisan/src/App.tsx",
+    "../admin/src/App.tsx",
+    "../reels/src/App.tsx",
+    "../advertising/src/App.tsx",
+    "../community/src/App.tsx"
+  ]
 }

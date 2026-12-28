@@ -150,6 +150,90 @@ if (existsSync(modulesRoot)) {
   }
 }
 
+
+const unifiedWorkspacePath = join(root, "apps/core/src/UnifiedWorkspace.tsx");
+const coreAppPath = join(root, "apps/core/src/App.tsx");
+const unifiedApps = ["customer", "artisan", "admin", "reels", "advertising", "community"];
+if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
+  failures.push("unified Amal SPA shell is missing");
+} else {
+  const workspaceSource = readFileSync(unifiedWorkspacePath, "utf8");
+  const coreSource = readFileSync(coreAppPath, "utf8");
+  for (const app of unifiedApps) {
+    if (!workspaceSource.includes(`../../${app}/src/App`) ||
+        !workspaceSource.includes(`../../${app}/src/style.css?inline`)) {
+      failures.push(`unified workspace is missing lazy screen or scoped style loading for ${app}`);
+    }
+    const appEntry = join(root, `apps/${app}/src/App.tsx`);
+    if (existsSync(appEntry) && readFileSync(appEntry, "utf8").includes("AmalAppNavigation")) {
+      failures.push(`apps/${app}: duplicate global navigation is forbidden inside unified workspace screens`);
+    }
+    const redirects = join(root, `apps/${app}/public/_redirects`);
+    if (!existsSync(redirects) ||
+        !readFileSync(redirects, "utf8").includes(`https://amal-core.pages.dev/${app}/:splat 302`)) {
+      failures.push(`apps/${app}: legacy Pages entry must redirect to the unified Core route`);
+    }
+  }
+  if (!coreSource.includes("<UnifiedWorkspace appId={activeApp}") ||
+      coreSource.includes("/api/v1/accounts/handoff")) {
+    failures.push("Core must mount workspace screens internally without URL handoff tokens");
+  }
+  const communitySource = readFileSync(join(root, "apps/community/src/App.tsx"), "utf8");
+  if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource)) {
+    failures.push("Community must remain Firebase-free");
+  }
+  if (!communitySource.includes("sessionRefreshInFlight") ||
+      !communitySource.includes("refreshCommunitySession")) {
+    failures.push("Community must deduplicate concurrent 401 session refreshes");
+  }
+}
+
+const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
+if (existsSync(communityDeployPath)) {
+  const workflow = readFileSync(communityDeployPath, "utf8");
+  if (/^\s+push:/m.test(workflow) ||
+      !workflow.includes("AMAL Community Production Backup Restore Drill") ||
+      !workflow.includes("production amal-community")) {
+    failures.push("Community production deploy must be manual, backed up, and gated by its own restore drill");
+  }
+}
+if (!existsSync(join(root, ".github/workflows/codeql.yml"))) {
+  failures.push("CodeQL security analysis workflow is missing");
+}
+if (!existsSync(join(root, ".github/dependabot.yml"))) {
+  failures.push("Dependabot update configuration is missing");
+}
+
+const navigationSource = readFileSync(join(root, "shared/ui/src/index.ts"), "utf8");
+if (!navigationSource.includes('"aria-disabled": entry.lockedReason ? true : undefined') ||
+    !navigationSource.includes("يتطلب حساب حرفي معتمد") ||
+    !navigationSource.includes("يتطلب صلاحية إدارة")) {
+  failures.push("workspace navigation must explain role-restricted destinations accessibly");
+}
+const workspaceUxSource = readFileSync(join(root, "apps/core/src/UnifiedWorkspace.tsx"), "utf8");
+if (!workspaceUxSource.includes("WorkspaceErrorBoundary") ||
+    !workspaceUxSource.includes("workspaceLoadErrorMessage") ||
+    !workspaceUxSource.includes("setAttempt(value => value + 1)")) {
+  failures.push("lazy workspace failures must be isolated and retryable without a full reload");
+}
+const customerUxSource = readFileSync(join(root, "apps/customer/src/App.tsx"), "utf8");
+if (!customerUxSource.includes("amal.customer.request-draft.v1:") ||
+    !customerUxSource.includes("requestDraftOwner")) {
+  failures.push("customer service-request drafts must persist locally per account");
+}
+const unifiedE2eSource = readFileSync(join(root, "tests/e2e/core.spec.ts"), "utf8");
+for (const scenario of [
+  "unified SPA preserves customer artisan deep links and browser history",
+  "unified SPA rejects direct links to workspaces without the required role",
+  "customer service request draft survives reload",
+]) {
+  if (!unifiedE2eSource.includes(scenario)) failures.push(`unified SPA E2E coverage is missing: ${scenario}`);
+}
+const playwrightConfig = readFileSync(join(root, "playwright.config.ts"), "utf8");
+if (!playwrightConfig.includes("VITE_CORE_APP_URL=http://127.0.0.1:4176/")) {
+  failures.push("Core E2E server must use its own canonical auth origin");
+}
+
 if (failures.length) {
   console.error("Architecture validation failed:\n" + failures.map(x => `- ${x}`).join("\n"));
   process.exit(1);

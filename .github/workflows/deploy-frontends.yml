@@ -25,12 +25,6 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
-      VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
-      VITE_REELS_APP_URL: https://amal-reels.pages.dev
-      VITE_COMMUNITY_APP_URL: https://amal-community.pages.dev
-      VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
-      VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
       VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
@@ -57,11 +51,11 @@ jobs:
       - name: Verify independent app destinations
         run: |
           set -Eeuo pipefail
-          grep -R -q "https://amal-reels.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-customer.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-artisan.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-advertising.pages.dev" apps/core/dist/assets
-          grep -R -q "https://amal-admin.pages.dev" apps/core/dist/assets
+          grep -R -q "/reels/" apps/core/dist/assets
+          grep -R -q "/customer/" apps/core/dist/assets
+          grep -R -q "/artisan/" apps/core/dist/assets
+          grep -R -q "/advertising/" apps/core/dist/assets
+          grep -R -q "/admin/" apps/core/dist/assets
       - name: Verify all public legal pages are in the build
         run: |
           set -Eeuo pipefail

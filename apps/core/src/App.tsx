@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, AmalAppNavigation, AmalHammerMark, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
+import UnifiedWorkspace, { type WorkspaceAppId } from "./UnifiedWorkspace";
 
 const appSymbols: Record<string, string> = {
   customer: "⌂",
@@ -14,58 +15,84 @@ const appSymbols: Record<string, string> = {
 
 type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string; impressionToken: string; clickToken: string };
 
+const WORKSPACE_IDS: WorkspaceAppId[] = ["customer", "artisan", "admin", "reels", "advertising", "community"];
+
+function workspaceAppFromPath(pathname: string): WorkspaceAppId | null {
+  const segment = pathname.split("/").filter(Boolean)[0];
+  return WORKSPACE_IDS.includes(segment as WorkspaceAppId) ? segment as WorkspaceAppId : null;
+}
+
 export default function App() {
   const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
   const [session, setSession] = useState<AmalSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
-  const handoffStarted = useRef(false);
+  const [activeApp, setActiveApp] = useState<WorkspaceAppId | null>(() => workspaceAppFromPath(window.location.pathname));
+
+  function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
+    const pathname = appId ? `/${appId}${suffix}` : "/";
+    window.history.pushState({}, "", `${pathname}${search}${hash}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    setActiveApp(appId);
+    setAuthError("");
+  }
 
   async function continueToDestination(destinationUrl: string, currentSession: AmalSession | null = session): Promise<void> {
-    if (handoffStarted.current) return;
-    handoffStarted.current = true;
     try {
-      const destination = new URL(destinationUrl);
-      const targetEntry = appEntries.find(entry => {
-        if (!entry.href) return false;
-        try {
-          const configured = new URL(entry.href, window.location.href);
-          const basePath = configured.pathname.endsWith("/") ? configured.pathname : `${configured.pathname}/`;
-          return configured.origin === destination.origin &&
-            (destination.pathname === configured.pathname || destination.pathname.startsWith(basePath));
-        } catch { return false; }
-      });
+      const destination = new URL(destinationUrl, window.location.href);
+      const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
+      const pathApp = workspaceAppFromPath(destination.pathname);
+      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp;
+      const isCoreDestination = !targetApp && (
+        destination.hostname === window.location.hostname ||
+        destination.hostname === "amal-core.pages.dev" ||
+        destination.hostname === "localhost" ||
+        destination.hostname === "127.0.0.1"
+      );
+
+      if (!targetApp && isCoreDestination) {
+        navigateToWorkspace(null, "", destination.search, destination.hash);
+        return;
+      }
+
+      const roles = currentSession?.user.roles ?? [];
+      const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+      const allowed = Boolean(targetApp && roles.length > 0 && (
+        (targetApp === "customer" && roles.includes("customer")) ||
+        (targetApp === "artisan" && roles.includes("artisan")) ||
+        (targetApp === "admin" && isAdmin) ||
+        (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin")
+      ));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
-      const currentRoles = currentSession?.user.roles ?? [];
-      const administrator = currentRoles.includes("admin") || currentRoles.includes("super_admin");
-      const roleAllowsTarget = Boolean(targetEntry && currentRoles.length > 0 && (
-        administrator ||
-        (targetEntry.id === "customer" && currentRoles.includes("customer")) ||
-        (targetEntry.id === "artisan" && currentRoles.includes("artisan")) ||
-        targetEntry.id === "reels" || targetEntry.id === "community" || targetEntry.id === "advertising"
-      ));
-      if ((!localDevelopment && destination.protocol !== "https:") || !roleAllowsTarget) {
+      if ((!localDevelopment && destination.protocol !== "https:") || !allowed || !targetApp) {
         throw new Error("حسابك لا يملك صلاحية فتح هذه المساحة في أمال.");
       }
-      const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
-        method: "POST", body: JSON.stringify({ targetUrl: destination.toString() }),
-      });
-      const fragment = new URLSearchParams();
-      fragment.set("amal_handoff", result.code);
-      if (destination.hash) fragment.set("returnHash", destination.hash);
-      destination.hash = fragment.toString();
-      window.location.assign(destination.toString());
+
+      const isCanonicalAppHost = Boolean(hostMatch);
+      const suffix = isCanonicalAppHost
+        ? (destination.pathname === "/" ? "" : destination.pathname)
+        : (pathApp ? destination.pathname.slice(`/${pathApp}`.length) : "");
+      navigateToWorkspace(targetApp, suffix, destination.search, destination.hash);
     } catch (error) {
-      handoffStarted.current = false;
-      setAuthError(error instanceof Error ? error.message : "تعذر فتح التطبيق المطلوب.");
+      setAuthError(error instanceof Error ? error.message : "تعذر فتح المساحة المطلوبة.");
     }
+  }
+
+  function consumeReturnTo(): string | null {
+    const current = new URL(window.location.href);
+    const destination = current.searchParams.get("returnTo");
+    if (destination) {
+      current.searchParams.delete("returnTo");
+      window.history.replaceState({}, "", `${current.pathname}${current.search}${current.hash}`);
+    }
+    return destination;
   }
 
   function onAuthenticated(current: AmalSession): void {
     setSession(current);
     setAuthError("");
-    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    const returnTo = consumeReturnTo();
     if (returnTo) void continueToDestination(returnTo, current);
   }
 
@@ -77,13 +104,42 @@ export default function App() {
     void Promise.race([restoreSession(), restoreTimeout]).then(current => {
       if (!active || !current) return;
       setSession(current);
-      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      const returnTo = consumeReturnTo();
       if (returnTo) void continueToDestination(returnTo, current);
     }).catch(error => {
       if (active) setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
     }).finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
+    const syncLogout = () => {
+      setSession(null);
+      setActiveApp(null);
+      window.history.replaceState({}, "", "/");
+    };
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("amal:session-cleared", syncLogout);
+    return () => {
+      window.removeEventListener("popstate", syncRoute);
+      window.removeEventListener("amal:session-cleared", syncLogout);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session || !activeApp) return;
+    const roles = session.user.roles ?? [];
+    const allowed = activeApp === "customer" ? roles.includes("customer")
+      : activeApp === "artisan" ? roles.includes("artisan")
+      : activeApp === "admin" ? roles.includes("admin") || roles.includes("super_admin")
+      : roles.length > 0;
+    if (!allowed) {
+      window.history.replaceState({}, "", "/");
+      setActiveApp(null);
+      setAuthError("هذا الحساب لا يملك صلاحية فتح هذه المساحة.");
+    }
+  }, [session, activeApp]);
+
   const sponsoredRequestRef = useRef(0);
   const impressionTokenRef = useRef("");
   useEffect(() => {
@@ -108,14 +164,29 @@ export default function App() {
   }, []);
   const roles = session?.user.roles ?? [];
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
-  const publicApps = appEntries.filter(entry => {
-    if (!session || entry.id === "admin") return false;
-    if (isAdmin) return true;
-    if (entry.id === "customer") return roles.includes("customer");
-    if (entry.id === "artisan") return roles.includes("artisan");
-    return roles.length > 0;
-  });
+  const publicApps = session ? appEntries : [];
   const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
+  const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")
+    : activeApp === "artisan" ? roles.includes("artisan")
+    : activeApp === "admin" ? isAdmin
+    : Boolean(activeApp && roles.length > 0);
+
+  if (activeApp && session && activeAppAllowed) {
+    return (
+      <main className="amal-home amal-workspace-home" dir="rtl">
+        <header className="amal-unified-header">
+          <a className="amal-unified-brand" href="/" onClick={(event) => { event.preventDefault(); navigateToWorkspace(null); }}>
+            <span className="amal-unified-mark"><AmalHammerMark size={23} /></span>
+            <span>أمال</span>
+          </a>
+          <span className="amal-unified-caption">منصة واحدة · تجربة متصلة</span>
+          <button type="button" className="amal-unified-logout" onClick={() => { void logout(); }}>تسجيل الخروج</button>
+        </header>
+        <AmalAppNavigation currentApp={activeApp} roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
+        <UnifiedWorkspace appId={activeApp} onNavigate={(url) => { void continueToDestination(url, session); }} />
+      </main>
+    );
+  }
 
   return (
     <main className="amal-home" dir="rtl">
@@ -130,7 +201,7 @@ export default function App() {
         </div>
         <div className="header-actions">
           <InstallButton />
-          {session ? <button type="button" className="admin-link" onClick={() => { void logout().then(() => { setSession(null); window.location.assign("/"); }); }}>تسجيل الخروج</button> : null}
+          {session ? <button type="button" className="admin-link" onClick={() => { void logout(); }}>تسجيل الخروج</button> : null}
         {adminApp?.href ? (
           <a className="admin-link" href={adminApp.href} onClick={(event) => { event.preventDefault(); void continueToDestination(adminApp.href!, session); }}>
             <span className="admin-link-icon">⌘</span>
@@ -156,7 +227,7 @@ export default function App() {
           <div className="apps-intro">
             <div>
               <h1 id="apps-heading">كل ما تبحث عنه،<br /><span>في مكانه.</span></h1>
-              <p>اختر مساحتك وابدأ رحلتك داخل أمال.</p>
+              <p>تنقّل بين الخدمات والمجتمع والإدارة من تجربة واحدة.</p>
             </div>
             <span className="intro-spark" aria-hidden="true">✳</span>
           </div>
@@ -190,14 +261,23 @@ export default function App() {
                 </>
               );
 
-              return entry.href ? (
+              const lockedReason = roles.length === 0
+                ? "يتطلب اعتماد الحساب"
+                : entry.id === "customer" && !roles.includes("customer")
+                ? "يتطلب حساب زبون"
+                : entry.id === "artisan" && !roles.includes("artisan")
+                  ? "يتطلب حساب حرفي معتمد"
+                  : entry.id === "admin" && !isAdmin
+                    ? "يتطلب صلاحية إدارة"
+                    : "";
+              return entry.href && !lockedReason ? (
                 <a className={`app-card card-${entry.tone}`} href={entry.href} key={entry.id} onClick={(event) => { event.preventDefault(); void continueToDestination(entry.href!, session); }}>
                   {content}
                 </a>
               ) : (
-                <div className={`app-card app-card-unavailable card-${entry.tone}`} aria-disabled="true" key={entry.id}>
+                <div className={`app-card app-card-unavailable card-${entry.tone}`} aria-disabled="true" title={lockedReason || "قريباً"} key={entry.id}>
                   {content}
-                  <span className="coming-soon">قريباً</span>
+                  <span className="coming-soon">{lockedReason || "قريباً"}</span>
                 </div>
               );
             })}
@@ -206,7 +286,7 @@ export default function App() {
 
           {session ? <div className="apps-footnote">
             <span className="footnote-line" />
-            <span>كل تطبيق يعمل بشكل مستقل، وتجربتك تبدأ من هنا.</span>
+            <span>كل مساحة تعمل داخل منصة أمال الواحدة.</span>
           </div> : null}
         </section>
 

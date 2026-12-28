@@ -1,4 +1,4 @@
-name: AMAL Advertising and Admin Pages Deploy
+name: AMAL Legacy Advertising and Admin Redirects
 
 on:
   workflow_dispatch:
@@ -13,9 +13,6 @@ concurrency:
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-  VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-  VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
-  VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
 
 jobs:
   advertising:
@@ -42,9 +39,10 @@ jobs:
       - name: Verify Advertising
         run: |
           set -Eeuo pipefail
-          url="https://amal-advertising.pages.dev/"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/advertising.html"
-          grep -q "أمال" "$RUNNER_TEMP/advertising.html"
+          headers="$RUNNER_TEMP/advertising-redirect-headers.txt"
+          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-advertising.pages.dev/")"
+          test "$status" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/advertising/" "$headers"
 
   admin:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -71,6 +69,7 @@ jobs:
       - name: Verify Admin
         run: |
           set -Eeuo pipefail
-          url="https://amal-admin.pages.dev/"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/admin.html"
-          grep -q "أمال" "$RUNNER_TEMP/admin.html"
+          headers="$RUNNER_TEMP/admin-redirect-headers.txt"
+          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-admin.pages.dev/")"
+          test "$status" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/admin/" "$headers"

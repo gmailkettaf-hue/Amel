@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
-import { AmalAppNavigation, api, isStaleSessionRequest, logout, restoreSession, type AmalSession  } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession  } from "@amal/ui";
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
@@ -332,7 +332,6 @@ export default function App() {
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
       </header>
-  <AmalAppNavigation currentApp="reels" roles={session?.user.roles ?? []} />
 
       <section className="intro">
         <div className="intro-copy">
@@ -349,7 +348,7 @@ export default function App() {
       </section>
 
       <div className="feed-heading">
-        <div><span className="eyebrow">AMAL COMMUNITY</span><h2>{tab === "feed" ? "اكتشف الأعمال" : "مكتبتي"}</h2></div>
+        <div><span className="eyebrow">AMAL REELS</span><h2>{tab === "feed" ? "اكتشف الأعمال" : "مكتبتي"}</h2></div>
         <span className="public-note"><i /> مشاهدة عامة</span>
       </div>
 
@@ -409,7 +408,7 @@ export default function App() {
         </section>
       )}
 
-      <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة مستقلة لاكتشاف المهارات والأعمال</span><b>AMAL · REELS</b></footer>
+      <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة الفيديو لاكتشاف المهارات والأعمال داخل أمال</span><b>AMAL · REELS</b></footer>
 
       {showLogin && (
         <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setShowLogin(false); }}>

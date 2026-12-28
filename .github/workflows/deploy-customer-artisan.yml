@@ -1,4 +1,4 @@
-name: AMAL Customer and Artisan Pages Deploy
+name: AMAL Legacy Customer and Artisan Redirects
 
 on:
   workflow_dispatch:
@@ -13,9 +13,6 @@ concurrency:
 env:
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-  VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-  VITE_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
-  VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
 
 jobs:
   customer:
@@ -40,9 +37,10 @@ jobs:
       - name: Verify Customer
         run: |
           set -Eeuo pipefail
-          url="https://amal-customer.pages.dev/"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/customer.html"
-          grep -q "أمال" "$RUNNER_TEMP/customer.html"
+          headers="$RUNNER_TEMP/customer-redirect-headers.txt"
+          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-customer.pages.dev/")"
+          test "$status" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/customer/" "$headers"
 
   artisan:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -66,6 +64,7 @@ jobs:
       - name: Verify Artisan
         run: |
           set -Eeuo pipefail
-          url="https://amal-artisan.pages.dev/"
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/artisan.html"
-          grep -q "أمال" "$RUNNER_TEMP/artisan.html"
+          headers="$RUNNER_TEMP/artisan-redirect-headers.txt"
+          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-artisan.pages.dev/")"
+          test "$status" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/artisan/" "$headers"

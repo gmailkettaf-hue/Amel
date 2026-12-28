@@ -301,3 +301,5 @@ html,body{background:#F5F0F2;color:#29232D}.amal{color:#29232D}.topbar{backgroun
 .chat-message{background:#F5F0F2;border-color:#E8DFE8;color:#29232D}.chat-message.mine{background:#EFE4EE;border-color:#DCCBDD}.chat-compose{border-color:#E8DFE8;background:#FFFCFE}.chat-compose input,.searchbar input,.searchbar select,.directory-search input{background:#fff;border-color:#DCCEDC!important;color:#29232D}
 .notification-item.unread{background:#F7EFF4;border-inline-start-color:#C4A5A0}.artisan-profile-avatar{background:#F0E5E8;color:#59416A}.artisan-profile-status{background:#E9F1EB;color:#315C43}
 @media(max-width:760px){.topbar{background:#30203D}.mobile-bottom-nav,.customer-mobile-nav{background:rgba(48,32,61,.98)}}
+
+.request-draft-status{display:block;margin-top:8px;color:#766D78;font-size:11px;line-height:1.8}

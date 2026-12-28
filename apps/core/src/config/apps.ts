@@ -31,10 +31,10 @@ function appUrl(value: string | undefined, fallback: string): string | null {
       // Invalid deployment URL: treat the destination as unavailable.
     }
   }
-  return environment.DEV ? fallback : null;
+  return fallback;
 }
 
-/** Core links only to explicitly configured, independently deployed applications. */
+/** Legacy Pages destinations mapped by Core into internal SPA routes. */
 export const appEntries: AppEntry[] = [
   {
     id: "customer",

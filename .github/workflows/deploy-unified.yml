@@ -12,7 +12,7 @@ on:
           - partial
         default: full
       applications:
-        description: "For partial releases only: comma-separated core,customer,artisan,reels,admin,advertising,backend"
+        description: "For partial releases only: comma-separated core,customer,artisan,reels,admin,advertising,community,backend"
         required: false
         type: string
       approve_production_deploy:
@@ -44,15 +44,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
-      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
-      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
-      VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
-      VITE_CUSTOMER_APP_URL: https://amal-customer.pages.dev
-      VITE_ARTISAN_APP_URL: https://amal-artisan.pages.dev
-      VITE_REELS_APP_URL: https://amal-reels.pages.dev
-      VITE_COMMUNITY_APP_URL: https://amal-community.pages.dev
-      VITE_ADVERTISING_APP_URL: https://amal-advertising.pages.dev
-      VITE_ADMIN_APP_URL: https://amal-admin.pages.dev
       RELEASE_SCOPE: ${{ inputs.scope }}
       SELECTED_APPS: ${{ inputs.applications }}
     steps:
@@ -91,14 +82,14 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [[ "$RELEASE_SCOPE" == "full" ]]; then
-            echo "APPS=core,customer,artisan,reels,admin,advertising,backend" >> "$GITHUB_ENV"
+            echo "APPS=core,customer,artisan,reels,admin,advertising,community,backend" >> "$GITHUB_ENV"
           else
             [[ -n "${SELECTED_APPS//[[:space:]]/}" ]] || { echo "::error::Select at least one application for a partial release."; exit 1; }
             normalized="$(echo "$SELECTED_APPS" | tr -d '[:space:]')"
             IFS=',' read -ra items <<< "$normalized"
             declare -A seen=()
             for app in "${items[@]}"; do
-              case "$app" in core|customer|artisan|reels|admin|advertising|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
+              case "$app" in core|customer|artisan|reels|admin|advertising|community|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
               [[ -z "${seen[$app]+x}" ]] || { echo "::error::Duplicate application: $app"; exit 1; }
               seen[$app]=1
             done
@@ -117,8 +108,6 @@ jobs:
             ${{ runner.temp }}/amal-d1-backups/*.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Require Firebase public key for Core authentication
-        run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
       - name: Verify production release ref and credentials
         shell: bash
         run: |
@@ -128,6 +117,18 @@ jobs:
           [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID."; exit 1; }
           git fetch origin main --depth=1
           [[ "$GITHUB_SHA" == "$(git rev-parse FETCH_HEAD)" ]] || { echo "::error::The dispatched commit is not the current main head."; exit 1; }
+      - name: Validate Core build configuration
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
+        run: |
+          set -Eeuo pipefail
+          if [[ ",$APPS," == *",core,"* ]]; then
+            test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the Core authentication build.'; exit 1; }
+            test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the Core authentication build.'; exit 1; }
+          else
+            echo "Core not selected; Firebase and Google build variables are not required."
+          fi
       - name: Build and deploy selected components
         shell: bash
         run: |
@@ -145,9 +146,17 @@ jobs:
                 pnpm deploy:prod
                 echo "::endgroup::"
                 ;;
-              core|customer|artisan|reels|admin|advertising)
+              core|customer|artisan|reels|admin|advertising|community)
                 echo "::group::Build and deploy $app"
-                pnpm --filter "@amal/$app" build
+                if [[ "$app" == "core" ]]; then
+                  VITE_API_BASE_URL="https://amal-backend.wissal-algeria.workers.dev" \
+                  VITE_CORE_APP_URL="https://amal-core.pages.dev/" \
+                  VITE_FIREBASE_API_KEY="${{ vars.FIREBASE_WEB_API_KEY }}" \
+                  VITE_GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}" \
+                  pnpm --filter "@amal/$app" build
+                else
+                  pnpm --filter "@amal/$app" build
+                fi
                 pnpm --filter @amal/backend exec wrangler pages deploy "../../apps/$app/dist" --project-name "amal-$app" --branch main
                 echo "::endgroup::"
                 ;;
@@ -163,10 +172,16 @@ jobs:
               backend)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
-              core|customer|artisan|reels|admin|advertising)
+              core)
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/core.html"
+                grep -q "أمال" "$RUNNER_TEMP/core.html"
+                ;;
+              customer|artisan|reels|admin|advertising|community)
                 url="https://amal-$app.pages.dev/"
-                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/$app.html"
-                grep -q "أمال" "$RUNNER_TEMP/$app.html" || { [[ "$app" == "reels" ]] && grep -q "Reels" "$RUNNER_TEMP/$app.html"; }
+                headers="$RUNNER_TEMP/$app-redirect-headers.txt"
+                status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "$url")"
+                test "$status" = "302"
+                grep -Fqi "location: https://amal-core.pages.dev/$app/" "$headers"
                 ;;
             esac
             echo "Verified: $app"
