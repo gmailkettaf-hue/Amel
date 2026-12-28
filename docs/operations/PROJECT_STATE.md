@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-24; source baseline `41e81fe16ad2a8264131270b6322064b84c87500` (CI run `51652387905` passed); current documentation reconciliation follows on `main`  
+**Last reconciled:** 2026-12-28; main baseline `72f13a495606a4b90497b0e1e108ed585493ab7f` (CI run `52411283849` and CodeQL run `52411283795` passed); Staging deployment verified in runs `52410330526` and `52410502521`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.16 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
