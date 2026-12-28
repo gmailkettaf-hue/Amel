@@ -69,6 +69,8 @@ jobs:
             echo "::error::Core Pages preview and production Google OAuth client IDs are missing or do not match."
             exit 1
           fi
+          echo "::add-mask::$PREVIEW_KEY"
+          echo "::add-mask::$PREVIEW_GOOGLE_CLIENT_ID"
           printf 'VITE_FIREBASE_API_KEY=%s\n' "$PREVIEW_KEY" >> "$GITHUB_ENV"
           printf 'VITE_GOOGLE_CLIENT_ID=%s\n' "$PREVIEW_GOOGLE_CLIENT_ID" >> "$GITHUB_ENV"
           echo "Firebase and Google public authentication configuration loaded from Cloudflare Pages and matched across environments."

@@ -1,6 +1,6 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-24; source baseline `41e81fe16ad2a8264131270b6322064b84c87500` (CI run `51652387905` passed); current documentation reconciliation follows on `main`  
+**Last reconciled:** 2026-12-28; main baseline `72f13a495606a4b90497b0e1e108ed585493ab7f` (CI run `52411283849` and CodeQL run `52411283795` passed); Staging deployment verified in runs `52410330526` and `52410502521`  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
 **Authority:** live source and environment evidence first; Constitution v6.16 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
@@ -9,7 +9,7 @@
 
 - AMAL is a service and artisan marketplace initially targeting Sétif, Algeria.
 - Backend: one codebase/Worker application using Modular Monolith + DDD + vertical slices. Each environment has its own D1 database binding named `DB`; dev, staging, production and loadtest databases are isolated. "One Worker" does not mean one shared database across environments.
-- Frontend: six independent packages in the monorepo: Core, Customer, Artisan, Reels, Advertising and Admin. Core is presentation/navigation only; apps can also be reached directly. App independence does not require separate Git repositories, Workers or databases.
+- Frontend: seven independent packages in the monorepo: Core, Customer, Artisan, Reels, Advertising, Admin and Community. Core is presentation/navigation only; apps can also be reached directly. App independence does not require separate Git repositories, Workers or databases.
 - Customer and Artisan are separate frontend/product experiences, with shared account/auth contracts. Do not revive the stale "one role-adaptive frontend" note from the 2026-12-22 snapshot.
 - Core's approved home is one vertically scrollable page, initially 60% advertising display and 40% application entry points. It does not own business logic.
 - Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
@@ -39,8 +39,9 @@
 | Reels | `@amal/reels` | yes | no | yes |
 | Advertising | `@amal/advertising` | yes | no | yes |
 | Admin | `@amal/admin` | yes | yes | yes |
+| Community | `@amal/community` | yes | no | no |
 
-All six packages have independent build/typecheck scripts. Each frontend now has its own deployment job and production-environment gate, even where two jobs share a workflow file.
+All seven packages have independent build/typecheck scripts. Each frontend now has its own deployment job and production-environment gate, even where two jobs share a workflow file.
 
 ### Backend modules
 
@@ -48,6 +49,7 @@ Thirteen implemented module directories were found, each with `module.md` and pu
 Accounts, Admin, Advertising, Artisans, Catalog, Customers, Messaging, Notifications, Quotes, Reels, Requests, Reviews and Services.
 
 Constitution §4.1 defines fourteen target domains. The thirteen implemented modules are Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, Reels, Advertising and Admin. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
+- Separate Community backend: `apps/community-backend` is deployed in Staging as `amal-community-backend-staging`, uses its own `amal-community-staging` D1 database, and delegates account/session validation to the main staging backend. This is a separate service, not a fourteenth module in the main modular monolith; Community Production deployment remains unverified.
 
 ### Workflows and URLs
 
@@ -55,16 +57,17 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - Customer and Artisan have independent deployment jobs in `.github/workflows/deploy-customer-artisan.yml`.
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
 - Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
+- Staging deployment pipeline: `.github/workflows/deploy-staging.yml` backs up/migrates and smoke-tests the main and Community Workers; `.github/workflows/deploy-staging-pages.yml` then builds and deploys all seven Pages preview apps. This is staging-only and does not establish a Community Production deploy workflow.
 - Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Some pairs share a workflow file, but not a job or deployment lifecycle. Production jobs require the `production` GitHub Environment.
-- All production frontend deploy workflows now require the commercial release gate; Core additionally requires an explicit `workflow_dispatch` boolean approval. Pushes to `main` no longer deploy Core. Required reviewers on the GitHub `production` Environment remain unverified. Current Pages origins are the six `amal-*.pages.dev` applications.
-- Backend CORS source was corrected to include all five app origins (Customer, Artisan, Reels, Advertising, Admin) for staging, production and loadtest in `apps/backend/wrangler.toml`. This source change is **not proof of remote Worker deployment**; production/staging behavior must be verified after an authorized deploy.
+- All production frontend deploy workflows now require the commercial release gate; Core additionally requires an explicit `workflow_dispatch` boolean approval. Pushes to `main` no longer deploy Core. Required reviewers on the GitHub `production` Environment remain unverified. The six production Pages apps retain their existing production origins; seven staging preview origins are recorded in the 2026-12-28 deployment section below.
+- Backend CORS source includes Core and the standalone app origins; staging additionally includes Community. Staging runtime evidence is recorded below. Community production CORS and production runtime remain unverified; do not infer a production deployment.
 
 ## 3. Important verified gaps and contradictions
 
-1. **PWA implementation:** all six apps now have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51652387905` verified all six built outputs. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
-2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels and Advertising do not. Build/typecheck is not a substitute for meaningful app behavior tests.
+1. **PWA implementation:** the six PWA-enabled apps (Core, Customer, Artisan, Reels, Advertising and Admin) have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51652387905` verified those six built outputs. Community is a separate frontend and is not yet included in PWA acceptance. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
+2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels, Advertising and Community do not. Build/typecheck is not a substitute for meaningful app behavior tests.
 3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
-4. **CORS runtime:** repository source includes all five frontend origins. Staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run `51337069471`). Production runtime CORS remains unverified until an authorized production Worker deployment and preflight checks.
+4. **CORS runtime:** staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run `51337069471`); current staging checks also verified Core↔Community and Community→main API origins (workflow run `52410502521`). Community production CORS and production runtime remain unverified.
 5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
 6. **Operational/commercial gates:** OTP remains fail-closed pending an Algeria-capable provider and superseding ADR. Edge rate limits, external alert delivery, privacy/e-commerce legal review under Laws 18-07 as amended by 25-11 and 18-05, media-provider approval, frontend test parity and real-user acceptance remain open.
 
@@ -96,7 +99,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 2. Complete real-device PWA update, interrupted-work, failed-install and rollback acceptance for all six apps; the build-level implementation and CI contract now pass.
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
 4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
-5. Staging CORS is verified for all five app origins; production CORS remains pending an authorized production Worker deployment and the same preflight checks.
+5. Staging CORS is verified for the five existing standalone origins and current Core/Community cross-origin paths; Community production CORS and production runtime remain pending an authorized production Worker deployment and preflight checks.
 6. Verify production Environment required reviewers, complete Algerian privacy/e-commerce compliance, edge rate limits, OTP, media-provider and alerting gates, and complete real-user acceptance.
 
 ## 7. Safety and non-goals
@@ -704,3 +707,30 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Legal artifact is a counsel checklist, not legal advice or a compliance sign-off. Algerian counsel must verify the current consolidated laws, ANPDP requirements, processing register, international transfers, notices and retention.
 - All changes are on branch `feat/acquisition-readiness-2026-12`; no production database, Worker, Pages deployment, provider activation, secret, paid service, DNS record or custom domain was changed.
 - **Status:** DOCUMENTATION AND HANDOVER PREPARATION ADDED / MEDIA PIPELINE, LIVE UAT, VIDEO DEMO, LEGAL SIGN-OFF, CUSTOM DOMAIN AND JOBS IMPLEMENTATION NOT COMPLETE.
+
+
+## Verified staging deployment — 2026-12-28
+
+This section supersedes earlier statements in this ledger that Staging had not been deployed or that automated validation remained paused.
+
+- Authentication and staging-readiness implementation merged to `main` in PR #107 (application code baseline `b5fc5aeb01b55b9696edfe74da437e786023cc6d`). The follow-up Pages skip guard merged in PR #110; current main at this reconciliation is `72f13a495606a4b90497b0e1e108ed585493ab7f`.
+- PR validation on the application code commit passed dependency audit, TypeScript, lint, architecture validation, backup-script checks, unit/integration tests, Playwright E2E, all-workspace builds, PWA checks and CodeQL.
+- Staging backend workflow run `52410330526` succeeded. It backed up the existing staging D1 database, confirmed the main backend had no pending migrations, applied Community migration `0001_community.sql`, deployed both Workers and passed health/auth smoke tests.
+- Staging Pages workflow run `52410502521` succeeded. All seven preview applications were deployed and returned successful HTTP responses:
+  - Core: https://staging.amal-core.pages.dev
+  - Customer: https://staging.amal-customer.pages.dev
+  - Artisan: https://staging.amal-artisan.pages.dev
+  - Reels: https://staging.amal-reels.pages.dev
+  - Advertising: https://staging.amal-advertising.pages.dev
+  - Admin: https://staging.amal-admin.pages.dev
+  - Community: https://staging.amal-community.pages.dev
+- Staging APIs: `https://amal-backend-staging.wissal-algeria.workers.dev` and `https://amal-community-backend-staging.wissal-algeria.workers.dev`.
+- The new isolated D1 database `amal-community-staging` (UUID `aca1f1f3-0f7e-4e94-a238-c92720be80ae`) was created and its Community migration applied. Main staging D1 backup artifact was encrypted and uploaded.
+- Worker health checks, invalid-Firebase-token rejection, Community-to-main-auth delegation, Core/Community CORS preflights, Firebase Email/Password provider preflight from the staging Core origin, and all seven Pages preview URL checks passed.
+- Firebase preflight used a deliberately nonexistent account and did not create a user. Playwright authentication tests use mocked Firebase responses. **A real sign-in with an owner account and real email verification/reset flow remain to be manually accepted; they are not claimed as end-to-end production proof.**
+- No production Worker/Pages deployment, production D1 migration/write, production secret change, DNS change, paid provider activation or production data modification occurred.
+- Git branch cleanup preserved branch names. The temporary `staging-deploy` branch and merged/legacy feature branches were emptied after verification; active pull-request head branches were left intact. The existing `staging` branch remains empty. The Pages preview branch alias `staging` remains deployed independently of the emptied Git branch.
+
+### Remaining acceptance gates
+
+Real-account sign-in and email verification/reset, human UAT on supported phones and weak connections, real-device PWA update/rollback acceptance, demo recording, legal counsel sign-off, complete media lifecycle/provider approval, custom domain ownership and optional Jobs & Recruitment remain open. The successful staging deployment does not close these gates.
