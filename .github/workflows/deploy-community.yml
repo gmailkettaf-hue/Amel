@@ -105,8 +105,10 @@ jobs:
       - name: Verify both Pages applications
         run: |
           set -Eeuo pipefail
-          curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-community.pages.dev/ -o "$RUNNER_TEMP/community.html"
-          grep -q "أمال" "$RUNNER_TEMP/community.html"
-          grep -R -q "https://amal-community.pages.dev" apps/core/dist/assets
+          COMMUNITY_HEADERS="$RUNNER_TEMP/community-redirect-headers.txt"
+          COMMUNITY_STATUS="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$COMMUNITY_HEADERS" -o /dev/null -w '%{http_code}' https://amal-community.pages.dev/)"
+          test "$COMMUNITY_STATUS" = "302"
+          grep -Fqi "location: https://amal-core.pages.dev/community/" "$COMMUNITY_HEADERS"
           curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-core.pages.dev/ -o "$RUNNER_TEMP/core.html"
           grep -q "أمال" "$RUNNER_TEMP/core.html"
+          grep -R -q 'community/' apps/core/dist/assets
