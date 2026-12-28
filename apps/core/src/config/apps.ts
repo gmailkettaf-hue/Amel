@@ -7,31 +7,8 @@ export type AppEntry = {
   tone: "green" | "gold" | "violet" | "blue" | "rose";
 };
 
-type CoreEnvironment = {
-  DEV?: boolean;
-  VITE_CUSTOMER_APP_URL?: string;
-  VITE_ARTISAN_APP_URL?: string;
-  VITE_REELS_APP_URL?: string;
-  VITE_COMMUNITY_APP_URL?: string;
-  VITE_ADVERTISING_APP_URL?: string;
-  VITE_ADMIN_APP_URL?: string;
-};
-
-const environment = import.meta.env as ImportMetaEnv & CoreEnvironment;
-
-function appUrl(value: string | undefined, fallback: string): string | null {
-  const candidate = value?.trim();
-  if (candidate?.startsWith("/") && !candidate.startsWith("//")) return candidate;
-  if (candidate) {
-    try {
-      const parsed = new URL(candidate);
-      if (parsed.protocol === "https:") return candidate;
-      if (environment.DEV && parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) return candidate;
-    } catch {
-      // Invalid deployment URL: treat the destination as unavailable.
-    }
-  }
-  return fallback;
+function appUrl(path: string): string {
+  return path;
 }
 
 /** Legacy Pages destinations mapped by Core into internal SPA routes. */
@@ -40,7 +17,7 @@ export const appEntries: AppEntry[] = [
     id: "customer",
     title: "العميل",
     description: "اكتشف الخدمات والحرفيين وتابع طلباتك.",
-    href: appUrl(environment.VITE_CUSTOMER_APP_URL, "/customer/"),
+    href: appUrl("/customer/"),
     mark: "ع",
     tone: "green",
   },
@@ -48,7 +25,7 @@ export const appEntries: AppEntry[] = [
     id: "artisan",
     title: "الحرفي",
     description: "أدر نشاطك وخدماتك واستقبل طلبات العملاء.",
-    href: appUrl(environment.VITE_ARTISAN_APP_URL, "/artisan/"),
+    href: appUrl("/artisan/"),
     mark: "ح",
     tone: "gold",
   },
@@ -56,7 +33,7 @@ export const appEntries: AppEntry[] = [
     id: "reels",
     title: "Reels",
     description: "شاهد الأعمال بالفيديو واكتشف مهارات جديدة.",
-    href: appUrl(environment.VITE_REELS_APP_URL, "/reels/"),
+    href: appUrl("/reels/"),
     mark: "▶",
     tone: "violet",
   },
@@ -64,7 +41,7 @@ export const appEntries: AppEntry[] = [
     id: "community",
     title: "المنشورات",
     description: "شارك الأسئلة والأعمال والخبرات مع مجتمع أمال.",
-    href: appUrl(environment.VITE_COMMUNITY_APP_URL, "/community/"),
+    href: appUrl("/community/"),
     mark: "▤",
     tone: "violet",
   },
@@ -72,7 +49,7 @@ export const appEntries: AppEntry[] = [
     id: "advertising",
     title: "الإعلانات",
     description: "مساحة مستقلة لإدارة الحملات الإعلانية.",
-    href: appUrl(environment.VITE_ADVERTISING_APP_URL, "/advertising/"),
+    href: appUrl("/advertising/"),
     mark: "إ",
     tone: "blue",
   },
@@ -80,7 +57,7 @@ export const appEntries: AppEntry[] = [
     id: "admin",
     title: "الإدارة",
     description: "مساحة الإدارة والتحكم بالمنصة.",
-    href: appUrl(environment.VITE_ADMIN_APP_URL, "/admin/"),
+    href: appUrl("/admin/"),
     mark: "م",
     tone: "rose",
   },
