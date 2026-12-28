@@ -77,7 +77,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
     else if (url.pathname.endsWith("/count")) body = { count: 4 };
     else if (url.pathname.endsWith("/portfolio/likes/me")) body = { itemIds: [] };
     else if (url.pathname.endsWith("/reels/following")) body = { items: [] };
-    else if (url.pathname.endsWith("/catalog/categories")) body = { categories: [] };
+    else if (url.pathname.endsWith("/catalog/categories")) body = { categories: [{ id: "cat-1", nameAr: "كهرباء", nameFr: "Electricité" }] };
     else if (url.pathname.endsWith("/community/feed")) body = { items: [], nextCursor: null };
     else if (url.pathname.endsWith("/community/notifications")) body = { items: [], unread: 0 };
 
