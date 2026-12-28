@@ -21,7 +21,20 @@ export default function App(){
 const [categories,setCategories]=useState<Category[]>([]),[categoryId,setCategoryId]=useState(""),[items,setItems]=useState<Artisan[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[quotes,setQuotes]=useState<Record<string,Quote[]>>({}),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
  const [notifications,setNotifications]=useState<Notification[]>([]),[unreadNotificationCount,setUnreadNotificationCount]=useState(0),[addresses,setAddresses]=useState<Address[]>([]),[preferredLanguage,setPreferredLanguage]=useState<"ar"|"fr">("ar"),[customerBio,setCustomerBio]=useState(""),[addressLabel,setAddressLabel]=useState("المنزل"),[addressCommune,setAddressCommune]=useState(""),[addressLine,setAddressLine]=useState("");const [conversations,setConversations]=useState<Conversation[]>([]),[hiddenConversations,setHiddenConversations]=useState<Conversation[]>([]),[showHiddenConversations,setShowHiddenConversations]=useState(false),[favoriteArtisanIds,setFavoriteArtisanIds]=useState<string[]>([]),[messages,setMessages]=useState<Message[]>([]),[activeConversation,setActiveConversation]=useState(""),[messageBody,setMessageBody]=useState("");
  const [query,setQuery]=useState(""),[commune,setCommune]=useState(""),[searchCategoryId,setSearchCategoryId]=useState(""),[directoryCategoryId,setDirectoryCategoryId]=useState(""),[hasSearched,setHasSearched]=useState(false),[requestTitle,setRequestTitle]=useState(""),[requestDescription,setRequestDescription]=useState(""),[requestCommune,setRequestCommune]=useState(""),[requestDraftOwner,setRequestDraftOwner]=useState(""),[busy,setBusy]=useState(false),[requestsLoading,setRequestsLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- useEffect(()=>{void api<{categories:Category[]}>("/api/v1/catalog/categories").then(r=>setCategories(r.categories??[])).catch(e=>{if(!isStaleSessionRequest(e))setError(e instanceof Error?e.message:"تعذر تحميل التخصصات");});void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.includes("customer")){setSession(s);void loadRequests();}else{await logout();}}).catch(()=>{});},[]);
+ useEffect(()=>{
+  let active=true;
+  void restoreSession().then(async restored=>{
+   if(!active||!restored)return;
+   if(restored.user.roles.includes("customer")){setSession(restored);void loadRequests();}
+   else await logout();
+  }).catch(()=>{}).finally(()=>{
+   if(!active)return;
+   void api<{categories:Category[]}>("/api/v1/catalog/categories")
+    .then(result=>{if(active)setCategories(result.categories??[]);})
+    .catch(error=>{if(active&&!isStaleSessionRequest(error))setError(error instanceof Error?error.message:"تعذر تحميل التخصصات");});
+  });
+  return()=>{active=false;};
+ },[]);
   useEffect(()=>{
    const userId=session?.user.id;
    if(!userId){setRequestDraftOwner("");return;}
