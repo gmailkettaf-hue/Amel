@@ -174,10 +174,16 @@ jobs:
               backend)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
-              core|customer|artisan|reels|admin|advertising|community)
+              core)
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/core.html"
+                grep -q "أمال" "$RUNNER_TEMP/core.html"
+                ;;
+              customer|artisan|reels|admin|advertising|community)
                 url="https://amal-$app.pages.dev/"
-                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/$app.html"
-                grep -q "أمال" "$RUNNER_TEMP/$app.html" || { [[ "$app" == "reels" ]] && grep -q "Reels" "$RUNNER_TEMP/$app.html"; }
+                headers="$RUNNER_TEMP/$app-redirect-headers.txt"
+                status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "$url")"
+                test "$status" = "302"
+                grep -Fqi "location: https://amal-core.pages.dev/$app/" "$headers"
                 ;;
             esac
             echo "Verified: $app"
