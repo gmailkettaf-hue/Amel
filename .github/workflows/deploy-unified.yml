@@ -120,7 +120,6 @@ jobs:
           git fetch origin main --depth=1
           [[ "$GITHUB_SHA" == "$(git rev-parse FETCH_HEAD)" ]] || { echo "::error::The dispatched commit is not the current main head."; exit 1; }
       - name: Validate Core build configuration
-        if: contains(env.APPS, 'core')
         env:
           VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
