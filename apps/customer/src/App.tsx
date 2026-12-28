@@ -52,7 +52,7 @@ const [categories,setCategories]=useState<Category[]>([]),[categoryId,setCategor
  <nav className="customer-mobile-nav" aria-label="التنقل الرئيسي"><a href="#explore"><span aria-hidden="true">⌂</span><small>اكتشف</small></a><a href="#request"><span aria-hidden="true">＋</span><small>اطلب خدمة</small></a><a href="#messages"><span aria-hidden="true">◌</span><small>الرسائل</small></a><a href="#notifications"><span aria-hidden="true">♢</span><small>التنبيهات</small></a><a href="#account"><span aria-hidden="true">◉</span><small>حسابي</small></a></nav>
  <section className="customer-hero" aria-labelledby="customer-hero-title">
   <div className="customer-hero-copy">
-   <span className="eyebrow">AMAL COMMUNITY · سطيف</span>
+   <span className="eyebrow">خدمات محلية · سطيف</span>
    <h1 id="customer-hero-title">المهارة المحلية، <em>أقرب إليك.</em></h1>
    <p>اكتشف صُنّاع المهارة في منطقتك، شاهد أعمالهم، وتواصل معهم مباشرة لاختيار الخدمة المناسبة.</p>
    <div className="customer-hero-actions"><a className="primary" href="#explore">اكتشف الحرفيين <span aria-hidden="true">←</span></a><a className="customer-hero-secondary" href="#account">مساحتي الشخصية</a></div>
