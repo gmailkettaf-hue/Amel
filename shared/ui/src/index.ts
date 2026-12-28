@@ -601,7 +601,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
     if (!entry.href) return false;
     if (entry.id === "core") return true;
     if (entry.id === "admin") return isAdmin;
-    if (entry.role) return isAdmin || roles.includes(entry.role);
+    if (entry.role) return roles.includes(entry.role);
     return true;
   });
   async function open(url: string): Promise<void> {
