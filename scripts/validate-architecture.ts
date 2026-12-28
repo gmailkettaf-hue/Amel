@@ -203,7 +203,6 @@ if (!existsSync(join(root, ".github/workflows/codeql.yml"))) {
 if (!existsSync(join(root, ".github/dependabot.yml"))) {
   failures.push("Dependabot update configuration is missing");
 }
-}
 
 if (failures.length) {
   console.error("Architecture validation failed:\n" + failures.map(x => `- ${x}`).join("\n"));
