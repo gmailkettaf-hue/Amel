@@ -185,12 +185,7 @@ export default function App() {
             <span>أمال</span>
           </a>
           <span className="amal-unified-caption">منصة واحدة · تجربة متصلة</span>
-          <button type="button" className="amal-unified-logout" onClick={() => {
-            void logout().then(() => {
-              setSession(null);
-              navigateToWorkspace(null);
-            });
-          }}>تسجيل الخروج</button>
+          <button type="button" className="amal-unified-logout" onClick={() => { void logout(); }}>تسجيل الخروج</button>
         </header>
         <AmalAppNavigation currentApp={activeApp} roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
         <UnifiedWorkspace appId={activeApp} onNavigate={(url) => { void continueToDestination(url, session); }} />
@@ -211,7 +206,7 @@ export default function App() {
         </div>
         <div className="header-actions">
           <InstallButton />
-          {session ? <button type="button" className="admin-link" onClick={() => { void logout().then(() => { setSession(null); window.location.assign("/"); }); }}>تسجيل الخروج</button> : null}
+          {session ? <button type="button" className="admin-link" onClick={() => { void logout(); }}>تسجيل الخروج</button> : null}
         {adminApp?.href ? (
           <a className="admin-link" href={adminApp.href} onClick={(event) => { event.preventDefault(); void continueToDestination(adminApp.href!, session); }}>
             <span className="admin-link-icon">⌘</span>
