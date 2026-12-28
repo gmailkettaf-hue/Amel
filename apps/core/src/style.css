@@ -255,3 +255,74 @@ a.app-card:hover .app-card-arrow { color: #92596d; }
   .discovery-layout { flex-direction: column; }
   .auth-panel { padding: 18px !important; }
 }
+
+
+/* App-like responsive navigation inspired by Wissal's interaction model. */
+.core-bottom-nav { display: none; }
+.core-bottom-link { color: #65778a; text-decoration: none; }
+.core-bottom-link:focus-visible { outline: 3px solid #83b5e3; outline-offset: -3px; border-radius: 10px; }
+@media (max-width: 760px) {
+  .amal-home { padding: 0 16px; padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .site-header {
+    position: sticky; top: 0; z-index: 30; height: 62px;
+    grid-template-columns: 1fr auto; gap: 10px;
+    background: #f3f8ffed; backdrop-filter: blur(14px);
+  }
+  .header-center { display: none; }
+  .header-actions { display: flex; align-items: center; gap: 7px; }
+  .header-actions .admin-link { padding: 7px 10px; }
+  .wordmark-symbol { width: 35px; height: 35px; border-radius: 11px; }
+  .wordmark-name { font-size: 21px; }
+  .discovery-layout {
+    display: flex; flex-direction: column; gap: 25px;
+    min-height: 0; padding: 24px 0 26px;
+  }
+  .discover-apps { order: 1; }
+  .ad-space { order: 2; }
+  .apps-intro { margin: 17px 0 19px; }
+  .apps-intro h1 { font-size: clamp(29px, 8vw, 38px); line-height: 1.28; }
+  .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .app-card { min-height: 142px; padding: 12px; border-radius: 15px; }
+  .app-card-icon { width: 38px; height: 38px; margin: 10px 0 7px; }
+  .app-card-copy strong { font-size: 13px; }
+  .app-card-copy small { font-size: 10px; }
+  .auth-panel { width: 100%; max-width: none !important; }
+  .ad-header { align-items: center; margin-bottom: 12px; }
+  .ad-header h2 { font-size: 23px; }
+  .ad-canvas { min-height: 300px; padding: 25px 22px; border-radius: 19px; }
+  .ad-copy { width: 72%; }
+  .ad-copy h3 { font-size: clamp(34px, 9vw, 48px); }
+  .art-sun { width: 155px; height: 155px; top: 13%; inset-inline-end: -2%; }
+  .art-ring-one { width: 280px; height: 280px; inset-inline-end: -17%; }
+  .art-ring-two { width: 220px; height: 220px; inset-inline-end: -5%; }
+  .art-tile { width: 80px; height: 110px; }
+  .art-word { font-size: 48px; }
+  .site-footer { min-height: 0; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 18px 0 8px; text-align: center; }
+  .footer-legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 15px; }
+  .core-bottom-nav {
+    position: fixed; z-index: 60; inset: auto 0 0;
+    display: flex; align-items: stretch; gap: 3px;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 7px 7px calc(7px + env(safe-area-inset-bottom));
+    border-top: 1px solid #dce7f2;
+    background: #ffffffed; backdrop-filter: blur(16px);
+    box-shadow: 0 -8px 24px #20324712;
+    scrollbar-width: none;
+  }
+  .core-bottom-nav::-webkit-scrollbar { display: none; }
+  .core-bottom-link {
+    flex: 1 0 64px; min-width: 64px; min-height: 54px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; border-radius: 10px; color: #65778a;
+  }
+  .core-bottom-link > span { font-size: 20px; line-height: 1.15; color: #315b82; }
+  .core-bottom-link small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+  .core-bottom-home { color: #315b82; background: #eaf3fc; }
+  .apps-footnote { margin-top: 20px; padding-top: 0; }
+}
+@media (max-width: 380px) {
+  .amal-home { padding-inline: 12px; }
+  .app-grid { gap: 8px; }
+  .app-card { padding: 10px; }
+  .app-card-copy strong { font-size: 12px; }
+}
