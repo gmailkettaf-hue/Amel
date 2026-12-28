@@ -121,6 +121,7 @@ export default function App() {
   useEffect(() => {
     const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
     const syncLogout = () => {
+      authGenerationRef.current += 1;
       setSession(null);
       setActiveApp(null);
       window.history.replaceState({}, "", "/");
