@@ -1,0 +1,58 @@
+name: Migrate Workers test env imports
+
+on:
+  push:
+    branches: [fix/core-email-auth-feedback]
+    paths:
+      - ".github/workflows/migrate-vitest-env-imports.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Update Cloudflare Vitest environment imports
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for path in Path("apps/backend/src").rglob("*.test.ts"):
+              text = path.read_text()
+              text = text.replace(
+                  'import { env } from "cloudflare:test";',
+                  'import { env } from "cloudflare:workers";'
+              )
+              path.write_text(text)
+
+          setup = Path("apps/backend/test/apply-migrations.ts")
+          text = setup.read_text()
+          text = text.replace(
+              'import { applyD1Migrations, env } from "cloudflare:test";',
+              'import { applyD1Migrations } from "cloudflare:test";\nimport { env } from "cloudflare:workers";'
+          )
+          setup.write_text(text)
+
+          declaration = Path("apps/backend/src/cloudflare-test.d.ts")
+          text = declaration.read_text()
+          start = text.index('declare module "cloudflare:workers"')
+          text = text[:start] + """declare module "cloudflare:workers" {
+            interface ProvidedEnv extends Env {
+              TEST_MIGRATIONS: D1Migration[];
+            }
+          }
+          """
+          declaration.write_text(text)
+          PY
+      - name: Commit migration
+        run: |
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/backend/src apps/backend/test
+          git commit -m "fix(test): use cloudflare workers env module"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
