@@ -332,7 +332,6 @@ export default function App() {
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
       </header>
-  <AmalAppNavigation currentApp="reels" roles={session?.user.roles ?? []} />
 
       <section className="intro">
         <div className="intro-copy">
