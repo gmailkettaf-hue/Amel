@@ -101,3 +101,32 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
  footer{gap:10px;flex-wrap:wrap;justify-content:center;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.primary{transition:none}}
+
+/* Social-first creator workspace */
+.dash-hero{position:relative;overflow:hidden;margin:22px 0 20px;padding:34px clamp(18px,4vw,42px);border:1px solid #dce8f4;border-radius:22px;background:radial-gradient(circle at 8% 0%,#dcecff 0,transparent 36%),linear-gradient(125deg,#fff 0%,#f1f7ff 58%,#e7f0fb 100%);box-shadow:0 16px 42px #2032470b}
+.dash-hero .eyebrow{letter-spacing:.08em;color:#426d96}
+.dash-hero h1{max-width:760px;color:#183b5c;font-size:clamp(28px,4vw,42px);line-height:1.25}
+.dash-hero>p{max-width:700px;color:#627b92;font-size:14px}
+.creator-quick-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.creator-quick-actions a{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #d7e4f1;border-radius:12px;background:#ffffffd9;color:#315b82;text-decoration:none;font-size:12px;font-weight:700;transition:transform .18s ease,background .18s ease}
+.creator-quick-actions a:hover{transform:translateY(-2px);background:#fff}
+.creator-quick-actions a span{display:inline-grid;min-width:20px;height:20px;place-items:center;padding:0 5px;border-radius:99px;background:#eaf3fc;color:#315b82;font-size:10px}
+.professional-cover{border-radius:20px;box-shadow:0 14px 38px #2032470c}
+.professional-banner{height:142px;background:radial-gradient(circle at 82% 0%,#6b9bc1 0,transparent 38%),linear-gradient(120deg,#173c5b,#315f87 62%,#8aa8c2)}
+.professional-banner-mark{border-radius:17px;background:#ffffff18}
+.professional-avatar{background:#fff;color:#172b3d;border-color:#fff;box-shadow:0 4px 18px #20324720}
+.professional-avatar svg{width:38px;height:38px}
+.professional-copy h2{color:#1e4568}
+.professional-state{background:#eef4fa;color:#405f7b}
+.professional-metrics strong{color:#315b82}
+.professional-service{border-radius:13px;background:#f8fbff;border-color:#e2ebf5}
+.professional-service .service-mark{background:#eaf3fc;color:#315b82}
+.section-head h2{color:#244967}
+#notifications,#messages,#portfolio,#requests,#services,#profile{scroll-margin-top:88px}
+.dashboard-nav a{font-weight:700}
+@media(max-width:760px){
+ .dash-hero{margin-top:14px;padding:25px 18px;border-radius:17px}
+ .creator-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .creator-quick-actions a{justify-content:center;padding:11px 8px;font-size:11px}
+ .professional-banner{height:112px}
+}
