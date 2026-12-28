@@ -538,13 +538,13 @@ type AmalAppNavigationProps = {
 };
 
 const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string; icon: string; role?: string }> = [
-  { id: "core", title: "الرئيسية", href: "https://amal-core.pages.dev/", icon: "⌂" },
-  { id: "customer", title: "الزبائن", href: "https://amal-customer.pages.dev/", icon: "⌕", role: "customer" },
-  { id: "artisan", title: "الحرفي", href: "https://amal-artisan.pages.dev/", icon: "⌑", role: "artisan" },
-  { id: "reels", title: "Reels", href: "https://amal-reels.pages.dev/", icon: "▶" },
-  { id: "community", title: "المنشورات", href: "https://amal-community.pages.dev/", icon: "▤" },
-  { id: "advertising", title: "الإعلانات", href: "https://amal-advertising.pages.dev/", icon: "◈" },
-  { id: "admin", title: "الإدارة", href: "https://amal-admin.pages.dev/", icon: "⚙", role: "admin" },
+  { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
+  { id: "customer", title: "الزبائن", href: socialEnv.VITE_CUSTOMER_APP_URL?.trim() || "https://amal-customer.pages.dev/", icon: "⌕", role: "customer" },
+  { id: "artisan", title: "الحرفي", href: socialEnv.VITE_ARTISAN_APP_URL?.trim() || "https://amal-artisan.pages.dev/", icon: "⌑", role: "artisan" },
+  { id: "reels", title: "Reels", href: socialEnv.VITE_REELS_APP_URL?.trim() || "https://amal-reels.pages.dev/", icon: "▶" },
+  { id: "community", title: "المنشورات", href: socialEnv.VITE_COMMUNITY_APP_URL?.trim() || "https://amal-community.pages.dev/", icon: "▤" },
+  { id: "advertising", title: "الإعلانات", href: socialEnv.VITE_ADVERTISING_APP_URL?.trim() || "https://amal-advertising.pages.dev/", icon: "◈" },
+  { id: "admin", title: "الإدارة", href: socialEnv.VITE_ADMIN_APP_URL?.trim() || "https://amal-admin.pages.dev/", icon: "⚙", role: "admin" },
 ];
 
 export async function navigateToAmalApp(targetUrl: string): Promise<void> {
