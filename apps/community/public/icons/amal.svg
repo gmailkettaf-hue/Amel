@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#30203D"/>
-<path d="M100 360 216 126q14-28 40-28t40 28l116 234h-78L256 190 178 360Z" fill="#FFFCFE"/>
-<path d="M104 344c90-86 188-126 304-120" fill="none" stroke="#C4A5A0" stroke-width="28" stroke-linecap="round"/>
-<path d="M190 390h132" stroke="#F0E5E8" stroke-width="20" stroke-linecap="round"/>
-<circle cx="256" cy="256" r="26" fill="#C4A5A0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Amal hammer mark">
+  <rect width="512" height="512" rx="112" fill="#30203D"/>
+  <g transform="rotate(-43 256 256)">
+    <path d="M230 202h52v190c0 17-12 30-26 30s-26-13-26-30V202Z" fill="#F5F0F2"/>
+    <path d="M145 112h222c17 0 30 13 30 30v30c0 17-13 30-30 30H145c-17 0-30-13-30-30v-30c0-17 13-30 30-30Z" fill="#FFFCFE"/>
+    <path d="M115 142h62v30h-62c-17 0-30-13-30-30v-1c0-16 13-29 30-29Z" fill="#C4A5A0"/>
+    <path d="M367 112h34c17 0 30 13 30 30v30c0 17-13 30-30 30h-34l25-45-25-45Z" fill="#C4A5A0"/>
+  </g>
 </svg>
