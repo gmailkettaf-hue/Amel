@@ -1,5 +1,5 @@
 export type AppEntry = {
-  id: "customer" | "artisan" | "reels" | "advertising" | "admin";
+  id: "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
   title: string;
   description: string;
   href: string | null;
@@ -12,6 +12,7 @@ type CoreEnvironment = {
   VITE_CUSTOMER_APP_URL?: string;
   VITE_ARTISAN_APP_URL?: string;
   VITE_REELS_APP_URL?: string;
+  VITE_COMMUNITY_APP_URL?: string;
   VITE_ADVERTISING_APP_URL?: string;
   VITE_ADMIN_APP_URL?: string;
 };
@@ -57,6 +58,14 @@ export const appEntries: AppEntry[] = [
     description: "شاهد الأعمال بالفيديو واكتشف مهارات جديدة.",
     href: appUrl(environment.VITE_REELS_APP_URL, "/reels/"),
     mark: "▶",
+    tone: "violet",
+  },
+  {
+    id: "community",
+    title: "المنشورات",
+    description: "شارك الأسئلة والأعمال والخبرات مع مجتمع أمال.",
+    href: appUrl(environment.VITE_COMMUNITY_APP_URL, "/community/"),
+    mark: "▤",
     tone: "violet",
   },
   {
