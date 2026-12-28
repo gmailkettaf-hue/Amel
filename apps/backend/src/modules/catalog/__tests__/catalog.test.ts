@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { CatalogService } from "../services/catalog.service";
 import { CatalogRepository } from "../repositories/catalog.repository";
@@ -10,6 +10,7 @@ async function clearDynamicCatalogRows() {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM catalog_search_fts"),
     env.DB.prepare("DELETE FROM service_items WHERE slug LIKE 'test-%' OR slug LIKE 'bulk-item-%'"),
+    env.DB.prepare("DELETE FROM service_categories WHERE slug LIKE 'test-%' AND parent_id IS NOT NULL"),
     env.DB.prepare("DELETE FROM service_categories WHERE slug LIKE 'test-%'"),
     env.DB.prepare("DELETE FROM _outbox"),
   ]);

@@ -1,8 +1,9 @@
-import type { D1Migration } from "@cloudflare/vitest-pool-workers";
-import type { Env } from "./types";
+import type { readD1Migrations } from "@cloudflare/vitest-plugin";
 
-declare module "cloudflare:test" {
-  interface ProvidedEnv extends Env {
+type D1Migration = Awaited<ReturnType<typeof readD1Migrations>>[number];
+
+declare namespace Cloudflare {
+  interface Env {
     TEST_MIGRATIONS: D1Migration[];
   }
 }

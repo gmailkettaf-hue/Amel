@@ -27,6 +27,7 @@ export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const authGenerationRef = useRef(0);
   const [activeApp, setActiveApp] = useState<WorkspaceAppId | null>(() => workspaceAppFromPath(window.location.pathname));
 
   function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
@@ -90,6 +91,8 @@ export default function App() {
   }
 
   function onAuthenticated(current: AmalSession): void {
+    authGenerationRef.current += 1;
+    setAuthLoading(false);
     setSession(current);
     setAuthError("");
     const returnTo = consumeReturnTo();
@@ -98,22 +101,27 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    const restoreGeneration = authGenerationRef.current;
     const restoreTimeout = new Promise<null>(resolve => {
       window.setTimeout(() => resolve(null), 8000);
     });
-    void Promise.race([restoreSession(), restoreTimeout]).then(current => {
-      if (!active || !current) return;
+    const restoreRequest = Promise.resolve().then(() => restoreSession());
+    void Promise.race([restoreRequest, restoreTimeout]).then(current => {
+      if (!active || authGenerationRef.current !== restoreGeneration || !current) return;
       setSession(current);
       const returnTo = consumeReturnTo();
       if (returnTo) void continueToDestination(returnTo, current);
     }).catch(error => {
-      if (active) setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
+      if (active && authGenerationRef.current === restoreGeneration) {
+        setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
+      }
     }).finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
     const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
     const syncLogout = () => {
+      authGenerationRef.current += 1;
       setSession(null);
       setActiveApp(null);
       window.history.replaceState({}, "", "/");
@@ -238,8 +246,8 @@ export default function App() {
               <h2 style={{ margin: "8px 0", color: "#203247" }}>مرحباً بك في أمال</h2>
               <p style={{ color: "#64788d", lineHeight: 1.8 }}>أنشئ حسابك أو سجّل الدخول بالبريد الإلكتروني، ثم تابع إلى المساحة التي تسمح بها صلاحياتك.</p>
               {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
-              <EmailPasswordLogin roles={[]} disabled={authLoading} onAuthenticated={onAuthenticated} />
-              <SocialAuthButtons roles={["customer"]} providers={["google"]} disabled={authLoading} onAuthenticated={onAuthenticated} />
+              <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
+              <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={onAuthenticated} />
               
             </div>
           ) : (

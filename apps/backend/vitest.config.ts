@@ -1,24 +1,36 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineWorkersConfig, readD1Migrations } from "@cloudflare/vitest-pool-workers/config";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const migrations = await readD1Migrations(path.join(root, "migrations"));
 
-export default defineWorkersConfig({
+export default defineConfig({
+  resolve: {
+    alias: {
+      ulid: path.join(root, "test/ulid-test-shim.ts"),
+    },
+  },
+  plugins: [
+    cloudflareTest(async () => {
+      const migrations = await readD1Migrations(path.join(root, "migrations"));
+      return {
+        wrangler: { configPath: "./wrangler.toml" },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            APP_ENV: "test",
+            JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum",
+          },
+        },
+      };
+    }),
+  ],
   test: {
     include: ["src/**/*.test.ts"],
     setupFiles: ["./test/apply-migrations.ts"],
-    poolOptions: {
-      workers: {
-        wrangler: { configPath: "./wrangler.toml" },
-        miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum" },
-        },
-      },
-    },
     coverage: {
-      provider: "istanbul",
+      provider: "v8",
       include: [
         "src/**/*.ts",
         "../../shared/schemas/src/**/*.ts",

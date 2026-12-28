@@ -7,3 +7,5 @@ node_modules/
 coverage/
 dist/
 *.log
+# Generated Cloudflare Worker binding types
+apps/backend/worker-configuration.d.ts

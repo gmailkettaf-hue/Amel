@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import type { Env } from "../../../types";
 import { FirebaseAuthService } from "../services/firebase-auth.service";

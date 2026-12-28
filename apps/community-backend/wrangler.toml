@@ -20,3 +20,18 @@ binding = "DB"
 database_name = "amal-community"
 database_id = "a59d7195-62cf-4d48-8a54-28e285caa654"
 migrations_dir = "migrations"
+
+[env.staging]
+name = "amal-community-backend-staging"
+main = "src/index.ts"
+
+[env.staging.vars]
+APP_ENV = "staging"
+AMAL_AUTH_ORIGIN = "https://amal-backend-staging.wissal-algeria.workers.dev"
+CORS_ALLOWED_ORIGINS = "https://staging.amal-core.pages.dev,https://staging.amal-community.pages.dev"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "amal-community-staging"
+database_id = "aca1f1f3-0f7e-4e94-a238-c92720be80ae"
+migrations_dir = "migrations"

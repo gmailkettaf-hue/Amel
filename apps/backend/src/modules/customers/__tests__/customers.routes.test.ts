@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts/services/crypto";
