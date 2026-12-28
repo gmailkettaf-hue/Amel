@@ -150,6 +150,40 @@ if (existsSync(modulesRoot)) {
   }
 }
 
+
+const unifiedWorkspacePath = join(root, "apps/core/src/UnifiedWorkspace.tsx");
+const coreAppPath = join(root, "apps/core/src/App.tsx");
+const unifiedApps = ["customer", "artisan", "admin", "reels", "advertising", "community"];
+if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
+  failures.push("unified Amal SPA shell is missing");
+} else {
+  const workspaceSource = readFileSync(unifiedWorkspacePath, "utf8");
+  const coreSource = readFileSync(coreAppPath, "utf8");
+  for (const app of unifiedApps) {
+    if (!workspaceSource.includes(`../../${app}/src/App`) ||
+        !workspaceSource.includes(`../../${app}/src/style.css?inline`)) {
+      failures.push(`unified workspace is missing lazy screen or scoped style loading for ${app}`);
+    }
+    const appEntry = join(root, `apps/${app}/src/App.tsx`);
+    if (existsSync(appEntry) && readFileSync(appEntry, "utf8").includes("AmalAppNavigation")) {
+      failures.push(`apps/${app}: duplicate global navigation is forbidden inside unified workspace screens`);
+    }
+    const redirects = join(root, `apps/${app}/public/_redirects`);
+    if (!existsSync(redirects) ||
+        !readFileSync(redirects, "utf8").includes(`https://amal-core.pages.dev/${app}/:splat 302`)) {
+      failures.push(`apps/${app}: legacy Pages entry must redirect to the unified Core route`);
+    }
+  }
+  if (!coreSource.includes("<UnifiedWorkspace appId={activeApp}") ||
+      coreSource.includes("/api/v1/accounts/handoff")) {
+    failures.push("Core must mount workspace screens internally without URL handoff tokens");
+  }
+  const communitySource = readFileSync(join(root, "apps/community/src/App.tsx"), "utf8");
+  if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource)) {
+    failures.push("Community must remain Firebase-free");
+  }
+}
+
 if (failures.length) {
   console.error("Architecture validation failed:\n" + failures.map(x => `- ${x}`).join("\n"));
   process.exit(1);
