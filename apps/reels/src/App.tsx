@@ -348,7 +348,7 @@ export default function App() {
       </section>
 
       <div className="feed-heading">
-        <div><span className="eyebrow">AMAL COMMUNITY</span><h2>{tab === "feed" ? "اكتشف الأعمال" : "مكتبتي"}</h2></div>
+        <div><span className="eyebrow">AMAL REELS</span><h2>{tab === "feed" ? "اكتشف الأعمال" : "مكتبتي"}</h2></div>
         <span className="public-note"><i /> مشاهدة عامة</span>
       </div>
 
