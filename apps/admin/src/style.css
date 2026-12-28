@@ -43,3 +43,35 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
  footer{gap:10px;flex-wrap:wrap;justify-content:center;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.primary{transition:none}}
+
+
+
+/* Amal Design System v1 — Admin */
+:root{--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+html,body{background:var(--amal-surface);color:var(--amal-ink)}
+::selection{background:#d9c49b;color:#20352d}
+.brand{color:var(--amal-primary);letter-spacing:-.04em}
+.brand span,.eyebrow{color:var(--amal-accent)}
+.topbar{border-color:var(--amal-line)}
+.topbar nav a,.dashboard-nav a{color:#64736a}
+.topbar nav a:hover,.dashboard-nav a:hover{color:var(--amal-primary)}
+.ghost{border:1px solid var(--amal-line);border-radius:11px;background:#fffefa;color:var(--amal-primary)}
+.dash-hero h1,.auth-panel h1{color:var(--amal-primary)}
+.dash-hero p,.muted{color:var(--amal-muted)}
+.panel,.metric-card{border-color:var(--amal-line);border-radius:17px;background:var(--amal-paper);box-shadow:0 8px 26px rgba(29,48,39,.045)}
+.panel h2{color:var(--amal-primary)}
+.primary{background:var(--amal-primary);border-radius:12px;box-shadow:0 6px 18px #21483c20}
+.primary:hover{background:var(--amal-primary-hover)}
+.tabs{border-color:var(--amal-line)}
+.tabs .active{color:var(--amal-primary);border-color:var(--amal-accent)}
+.case-row,.notification-item{border-color:var(--amal-line)}
+.notification-item{border-radius:13px;background:#fffefa}
+.notification-item.unread{border-inline-start-color:var(--amal-accent);background:#fcf8ef}
+.status{color:#856334;background:var(--amal-accent-soft)}
+.count,.admin-stats strong{color:var(--amal-primary)}
+.admin-stats>div{border-color:var(--amal-line);border-radius:14px;background:#fffefa}
+input,select,textarea{border-color:#d9ded5!important;border-radius:11px!important;background:#fffefa}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-accent);outline-offset:3px}
+@media(max-width:700px){.amal{padding-inline:15px}.panel{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
