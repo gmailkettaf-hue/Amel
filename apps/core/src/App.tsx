@@ -165,7 +165,7 @@ export default function App() {
           }}>تسجيل الخروج</button>
         </header>
         <AmalAppNavigation currentApp={activeApp} roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
-        <UnifiedWorkspace appId={activeApp} />
+        <UnifiedWorkspace appId={activeApp} onNavigate={(url) => { void continueToDestination(url, session); }} />
       </main>
     );
   }
