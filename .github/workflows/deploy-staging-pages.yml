@@ -21,7 +21,6 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       VITE_API_BASE_URL: https://amal-backend-staging.wissal-algeria.workers.dev
       VITE_COMMUNITY_API_BASE_URL: https://amal-community-backend-staging.wissal-algeria.workers.dev
       VITE_CUSTOMER_APP_URL: https://staging.amal-customer.pages.dev
@@ -56,6 +55,8 @@ jobs:
           PROJECT_CONFIG="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/amal-core")"
           PREVIEW_KEY="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.preview.env_vars.VITE_FIREBASE_API_KEY.value // empty')"
           PRODUCTION_KEY="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.production.env_vars.VITE_FIREBASE_API_KEY.value // empty')"
+          PREVIEW_GOOGLE_CLIENT_ID="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.preview.env_vars.VITE_GOOGLE_CLIENT_ID.value // empty')"
+          PRODUCTION_GOOGLE_CLIENT_ID="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.production.env_vars.VITE_GOOGLE_CLIENT_ID.value // empty')"
           if [ -z "$PREVIEW_KEY" ] || [ -z "$PRODUCTION_KEY" ]; then
             echo "::error::Firebase Web API key is missing from the Core Pages preview or production configuration."
             exit 1
@@ -64,8 +65,13 @@ jobs:
             echo "::error::Core Pages preview and production Firebase keys do not match."
             exit 1
           fi
+          if [ -z "$PREVIEW_GOOGLE_CLIENT_ID" ] || [ -z "$PRODUCTION_GOOGLE_CLIENT_ID" ] || [ "$PREVIEW_GOOGLE_CLIENT_ID" != "$PRODUCTION_GOOGLE_CLIENT_ID" ]; then
+            echo "::error::Core Pages preview and production Google OAuth client IDs are missing or do not match."
+            exit 1
+          fi
           printf 'VITE_FIREBASE_API_KEY=%s\n' "$PREVIEW_KEY" >> "$GITHUB_ENV"
-          echo "Firebase Web API key loaded from Cloudflare Pages configuration and matched across environments."
+          printf 'VITE_GOOGLE_CLIENT_ID=%s\n' "$PREVIEW_GOOGLE_CLIENT_ID" >> "$GITHUB_ENV"
+          echo "Firebase and Google public authentication configuration loaded from Cloudflare Pages and matched across environments."
 
       - name: Verify Firebase Email and Password provider without creating an account
         run: |
