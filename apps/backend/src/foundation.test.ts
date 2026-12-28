@@ -57,11 +57,20 @@ describe("foundation HTTP", () => {
     }, productionEnv);
     expect(denied.status).toBe(403);
     expect(denied.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(denied.headers.get("Vary")).toBe("Origin");
+
+    const deniedActualRequest = await app.request("https://api.amal.dz/health", {
+      headers: { Origin: "https://untrusted.example" },
+    }, productionEnv);
+    expect(deniedActualRequest.status).toBe(200);
+    expect(deniedActualRequest.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(deniedActualRequest.headers.get("Vary")).toBe("Origin");
 
     const originless = await app.request("https://api.amal.dz/health", {
       method: "OPTIONS",
     }, productionEnv);
     expect(originless.status).toBe(204);
+    expect(originless.headers.get("Vary")).toBe("Origin");
   });
 
   it("uses the production CSP and emits HSTS only for HTTPS requests", async () => {
