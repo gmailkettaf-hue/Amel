@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
-import { ConflictError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
+import { ConflictError, ServiceUnavailableError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import type { Env } from "../../../types";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import { AccountsService } from "../services/accounts.service";
@@ -16,6 +16,17 @@ const password = "correct-horse-battery";
 
 function service() {
   return new AccountsService(env.DB, workerEnv);
+}
+
+async function expectOtpUnavailable(action: Promise<unknown>) {
+  let caught: unknown;
+  try {
+    await action;
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(ServiceUnavailableError);
+  expect((caught as Error).message).toBe("Production OTP delivery is not configured");
 }
 
 async function registerAndVerify(phone = "0551234567", displayName = "Test User") {
@@ -246,12 +257,12 @@ describe("Accounts service", () => {
       ...workerEnv,
       APP_ENV: "staging",
     });
-    await expect(staging.register({
+    await expectOtpUnavailable(staging.register({
       phone: "0551234567",
       password,
       displayName: "Staging",
       roles: ["customer"],
-    }, meta)).rejects.toThrow("Production OTP delivery is not configured");
+    }, meta));
 
     const pending = service();
     await pending.register({
@@ -260,8 +271,7 @@ describe("Accounts service", () => {
       displayName: "Pending",
       roles: ["customer"],
     }, meta);
-    await expect(staging.requestOtp({ phone: "0553333333" }, meta))
-      .rejects.toThrow("Production OTP delivery is not configured");
+    await expectOtpUnavailable(staging.requestOtp({ phone: "0553333333" }, meta));
 
     const { accounts: activeAccounts } = await registerAndVerify();
     await expect(activeAccounts.requestOtp({ phone: "0551234567" }, meta))
