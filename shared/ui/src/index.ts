@@ -589,7 +589,7 @@ const AMAL_NAV_STYLES = `
 .amal-global-nav a[aria-current=page]{background:#C4A5A0;color:#30203D;font-weight:700}
 .amal-global-nav-icon{font-size:15px;line-height:1}
 .amal-global-nav-status{position:fixed;z-index:60;inset-inline:12px;bottom:72px;margin:0 auto;width:fit-content;max-width:calc(100vw - 24px);padding:8px 12px;border-radius:10px;background:#29232D;color:#FFFCFE;font-size:12px;box-shadow:0 6px 20px #0003}
-@media(max-width:700px){.amal-global-nav{position:relative;justify-content:flex-start;gap:3px;min-height:50px;padding:6px 8px;overflow-x:auto;overscroll-behavior-x:contain}.amal-global-nav a{flex:0 0 auto;min-width:58px;min-height:40px;flex-direction:column;gap:2px;padding:4px 9px;font-size:10px}.amal-global-nav-icon{font-size:16px}.amal-global-nav-status{bottom:18px}}
+@media(max-width:700px){.amal-global-nav{position:sticky;top:0;justify-content:flex-start;gap:3px;min-height:50px;padding:6px 8px;overflow-x:auto;overscroll-behavior-x:contain}.amal-global-nav a{flex:0 0 auto;min-width:58px;min-height:40px;flex-direction:column;gap:2px;padding:4px 9px;font-size:10px}.amal-global-nav-icon{font-size:16px}.amal-global-nav-status{bottom:18px}}
 @media(prefers-reduced-motion:reduce){.amal-global-nav a{transition:none}}
 `;
 
