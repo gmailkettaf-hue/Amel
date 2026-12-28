@@ -9,7 +9,7 @@ async function request<T>(path:string, token:string, init:RequestInit={}):Promis
  const headers=new Headers(init.headers); headers.set("Authorization",`Bearer ${token}`); headers.set("Accept","application/json");
  if(init.body && !(init.body instanceof FormData)) headers.set("Content-Type","application/json");
  const response=await fetch(API+path,{...init,headers});
- if(!response.ok){let message="تعذر إكمال الطلب";try{const data=await response.json() as {message?:string};message=data.message||message;}catch{} throw new Error(message);}
+ if(!response.ok){let message="تعذر إكمال الطلب";try{const data=await response.json() as {message?:string};message=data.message||message;}catch{message="تعذر إكمال الطلب";} throw new Error(message);}
  if(response.status===204)return undefined as T; return response.json() as Promise<T>;
 }
 export default function App(){
