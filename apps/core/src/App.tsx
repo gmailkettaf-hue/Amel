@@ -164,12 +164,7 @@ export default function App() {
   }, []);
   const roles = session?.user.roles ?? [];
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
-  const publicApps = appEntries.filter(entry => {
-    if (!session || entry.id === "admin") return false;
-    if (entry.id === "customer") return roles.includes("customer");
-    if (entry.id === "artisan") return roles.includes("artisan");
-    return roles.length > 0;
-  });
+  const publicApps = session ? appEntries : [];
   const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
   const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")
     : activeApp === "artisan" ? roles.includes("artisan")
@@ -266,14 +261,21 @@ export default function App() {
                 </>
               );
 
-              return entry.href ? (
+              const lockedReason = entry.id === "customer" && !roles.includes("customer")
+                ? "يتطلب حساب زبون"
+                : entry.id === "artisan" && !roles.includes("artisan")
+                  ? "يتطلب حساب حرفي معتمد"
+                  : entry.id === "admin" && !isAdmin
+                    ? "يتطلب صلاحية إدارة"
+                    : "";
+              return entry.href && !lockedReason ? (
                 <a className={`app-card card-${entry.tone}`} href={entry.href} key={entry.id} onClick={(event) => { event.preventDefault(); void continueToDestination(entry.href!, session); }}>
                   {content}
                 </a>
               ) : (
-                <div className={`app-card app-card-unavailable card-${entry.tone}`} aria-disabled="true" key={entry.id}>
+                <div className={`app-card app-card-unavailable card-${entry.tone}`} aria-disabled="true" title={lockedReason || "قريباً"} key={entry.id}>
                   {content}
-                  <span className="coming-soon">قريباً</span>
+                  <span className="coming-soon">{lockedReason || "قريباً"}</span>
                 </div>
               );
             })}
