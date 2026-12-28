@@ -98,6 +98,17 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
       body: JSON.stringify(body),
     });
   });
+  await page.route("**/api/v1/catalog/categories", async route => {
+    if (!route.request().headers().authorization) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ categories: [{ id: "cat-1", nameAr: "كهرباء", nameFr: "Electricité" }] }),
+    });
+  });
   await page.route("**/api/v1/artisans/*/profile", async route => {
     if (!route.request().headers().authorization) {
       await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
