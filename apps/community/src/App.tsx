@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { restoreSession, type AmalSession  } from "@amal/ui";
 
-const CORE_URL = "https://amal-core.pages.dev/";
+const CORE_URL = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
 const API = ((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/,"");
 type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
 type Comment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
