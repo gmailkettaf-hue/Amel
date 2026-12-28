@@ -691,3 +691,16 @@ Read-only review of the remaining Accounts, Catalog, Customers, Artisans, Reques
 - Added public portfolio reads, idempotent likes, comments with consecutive-duplicate prevention, owner-only comment deletion, artisan hide/reorder/soft-delete controls, and admin hide/restore/delete moderation with audit history.
 - Added customer profile UI for gallery interactions, artisan dashboard controls for existing items, and admin moderation queue UI.
 - Dynamic uploads/replacements are intentionally not enabled: no storage provider or media lifecycle has been approved. Do not apply migration 0036 to production without explicit approval.
+
+
+## Acquisition-readiness work — 2026-12-28
+
+- Added bilingual root README with the current seven public surfaces, local commands, architecture, environment guidance, explicit release gates and handover documentation map.
+- Added evidence-based UAT plan, buyer demo storyboard/capture checklist, acquisition evidence checklist, custom-domain runbook, Algeria privacy/e-commerce legal review checklist, and optional Jobs & Recruitment product brief.
+- Added a media lifecycle decision note clarifying that the requested source/design work is authorized, but no provider/bucket/video service has been selected or activated. Existing Mux endpoints remain fail-closed. A complete production media lifecycle is **not yet implemented**.
+- Cloudflare check on 2026-12-28 found no custom domains attached to the seven AMAL Pages projects and no DNS zones in the connected account. Custom domain remains blocked pending a domain owned/controlled by the project owner.
+- Jobs & Recruitment remains an optional product brief only; no Jobs backend module, schema, API or UI is claimed as implemented.
+- UAT and demo artifacts are plans/storyboards only. No real-user acceptance session, screenshot set or demo recording is claimed as completed.
+- Legal artifact is a counsel checklist, not legal advice or a compliance sign-off. Algerian counsel must verify the current consolidated laws, ANPDP requirements, processing register, international transfers, notices and retention.
+- All changes are on branch `feat/acquisition-readiness-2026-12`; no production database, Worker, Pages deployment, provider activation, secret, paid service, DNS record or custom domain was changed.
+- **Status:** DOCUMENTATION AND HANDOVER PREPARATION ADDED / MEDIA PIPELINE, LIVE UAT, VIDEO DEMO, LEGAL SIGN-OFF, CUSTOM DOMAIN AND JOBS IMPLEMENTATION NOT COMPLETE.

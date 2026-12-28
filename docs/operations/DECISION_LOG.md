@@ -128,3 +128,11 @@ This entry resolves stale historical descriptions without deleting their history
 - Existing static portfolio items and interactions remain intact; portfolio video items are distinct from Reels.
 - Future integration must enforce ownership, validation, moderation, delivery, deletion/retention, quotas and cost ceilings server-side.
 - This decision authorizes source preparation only. No production D1 migration, Cloudflare resource, secret, provider API, deployment, or paid service is authorized.
+
+
+## Media implementation request — 2026-12-28
+
+- Owner authorized work toward completing the media upload system and explicitly prohibited purchasing or activating new paid SMS/video services without a separate cost decision.
+- This authorizes design and source implementation preparation, but it does not identify a video transcoder or authorize uncontrolled usage charges. Existing Mux remains disabled; R2 remains unprovisioned until current pricing/free allowances, account billing behavior, usage ceilings and a safe complete lifecycle are verified.
+- No provider API call, bucket creation, binding, secret change, MUX_UPLOADS_ENABLED change or production deployment was made.
+- Status: **IMPLEMENTATION REQUEST ACCEPTED / PROVIDER ACTIVATION STILL BLOCKED BY COST AND LIFECYCLE GATES**.
