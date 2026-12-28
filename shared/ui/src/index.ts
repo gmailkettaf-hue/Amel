@@ -19,7 +19,7 @@ const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_U
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
 export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
-export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } }
+export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared")); }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
 export async function restoreSession(): Promise<AmalSession | null> {
   if (typeof window !== "undefined") {
