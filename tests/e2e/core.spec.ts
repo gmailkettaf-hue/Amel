@@ -98,6 +98,41 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
       body: JSON.stringify(body),
     });
   });
+  await page.route("**/api/v1/artisans/*/profile", async route => {
+    if (!route.request().headers().authorization) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        artisan: {
+          user_id: "01J00000000000000000000000",
+          display_name: "أحمد بن صالح",
+          bio: "حرفي تجريبي لاختبار المسارات العميقة.",
+          commune: "العلمة",
+          years_experience: 8,
+          is_available: 1,
+          is_showcase: 0,
+        },
+        offerings: [],
+      }),
+    });
+  });
+  await page.route("**/api/v1/requests", async route => {
+    if (route.request().method() !== "POST") { await route.continue(); return; }
+    if (!route.request().headers().authorization) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
+      return;
+    }
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "01J00000000000000000000001", status: "open" }),
+    });
+  });
+
 }
 
 test("unified SPA preserves customer artisan deep links and browser history", async ({ page }) => {
