@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "pretypecheck": "pnpm --filter @amal/backend exec wrangler types",
     "typecheck": "tsc -b",
     "validate:arch": "tsx scripts/validate-architecture.ts",
     "build": "pnpm -r --if-present build",
