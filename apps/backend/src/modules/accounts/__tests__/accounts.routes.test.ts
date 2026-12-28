@@ -455,4 +455,19 @@ describe("Accounts HTTP routes", () => {
     const invalidId = await jsonRequest("/api/v1/accounts/blocks/not-a-ulid", {}, blocker.accessToken);
     expect(invalidId.status).toBe(422);
   }, 20_000);
+  it("derives administrator authorization from D1 roles, not token role claims", async () => {
+    const customer = await createSession("customer");
+    const forgedAdminToken = await signAccessToken(customer.user.id, ["super_admin"], secret);
+    const response = await app.request("/api/v1/admin/users", {
+      headers: { Authorization: `Bearer ${forgedAdminToken.token}` },
+    }, workerEnv);
+    expect(response.status).toBe(403);
+
+    const storedRoles = await env.DB.prepare(
+      "SELECT role FROM user_roles WHERE user_id=? ORDER BY role",
+    ).bind(customer.user.id).all<{ role: string }>();
+    expect(storedRoles.results.map(row => row.role)).toEqual(["customer"]);
+  });
+
+
 });
