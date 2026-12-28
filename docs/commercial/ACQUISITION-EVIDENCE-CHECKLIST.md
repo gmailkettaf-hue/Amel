@@ -43,3 +43,21 @@ Use this checklist before presenting AMAL as an acquisition-ready software asset
 - [ ] Production cutover and rollback plan.
 - [ ] Support/transition period and scope.
 - [ ] Explicit exclusions: no users/revenue/market traction claims unless evidenced.
+
+
+## Staging evidence recorded — 2026-12-28
+
+Verified:
+- Staging main and Community Worker deployment and health/auth smoke checks (workflow run `52410330526`).
+- Encrypted backup artifact for the existing staging D1 database.
+- Community staging D1 creation and migration.
+- Seven Pages preview deployments and HTTP availability checks (workflow run `52410502521`).
+- Core/Community CORS preflights and Firebase Email/Password provider/API-key preflight from the staging Core origin.
+- Automated code validation, Playwright E2E, all-workspace builds, PWA checks and CodeQL on the merged application-code PR.
+
+Still not evidenced:
+- Restore drill from the encrypted D1 backup.
+- Real owner-account sign-in, email verification and password-reset delivery.
+- Human UAT, real-device PWA lifecycle acceptance, and production performance measurements.
+- Demo recording/screenshots tied to the staging build.
+- Legal counsel sign-off, domain ownership, full media lifecycle and paid-provider cost review.
