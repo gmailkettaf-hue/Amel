@@ -702,3 +702,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Custom domain remains blocked: no DNS zone was present in the connected Cloudflare account and no domain was supplied/verified.
 - No paid service, provider binding, bucket, secret, remote D1 migration, production deployment or DNS change was performed.
 - Next technical milestone: implement and test a provider adapter plus safe media lifecycle in isolated staging after a cost-reviewed storage/processing path is selected; do not bypass the current fail-closed gates.
+
+
+## Verified staging milestone — 2026-12-28
+
+- Completed repository dependency/security audit and repaired the failing Worker test harness, D1 test cleanup and OTP rejection propagation.
+- Corrected Core sign-in availability during session restoration and protected against stale session restoration overwriting a newer login/logout.
+- Automated validation passed on the merged application code: typecheck, lint, architecture checks, dependency audit, unit/integration, Playwright E2E, all workspace builds, PWA checks and CodeQL.
+- Deployed and verified the staging main Worker and isolated Community Worker/D1. Main staging D1 was backed up before deployment; Community migration was applied to the new staging database.
+- Deployed all seven Pages previews under the `staging.*.pages.dev` aliases. API endpoint embedding, Firebase configuration placement, Firebase Email/Password provider preflight, cross-origin CORS and HTTP availability checks passed.
+- No production resource, production database, secret, DNS record or paid service was changed.
+- Remaining: real owner-account authentication/email verification acceptance, human/device UAT, demo capture, legal sign-off, full media lifecycle and optional Jobs & Recruitment.
