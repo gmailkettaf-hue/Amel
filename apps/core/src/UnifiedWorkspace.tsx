@@ -43,7 +43,7 @@ function workspaceLoadErrorMessage(cause: unknown): string {
   if (/401|403|انتهت الجلسة|صلاحية/i.test(message)) {
     return "انتهت الجلسة أو لا تسمح الصلاحيات بفتح هذه المساحة. ارجع إلى الرئيسية وسجّل الدخول مجدداً.";
   }
-  if (/5\\d\\d|server|الخادم/i.test(message)) {
+  if (/5\d\d|server|الخادم/i.test(message)) {
     return "الخادم لا يستجيب حالياً. أعد المحاولة بعد لحظات.";
   }
   return "تعذر تحميل هذه المساحة. تحقق من الاتصال ثم أعد المحاولة.";
