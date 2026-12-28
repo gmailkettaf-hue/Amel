@@ -576,20 +576,10 @@ export function AmalHammerMark(props: { size?: number; className?: string } = {}
     "aria-hidden": true,
     focusable: false,
   },
-    React.createElement("path", {
-      d: "M12 13 22 3 42 23 32 33 12 13Z",
-      fill: "currentColor",
-    }),
-    React.createElement("path", {
-      d: "m31 30 22 22",
-      stroke: "currentColor",
-      strokeWidth: 8,
-      strokeLinecap: "round",
-    }),
-    React.createElement("path", {
-      d: "m8 9 8-8 5 5-8 8",
-      fill: "currentColor",
-    }),
+    React.createElement("g", { transform: "rotate(-43 32 32)", fill: "currentColor" },
+      React.createElement("rect", { x: 28, y: 23, width: 8, height: 37, rx: 3 }),
+      React.createElement("path", { d: "M14 8h36v9a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5V8Z" }),
+    ),
   );
 }
 
