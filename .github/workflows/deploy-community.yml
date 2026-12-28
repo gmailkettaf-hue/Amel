@@ -80,9 +80,9 @@ jobs:
       - name: Deploy existing Amal auth gateway with Community handoff origin
         run: pnpm deploy:prod
       - name: Apply Community D1 migrations
-        run: pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community --remote --env production
+        run: pnpm dlx wrangler@4.177.0 --config apps/community-backend/wrangler.toml d1 migrations apply amal-community --remote --env production
       - name: Deploy independent Community Worker
-        run: pnpm --filter @amal/community-backend exec wrangler deploy --env production
+        run: pnpm dlx wrangler@4.177.0 --config apps/community-backend/wrangler.toml deploy --env production
       - name: Verify Community Worker
         run: curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors https://amal-community-backend.wissal-algeria.workers.dev/health
       - name: Build Community frontend
