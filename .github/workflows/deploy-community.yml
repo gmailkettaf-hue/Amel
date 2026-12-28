@@ -49,7 +49,7 @@ jobs:
           [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric restore-drill run ID is required."; exit 1; }
           RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
           jq -e --arg sha "$EXPECTED_DEPLOY_SHA" '
-            .name == "AMAL Production Backup Restore Drill" and
+            .name == "AMAL Community Production Backup Restore Drill" and
             .conclusion == "success" and
             .head_sha == $sha and
             .head_branch == "main"
@@ -65,19 +65,17 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Back up original production D1 before auth-origin configuration deploy
-        run: bash scripts/backup-d1-encrypted.sh production amal-production
+      - name: Back up Community production D1 before migration
+        run: bash scripts/backup-d1-encrypted.sh production amal-community
       - name: Upload encrypted production D1 backup
         uses: actions/upload-artifact@v4
         with:
-          name: amal-production-d1-backup-community-${{ github.run_id }}
+          name: amal-community-production-d1-backup-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
-            ${{ runner.temp }}/amal-d1-backups/*.sha256
+            ${{ runner.temp }}/amal-d1-backups/amal-community-production-*.sql.amal.enc
+            ${{ runner.temp }}/amal-d1-backups/amal-community-production-*.sql.amal.enc.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Deploy existing Amal auth gateway with Community handoff origin
-        run: pnpm deploy:prod
       - name: Apply Community D1 migrations
         run: pnpm dlx wrangler@4.177.0 --config apps/community-backend/wrangler.toml d1 migrations apply amal-community --remote --env production
       - name: Deploy independent Community Worker
