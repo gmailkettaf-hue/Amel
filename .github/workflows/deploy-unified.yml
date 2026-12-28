@@ -124,8 +124,13 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
         run: |
-          test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the Core authentication build.'; exit 1; }
-          test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the Core authentication build.'; exit 1; }
+          set -Eeuo pipefail
+          if [[ ",$APPS," == *",core,"* ]]; then
+            test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the Core authentication build.'; exit 1; }
+            test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the Core authentication build.'; exit 1; }
+          else
+            echo "Core not selected; Firebase and Google build variables are not required."
+          fi
       - name: Build and deploy selected components
         shell: bash
         run: |
