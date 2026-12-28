@@ -1,7 +1,16 @@
 name: AMAL Staging Deploy
 
 on:
-  # Applies remote migrations and deploys a Worker; manual dispatch only.
+  push:
+    branches: [staging]
+    paths:
+      - "apps/backend/**"
+      - "apps/community-backend/**"
+      - "shared/**"
+      - "packages/**"
+      - "scripts/backup-d1-encrypted.sh"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-staging.yml"
   workflow_dispatch:
 
 permissions:
@@ -13,11 +22,11 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/staging' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout restore-verified commit
+      - name: Checkout exact staging commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -39,25 +48,38 @@ jobs:
       - name: Typecheck backend and shared packages before deployment
         run: pnpm typecheck
 
-      - name: Export and encrypt staging D1 before deployment
+      - name: Export and encrypt main staging D1 before deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
         run: bash scripts/backup-d1-encrypted.sh staging amal-staging
 
-      - name: Upload encrypted staging backup
+      - name: Export and encrypt Community staging D1 when initialized
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          AMAL_BACKUP_ENCRYPTION_KEY: ${{ secrets.AMAL_BACKUP_ENCRYPTION_KEY }}
+        run: |
+          TABLE_COUNT="$(pnpm --filter @amal/community-backend exec wrangler d1 execute amal-community-staging --remote --env staging --json --command "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV'" | jq -r '.[0].results[0].count // 0')"
+          if [ "$TABLE_COUNT" -gt 0 ]; then
+            bash scripts/backup-d1-encrypted.sh staging amal-community-staging
+          else
+            echo "Community staging D1 is empty; no pre-migration data to back up."
+          fi
+
+      - name: Upload encrypted staging backups
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: amal-staging-d1-backup-predeploy-${{ github.run_id }}
+          name: amal-staging-d1-backups-predeploy-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/amal-d1-backups/*.sql.amal.enc
             ${{ runner.temp }}/amal-d1-backups/*.sha256
           if-no-files-found: error
           retention-days: 30
 
-      - name: Deploy staging and verify health
+      - name: Deploy both staging Workers and verify connectivity
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -67,12 +89,14 @@ jobs:
             echo "::error::Staging deploy blocked: Cloudflare API token, account ID, and staging JWT secret are required."
             exit 1
           fi
+
           pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-staging --remote --env staging
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
           if ! pnpm --filter @amal/backend exec wrangler secret list --env staging | grep -q AUTH_PEPPER; then
             openssl rand -base64 32 | pnpm --filter @amal/backend exec wrangler secret put AUTH_PEPPER --env staging
           fi
+
           BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health" | tee "$RUNNER_TEMP/amal-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
@@ -86,4 +110,27 @@ jobs:
             cat "$RUNNER_TEMP/amal-me.json"
             exit 1
           fi
-          echo "Staging API smoke tests passed: health, API version, and anonymous access denial."
+
+          INVALID_FIREBASE_TOKEN="$(printf '%180s' '' | tr ' ' 'x')"
+          FIREBASE_SESSION_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-firebase-session.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/firebase/session" -H 'Content-Type: application/json' -d "{\"idToken\":\"$INVALID_FIREBASE_TOKEN\"}")"
+          if [ "$FIREBASE_SESSION_STATUS" != "401" ]; then
+            echo "::error::Firebase session endpoint must reject an invalid token with HTTP 401; got $FIREBASE_SESSION_STATUS."
+            cat "$RUNNER_TEMP/amal-firebase-session.json"
+            exit 1
+          fi
+
+          pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community-staging --remote --env staging
+          pnpm --filter @amal/community-backend exec wrangler deploy --env staging
+
+          COMMUNITY_URL="https://amal-community-backend-staging.wissal-algeria.workers.dev"
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$COMMUNITY_URL/health" | tee "$RUNNER_TEMP/amal-community-health.json"
+          node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-community-backend")process.exit(1)' "$RUNNER_TEMP/amal-community-health.json"
+
+          COMMUNITY_AUTH_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-community-auth.json" -w '%{http_code}' -H 'Authorization: Bearer invalid-staging-token' "$COMMUNITY_URL/api/v1/community/feed")"
+          if [ "$COMMUNITY_AUTH_STATUS" != "401" ]; then
+            echo "::error::Community Worker must reach the staging auth service and reject an invalid session with HTTP 401; got $COMMUNITY_AUTH_STATUS."
+            cat "$RUNNER_TEMP/amal-community-auth.json"
+            exit 1
+          fi
+
+          echo "Staging Worker smoke tests passed: main health/API/auth, Community health, and Community-to-main-auth delegation."
