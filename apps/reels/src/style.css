@@ -15,3 +15,71 @@
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+
+/* Amal Design System v1 — Reels */
+:root{--amal-night:#151a17;--amal-night-panel:#1d241f;--amal-line:#354139;--amal-ink:#f6f2e9;--amal-muted:#b2b7ac;--amal-primary:#d7bd8b;--amal-accent:#d7bd8b;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;color:var(--amal-ink);background:var(--amal-night);text-rendering:optimizeLegibility}
+html,body,.reels-app{background:var(--amal-night);color:var(--amal-ink)}
+.reels-app{background:radial-gradient(ellipse at 82% 8%,#2b392f 0,transparent 36%),var(--amal-night)}
+.topbar{border-color:var(--amal-line);background:#151a17ed;backdrop-filter:blur(16px)}
+.brand-mark{background:var(--amal-primary);color:#1c241f}
+.brand b,.eyebrow{color:var(--amal-primary)}
+.intro h1{color:#f7f3e9}
+.intro h1 em{color:var(--amal-primary)}
+.intro p,.caption{color:#c2c4b9}
+.art-core{background:linear-gradient(145deg,#ead8b2,#b58a4c);color:#1b211b;box-shadow:0 18px 70px #d7bd8b28}
+.feed-heading{border-color:var(--amal-line)}
+.feed-heading h2{color:#f7f3e9}
+.reel-card{background:var(--amal-night-panel);border-color:var(--amal-line);border-radius:20px}
+.reel-media{background:linear-gradient(145deg,#303a32,#171d19 62%,#2d3027)}
+.media-decoration span{color:#d7bd8b}
+.media-decoration i,.media-decoration b{border-color:#d7bd8b}
+.status-icon{border-color:var(--amal-primary);color:var(--amal-primary)}
+.publisher-avatar{background:var(--amal-primary);color:#1c241f}
+.reel-actions{border-color:var(--amal-line)}
+.reel-actions button,.follow-button{border-color:#566052;background:#28332b;color:#e7d7b7}
+.reel-actions button:hover,.follow-button:hover{background:#354338}
+.comments{border-color:var(--amal-line)}
+.comments input,.login-modal input{border-color:#465248;background:#151a17}
+.comments form button,.submit-login,.empty-state button{background:var(--amal-primary);color:#1c241f}
+.empty-state{border-color:#566052}
+.empty-state>span{color:var(--amal-primary)}
+.empty-state h3{color:#f7f3e9}
+.login-modal{background:#1d241f;border-color:#566052}
+footer{border-color:var(--amal-line)}
+footer a{color:var(--amal-primary)}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-primary);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+
+/* Stage 5 — Immersive vertical Reels experience */
+.feed{align-items:start}
+.reel-card{box-shadow:0 16px 40px rgba(0,0,0,.16);transition:border-color .2s ease,transform .2s ease}
+.reel-card:hover{border-color:#6d755e;transform:translateY(-2px)}
+.reel-media{background:#111713}
+.reel-info{padding:20px}
+.publisher-avatar{flex:0 0 40px;border:1px solid #e6d4ad}
+.reel-actions button{min-height:38px}
+.reel-actions button:focus-visible,.comments button:focus-visible{outline-color:var(--amal-primary)}
+.feed-more{grid-column:1/-1;display:flex;justify-content:center;padding:18px}
+.feed-more button{min-height:44px;padding:0 22px;border:1px solid #64715f;border-radius:999px;background:#26352a;color:#f1e5cc}
+@media(max-width:760px){
+ .reels-app{padding-bottom:env(safe-area-inset-bottom)}
+ .topbar{position:sticky;top:0;z-index:20}
+ .intro{padding:30px 19px 25px}
+ .intro h1{font-size:clamp(34px,9vw,43px)}
+ .intro-art{height:125px}
+ .feed-heading{padding:18px 18px 10px}
+ .feed{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:10px 10px 40px}
+ .reel-card{border-radius:18px;overflow:hidden}
+ .reel-media{height:min(76dvh,680px);min-height:420px}
+ .reel-media mux-player{height:100%;min-height:0;aspect-ratio:auto;--media-object-fit:cover}
+ .reel-info{padding:15px}
+ .caption{font-size:13px}
+ .reel-actions{gap:7px;flex-wrap:wrap}
+ .reel-actions button{min-height:40px;padding:8px 11px}
+}
+@media(max-width:390px){.reel-media{min-height:360px;height:72dvh}.topbar nav button,.account-button{padding:7px 8px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.reel-card{transition:none}}

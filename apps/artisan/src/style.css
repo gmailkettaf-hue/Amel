@@ -76,7 +76,7 @@
 :root{--amal-ink:#203247;--amal-muted:#71849a;--amal-line:#e1eaf4;--amal-paper:#fbfdff;--amal-blue:#315b82;--amal-blue-soft:#eaf3fc}
 body{color:var(--amal-ink);background:#f3f8ff}
 .amal{max-width:1280px}
-.topbar{position:sticky;top:0;z-index:40;height:68px;padding-inline:clamp(14px,3vw,30px);background:#f7faffed;backdrop-filter:blur(14px);border-bottom-color:var(--amal-line)}
+.topbar{position:sticky;top:0;z-index:40;height:68px;padding-inline:clamp(14px,3vw,30px);background:#f7faffed;;border-bottom-color:var(--amal-line)}
 .brand{color:var(--amal-blue)}
 .topbar nav a,.dashboard-nav a{transition:color .18s ease}
 .topbar nav a:hover,.dashboard-nav a:hover{color:var(--amal-blue)}
@@ -130,3 +130,76 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
  .creator-quick-actions a{justify-content:center;padding:11px 8px;font-size:11px}
  .professional-banner{height:112px}
 }
+
+
+
+/* Amal Design System v1 — Artisan */
+:root{--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+html,body{background:var(--amal-surface);color:var(--amal-ink)}
+::selection{background:#d9c49b;color:#20352d}
+.brand{color:var(--amal-primary);letter-spacing:-.04em}
+.brand span,.eyebrow{color:var(--amal-accent)}
+.topbar{border-color:var(--amal-line)}
+.ghost{border:1px solid var(--amal-line);border-radius:11px;background:#fffefa;color:var(--amal-primary)}
+.dash-hero h1,.auth-panel h1{color:var(--amal-primary)}
+.dash-hero p,.muted{color:var(--amal-muted)}
+.dash-hero{border-color:#e2e5d9;background:radial-gradient(circle at 8% 0%,#e9eee4 0,transparent 38%),linear-gradient(125deg,#fffefa 0%,#f2f4ec 100%);box-shadow:0 14px 38px rgba(29,48,39,.055)}
+.creator-quick-actions a{border-color:var(--amal-line);border-radius:12px;color:var(--amal-primary);background:#fffefa}
+.creator-quick-actions a span{background:var(--amal-accent-soft);color:#856334}
+.professional-banner{background:radial-gradient(circle at 82% 0%,#829786 0,transparent 40%),linear-gradient(120deg,#183d33,#315b4a 64%,#82917a)}
+.professional-copy h2,.professional-metrics strong,.section-head h2{color:var(--amal-primary)}
+.professional-state{background:#edf1e9;color:#536a59}
+.professional-service{background:#fffefa;border-color:var(--amal-line);border-radius:14px}
+.professional-service .service-mark{background:var(--amal-accent-soft);color:#856334}
+.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card{border-color:var(--amal-line);border-radius:17px;background:var(--amal-paper);box-shadow:0 8px 26px rgba(29,48,39,.045)}
+.primary{background:var(--amal-primary);border-radius:12px;box-shadow:0 6px 18px #21483c20}
+.primary:hover{background:var(--amal-primary-hover)}
+input,select,textarea{border-color:#d9ded5!important;border-radius:11px!important;background:#fffefa}
+.tabs{border-color:var(--amal-line)}
+.tabs .active{color:var(--amal-primary);border-color:var(--amal-accent)}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-accent);outline-offset:3px}
+@media(max-width:760px){.amal{padding-inline:15px}.panel,.account-card,.artisan-card,.request-panel,.request-card{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+
+/* Stage 4 — Artisan creator workspace and thumb navigation */
+.artisan-mobile-nav{display:none}
+.professional-cover{border-color:#e7e5db;background:#fffefa;box-shadow:0 16px 42px rgba(29,48,39,.065)}
+.professional-banner{position:relative;overflow:hidden;background:radial-gradient(circle at 82% 0%,#9aa68b 0,transparent 42%),linear-gradient(120deg,#183d33,#315b4a 64%,#8c9275)}
+.professional-banner:after{content:"";position:absolute;width:220px;height:220px;inset-inline-end:12%;top:-130px;border:1px solid #f2e5ca66;border-radius:50%;box-shadow:0 0 0 24px #f2e5ca12,0 0 0 52px #f2e5ca0b}
+.professional-banner-mark{position:relative;z-index:1;border-color:#ead9b466;background:#ffffff14;color:#f0dfbd}
+.professional-avatar{border-color:#fffefa;background:#f7f6ef;color:#21483c;box-shadow:0 5px 18px rgba(29,48,39,.12)}
+.professional-copy h2{font-size:clamp(20px,2.5vw,27px);letter-spacing:-.025em}
+.professional-copy p{max-width:620px;color:#6f7d74}
+.professional-state{border:1px solid #e3e8dd;background:#f5f7f1;color:#506657}
+.professional-metrics{border-color:#eeece3}
+.professional-metrics>div{border-color:#eeece3}
+.professional-metrics strong{font-size:23px}
+.professional-services{padding:22px 24px 25px}
+.professional-services-head h3{color:#21483c;font-size:16px}
+.professional-services-head a{color:#9b7540;font-weight:600}
+.professional-service{min-height:100px;padding:15px;border-color:#e9e8df;background:#fbfaf6;border-radius:14px}
+.professional-service .service-mark{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border-radius:11px}
+.creator-quick-actions a{min-height:42px}
+.availability-row{padding:11px 13px;border:1px solid #e8e8df;border-radius:13px;background:#fffefa}
+.availability-dot.online{background:#63866a;box-shadow:0 0 0 4px #63866a20}
+.availability-dot.offline{background:#9b9e98}
+.panel h2{color:#21483c}
+.offering,.case-row{border-color:#eeece3}
+@media(max-width:760px){
+ .dashboard{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .artisan-mobile-nav{position:fixed;z-index:60;inset-inline:10px;bottom:calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 5px;border:1px solid #e5e4da;border-radius:18px;background:rgba(255,254,250,.96);box-shadow:0 12px 36px rgba(25,42,33,.16);}
+ .artisan-mobile-nav a{display:flex;min-width:0;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;color:#69766d;text-decoration:none}
+ .artisan-mobile-nav a:active,.artisan-mobile-nav a:focus-visible{background:#f0eee4;color:#21483c}
+ .artisan-mobile-nav a span{font-size:18px;line-height:1.1}
+ .artisan-mobile-nav a small{font-size:9px;font-weight:600;white-space:nowrap}
+ .topbar{position:sticky;top:0;z-index:50;background:rgba(248,247,241,.94);}
+ .dash-hero{margin-top:14px}
+ .professional-cover{border-radius:18px}
+ .professional-banner{height:118px}
+ .professional-services{padding:15px}
+ .professional-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .professional-service{min-width:0}
+}
+@media(max-width:390px){.artisan-mobile-nav{inset-inline:6px;padding-inline:3px}.artisan-mobile-nav a small{font-size:8px}.professional-service-grid{grid-template-columns:1fr}}
