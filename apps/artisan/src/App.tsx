@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState } from "react";
-import { AmalAppNavigation, api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession  } from "@amal/ui";
+import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession  } from "@amal/ui";
 
 const coreAppUrl = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:5173/" : "https://amal-core.pages.dev/";
 type Profile={userId:string;displayName:string;bio:string|null;commune:string;yearsExperience:number;isAvailable:boolean;approvalStatus:"pending"|"approved"|"rejected";approvalReason:string|null};
