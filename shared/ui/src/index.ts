@@ -537,14 +537,17 @@ type AmalAppNavigationProps = {
   onNavigate?: (url: string) => void | Promise<void>;
 };
 
-const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string; icon: string; role?: string }> = [
+const isStagingHost = typeof window !== "undefined" && window.location.hostname.startsWith("staging.");
+const configuredAppUrl = (value: string | undefined, productionFallback: string): string | null =>
+  value?.trim() || (isStagingHost ? null : productionFallback);
+const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string | null; icon: string; role?: string }> = [
   { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
-  { id: "customer", title: "الزبائن", href: socialEnv.VITE_CUSTOMER_APP_URL?.trim() || "https://amal-customer.pages.dev/", icon: "⌕", role: "customer" },
-  { id: "artisan", title: "الحرفي", href: socialEnv.VITE_ARTISAN_APP_URL?.trim() || "https://amal-artisan.pages.dev/", icon: "⌑", role: "artisan" },
-  { id: "reels", title: "Reels", href: socialEnv.VITE_REELS_APP_URL?.trim() || "https://amal-reels.pages.dev/", icon: "▶" },
-  { id: "community", title: "المنشورات", href: socialEnv.VITE_COMMUNITY_APP_URL?.trim() || "https://amal-community.pages.dev/", icon: "▤" },
-  { id: "advertising", title: "الإعلانات", href: socialEnv.VITE_ADVERTISING_APP_URL?.trim() || "https://amal-advertising.pages.dev/", icon: "◈" },
-  { id: "admin", title: "الإدارة", href: socialEnv.VITE_ADMIN_APP_URL?.trim() || "https://amal-admin.pages.dev/", icon: "⚙", role: "admin" },
+  { id: "customer", title: "الزبائن", href: configuredAppUrl(socialEnv.VITE_CUSTOMER_APP_URL, "https://amal-customer.pages.dev/"), icon: "⌕", role: "customer" },
+  { id: "artisan", title: "الحرفي", href: configuredAppUrl(socialEnv.VITE_ARTISAN_APP_URL, "https://amal-artisan.pages.dev/"), icon: "⌑", role: "artisan" },
+  { id: "reels", title: "Reels", href: configuredAppUrl(socialEnv.VITE_REELS_APP_URL, "https://amal-reels.pages.dev/"), icon: "▶" },
+  { id: "community", title: "المنشورات", href: configuredAppUrl(socialEnv.VITE_COMMUNITY_APP_URL, "https://amal-community.pages.dev/"), icon: "▤" },
+  { id: "advertising", title: "الإعلانات", href: configuredAppUrl(socialEnv.VITE_ADVERTISING_APP_URL, "https://amal-advertising.pages.dev/"), icon: "◈" },
+  { id: "admin", title: "الإدارة", href: configuredAppUrl(socialEnv.VITE_ADMIN_APP_URL, "https://amal-admin.pages.dev/"), icon: "⚙", role: "admin" },
 ];
 
 export async function navigateToAmalApp(targetUrl: string): Promise<void> {
@@ -607,6 +610,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
   if (!roles.length) return null;
   const isAdmin = roles.includes("admin") || roles.includes("super_admin");
   const destinations = AMAL_APP_DESTINATIONS.filter((entry) => {
+    if (!entry.href) return false;
     if (entry.id === "core") return true;
     if (entry.id === "admin") return isAdmin;
     if (entry.role) return isAdmin || roles.includes(entry.role);
@@ -630,11 +634,11 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
     React.createElement("nav", { className: "amal-global-nav", "aria-label": "التنقل بين تطبيقات أمال", "aria-busy": busy },
       ...destinations.map((entry) => React.createElement("a", {
         key: entry.id,
-        href: entry.href,
+        href: entry.href ?? undefined,
         "aria-current": currentApp === entry.id ? "page" : undefined,
         onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault();
-          if (entry.id !== currentApp) void open(entry.href);
+          if (entry.id !== currentApp && entry.href) void open(entry.href);
         },
       },
         React.createElement("span", { className: "amal-global-nav-icon", "aria-hidden": true }, entry.icon),
