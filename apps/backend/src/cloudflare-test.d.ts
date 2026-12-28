@@ -3,7 +3,7 @@ import type { Env } from "./types";
 
 type D1Migration = Awaited<ReturnType<typeof readD1Migrations>>[number];
 
-declare module "cloudflare:test" {
+declare module "cloudflare:workers" {
   interface ProvidedEnv extends Env {
     TEST_MIGRATIONS: D1Migration[];
   }
