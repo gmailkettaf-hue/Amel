@@ -124,3 +124,27 @@ test("unified SPA rejects direct links to workspaces without the required role",
   await expect(page.locator(".amal-workspace-content")).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("هذا الحساب لا يملك صلاحية فتح هذه المساحة");
 });
+
+
+test("customer service request draft survives reload and is scoped to the signed-in account", async ({ page }) => {
+  await mockUnifiedCustomerSession(page);
+  await page.goto("/customer/");
+
+  const requestForm = page.locator(".request-card form");
+  await expect(requestForm).toBeVisible();
+  await requestForm.getByLabel("نوع الخدمة").selectOption("cat-1");
+  await requestForm.getByLabel("عنوان الطلب").fill("إصلاح تسرب في المطبخ");
+  await requestForm.getByLabel("التفاصيل").fill("يوجد تسرب ماء تحت حوض المطبخ ويحتاج إلى معاينة.");
+  await requestForm.getByLabel("البلدية").fill("العلمة");
+  await expect(requestForm.getByRole("status")).toContainText("تُحفظ مسودتك تلقائياً");
+
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem("amal.customer.request-draft.v1:01J00000000000000000000000"),
+  )).toContain("إصلاح تسرب في المطبخ");
+
+  await page.reload();
+  const restoredForm = page.locator(".request-card form");
+  await expect(restoredForm.getByLabel("عنوان الطلب")).toHaveValue("إصلاح تسرب في المطبخ");
+  await expect(restoredForm.getByLabel("التفاصيل")).toHaveValue("يوجد تسرب ماء تحت حوض المطبخ ويحتاج إلى معاينة.");
+  await expect(restoredForm.getByLabel("البلدية")).toHaveValue("العلمة");
+});
