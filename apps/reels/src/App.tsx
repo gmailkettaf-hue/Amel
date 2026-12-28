@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { AmalAppNavigation, useEffect, useRef, useState } from "react";
 
 const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
@@ -332,6 +332,7 @@ export default function App() {
           <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
         )}
       </header>
+  <AmalAppNavigation currentApp="reels" roles={session?.user.roles ?? []} />
 
       <section className="intro">
         <div className="intro-copy">
