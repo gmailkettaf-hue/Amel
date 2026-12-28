@@ -25,12 +25,12 @@ export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 export const corsWhitelist: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header("Origin");
+  c.header("Vary", "Origin", { append: true });
   const configured = (c.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(v => v.trim()).filter(Boolean);
   const allowed = c.env.APP_ENV === "dev" ? new Set([...DEV_ORIGINS, ...configured]) : new Set(configured);
 
   if (origin && allowed.has(origin)) {
     c.header("Access-Control-Allow-Origin", origin);
-    c.header("Vary", "Origin");
     c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version");
     c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   }
