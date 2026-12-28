@@ -1,5 +1,5 @@
 import { AmalAppNavigation, useCallback, useEffect, useState } from "react";
-import { restoreSession, type AmalSession } from "@amal/ui";
+import { AmalAppNavigation, restoreSession, type AmalSession } from "@amal/ui";
 
 const CORE_URL = "https://amal-core.pages.dev/";
 const API = ((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/,"");
