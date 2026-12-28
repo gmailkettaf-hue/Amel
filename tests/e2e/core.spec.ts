@@ -102,6 +102,10 @@ test("unified SPA preserves customer artisan deep links and browser history", as
   const adminNav = page.getByRole("link", { name: /الإدارة.*يتطلب صلاحية إدارة/ });
   await expect(artisanNav).toHaveAttribute("aria-disabled", "true");
   await expect(adminNav).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("link", { name: "الزبائن" })).toHaveAttribute("aria-current", "page");
+  await artisanNav.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("يتطلب حساب حرفي معتمد");
 
   await page.getByRole("link", { name: "Reels" }).click();
   await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "reels");
