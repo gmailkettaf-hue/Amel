@@ -50,14 +50,24 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Require Firebase public key for Core authentication
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
-        run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY (the Firebase Web API key).'; exit 1; }
+      - name: Load Firebase public key from Cloudflare Pages preview configuration
+        run: |
+          set -Eeuo pipefail
+          PROJECT_CONFIG="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/amal-core")"
+          PREVIEW_KEY="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.preview.env_vars.VITE_FIREBASE_API_KEY.value // empty')"
+          PRODUCTION_KEY="$(printf '%s' "$PROJECT_CONFIG" | jq -r '.result.deployment_configs.production.env_vars.VITE_FIREBASE_API_KEY.value // empty')"
+          if [ -z "$PREVIEW_KEY" ] || [ -z "$PRODUCTION_KEY" ]; then
+            echo "::error::Firebase Web API key is missing from the Core Pages preview or production configuration."
+            exit 1
+          fi
+          if [ "$PREVIEW_KEY" != "$PRODUCTION_KEY" ]; then
+            echo "::error::Core Pages preview and production Firebase keys do not match."
+            exit 1
+          fi
+          printf 'VITE_FIREBASE_API_KEY=%s\n' "$PREVIEW_KEY" >> "$GITHUB_ENV"
+          echo "Firebase Web API key loaded from Cloudflare Pages configuration and matched across environments."
 
       - name: Verify Firebase Email and Password provider without creating an account
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
         run: |
           set -Eeuo pipefail
           BODY="$(curl --silent --show-error --max-time 20 -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$VITE_FIREBASE_API_KEY" -H 'Content-Type: application/json' -d '{"email":"amal-staging-preflight@invalid.example","password":"not-a-real-preflight-password","returnSecureToken":true}')"
@@ -81,8 +91,6 @@ jobs:
           esac
 
       - name: Build Core with Firebase authentication configuration
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
         run: pnpm --filter @amal/core build
 
       - name: Build the six non-Core applications without Firebase configuration
@@ -97,8 +105,6 @@ jobs:
           pnpm --filter @amal/community build
 
       - name: Verify Firebase configuration is embedded in Core only
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
         run: |
           set -Eeuo pipefail
           grep -R -q "$VITE_FIREBASE_API_KEY" apps/core/dist/assets
