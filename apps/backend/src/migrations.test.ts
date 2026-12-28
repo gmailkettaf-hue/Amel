@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 
 describe("foundation D1 migrations", () => {
   it("creates the outbox, inbox, DLQ and idempotency tables", async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { ConflictError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import type { Env } from "../../../types";
 import { AccountsRepository } from "../repositories/accounts.repository";

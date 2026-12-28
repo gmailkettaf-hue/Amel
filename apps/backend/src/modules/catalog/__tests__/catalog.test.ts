@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { CatalogService } from "../services/catalog.service";
 import { CatalogRepository } from "../repositories/catalog.repository";
