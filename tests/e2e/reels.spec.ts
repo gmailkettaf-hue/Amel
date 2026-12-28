@@ -33,6 +33,10 @@ test("Reels interaction requests authentication without legacy phone or password
   await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toHaveAttribute("href", /returnTo=/);
   await expect(page.locator("section.social-auth")).toHaveCount(0);
   await expect(page.getByText(/Facebook/i)).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "تسجيل الإعجاب" })).toBeFocused();
 });
 
 test("Reels distinguishes an empty feed from a failed feed and retries successfully", async ({ page }) => {
