@@ -12,7 +12,7 @@ on:
           - partial
         default: full
       applications:
-        description: "For partial releases only: comma-separated core,customer,artisan,reels,admin,advertising,backend"
+        description: "For partial releases only: comma-separated core,customer,artisan,reels,admin,advertising,community,backend"
         required: false
         type: string
       approve_production_deploy:
@@ -91,14 +91,14 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [[ "$RELEASE_SCOPE" == "full" ]]; then
-            echo "APPS=core,customer,artisan,reels,admin,advertising,backend" >> "$GITHUB_ENV"
+            echo "APPS=core,customer,artisan,reels,admin,advertising,community,backend" >> "$GITHUB_ENV"
           else
             [[ -n "${SELECTED_APPS//[[:space:]]/}" ]] || { echo "::error::Select at least one application for a partial release."; exit 1; }
             normalized="$(echo "$SELECTED_APPS" | tr -d '[:space:]')"
             IFS=',' read -ra items <<< "$normalized"
             declare -A seen=()
             for app in "${items[@]}"; do
-              case "$app" in core|customer|artisan|reels|admin|advertising|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
+              case "$app" in core|customer|artisan|reels|admin|advertising|community|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
               [[ -z "${seen[$app]+x}" ]] || { echo "::error::Duplicate application: $app"; exit 1; }
               seen[$app]=1
             done
@@ -145,7 +145,7 @@ jobs:
                 pnpm deploy:prod
                 echo "::endgroup::"
                 ;;
-              core|customer|artisan|reels|admin|advertising)
+              core|customer|artisan|reels|admin|advertising|community)
                 echo "::group::Build and deploy $app"
                 pnpm --filter "@amal/$app" build
                 pnpm --filter @amal/backend exec wrangler pages deploy "../../apps/$app/dist" --project-name "amal-$app" --branch main
