@@ -162,8 +162,12 @@ export default function App() {
     return roles.length > 0;
   });
   const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
+  const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")
+    : activeApp === "artisan" ? roles.includes("artisan")
+    : activeApp === "admin" ? isAdmin
+    : Boolean(activeApp && roles.length > 0);
 
-  if (activeApp && session) {
+  if (activeApp && session && activeAppAllowed) {
     return (
       <main className="amal-home amal-workspace-home" dir="rtl">
         <header className="amal-unified-header">
