@@ -20,11 +20,11 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <main dir="rtl" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#f3f8ff", color: "#203247", fontFamily: "Tahoma, sans-serif", textAlign: "center" }}>
+        <main dir="rtl" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#F5F0F2", color: "#30203D", fontFamily: "Tahoma, sans-serif", textAlign: "center" }}>
           <section>
             <h1>تعذر تحميل أمال</h1>
             <p>حدث خطأ أثناء فتح الصفحة. أعد المحاولة بعد تحديث الاتصال.</p>
-            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#315b82", color: "white", font: "inherit" }}>إعادة المحاولة</button>
+            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#59416A", color: "white", font: "inherit" }}>إعادة المحاولة</button>
           </section>
         </main>
       );
@@ -35,7 +35,7 @@ class AppErrorBoundary extends React.Component<
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
-  document.body.innerHTML = '<main dir="rtl" style="padding:32px;font-family:Tahoma,sans-serif;color:#203247"><h1>تعذر تحميل أمال</h1><p>عنصر الصفحة الرئيسي غير موجود.</p></main>';
+  document.body.innerHTML = '<main dir="rtl" style="padding:32px;font-family:Tahoma,sans-serif;color:#30203D"><h1>تعذر تحميل أمال</h1><p>عنصر الصفحة الرئيسي غير موجود.</p></main>';
 } else {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
