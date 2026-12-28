@@ -258,6 +258,27 @@ export default function App() {
         </section>
       </section>
 
+      {session ? (
+        <nav className="core-bottom-nav" aria-label="التنقل السريع بين مساحات أمال">
+          <a className="core-bottom-link core-bottom-home" href="/" aria-current="page">
+            <span aria-hidden="true">⌂</span><small>الرئيسية</small>
+          </a>
+          {publicApps.map((entry) => (
+            entry.href ? (
+              <a className="core-bottom-link" href={entry.href} key={entry.id}>
+                <span aria-hidden="true">{appSymbols[entry.id] ?? entry.mark}</span>
+                <small>{entry.title}</small>
+              </a>
+            ) : null
+          ))}
+          {adminApp?.href ? (
+            <a className="core-bottom-link" href={adminApp.href}>
+              <span aria-hidden="true">⌘</span><small>الإدارة</small>
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
+
       <footer className="site-footer">
         <span className="footer-brand"><span>أ</span> أمال</span>
         <nav className="footer-legal-links" aria-label="روابط الموقع والسياسات">
