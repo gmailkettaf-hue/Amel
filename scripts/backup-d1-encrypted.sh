@@ -8,7 +8,7 @@ OUTPUT_DIR="${3:-${RUNNER_TEMP:-/tmp}/amal-d1-backups}"
 case "${ENVIRONMENT}:${DATABASE}" in
   staging:amal-staging)
     WRANGLER_FILTER="@amal/backend"
-    WRANGLER_CONFIG_ARGS=()
+    WRANGLER_CONFIG=""
     EXPECTED_DATABASE_ID="b6870cc2-4bb6-407e-a38b-01bd36b8ee3d"
     BACKUP_PREFIX="amal-staging"
     ;;
@@ -20,7 +20,7 @@ case "${ENVIRONMENT}:${DATABASE}" in
     ;;
   production:amal-community)
     WRANGLER_FILTER="@amal/community-backend"
-    WRANGLER_CONFIG_ARGS=(--config wrangler.toml)
+    WRANGLER_CONFIG="wrangler.toml"
     EXPECTED_DATABASE_ID="a59d7195-62cf-4d48-8a54-28e285caa654"
     BACKUP_PREFIX="amal-community-production"
     ;;
@@ -31,7 +31,11 @@ case "${ENVIRONMENT}:${DATABASE}" in
 esac
 
 wrangler() {
-  pnpm --filter "${WRANGLER_FILTER}" exec wrangler "${WRANGLER_CONFIG_ARGS[@]}" "$@"
+  if [[ -n "${WRANGLER_CONFIG}" ]]; then
+    pnpm --filter "${WRANGLER_FILTER}" exec wrangler --config "${WRANGLER_CONFIG}" "$@"
+  else
+    pnpm --filter "${WRANGLER_FILTER}" exec wrangler "$@"
+  fi
 }
 
 : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}"
