@@ -149,7 +149,7 @@ export default function App() {
         <section className="discover-apps" aria-labelledby="apps-heading">
           <div className="section-topline">
             <span className="section-kicker">مساحات أمال</span>
-            <span className="section-count">01 — 04</span>
+            <span className="section-count">01 — 06</span>
           </div>
           {authError ? <p className="error" role="alert">{authError}</p> : null}
           <div className="apps-intro">
