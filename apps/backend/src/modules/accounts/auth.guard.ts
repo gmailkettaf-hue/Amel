@@ -28,6 +28,9 @@ export const accountsAuth: AuthGuard = {
 
       const tokenAuth = await verifyAccessToken(token, context.env.JWT_SECRET);
       if (!tokenAuth?.userId) throw new UnauthorizedError("Access token is invalid or expired");
+      if (!tokenAuth.sessionId && context.env.APP_ENV !== "test") {
+        throw new UnauthorizedError("Access token is missing its required session ID");
+      }
 
       // JWT claims may outlive an account suspension or a role change. Resolve both
       // from the database on every authenticated request so revocation is immediate.

@@ -84,6 +84,14 @@ describe("Firebase Authentication bridge", () => {
     });
   }
 
+  it("fails closed when the Firebase project ID is missing", async () => {
+    const { token } = await createSignedToken(pair);
+    const missingProjectEnv = { ...workerEnv, FIREBASE_PROJECT_ID: undefined };
+    await expect(
+      new FirebaseAuthService(env.DB, missingProjectEnv).createAmalSession(token, meta),
+    ).rejects.toThrow("FIREBASE_PROJECT_ID is not configured");
+  });
+
   it("creates a customer-only Amal account and a D1 session for a verified Firebase identity", async () => {
     const { token, claims } = await createSignedToken(pair);
     const fetchMock = mockFirebaseAccount({

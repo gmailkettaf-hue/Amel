@@ -120,6 +120,14 @@ describe("Organization tenancy routes", () => {
     const invoice = await invoiceResponse.json() as {id:string;subtotalMinor:number;taxMinor:number;totalMinor:number};
     expect(invoice).toMatchObject({subtotalMinor:3000,taxMinor:300,totalMinor:3300});
 
+    const precisionInvoiceResponse = await request(`/api/v1/organizations/${first.id}/invoices`,"POST",actor.token,{
+      currency:"DZD",taxBasisPoints:0,
+      lines:[{description:"Precision boundary",quantityMilli:9007200,unitPriceMinor:999999999}],
+    });
+    expect(precisionInvoiceResponse.status).toBe(201);
+    const precisionInvoice = await precisionInvoiceResponse.json() as {subtotalMinor:number};
+    expect(precisionInvoice.subtotalMinor).toBe(9007199990993);
+
     const crossTenantInvoice = await request(`/api/v1/organizations/${second.id}/invoices/${invoice.id}`,"GET",actor.token);
     expect(crossTenantInvoice.status).toBe(404);
     const secondTenantInvoices = await request(`/api/v1/organizations/${second.id}/invoices`,"GET",actor.token);
@@ -182,6 +190,36 @@ describe("Organization tenancy routes", () => {
     });
     expect(outsiderList.status).toBe(404);
     expect(outsiderCreate.status).toBe(404);
+  },20_000);
+
+  it("keeps organization auditors read-only for work-order comments", async () => {
+    const owner = await createActor("Auditor policy owner");
+    const auditor = await createActor("Read-only auditor");
+    const created = await request("/api/v1/organizations","POST",owner.token,{
+      name:"Auditor policy organization",slug:`auditor-policy-${owner.id.toLowerCase()}`,
+    });
+    expect(created.status).toBe(201);
+    const organization = await created.json() as {id:string};
+    const now = Date.now();
+    await env.DB.prepare(`
+      INSERT INTO organization_memberships(organization_id,user_id,role,status,invited_by,created_at,updated_at)
+      VALUES(?,?,'auditor','active',?,?,?)
+    `).bind(organization.id,auditor.id,owner.id,now,now).run();
+
+    const workOrderResponse = await request(`/api/v1/organizations/${organization.id}/work-orders`,"POST",owner.token,{
+      title:"Read-only audit task",
+    });
+    expect(workOrderResponse.status).toBe(201);
+    const workOrder = await workOrderResponse.json() as {id:string};
+    const denied = await request(
+      `/api/v1/organizations/${organization.id}/work-orders/${workOrder.id}/comments`,
+      "POST",auditor.token,{body:"Auditor must not write"},
+    );
+    expect(denied.status).toBe(403);
+    const comments = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM organization_work_order_comments WHERE organization_id=? AND work_order_id=?",
+    ).bind(organization.id,workOrder.id).first<{count:number}>();
+    expect(comments?.count).toBe(0);
   },20_000);
 
   it("exports organization audit events only after verifying the complete hash chain", async () => {

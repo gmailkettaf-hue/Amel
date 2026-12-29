@@ -20,6 +20,7 @@ name = "amal-backend-staging"
 
 [env.staging.vars]
 APP_ENV = "staging"
+PADDLE_API_BASE_URL = "https://sandbox-api.paddle.com"
 GOOGLE_CLIENT_ID = "940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com"
 CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev,https://amal-community.pages.dev,https://staging.amal-customer.pages.dev,https://staging.amal-artisan.pages.dev,https://staging.amal-reels.pages.dev,https://staging.amal-advertising.pages.dev,https://staging.amal-admin.pages.dev,https://staging.amal-core.pages.dev,https://staging.amal-community.pages.dev"
 
@@ -57,6 +58,9 @@ name = "amal-backend"
 
 [env.production.vars]
 APP_ENV = "production"
+PADDLE_API_BASE_URL = "https://api.paddle.com"
+PADDLE_PROFESSIONAL_PRICE_ID = "pri_01manwv7g62mzgxgsq1rrz0cbs"
+PADDLE_PREMIUM_PRICE_ID = "pri_01manwv83dv8fskam012zym5s1"
 FIREBASE_PROJECT_ID = "amal-production-518812"
 CORS_ALLOWED_ORIGINS = "https://amal-customer.pages.dev,https://amal-artisan.pages.dev,https://amal-reels.pages.dev,https://amal-advertising.pages.dev,https://amal-admin.pages.dev,https://amal-core.pages.dev,https://amal-community.pages.dev"
 GOOGLE_CLIENT_ID = "940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com"

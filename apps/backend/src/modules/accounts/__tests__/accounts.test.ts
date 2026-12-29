@@ -67,6 +67,18 @@ describe("Accounts service", () => {
     ]);
   });
 
+  it("loads account summaries in D1-safe chunks beyond one hundred IDs", async () => {
+    const now = Date.now();
+    const ids = Array.from({ length: 205 }, (_, index) => `summary-account-${index}`);
+    await env.DB.batch(ids.map((id,index) => env.DB.prepare(`
+      INSERT INTO users(id,phone_legacy,display_name,status,created_at,updated_at)
+      VALUES(?,?,?,'active',?,?)
+    `).bind(id,`legacy-summary-${index}`,`Summary ${index}`,now,now)));
+    const summaries = await new AccountsRepository(env.DB).listAccountSummaries(ids);
+    expect(summaries).toHaveLength(205);
+    expect(new Set(summaries.map(summary=>summary.id)).size).toBe(205);
+  });
+
   it("registers, verifies and publishes the account event atomically", async () => {
     const accounts = service();
     const challenge = await accounts.register({

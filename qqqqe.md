@@ -1,12 +1,14 @@
-# qqqqe — Amal branch consolidation record
+# qqqqe — Historical Amal branch consolidation archive
+
+> **Historical snapshot only.** This file records the 51 branch names from the earlier consolidation. It is not the current branch inventory and is not a source-code backup. The live repository state was rechecked on 29 December 2026: `main` is the only permanent branch; temporary PR branches are tracked separately in GitHub.
 
 ## Purpose
-This file consolidates the currently visible branch inventory and reachable commit-history references for the 51 non-main branches.
+This file preserves historical branch names and reachable commit-history references from the earlier cleanup. Do not use its branch inventory as a current GitHub state.
 
 ## Important recovery limitation
 All 51 non-main branch refs were previously moved to the same commit as main. Therefore their former tip commits and branch-specific file snapshots are not represented by the current branch refs. This file does NOT claim to contain the original full source contents of those branches. It preserves the branch names and the commit-history records returned by GitHub search, which may help identify recoverable work. Do not treat it as a full source-code backup.
 
-## Branch inventory (51; names preserved)
+## Historical branch names (51; snapshot before removal; not current)
 1. `automation/pnpm-lockfile`
 2. `chore/cleanup-load-test-comment`
 3. `chore/redeploy-core-single-entry`
@@ -59,7 +61,7 @@ All 51 non-main branch refs were previously moved to the same commit as main. Th
 50. `test/frontend-entrypoint-coverage`
 51. `test/frontend-journey-coverage`
 
-## Reachable commit history returned by GitHub (up to 100 records)
+## Historical reachable commit history returned by GitHub (up to 100 records)
 1. `d3d8cd1d0e6044c0006440fcf7c30cc583188452` — fix(customer): scroll to artisan profile after opening — https://github.com/gmailkettaf-hue/Amel/commit/d3d8cd1d0e6044c0006440fcf7c30cc583188452
 2. `c2a60563b243168dedba47eed813ddb5bf1574df` — docs(handoff): record direct chat reopen and block handling — https://github.com/gmailkettaf-hue/Amel/commit/c2a60563b243168dedba47eed813ddb5bf1574df
 3. `b0b78df1fb327c01d237d57a918a9cebe442e94e` — fix(messaging): preserve hidden state for blocked pairs — https://github.com/gmailkettaf-hue/Amel/commit/b0b78df1fb327c01d237d57a918a9cebe442e94e
@@ -161,7 +163,7 @@ All 51 non-main branch refs were previously moved to the same commit as main. Th
 99. `08dbe909b594a36fe618c912425a29309127d55e` — fix(deploy): make Core bundle verification content-agnostic — https://github.com/gmailkettaf-hue/Amel/commit/08dbe909b594a36fe618c912425a29309127d55e
 100. `7789abc337a518c95a6835d8d0cfcd0e3c07bb08` — fix(deploy): decouple Core Pages deployment from commercial launch gate — https://github.com/gmailkettaf-hue/Amel/commit/7789abc337a518c95a6835d8d0cfcd0e3c07bb08
 
-## Current repository reference
+## Repository reference at the time this archive was assembled (historical; not current)
 - Repository: https://github.com/gmailkettaf-hue/Amel
 - Main commit at consolidation time: d3d8cd1d0e6044c0006440fcf7c30cc583188452
 - No branch was deleted or modified by creating this file.
