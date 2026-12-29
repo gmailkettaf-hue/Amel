@@ -57,7 +57,7 @@ export function useReelsLibrary(
     event.preventDefault();
     if (!session) { setShowLogin(true); return; }
     if (!selectedVideo) return;
-    if (selectedVideo.size > 90 * 1024 * 1024) { setError("حجم الفيديو يجب ألا يتجاوز 90 ميغابايت."); return; }
+    if (selectedVideo.size > 50 * 1024 * 1024) { setError("حجم الفيديو يجب ألا يتجاوز 50 ميغابايت."); return; }
     const actionVersion = sessionActionRef.current;
     setUploadBusy(true);
     setUploadStatus("جارٍ تجهيز مساحة الرفع…");
