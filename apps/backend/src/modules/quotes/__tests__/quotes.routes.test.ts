@@ -247,6 +247,16 @@ describe("Quote decision transaction", () => {
       title: "Different payload",
     }, customer.accessToken, key);
     expect(mismatchedReplay.status).toBe(409);
+
+    const missingKey = await app.request("/api/v1/requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${customer.accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    }, workerEnv);
+    expect(missingKey.status).toBe(409);
   }, 30_000);
 
   it("replays concurrent quote submissions with the same idempotency key exactly once", async () => {
