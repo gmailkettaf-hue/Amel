@@ -20,23 +20,23 @@ The merged backend and Core UI changes passed AMAL CI and CodeQL. Playwright E2E
 - Migrations `0041_audit_events.sql` through `0046_organization_single_owner.sql` are present in the staging `d1_migrations` ledger.
 - `PRAGMA foreign_key_check` returned no violations after application.
 - The new organization/audit tables were empty immediately after migration; no marketplace data was moved.
-- The staging workflow exported and encrypted the main staging D1 backup and the independent Community staging D1 backup before deploying. The encrypted main staging backup artifact is `amal-staging-d1-backups-predeploy-52485353743`.
+- The staging workflow exported and encrypted the main staging D1 backup and the independent Community staging D1 backup before deploying. The latest encrypted main staging backup artifact is `amal-staging-d1-backups-predeploy-52487014245` (the earlier artifact from run 52485353743 is also retained).
 
 ## Worker deployment
 
-- Staging workflow run: [52485353743](https://github.com/gmailkettaf-hue/Amel/actions/runs/52485353743) — success.
+- Staging workflow run: [52487014245](https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245) — success. This run includes the latest multi-organization UI promotion.
 - Deployed `amal-backend-staging` and `amal-community-backend-staging`.
 - Workflow smoke checks passed for Worker health, API root, anonymous auth rejection, invalid Firebase token rejection and Community auth delegation.
 - Community backend and D1 remain separate from the main Amal backend and D1.
 
 ## Core preview
 
-- Pages preview deployment: `84d7d0fa-3968-41a5-a265-a00872d146bf` — success.
+- Latest Pages preview deployment: `05c844dc-344c-4ee4-99ec-508fec8eeb58` — success; it includes the multiple-organization creation action. Earlier preview deployment `84d7d0fa-3968-41a5-a265-a00872d146bf` also succeeded.
 - Preview URL: https://staging-deploy.amal-core.pages.dev/organization/
-- Branch: `staging-deploy`; commit: `0538c164b92ade76f652942999d1f023e9003178`.
+- Branch: `staging-deploy`; latest commit: `d4df768e918f412c7e72909c128a20063bdcfe62`.
 - Preview `VITE_API_BASE_URL` points to the staging Worker, not production.
 - Staging Worker CORS explicitly allows `https://staging-deploy.amal-core.pages.dev`.
-- The deployment was verified through Cloudflare Pages deployment stages and build logs. The browser content itself was not independently inspected by the web viewer; real-user UAT remains open.
+- The deployment was verified through Cloudflare Pages build/deploy stages and logs. The browser content itself was not independently inspected by the web viewer; real-user UAT remains open. Pages build-watch patterns were corrected, preview builds remain enabled, and automatic production Pages deployments are disabled until the backend production release is approved.
 
 ## Production isolation
 
