@@ -82,6 +82,20 @@ function resolvePlan(priceId: string, env: AppEnv["Bindings"]): "professional" |
   return null;
 }
 
+async function quarantinePaddleEvent(
+  c: Context<AppEnv>,
+  eventId: string,
+  eventType: string,
+  reason: string,
+  rawBody: string,
+) {
+  await c.env.DB.prepare(`
+    INSERT OR IGNORE INTO paddle_webhook_quarantine(event_id,event_type,reason,payload_hash,received_at)
+    VALUES(?,?,?,?,?)
+  `).bind(eventId,eventType,reason,await hashOpaqueToken(rawBody),Date.now()).run();
+  return c.json({ received: true, quarantined: true }, 200);
+}
+
 function eventStatus(eventType: string, payloadStatus: string | undefined): string {
   if (eventType === "subscription.canceled") return "canceled";
   if (eventType === "subscription.past_due") return "past_due";
@@ -121,20 +135,22 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   const item = subscription.items?.find(entry => entry.price?.id);
   const priceId = item?.price?.id;
   if (!userId || !priceId) {
-    return c.json({ error: "Subscription is missing custom_data.user_id or a price ID" }, 400);
+    return quarantinePaddleEvent(c,event.event_id,event.event_type,"missing_subscription_owner_or_price",rawBody);
   }
 
   const plan = resolvePlan(priceId, c.env);
-  if (!plan) return c.json({ error: "Subscription price is not configured for this environment" }, 400);
+  if (!plan) {
+    return quarantinePaddleEvent(c,event.event_id,event.event_type,"unknown_or_wrong_environment_price",rawBody);
+  }
   const unitAmount = item?.price?.unit_price?.amount;
   const currencyCode = item?.price?.unit_price?.currency_code;
   if (!unitAmount || !/^\\d+$/.test(unitAmount) || !currencyCode || !/^[A-Z]{3}$/.test(currencyCode)) {
-    return c.json({ error: "Subscription price amount or currency is missing or invalid" }, 400);
+    return quarantinePaddleEvent(c,event.event_id,event.event_type,"invalid_price_amount_or_currency",rawBody);
   }
 
   const artisan = await getAccountById(c.env.DB, userId);
   if (!artisan || artisan.user.status !== "active" || !artisan.roles.includes("artisan")) {
-    return c.json({ error: "Subscription owner is not an active artisan" }, 400);
+    return quarantinePaddleEvent(c,event.event_id,event.event_type,"subscription_owner_not_active_artisan",rawBody);
   }
 
   const inserted = await persistPaddleSubscription(c.env.DB, {
