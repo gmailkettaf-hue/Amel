@@ -5,10 +5,8 @@ export default function App() {
   const {
     session,loading,posts,body,kind,media,busy,error,cursor,activeComments,comments,replyTo,notifications,unread,reports,
     commentBody,reporting,reportReason,filter,setBody,setKind,setMedia,setReplyTo,setCommentBody,
-    setReporting,setReportReason,setFilter,load,markNotice,readAll,moderateReport,publish,like,showComments,addComment,report,
+    setReporting,setReportReason,setFilter,signIn,load,markNotice,readAll,moderateReport,publish,like,showComments,addComment,report,
   } = useCommunityDashboard();
-
-  const signIn=()=>{const target=window.location.href;window.location.assign(CORE_URL+"?returnTo="+encodeURIComponent(target));};
  if(loading)return <main className="loading">جارٍ فتح مجتمع أمال…</main>;
  if(!session)return <main className="loading"><p>يلزم تسجيل الدخول بحساب أمال.</p>{error?<p role="alert">{error}</p>:null}<button onClick={signIn}>تسجيل الدخول</button></main>;
  return <main className="community" dir="rtl">
