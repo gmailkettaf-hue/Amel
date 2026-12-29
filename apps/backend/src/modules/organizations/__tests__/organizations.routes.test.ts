@@ -122,6 +122,18 @@ describe("Organization tenancy routes", () => {
 
     const crossTenantInvoice = await request(`/api/v1/organizations/${second.id}/invoices/${invoice.id}`,"GET",actor.token);
     expect(crossTenantInvoice.status).toBe(404);
+    const secondTenantInvoices = await request(`/api/v1/organizations/${second.id}/invoices`,"GET",actor.token);
+    expect(secondTenantInvoices.status).toBe(200);
+    expect(await secondTenantInvoices.json()).toMatchObject({items:[]});
+
+    const outsider = await createActor("Workspace data outsider");
+    const outsiderWorkOrders = await request(`/api/v1/organizations/${first.id}/work-orders`,"GET",outsider.token);
+    const outsiderCreateWorkOrder = await request(`/api/v1/organizations/${first.id}/work-orders`,"POST",outsider.token,{title:"Unauthorized task"});
+    const outsiderInvoiceList = await request(`/api/v1/organizations/${first.id}/invoices`,"GET",outsider.token);
+    const outsiderInvoiceDetail = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}`,"GET",outsider.token);
+    expect([outsiderWorkOrders.status,outsiderCreateWorkOrder.status,outsiderInvoiceList.status,outsiderInvoiceDetail.status])
+      .toEqual([404,404,404,404]);
+
     const issued = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"issued"});
     expect(issued.status).toBe(200);
     const invoiceLine = await env.DB.prepare("SELECT id FROM organization_invoice_lines WHERE organization_id=? AND invoice_id=?")
@@ -162,6 +174,14 @@ describe("Organization tenancy routes", () => {
       body:"Attempted cross-tenant comment",
     });
     expect(createInOtherTenant.status).toBe(404);
+
+    const outsider = await createActor("Comment tenant outsider");
+    const outsiderList = await request(`/api/v1/organizations/${first.id}/work-orders/${workOrder.id}/comments`,"GET",outsider.token);
+    const outsiderCreate = await request(`/api/v1/organizations/${first.id}/work-orders/${workOrder.id}/comments`,"POST",outsider.token,{
+      body:"Unauthorized private note",
+    });
+    expect(outsiderList.status).toBe(404);
+    expect(outsiderCreate.status).toBe(404);
   },20_000);
 
   it("exports organization audit events only after verifying the complete hash chain", async () => {
