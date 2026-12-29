@@ -74,8 +74,9 @@ describe("shared API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const pending = api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories");
+    const assertion = expect(pending).rejects.toThrow("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
     await vi.advanceTimersByTimeAsync(20_000);
-    await expect(pending).rejects.toThrow("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
+    await assertion;
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
