@@ -115,7 +115,7 @@ export async function createOidcAuthorization(provider: OidcProviderRecord) {
   const state = randomToken();
   const nonce = randomToken();
   const verifier = randomToken(48);
-  const challenge = encodeBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(verifier))));
+  const challenge = encodeBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256",toArrayBuffer(encoder.encode(verifier)))));
   const url = new URL(metadata.authorization_endpoint);
   url.searchParams.set("client_id",provider.client_id);
   url.searchParams.set("redirect_uri",provider.redirect_uri);
@@ -199,7 +199,7 @@ export async function exchangeAndVerifyOidcCode(input: {
   const signingInput = encoder.encode(`${parts[0]}.${parts[1]}`);
   const signatureValid = header.alg === "RS256"
     ? await crypto.subtle.verify({name:"RSASSA-PKCS1-v1_5"},key,toArrayBuffer(signature),toArrayBuffer(signingInput))
-    : await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signature,signingInput);
+    : await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,toArrayBuffer(signature),toArrayBuffer(signingInput));
   const now = Math.floor(Date.now()/1000);
   const audiences = typeof claims.aud === "string" ? [claims.aud] :
     Array.isArray(claims.aud) ? claims.aud.filter((value):value is string => typeof value === "string") : [];
