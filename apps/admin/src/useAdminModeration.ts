@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { api, isStaleSessionRequest } from "@amal/ui";
+import type { Case } from "./types";
+
+type AdminModerationOptions = {
+  setBusy: (busy: boolean) => void;
+  setError: (message: string) => void;
+  setNotice: (message: string) => void;
+  reload: () => Promise<void>;
+};
+
+/** Owns moderation cases, filters, counters, and case decisions. */
+export function useAdminModeration({ setBusy, setError, setNotice, reload }: AdminModerationOptions) {
+  const [cases, setCases] = useState<Case[]>([]);
+  const [filter, setFilter] = useState("open");
+  const [query, setQuery] = useState("");
+
+  function clearModerationState() {
+    setCases([]);
+    setFilter("open");
+    setQuery("");
+  }
+
+  async function decide(id: string, status: "reviewing" | "resolved" | "dismissed") {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/v1/admin/moderation/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      setNotice("تم تحديث حالة البلاغ وتسجيل الإجراء.");
+      await reload();
+    } catch (error) {
+      if (isStaleSessionRequest(error)) return;
+      setError(error instanceof Error ? error.message : "تعذر تحديث البلاغ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const visible = cases.filter(item => {
+    const statusMatch = filter === "all" ||
+      (filter === "open" && (item.status === "pending" || item.status === "reviewing")) ||
+      item.status === filter;
+    const term = query.trim().toLocaleLowerCase("ar");
+    const textMatch = !term || [
+      item.target_type, item.target_id, item.reporter_id, item.reason, item.status,
+    ].some(value => value.toLocaleLowerCase("ar").includes(term));
+    return statusMatch && textMatch;
+  });
+  const pendingCount = cases.filter(item => item.status === "pending").length;
+  const reviewingCount = cases.filter(item => item.status === "reviewing").length;
+  const resolvedCount = cases.filter(item => item.status === "resolved").length;
+
+  return {
+    cases, setCases, filter, setFilter, query, setQuery,
+    clearModerationState, decide, visible, pendingCount, reviewingCount, resolvedCount,
+  };
+}

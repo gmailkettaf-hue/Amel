@@ -2,26 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, AuditLog, PlatformMetrics } from "./types";
 import { useAdminCatalog } from "./useAdminCatalog";
+import { useAdminModeration } from "./useAdminModeration";
 
 /** Owns the admin dashboard state and its server-side actions. */
 export function useAdminDashboard() {
 
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
-const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[artisanReviewQueue,setArtisanReviewQueue]=useState<PendingArtisan[]>([]),[artisanReviewReason,setArtisanReviewReason]=useState(""),[session,setSession]=useState<AmalSession|null>(null),[cases,setCases]=useState<Case[]>([]),[pendingReels,setPendingReels]=useState<PendingReel[]>([]),[reelReports,setReelReports]=useState<ReelReport[]>([]),[portfolioComments,setPortfolioComments]=useState<PortfolioComment[]>([]),[publicationAudit,setPublicationAudit]=useState<PublicationAudit[]>([]),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[users,setUsers]=useState<AdminUser[]>([]),[deadLetters,setDeadLetters]=useState<DeadLetter[]>([]),[outboxSummary,setOutboxSummary]=useState<OutboxSummary|null>(null),[auditLog,setAuditLog]=useState<AuditLog[]>([]), [metrics,setMetrics]=useState<PlatformMetrics|null>(null),[newArtisanName,setNewArtisanName]=useState(""),[newArtisanBio,setNewArtisanBio]=useState(""),[newArtisanCommune,setNewArtisanCommune]=useState(""),[newArtisanAddress,setNewArtisanAddress]=useState(""),[newArtisanYears,setNewArtisanYears]=useState("0"),[newArtisanCategory,setNewArtisanCategory]=useState(""),[newArtisanService,setNewArtisanService]=useState(""),[newArtisanDescription,setNewArtisanDescription]=useState(""),[filter,setFilter]=useState("open"),[query,setQuery]=useState(""),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[artisanReviewQueue,setArtisanReviewQueue]=useState<PendingArtisan[]>([]),[artisanReviewReason,setArtisanReviewReason]=useState(""),[session,setSession]=useState<AmalSession|null>(null),[pendingReels,setPendingReels]=useState<PendingReel[]>([]),[reelReports,setReelReports]=useState<ReelReport[]>([]),[portfolioComments,setPortfolioComments]=useState<PortfolioComment[]>([]),[publicationAudit,setPublicationAudit]=useState<PublicationAudit[]>([]),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[users,setUsers]=useState<AdminUser[]>([]),[deadLetters,setDeadLetters]=useState<DeadLetter[]>([]),[outboxSummary,setOutboxSummary]=useState<OutboxSummary|null>(null),[auditLog,setAuditLog]=useState<AuditLog[]>([]), [metrics,setMetrics]=useState<PlatformMetrics|null>(null),[newArtisanName,setNewArtisanName]=useState(""),[newArtisanBio,setNewArtisanBio]=useState(""),[newArtisanCommune,setNewArtisanCommune]=useState(""),[newArtisanAddress,setNewArtisanAddress]=useState(""),[newArtisanYears,setNewArtisanYears]=useState("0"),[newArtisanCategory,setNewArtisanCategory]=useState(""),[newArtisanService,setNewArtisanService]=useState(""),[newArtisanDescription,setNewArtisanDescription]=useState(""),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
+const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
  const isCurrent=()=>requestId===loadRequestRef.current;
  setBusy(true);setError("");setPartialErrors([]);
  try{
-  const [moderation,notificationResult]=await Promise.all([
+  const [moderationResult,notificationResult]=await Promise.all([
    api<{cases:Case[]}>("/api/v1/admin/moderation"),
    api<{notifications:Notification[]}>("/api/v1/notifications")
   ]);
   if(!isCurrent())return;
-  setCases(moderation.cases??[]);setNotifications(notificationResult.notifications??[]);
+  moderation.setCases(moderationResult.cases??[]);setNotifications(notificationResult.notifications??[]);
   try{const result=await api<{items:PendingArtisan[]}>("/api/v1/admin/artisans");if(!isCurrent())return;setArtisanReviewQueue(result.items??[]);}catch(error){if(isStaleSessionRequest(error))return;if(isCurrent()){setArtisanReviewQueue([]);setPartialErrors(current=>[...current,"مراجعة ملفات الحرفيين"]);}}
   try{const result=await api<{items:PendingReel[]}>("/api/v1/admin/reels/pending");if(!isCurrent())return;setPendingReels(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingReels([]);setPartialErrors(current=>[...current,"مراجعة Reels"]);}}
   if(!isCurrent())return;
@@ -56,9 +58,9 @@ async function load(){
 async function signOut(){
  loadRequestRef.current+=1;
  await logout();
- setSession(null);setCases([]);setNotifications([]);setArtisanReviewQueue([]);setPendingReels([]);setReelReports([]);setPortfolioComments([]);
+ setSession(null);moderation.clearModerationState();setNotifications([]);setArtisanReviewQueue([]);setPendingReels([]);setReelReports([]);setPortfolioComments([]);
  setPublicationAudit([]);setPendingCampaigns([]);setManagedCampaigns([]);setUsers([]);setDeadLetters([]);setOutboxSummary(null);
- catalog.clearCatalogState();setAuditLog([]);setMetrics(null);setQuery("");setError("");setNotice("");
+ catalog.clearCatalogState();setAuditLog([]);setMetrics(null);setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
 async function createAdminArtisan(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await api("/api/v1/admin/artisans",{method:"POST",body:JSON.stringify({displayName:newArtisanName,bio:newArtisanBio||null,commune:newArtisanCommune,addressText:newArtisanAddress.trim()||null,yearsExperience:Number(newArtisanYears),...(newArtisanCategory&&newArtisanService.trim()?{initialOffering:{categoryId:newArtisanCategory,title:newArtisanService,description:newArtisanDescription||null,priceType:"quote"}}:{})})});setNewArtisanName("");setNewArtisanBio("");setNewArtisanCommune("");setNewArtisanAddress("");setNewArtisanYears("0");setNewArtisanService("");setNewArtisanDescription("");setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");await load();}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذرت إضافة الحرفي");}finally{setBusy(false);}}
@@ -104,17 +106,16 @@ async function deleteCampaign(id:string){
 async function setUserStatus(id:string,status:"active"|"suspended"){setBusy(true);setError("");try{await api(`/api/v1/admin/users/${id}/status`,{method:"PATCH",body:JSON.stringify({status})});setNotice(status==="suspended"?"تم تعليق الحساب.":"تمت إعادة تفعيل الحساب.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث حالة الحساب");}finally{setBusy(false);}}
 async function setUserRoles(id:string,roles:string[]){setBusy(true);setError("");try{await api(`/api/v1/admin/users/${id}/roles`,{method:"PATCH",body:JSON.stringify({roles})});setNotice("تم تحديث أدوار الحساب.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث أدوار الحساب");}finally{setBusy(false);}}
 async function replayDeadLetter(id:string){setBusy(true);setError("");try{await api(`/api/v1/admin/outbox/dead-letters/${id}/replay`,{method:"POST"});setNotice("أُعيد الحدث إلى قائمة المعالجة.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذرت إعادة الحدث");}finally{setBusy(false);}}
-async function decide(id:string,status:"reviewing"|"resolved"|"dismissed"){setBusy(true);setError("");try{await api(`/api/v1/admin/moderation/${id}`,{method:"PATCH",body:JSON.stringify({status})});setNotice("تم تحديث حالة البلاغ وتسجيل الإجراء.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث البلاغ");}finally{setBusy(false);}}
-const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open"&&(c.status==="pending"||c.status==="reviewing"))||c.status===filter;const term=query.trim().toLocaleLowerCase("ar");const textMatch=!term||[c.target_type,c.target_id,c.reporter_id,c.reason,c.status].some(v=>v.toLocaleLowerCase("ar").includes(term));return statusMatch&&textMatch;});const pendingCount=cases.filter(c=>c.status==="pending").length;const reviewingCount=cases.filter(c=>c.status==="reviewing").length;const resolvedCount=cases.filter(c=>c.status==="resolved").length;
+
 
   return {
     ...catalog,
+    ...moderation,
     view,
     notifications,
     artisanReviewQueue,
     artisanReviewReason,
     session,
-    cases,
     pendingReels,
     reelReports,
     portfolioComments,
@@ -134,8 +135,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     newArtisanCategory,
     newArtisanService,
     newArtisanDescription,
-    filter,
-    query,
     error,
     partialErrors,
     busy,
@@ -149,8 +148,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     setNewArtisanCategory,
     setNewArtisanService,
     setNewArtisanDescription,
-    setFilter,
-    setQuery,
     loadRequestRef,
     load,
     signOut,
@@ -169,13 +166,8 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     setUserStatus,
     setUserRoles,
     replayDeadLetter,
-    decide,
     go,
     vc,
-    visible,
-    pendingCount,
-    reviewingCount,
-    resolvedCount
   };
 }
 
