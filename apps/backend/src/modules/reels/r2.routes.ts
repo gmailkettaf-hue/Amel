@@ -135,19 +135,32 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
       LIMIT 1
     `).bind(id, Date.now()).first<{object_key:string;content_type:string;size_bytes:number}>();
     if (!row) throw new NotFoundError("Media not found");
-    const object = await requireBucket(c).get(row.object_key, { range: c.req.raw.headers });
-    if (!object) throw new NotFoundError("Media object not found");
+    const bucket = requireBucket(c);
+    let object: R2ObjectBody | null;
+    try {
+      const rangeHeaders = c.req.raw.headers.has("If-Range") ? undefined : c.req.raw.headers;
+      object = await bucket.get(row.object_key, { range: rangeHeaders });
+    } catch (error) {
+      if (error instanceof Error && error.message.endsWith("(10039)")) {
+        const head = await bucket.head(row.object_key);
+        if (!head) throw new NotFoundError("Media object not found");
+        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${head.size}`, "Accept-Ranges": "bytes" } });
+      }
+      throw error;
+    }
+    if (!object || !("body" in object)) throw new NotFoundError("Media object not found");
     const headers = new Headers();
     object.writeHttpMetadata(headers);
     headers.set("Accept-Ranges", "bytes");
     headers.set("ETag", object.httpEtag);
     headers.set("Cache-Control", "public, max-age=3600");
     headers.set("X-Content-Type-Options", "nosniff");
-    if (object.range) {
-      const start = object.range.offset;
-      const end = start + object.range.length - 1;
-      headers.set("Content-Range", `bytes ${start}-${end}/${object.size}`);
-      headers.set("Content-Length", String(object.range.length));
+    const range = object.range;
+    if (range && "offset" in range && typeof range.offset === "number" &&
+      typeof range.length === "number" && range.length > 0 && range.length < object.size) {
+      const end = range.offset + range.length - 1;
+      headers.set("Content-Range", `bytes ${range.offset}-${end}/${object.size}`);
+      headers.set("Content-Length", String(range.length));
       return new Response(object.body, { status: 206, headers });
     }
     headers.set("Content-Length", String(object.size));
