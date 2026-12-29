@@ -87,7 +87,7 @@ describe("foundation D1 migrations", () => {
       "organization_memberships","organization_oidc_providers","organization_oidc_transactions","organizations",
     ]);
     const triggers = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?)",
+      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete","trg_org_audit_events_validate_insert","trg_org_audit_events_advance_head","trg_org_audit_heads_validate_update","trg_org_audit_heads_no_delete","trg_org_oidc_transactions_protect_pending").all<{name:string}>();
     expect(triggers.results.map(row=>row.name).sort()).toEqual([
       "trg_org_audit_events_advance_head","trg_org_audit_events_no_delete","trg_org_audit_events_no_update",
