@@ -1,15 +1,10 @@
 name: AMAL Staging Deploy
 
 on:
-  push:
-    branches: [staging-deploy]
-    paths:
-      - "apps/**"
-      - "shared/**"
-      - "packages/**"
-      - "scripts/backup-d1-encrypted.sh"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/deploy-staging.yml"
+  workflow_run:
+    workflows: ["AMAL CI"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,14 +16,14 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ !contains(github.event.head_commit.message, '[skip staging deploy]') && (github.ref == 'refs/heads/staging-deploy' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout exact staging commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
