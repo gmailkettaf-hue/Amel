@@ -2,7 +2,7 @@
 
 ## Release scope
 
-This is a staging-only verification of the enterprise workspace foundation. It is not production approval and does not establish full enterprise readiness.
+This is a staging-only verification of the enterprise workspace foundation and current seven-app preview deployment. It is not production approval and does not establish full enterprise readiness.
 
 ## Verified repository changes
 
@@ -10,40 +10,49 @@ This is a staging-only verification of the enterprise workspace foundation. It i
 - PR #123 merged: organization tenancy foundation, OIDC Authorization Code + PKCE code (providers disabled by default), organization audit chain, work orders, invoices, tenant classification and migrations 0042–0046.
 - PR #124 merged: lazy-loaded organization workspace inside Amal Core with organization creation, member administration, work orders and invoice lifecycle UI.
 - PR #127 merged: staging-only CORS allowlist entry for the Core preview alias.
+- Main contains the organization audit export endpoint, chain verification, nested work-order comment isolation tests and fail-closed production release checks.
 
-The merged backend and Core UI changes passed AMAL CI and CodeQL. Playwright E2E includes a mocked organization workspace flow; it does not replace real-account acceptance testing.
+Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e68b` (runs 52496417972 and 52496417947). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
 
 ## D1 staging
 
 - Staging database: `amal-staging`.
-- Pre-deployment Time Travel bookmark was recorded before the first schema change.
-- Migrations `0041_audit_events.sql` through `0046_organization_single_owner.sql` are present in the staging `d1_migrations` ledger.
-- `PRAGMA foreign_key_check` returned no violations after application.
-- The new organization/audit tables were empty immediately after migration; no marketplace data was moved.
-- The staging workflow exported and encrypted the main staging D1 backup and the independent Community staging D1 backup before deploying. The latest encrypted main staging backup artifact is `amal-staging-d1-backups-predeploy-52487014245` (the earlier artifact from run 52485353743 is also retained).
+- Staging migration ledger contains migrations 0041–0046, including organization workspace and single-owner constraints.
+- Production database remains at migration 0040; no production migrations were applied.
+- The staging workflow exported and encrypted the main staging D1 backup and the independent Community staging D1 backup before deployment.
+- The staging migration and smoke workflow completed successfully on 2026-12-29.
 
 ## Worker deployment
 
-- Staging workflow run: [52487014245](https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245) — success. This run includes the latest multi-organization UI promotion.
+- Staging workflow run: [52492243347](https://github.com/gmailkettaf-hue/Amel/actions/runs/52492243347) — success.
 - Deployed `amal-backend-staging` and `amal-community-backend-staging`.
 - Workflow smoke checks passed for Worker health, API root, anonymous auth rejection, invalid Firebase token rejection and Community auth delegation.
+- Firebase preflight accepted the configured public API key and confirmed Email/Password is enabled. This does not prove a real user's verification/reset/session lifecycle.
 - Community backend and D1 remain separate from the main Amal backend and D1.
 
-## Core preview
+## Seven-app Pages preview
 
-- Latest Pages preview deployment: `05c844dc-344c-4ee4-99ec-508fec8eeb58` — success; it includes the multiple-organization creation action. Earlier preview deployment `84d7d0fa-3968-41a5-a265-a00872d146bf` also succeeded.
-- Preview URL: https://staging-deploy.amal-core.pages.dev/organization/
-- Branch: `staging-deploy`; latest commit: `d4df768e918f412c7e72909c128a20063bdcfe62`.
-- Preview `VITE_API_BASE_URL` points to the staging Worker, not production.
-- Staging Worker CORS explicitly allows `https://staging-deploy.amal-core.pages.dev`.
-- The deployment was verified through Cloudflare Pages build/deploy stages and logs. The browser content itself was not independently inspected by the web viewer; real-user UAT remains open. Pages build-watch patterns were corrected, preview builds remain enabled, and automatic production Pages deployments are disabled until the backend production release is approved.
+- Pages preview workflow run: [52492470208](https://github.com/gmailkettaf-hue/Amel/actions/runs/52492470208) — success.
+- All seven staging preview URLs returned non-empty pages and the cross-origin API checks passed.
+- Preview URLs:
+  - Core: https://staging.amal-core.pages.dev/
+  - Customer: https://staging.amal-customer.pages.dev/
+  - Artisan: https://staging.amal-artisan.pages.dev/
+  - Admin: https://staging.amal-admin.pages.dev/
+  - Reels: https://staging.amal-reels.pages.dev/
+  - Advertising: https://staging.amal-advertising.pages.dev/
+  - Community: https://staging.amal-community.pages.dev/
+- Core Pages preview `VITE_CORE_APP_URL` is now aligned to `https://staging.amal-core.pages.dev/`; the stale `staging-deploy` value was corrected in the Pages preview configuration.
+- Preview `VITE_API_BASE_URL` points to the Staging Worker, not Production. The Community app points to the separate Community Staging Worker.
+- The deployment was verified through GitHub Actions and Cloudflare Pages deployment stages. Browser-based live-user acceptance was not performed; real Firebase acceptance remains open.
 
 ## Production isolation
 
-- Production D1 remains at migration `0040_advertising_admin_activation.sql`; migrations 0041–0046 were not applied to production.
-- Production Worker was not deployed or modified by the staging workflow.
-- Production Pages was not promoted to the new Core build.
-- No paid services were enabled.
+- Production D1 remains at migration `0040_advertising_admin_activation.sql`; migrations 0041–0046 were not applied to Production.
+- Production Workers were not modified by the Staging workflow.
+- Core Pages `production_deployments_enabled` remains false; the latest main-branch Pages push was skipped with `production_deployments_disabled`.
+- The production release ledger remains `BLOCKED`; no production deployment was triggered.
+- R2 has not been enabled in the Cloudflare account, and no paid media or observability services were activated.
 
 ## Remaining enterprise blockers
 
@@ -52,6 +61,7 @@ The merged backend and Core UI changes passed AMAL CI and CodeQL. Playwright E2E
 3. The D1 audit chain is not an independently immutable archive; separately controlled export and retention remain outstanding.
 4. SLOs, alerts, on-call ownership, incident runbooks and restore/rollback drills need operational evidence.
 5. Independent penetration/security review, real-device UAT, load/p95/p99 testing and qualified Algerian legal review remain outstanding.
-6. Branch protection and mandatory production approvals must be configured and verified.
+6. A dedicated real Firebase test account is still required to verify sign-in, email verification, password reset and session lifecycle.
+7. Main branch protection and mandatory production Environment approvals must be configured and verified in GitHub Settings.
 
-**Decision: Enterprise production readiness remains BLOCKED.** Staging is prepared for controlled acceptance testing; production release is not approved.
+**Decision: Enterprise production readiness remains BLOCKED.** Staging is prepared for controlled acceptance testing; Production release is not approved.
