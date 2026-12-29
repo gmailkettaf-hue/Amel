@@ -78,6 +78,7 @@
     "../reels/src/useReelsFeed.ts",
     "../reels/src/useReelsLibrary.ts",
     "../community/src/communityApi.ts",
-    "../community/src/useCommunityDashboard.ts"
+    "../community/src/useCommunityDashboard.ts",
+    "../advertising/src/useAdvertisingWorkspace.ts"
   ]
 }
