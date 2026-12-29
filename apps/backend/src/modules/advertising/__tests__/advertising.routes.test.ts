@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
-import { signAccessToken } from "../../accounts/services/crypto";
+import { signAccessToken } from "../../accounts";
 import { createAdvertisingTrackingToken } from "../services/advertising-tracking-token.service";
 
 const workerEnv: Env = {
