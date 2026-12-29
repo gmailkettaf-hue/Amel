@@ -111,6 +111,7 @@ export async function signAccessToken(
     iat: issuedAt,
     exp: issuedAt + ACCESS_TOKEN_TTL_SECONDS,
     jti: ulid(),
+    ...(sessionId ? { sid: sessionId } : {}),
   })));
   const signingInput = `${header}.${payload}`;
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), {
