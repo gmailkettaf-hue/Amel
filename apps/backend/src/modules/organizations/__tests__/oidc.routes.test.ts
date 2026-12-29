@@ -151,7 +151,8 @@ describe("Organization OIDC routes",()=>{
     expect(enabled.status).toBe(200);
 
     const responses=await Promise.all(Array.from({length:25},()=>api(
-      `/api/v1/organizations/oidc/start/${organization.id}/${provider.id}`,"GET",
+      `/api/v1/organizations/oidc/start/${organization.id}/${provider.id}`,"GET",undefined,undefined,
+      {"CF-Connecting-IP":"198.51.100.77"},
     )));
     expect(responses.filter(response=>response.status===302)).toHaveLength(20);
     expect(responses.filter(response=>response.status===429)).toHaveLength(5);
