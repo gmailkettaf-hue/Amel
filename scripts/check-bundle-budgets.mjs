@@ -1,0 +1,33 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { gzipSync } from "node:zlib";
+
+const root = process.cwd();
+const apps = ["core", "customer", "artisan", "admin", "reels", "advertising", "community"];
+const budgetBytes = 512 * 1024;
+let failed = false;
+
+function walk(directory) {
+  return readdirSync(directory).flatMap(name => {
+    const path = join(directory, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+
+for (const app of apps) {
+  const assets = join(root, "apps", app, "dist", "assets");
+  if (!existsSync(assets)) {
+    console.error("::error::Missing build assets for " + app + " at " + relative(root, assets));
+    failed = true;
+    continue;
+  }
+  const files = walk(assets).filter(path => path.endsWith(".js"));
+  const bytes = files.reduce((sum, path) => sum + gzipSync(readFileSync(path)).byteLength, 0);
+  const kb = (bytes / 1024).toFixed(1);
+  console.log(app + ": " + kb + " KiB gzip JavaScript across " + files.length + " chunks (budget " + (budgetBytes / 1024) + " KiB)");
+  if (bytes > budgetBytes) {
+    console.error("::error::" + app + " exceeds its gzip JavaScript budget");
+    failed = true;
+  }
+}
+if (failed) process.exit(1);
