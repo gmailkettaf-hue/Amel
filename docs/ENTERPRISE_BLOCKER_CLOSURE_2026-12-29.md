@@ -4,24 +4,23 @@
 
 | # | Required gate | Current evidence | Status |
 |---|---|---|---|
-| 1 | Complete tenant isolation | Organization memberships, organization-scoped work orders/comments/invoices, server-side membership checks, ownership inventory, negative tests for work-order/invoice boundaries. The latest PR adds nested-comment isolation tests. Existing marketplace profiles, service requests, quotes, messages, notifications, catalog/search, Reels/media, exports, caches and asynchronous consumers remain explicitly outside tenant-private certification. | **Partial — not closed** |
+| 1 | Complete tenant isolation | Organization memberships, organization-scoped work orders/comments/invoices, server-side membership checks, ownership inventory, and negative tests for work-order/invoice/nested-comment boundaries exist in main. Existing marketplace profiles, service requests, quotes, messages, notifications, catalog/search, Reels/media, exports, caches and asynchronous consumers remain explicitly outside tenant-private certification. | **Partial — not closed** |
 | 2 | Live enterprise identity | OIDC Authorization Code + PKCE, issuer/JWKS/signature/audience/nonce/state checks and mocked-provider tests exist. No real enterprise IdP has been configured or exercised; client credentials and lifecycle/deprovisioning evidence are absent. | **Partial — not closed** |
-| 3 | Independent audit evidence | Append-only D1 hash chain and verification exist. The latest PR adds a paginated export endpoint that checks the entire chain before export. There is no separately controlled immutable archive, independent retention control or restore evidence. | **Partial — not closed** |
+| 3 | Independent audit evidence | Append-only D1 hash chain and verification exist. Main contains a paginated organization audit export endpoint that verifies the full chain before export. There is no separately controlled immutable archive, independent retention control or restore evidence. | **Partial — not closed** |
 | 4 | Operations and recovery | Staging deployment, encrypted pre-deploy backup and health/auth smoke checks passed. Restore-drill and load-test workflows exist, but no current successful restore/rollback rehearsal, SLO, alert delivery, log/trace retention or on-call ownership evidence was verified. | **Partial — not closed** |
 | 5 | Independent security and legal review | No independent penetration test or qualified Algerian review of Laws 18-07/25-11, 18-05 and ANPDP obligations is present. These require qualified external reviewers and cannot be self-certified by code changes. | **Blocked — external review required** |
-| 6 | Real Firebase authentication | Staging rejects invalid Firebase tokens. No real test-account journey for sign-in, email verification, password reset and session lifecycle was performed in this session. | **Blocked — real test account and live acceptance required** |
-| 7 | Repository governance and production approval | Production deployment workflows require the release ledger and exact-SHA CI/CodeQL and run inside the GitHub `production` Environment. The repository-governance gate remains blocked until the owner verifies main branch rules and Environment reviewer/self-review settings in GitHub Settings; the connected GitHub API cannot inspect or change those settings. | **Blocked — repository owner settings required** |
+| 6 | Real Firebase authentication | Staging rejects invalid Firebase tokens; Firebase preflight accepts the configured public key and confirms Email/Password is enabled. No real test-account journey for sign-in, email verification, password reset and session lifecycle was performed. | **Blocked — real test account and live acceptance required** |
+| 7 | Repository governance and production approval | Production deployment workflows require the release ledger and exact-SHA CI/CodeQL and run inside the GitHub `production` Environment. The repository-governance gate remains blocked until the owner verifies main branch rules and Environment reviewer/self-review settings in GitHub Settings; the connected GitHub API returns 403 for branch-protection inspection and cannot administer those settings. | **Blocked — repository owner settings required** |
 
-## Fail-closed changes in this change set
+## Controls present in main
 
-- Adds `docs/commercial-release-approval.json` with all seven gates explicitly blocked and owner approval false.
-- Adds `scripts/check-commercial-release.mjs`; production approval requires all seven gates to be marked verified with evidence and an explicit owner approval record.
-- Adds a CI self-test for complete, blocked and unapproved release-ledger cases.
-- Calls the release gate and exact-SHA CI/CodeQL check before every production deployment path, including unified, backend, Community and legacy Pages redirect workflows.
-- Requires successful AMAL CI and CodeQL for the exact release SHA.
-- Requires an explicit repository-governance evidence record before release approval; the production Environment must be configured with a required reviewer and self-review prevention in GitHub Settings.
-- Adds a paginated organization audit export route; it refuses export if the full hash chain fails verification.
-- Adds negative tests for nested work-order comments across organizations and for audit-export access/pagination.
+- `docs/commercial-release-approval.json` keeps all seven gates explicitly blocked and owner approval false.
+- `scripts/check-commercial-release.mjs` requires all seven gates to be verified with evidence and an explicit owner approval record before production approval.
+- CI self-tests the complete, blocked and unapproved release-ledger cases.
+- Production deployment workflows call the release gate and exact-SHA CI/CodeQL check before deployment, including unified, backend, Community and legacy Pages redirect paths.
+- A paginated organization audit export route refuses export if the full hash chain fails verification.
+- Negative tests cover nested work-order comment isolation and audit-export access/pagination.
+- Main CI and CodeQL both passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e68b`.
 
 ## Production safety
 
