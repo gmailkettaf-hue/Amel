@@ -41,3 +41,16 @@
 7. Enable GitHub main branch rules and production Environment reviewers/self-review prevention in repository Settings, then record a checkable evidence reference in the release ledger. The connected GitHub API returns 403 for branch-protection inspection, so this cannot be verified from this session.
 
 This is an implementation/evidence register, not a certification or legal opinion.
+
+
+## Current Staging evidence update — 2026-12-29
+
+The current Staging evidence tasks are now complete on exact commit `90ae076188abd79a41e54e2ef0299c7b24b31ff4`:
+
+- Staging Worker deployment: [run 52502396141](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502396141) — success.
+- Seven-app Pages preview deployment and URL/CORS checks: [run 52502602365](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602365) — success.
+- 100-VU read-only catalog/D1 load: [run 52502602236](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602236) — success; 23,234 requests, p95 280.39 ms, 0.03% HTTP failures, 99.96% checks; configured thresholds passed.
+- Current-snapshot encrypted Staging backup and disposable EU D1 restore drill: [run 52502602220](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602220) — success, including SQLite integrity and foreign-key checks.
+- Exact-SHA AMAL CI [run 52502072129](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072129) and CodeQL [run 52502072217](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072217) — success.
+
+This closes the current Staging deployment, current-snapshot restore and 100-VU catalog test evidence items. The Operations gate remains **Partial / blocked** because no Worker rollback rehearsal, accountable on-call owner and acknowledgement test, real traffic baseline, independent incident drill, Production alerting, or representative 500/5,000-VU capacity evidence exists. Production telemetry remains disabled. The seven app previews are automated deployment/smoke evidence, not human browser UAT.
