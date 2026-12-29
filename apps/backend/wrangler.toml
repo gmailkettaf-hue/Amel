@@ -31,6 +31,24 @@ migrations_dir = "migrations"
 [env.staging.triggers]
 crons = ["*/5 * * * *", "0 3 * * *"]
 
+
+[env.staging.observability]
+redact_query_string = true
+
+[env.staging.observability.logs]
+enabled = true
+head_sampling_rate = 0.05
+invocation_logs = false
+persist = true
+
+[env.staging.observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+persist = true
+
+[env.staging.observability.issues]
+enabled = true
+
 [env.production]
 name = "amal-backend"
 
@@ -65,3 +83,20 @@ migrations_dir = "migrations"
 
 [env.loadtest.triggers]
 crons = []
+
+[env.loadtest.observability]
+redact_query_string = true
+
+[env.loadtest.observability.logs]
+enabled = true
+head_sampling_rate = 0.05
+invocation_logs = false
+persist = true
+
+[env.loadtest.observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+persist = true
+
+[env.loadtest.observability.issues]
+enabled = true
