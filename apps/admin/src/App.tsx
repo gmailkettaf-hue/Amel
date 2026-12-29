@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession  } from "@amal/ui";
-import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCreative, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, CatalogCategory, CatalogItem, AuditLog, PlatformMetrics } from "./types";
+import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, CatalogCategory, CatalogItem, AuditLog, PlatformMetrics } from "./types";
 
 const coreEnvironment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
 const coreAppUrl = coreEnvironment.VITE_CORE_APP_URL?.trim() || (coreEnvironment.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
