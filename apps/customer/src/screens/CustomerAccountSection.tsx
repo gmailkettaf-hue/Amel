@@ -1,0 +1,13 @@
+import type { CustomerDashboardState } from "../useCustomerDashboard";
+
+type Props = { dashboard: CustomerDashboardState };
+
+export default function CustomerAccountSection({ dashboard }: Props) {
+  const { session, view, addresses, preferredLanguage, customerBio, addressLabel, addressCommune, addressLine, commune, busy, setPreferredLanguage, setCustomerBio, setAddressLabel, setAddressCommune, setAddressLine, saveCustomerProfile, createAddress, setDefaultAddress, deleteAddress, signOut } = dashboard;
+  return (
+  <section className={"account-section "+(view==="account"?"":"app-view-hidden")}>
+   <div><span className="eyebrow">مساحة الزبون</span><h2>حسابك، وخدماتك في مكان واحد.</h2><p>تسجيل الدخول وإنشاء الحساب يتمان حصرياً من أمال Core.</p></div>
+   <div className="account-card">{session?<><h3>مرحباً، {session.user.displayName}</h3><p>{session.user.phone}</p><button type="button" className="primary" onClick={()=>void signOut()}>تسجيل الخروج</button><div className="address-manager"><h3>تفضيلات حسابك</h3><form onSubmit={saveCustomerProfile}><label>لغة الواجهة<select value={preferredLanguage} onChange={e=>setPreferredLanguage(e.target.value as "ar"|"fr")}><option value="ar">العربية</option><option value="fr">Français</option></select></label><label>نبذة عنك<textarea maxLength={500} value={customerBio} onChange={e=>setCustomerBio(e.target.value)} placeholder="معلومات تساعد الحرفيين على فهم طلباتك"/></label><button type="submit" className="primary" disabled={busy}>حفظ التفضيلات</button></form><h3>عناوين الخدمة المحفوظة</h3>{addresses.map(address=><article className="address-row" key={address.id}><div><b>{address.label} · {address.commune}</b><p>{address.addressLine}</p>{address.isDefault&&<small>العنوان الافتراضي</small>}</div><div>{!address.isDefault&&<button type="button" className="ghost" disabled={busy} onClick={()=>void setDefaultAddress(address.id)}>تعيين افتراضي</button>}<button type="button" className="danger" disabled={busy} onClick={()=>void deleteAddress(address.id)}>حذف</button></div></article>)}<form onSubmit={createAddress}><label>تسمية العنوان<input required minLength={2} maxLength={40} value={addressLabel} onChange={e=>setAddressLabel(e.target.value)}/></label><label>البلدية<input required minLength={2} maxLength={100} value={addressCommune} onChange={e=>setAddressCommune(e.target.value)}/></label><label>العنوان التفصيلي<input required minLength={5} maxLength={250} value={addressLine} onChange={e=>setAddressLine(e.target.value)}/></label><button type="submit" className="primary" disabled={busy}>إضافة عنوان</button></form></div></>:<a className="primary" href={`${coreAppUrl}?returnTo=${encodeURIComponent(window.location.href)}`}>المتابعة إلى تسجيل الدخول في Core</a>}</div>
+  </section>
+  );
+}
