@@ -109,7 +109,7 @@ describe("useAdminAdvertising", () => {
         title: "عنوان", assetId: "asset-1", destinationUrl: "https://example.com",
       }),
     });
-    expect(form.querySelector("input[name=name]")?.value).toBe("");
+    expect((form.querySelector("input[name=name]") as HTMLInputElement | null)?.value).toBe("");
     expect(state.setNotice).toHaveBeenCalledWith("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");
     expect(state.reload).toHaveBeenCalled();
   });
