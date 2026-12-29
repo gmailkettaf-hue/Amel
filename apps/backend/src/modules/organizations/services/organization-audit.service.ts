@@ -43,10 +43,9 @@ export async function appendOrganizationAuditEvent(db: D1Database, input: Organi
     const head = await db.prepare(
       "SELECT sequence, last_hash FROM organization_audit_heads WHERE organization_id = ?",
     ).bind(input.organizationId).first<{ sequence: number; last_hash: string }>();
-    const currentHead = head ?? options.initialHead;
-    if (!currentHead) throw new NotFoundError("Organization audit chain not found");
-    const sequence = currentHead.sequence + 1;
-    const previousHash = currentHead.last_hash;
+    if (!head) throw new NotFoundError("Organization audit chain not found");
+    const sequence = head.sequence + 1;
+    const previousHash = head.last_hash;
     const event = {
       organizationId: input.organizationId, sequence, previousHash,
       actorUserId: input.actorUserId, action: input.action, targetType: input.targetType,
@@ -89,9 +88,10 @@ export async function runOrganizationMutationWithAudit(
     const head = await db.prepare(
       "SELECT sequence, last_hash FROM organization_audit_heads WHERE organization_id = ?",
     ).bind(input.organizationId).first<{ sequence: number; last_hash: string }>();
-    if (!head) throw new NotFoundError("Organization audit chain not found");
-    const sequence = head.sequence + 1;
-    const previousHash = head.last_hash;
+    const currentHead = head ?? options.initialHead;
+    if (!currentHead) throw new NotFoundError("Organization audit chain not found");
+    const sequence = currentHead.sequence + 1;
+    const previousHash = currentHead.last_hash;
     const event = {
       organizationId: input.organizationId, sequence, previousHash,
       actorUserId: input.actorUserId, action: input.action, targetType: input.targetType,
