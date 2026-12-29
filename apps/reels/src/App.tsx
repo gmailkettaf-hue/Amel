@@ -131,7 +131,7 @@ export default function App() {
     void loadFeed();
     void restoreSession().then((current) => {
       if (current) { setSession(current); void loadFollowing(); }
-    }).catch(() => undefined);
+    }).catch(cause => { if (!isStaleSessionRequest(cause)) setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة."); });
   }, []);
 
   async function loadComments(id: string) {
