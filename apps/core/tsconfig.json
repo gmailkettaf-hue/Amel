@@ -29,6 +29,7 @@
     "../customer/src/App.tsx",
     "../customer/src/useCustomerDashboard.tsx",
     "../customer/src/screens/CustomerDashboardView.tsx",
+    "../customer/src/components/CustomerArtisanCard.tsx",
     "../customer/src/ArtisanProfilePage.tsx",
     "../artisan/src/App.tsx",
     "../artisan/src/useArtisanDashboard.ts",
