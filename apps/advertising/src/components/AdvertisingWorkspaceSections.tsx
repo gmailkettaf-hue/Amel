@@ -25,6 +25,7 @@ type Props = {
   onAddCreative: (event: FormEvent<HTMLFormElement>) => void;
   onLoadCreatives: (id: string) => void;
   onSelectCampaign: (id: string) => void;
+  onOpenCampaign: (id: string) => void;
   onSubmitCampaign: (id: string) => void;
   onReviewCampaign: (id: string, decision: "approve" | "reject") => void;
 };
@@ -33,7 +34,7 @@ export default function AdvertisingWorkspaceSections(props: Props) {
   const {
     section, isAdmin, campaigns, reviewQueue, selectedId, selectedCampaign, selectedReport,
     creatives, totals, busy, session, apiReady, onCreateCampaign, onAddCreative,
-    onLoadCreatives, onSelectCampaign, onSubmitCampaign, onReviewCampaign,
+    onLoadCreatives, onSelectCampaign, onOpenCampaign, onSubmitCampaign, onReviewCampaign,
   } = props;
 
   return (
@@ -45,7 +46,7 @@ export default function AdvertisingWorkspaceSections(props: Props) {
           <article className="metric-card"><span>النقرات</span><strong>{totals.clicks.toLocaleString("ar-DZ")}</strong><small>الأحداث المسجلة</small></article>
           <article className="metric-card"><span>بانتظار المراجعة</span><strong>{campaigns.filter(item => item.status === "pending_review").length}</strong><small>حملات قيد المراجعة</small></article>
         </section>
-        <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">LATEST CAMPAIGNS</span><h2>أحدث الحملات</h2></div></div><CampaignTable items={campaigns.slice(0,5)} onSelect={onSelectCampaign}/></section>
+        <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">LATEST CAMPAIGNS</span><h2>أحدث الحملات</h2></div></div><CampaignTable items={campaigns.slice(0,5)} onSelect={onOpenCampaign}/></section>
       </>}
 
       {section === "campaigns" && <section className="content-panel">
@@ -58,7 +59,7 @@ export default function AdvertisingWorkspaceSections(props: Props) {
           <label>تاريخ النهاية<input name="endsAt" type="datetime-local" required/></label>
           <button type="submit" className="primary-button" disabled={busy}>إنشاء طلب الإعلان</button>
         </form>
-        <CampaignTable items={campaigns} onSelect={onSelectCampaign}/>
+        <CampaignTable items={campaigns} onSelect={onOpenCampaign}/>
       </section>}
 
       {section === "creatives" && <section className="content-panel">
