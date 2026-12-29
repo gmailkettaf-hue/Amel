@@ -115,4 +115,27 @@ describe("OIDC authorization code flow", () => {
       provider,code:"one-time-code",verifier:"pkce-verifier",nonce:"expected",clientSecret:"secret",
     })).rejects.toThrow(/validation failed/i);
   });
+
+  it("rejects a mismatched authorized-party claim even with a single audience", async () => {
+    const pair = await crypto.subtle.generateKey({
+      name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256",
+    },true,["sign","verify"]);
+    const jwk = await crypto.subtle.exportKey("jwk",pair.publicKey) as JsonWebKey & {kid:string;use:string;alg:string};
+    jwk.kid = "test-key"; jwk.use = "sig"; jwk.alg = "RS256";
+    const nonce = "expected-oidc-nonce";
+    const idToken = await signedToken(pair.privateKey,{
+      iss:provider.issuer,aud:provider.client_id,azp:"different-client",sub:"external-subject-123",
+      exp:Math.floor(Date.now()/1000)+300,iat:Math.floor(Date.now()/1000),nonce,
+    });
+    vi.stubGlobal("fetch",vi.fn(async (input: RequestInfo | URL) => {
+      const url=String(input);
+      if(url.endsWith("/.well-known/openid-configuration")) return new Response(JSON.stringify(discovery),{status:200});
+      if(url.endsWith("/token")) return new Response(JSON.stringify({id_token:idToken}),{status:200});
+      if(url.endsWith("/keys")) return new Response(JSON.stringify({keys:[jwk]}),{status:200});
+      return new Response("not found",{status:404});
+    }));
+    await expect(exchangeAndVerifyOidcCode({
+      provider,code:"one-time-code",verifier:"pkce-verifier",nonce,clientSecret:"secret",
+    })).rejects.toThrow(/validation failed/i);
+  });
 });
