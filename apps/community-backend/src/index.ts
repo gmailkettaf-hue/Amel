@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ulid } from "ulid";
 interface Env { DB:D1Database; APP_ENV:string; AMAL_AUTH_ORIGIN:string; CORS_ALLOWED_ORIGINS?:string }
 type User={id:string;displayName:string;roles:string[]};
-type Variables={user:User};
+type Variables={user:User;requestId:string};
 type CommunityEnv={Bindings:Env;Variables:Variables};
 type AccountView={id:string;displayName:string;status:string;roles:string[]};
 type CommunityPostRow={id:string;author_id:string;author_name:string;author_roles:string;kind:string;body:string;media_urls:string;status:string;created_at:number;updated_at:number;like_count:number;comment_count:number;liked:number};
@@ -12,7 +12,8 @@ type CommentRow={id:string;reply_to_id:string|null;author_id:string;author_name:
 const isAdmin=(roles:string[])=>roles.some(r=>["admin","super_admin"].includes(r));
 async function notify(db:D1Database,recipient:string,actor:string,type:string,postId:string,commentId:string|null,message:string){if(recipient===actor)return;await db.prepare("INSERT INTO community_notifications(id,user_id,actor_id,type,post_id,comment_id,message,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(ulid(),recipient,actor,type,postId,commentId,message,Date.now()).run();}
 const app=new Hono<CommunityEnv>();
-app.use("*",cors({origin:(origin: string,c:Context<CommunityEnv>)=>{const allowed=(c.env.CORS_ALLOWED_ORIGINS||"https://amal-core.pages.dev,https://amal-community.pages.dev").split(",").map((x: string)=>x.trim());return allowed.includes(origin)?origin:undefined;},allowMethods:["GET","POST","PATCH","DELETE","OPTIONS"],allowHeaders:["Content-Type","Authorization"],maxAge:86400}));
+app.use("*",async(c,next)=>{const supplied=c.req.header("X-Request-Id")?.trim()??"";const requestId=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(supplied)?supplied:crypto.randomUUID();c.set("requestId",requestId);c.header("X-Request-Id",requestId);await next();});
+app.use("*",cors({origin:(origin: string,c:Context<CommunityEnv>)=>{const allowed=(c.env.CORS_ALLOWED_ORIGINS||"https://amal-core.pages.dev,https://amal-community.pages.dev").split(",").map((x: string)=>x.trim());return allowed.includes(origin)?origin:undefined;},allowMethods:["GET","POST","PATCH","DELETE","OPTIONS"],allowHeaders:["Content-Type","Authorization","X-Request-Id"],exposeHeaders:["X-Request-Id"],maxAge:86400}));
 app.use("*",async(c,next)=>{c.header("X-Content-Type-Options","nosniff");c.header("Referrer-Policy","strict-origin-when-cross-origin");await next();});
 app.get("/health",c=>c.json({ok:true,service:"amal-community-backend"}));
 async function auth(c:Context<CommunityEnv>,next:Next){const token=c.req.header("Authorization")?.replace(/^Bearer\s+/i,"");if(!token)return c.json({message:"تسجيل الدخول مطلوب."},401);try{const r=await fetch(c.env.AMAL_AUTH_ORIGIN+"/api/v1/accounts/me",{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});if(!r.ok)return c.json({message:"الجلسة غير صالحة. سجّل الدخول مجدداً."},401);const a=await r.json() as AccountView;if(a.status!=="active"||!Array.isArray(a.roles)||!a.roles.length)return c.json({message:"الحساب غير نشط أو بلا صلاحية."},403);c.set("user",{id:a.id,displayName:a.displayName,roles:a.roles});await next();}catch{return c.json({message:"تعذر التحقق من حساب Amal حالياً."},503);}}
