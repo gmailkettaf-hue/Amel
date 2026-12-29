@@ -3,7 +3,7 @@ import { useCustomerFavorites } from "./useCustomerFavorites";
 import { useCustomerServiceActions } from "./useCustomerServiceActions";
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { View, Category, Artisan, RequestRow, Quote, Service, Review } from "./types";
+import type { View, Category, RequestRow, Service, Review } from "./types";
 import { useCustomerProfile } from "./useCustomerProfile";
 import { useCustomerNotifications } from "./useCustomerNotifications";
 import { useCustomerConversations } from "./useCustomerConversations";
