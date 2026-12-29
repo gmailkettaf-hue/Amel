@@ -159,7 +159,7 @@ export default function App() {
             </div>
             <div className="ad-copy">
               {sponsored[0] ? (
-                <a href={sponsored[0].destination_url} target="_blank" rel="noopener noreferrer" onClick={() => {
+                <a href={safeHttpUrl(sponsored[0].destination_url)} target="_blank" rel="noopener noreferrer" onClick={() => {
                   void api("/api/v1/advertising/events", {
                     method: "POST",
                     body: JSON.stringify({ trackingToken: sponsored[0].clickToken }),
