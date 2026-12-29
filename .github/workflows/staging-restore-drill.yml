@@ -1,7 +1,11 @@
 name: AMAL Staging Backup Restore Drill
 
 on:
-  # Creates and deletes remote D1 resources; manual dispatch only.
+  # Run after each successful main-branch Staging deployment and allow a manual main-branch rerun.
+  workflow_run:
+    workflows: ["AMAL Staging Deploy"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +17,7 @@ concurrency:
 
 jobs:
   restore-drill:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

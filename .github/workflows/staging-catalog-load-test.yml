@@ -1,7 +1,11 @@
 name: AMAL Staging Catalog D1 Load Test
 
 on:
-  # Load tests run only when explicitly requested.
+  # Read-only catalog load runs after each successful main-branch Staging deployment.
+  workflow_run:
+    workflows: ["AMAL Staging Deploy"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,13 +18,16 @@ concurrency:
 jobs:
   catalog-load:
     name: Staging catalog load (100 VUs, read-only)
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BASE_URL: https://amal-backend-staging.wissal-algeria.workers.dev
     steps:
-      - name: Checkout
+      - name: Checkout the exact Staging deployment commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up k6
         uses: grafana/setup-k6-action@v1

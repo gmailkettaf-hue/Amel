@@ -12,7 +12,13 @@ This is a staging-only verification of the enterprise workspace foundation and c
 - PR #127 merged: staging-only CORS allowlist entry for the Core preview alias.
 - Main contains the organization audit export endpoint, chain verification, nested work-order comment isolation tests and fail-closed production release checks.
 
-Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e68b` (runs 52496417972 and 52496417947). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
+Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e38aa2a80` (runs 52497482771 and 52497482794). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
+
+## Authentication configuration review
+
+- Core Pages preview and production both expose the same Google OAuth client ID. Production Worker has the matching `GOOGLE_CLIENT_ID`; Staging Worker did not. PR #140 adds that same public client ID to `apps/backend/wrangler.toml` for Staging. It is not live until the main-based Staging deployment succeeds, and a real Google account journey is still required.
+- Firebase Email/Password preflight passed, but no real account lifecycle test has been run.
+- Meta Developer inspection found apps `Amel` and `Amal Consumer Test`; both are in development mode, `public_profile` and `email` are rejected, and contact emails are not verified. The Core Pages project has no `VITE_FACEBOOK_APP_ID`; Production Worker has `FACEBOOK_APP_SECRET` but no matching app ID, while Staging has neither. Facebook sign-in remains blocked; no mismatched app secret was reused.
 
 ## D1 staging
 
@@ -29,6 +35,13 @@ Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e
 - Workflow smoke checks passed for Worker health, API root, anonymous auth rejection, invalid Firebase token rejection and Community auth delegation.
 - Firebase preflight accepted the configured public API key and confirmed Email/Password is enabled. This does not prove a real user's verification/reset/session lifecycle.
 - Community backend and D1 remain separate from the main Amal backend and D1.
+
+## Restore and transaction-test evidence
+
+- Staging disposable-D1 restore drill run [51447051974](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974) passed on 2026-12-23. Its workflow created a fresh encrypted backup, decrypted and checked SQLite integrity/foreign keys, restored into disposable EU D1 and verified it.
+- Production disposable-D1 restore drill run [51447324955](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955) passed on 2026-12-23. The restore job succeeded; the dependent `deploy-production` job was skipped. No Production deployment occurred.
+- These restore runs predate the current Staging migration 0046 state. Repeat Staging restore against the current snapshot before treating recovery readiness as current. The Production schema remains at migration 0040, but its latest restore evidence is still the 2026-12-23 snapshot.
+- Isolated transaction workflow [51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923) passed one 1-VU/1-iteration customer-to-artisan lifecycle with 19/19 checks. Recorded HTTP request p95 was 610 ms and end-to-end flow duration was 5.265 seconds. This is a functional smoke, not a concurrent load test or production SLO measurement.
 
 ## Seven-app Pages preview
 
@@ -52,14 +65,14 @@ Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e
 - Production Workers were not modified by the Staging workflow.
 - Core Pages `production_deployments_enabled` remains false; the latest main-branch Pages push was skipped with `production_deployments_disabled`.
 - The production release ledger remains `BLOCKED`; no production deployment was triggered.
-- R2 has not been enabled in the Cloudflare account, and no paid media or observability services were activated.
+- R2 has not been enabled. No paid media or observability service was activated. Free-plan observability is enabled only for the two Staging Workers and isolated loadtest Worker at 5% sampling; see `docs/operations/OBSERVABILITY-BASELINE-2026-12-29.md`.
 
 ## Remaining enterprise blockers
 
 1. End-to-end tenant isolation is not complete for existing marketplace profiles, requests, quotes, messages, notifications, search, exports, caches, media, outbox consumers and scheduled jobs.
 2. No live enterprise OIDC provider has been configured or tested; OIDC remains disabled by default.
 3. The D1 audit chain is not an independently immutable archive; separately controlled export and retention remain outstanding.
-4. SLOs, alerts, on-call ownership, incident runbooks and restore/rollback drills need operational evidence.
+4. SLOs, alert routing, on-call ownership, incident runbooks and restore/rollback drills need operational evidence. Free-tier Staging/loadtest telemetry is now enabled at 5% sampling, but no traffic baseline has yet been captured.
 5. Independent penetration/security review, real-device UAT, load/p95/p99 testing and qualified Algerian legal review remain outstanding.
 6. A dedicated real Firebase test account is still required to verify sign-in, email verification, password reset and session lifecycle.
 7. Main branch protection and mandatory production Environment approvals must be configured and verified in GitHub Settings.

@@ -31,9 +31,12 @@
       "status": "blocked",
       "evidence": [
         "https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245",
-        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/deployment-and-recovery-runbook.md"
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/deployment-and-recovery-runbook.md",
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/OBSERVABILITY-BASELINE-2026-12-29.md",
+        "https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974",
+        "https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955"
       ],
-      "note": "Staging deployment and encrypted backup exist. Restore drills, production rollback rehearsal, SLOs, Cloudflare logs/traces, external alerts and on-call ownership still require verified evidence."
+      "note": "Staging deployment and encrypted pre-deploy backup exist. Free-plan Workers logs/traces/issues are enabled only on Staging and isolated loadtest at 5% sampling with query-string redaction (500,000,000-byte daily account allowance; ingestion stops at the Free limit, seven-day retention, no overage billing); a 15-minute query returned no sampled events, so there is no workload baseline. Staging and Production disposable-D1 restore drills passed 2026-12-23 (runs 51447051974 and 51447324955; Production deploy job skipped), but current Staging migration 0046 needs a new restore drill and rollback rehearsal remains unverified. SLOs, alert delivery, Production telemetry and on-call ownership remain unverified. Isolated transaction workflow 51446802923 passed 19/19 functional checks at 1 VU/1 iteration; this is not a load or p95/p99 baseline."
     },
     "independent_security_and_legal_review": {
       "status": "blocked",
