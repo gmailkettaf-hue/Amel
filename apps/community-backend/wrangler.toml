@@ -37,6 +37,8 @@ database_id = "aca1f1f3-0f7e-4e94-a238-c92720be80ae"
 migrations_dir = "migrations"
 
 [env.staging.observability]
+enabled = true
+head_sampling_rate = 0.05
 redact_query_string = true
 
 [env.staging.observability.logs]
