@@ -134,8 +134,8 @@ export class AccountsService {
     now: number,
   ): Promise<string> {
     const id = await this.repository.recordRateLimitedAttempt({
-      phone,
-      ip: meta.ip,
+      phone: dimension === "phone" ? phone : "",
+      ip: dimension === "ip" ? meta.ip : "",
       action,
       dimension,
       limit,
