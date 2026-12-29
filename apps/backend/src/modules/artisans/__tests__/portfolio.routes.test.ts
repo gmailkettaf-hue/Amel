@@ -126,6 +126,10 @@ describe("Artisan portfolio routes", () => {
     expect(restored.status).toBe(200);
     const deleted = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "delete" });
     expect(deleted.status).toBe(200);
+    const deletedSecond = await send("/api/v1/admin/artisan-portfolio/comments/" + secondCommentId, "PATCH", adminToken, { action: "delete" });
+    expect(deletedSecond.status).toBe(200);
+    const remainingAfterDelete = (await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: unknown[] }).comments;
+    expect(remainingAfterDelete).toHaveLength(0);
     const audit = await env.DB.prepare("SELECT action FROM artisan_portfolio_moderation_audit WHERE comment_id=? ORDER BY created_at ASC").bind(commentId).all<{ action: string }>();
     expect(audit.results.map(x => x.action)).toEqual(["hide", "restore", "delete"]);
   });
