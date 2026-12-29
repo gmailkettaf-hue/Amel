@@ -6,7 +6,7 @@ export interface OrganizationInvoiceLineInput {
   lineTotal: number;
 }
 
-export async function insertOrganizationInvoice(
+export function organizationInvoiceStatements(
   db: D1Database,
   input: {
     id: string;
@@ -22,8 +22,8 @@ export async function insertOrganizationInvoice(
     now: number;
     lines: OrganizationInvoiceLineInput[];
   },
-) {
-  const statements = [
+): D1PreparedStatement[] {
+  return [
     db.prepare(`INSERT INTO organization_invoices
       (id,organization_id,invoice_number,status,currency,subtotal_minor,tax_basis_points,tax_minor,total_minor,due_at,issued_at,created_by,created_at,updated_at)
       VALUES(?,?,?,'draft',?,?,?,?,?,?,NULL,?,?,?)`)
@@ -34,5 +34,11 @@ export async function insertOrganizationInvoice(
       VALUES(?,?,?,?,?,?,?)`).bind(line.id,input.organizationId,input.id,line.description,
         line.quantityMilli,line.unitPriceMinor,line.lineTotal)),
   ];
-  await db.batch(statements);
+}
+
+export async function insertOrganizationInvoice(
+  db: D1Database,
+  input: Parameters<typeof organizationInvoiceStatements>[1],
+) {
+  await db.batch(organizationInvoiceStatements(db,input));
 }
