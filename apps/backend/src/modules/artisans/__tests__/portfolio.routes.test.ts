@@ -78,8 +78,15 @@ describe("Artisan portfolio routes", () => {
     const commentId = (await created.json() as { id: string }).id;
     const repeated = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "POST", customerToken, { body: "عمل ممتاز" });
     expect(repeated.status).toBe(409);
+    const secondComment = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "POST", secondCustomerToken, { body: "تعليق من زبون آخر" });
+    expect(secondComment.status).toBe(201);
+    const secondCommentId = (await secondComment.json() as { id: string }).id;
     const listed = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET");
-    expect((await listed.json() as { comments: Array<{ id: string }> }).comments.map(x => x.id)).toContain(commentId);
+    const listedComments = (await listed.json() as { comments: Array<{ id: string; display_name: string }> }).comments;
+    expect(listedComments).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id:commentId, display_name:"Portfolio Customer" }),
+      expect.objectContaining({ id:secondCommentId, display_name:"Second Customer" }),
+    ]));
     expect((await send("/api/v1/artisans/portfolio/comments/" + commentId, "DELETE", secondCustomerToken)).status).toBe(404);
     expect((await send("/api/v1/artisans/portfolio/comments/" + commentId, "DELETE", customerToken)).status).toBe(200);
     expect((await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).status).toBe(200);
@@ -102,8 +109,14 @@ describe("Artisan portfolio routes", () => {
   it("allows admins to hide, restore and delete comments with an audit trail", async () => {
     const created = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "POST", customerToken, { body: "تعليق للمراجعة" });
     const commentId = (await created.json() as { id: string }).id;
+    const secondCreated = await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "POST", secondCustomerToken, { body: "تعليق آخر للمراجعة" });
+    const secondCommentId = (await secondCreated.json() as { id: string }).id;
     const queue = await send("/api/v1/admin/artisan-portfolio/comments", "GET", adminToken);
-    expect((await queue.json() as { items: Array<{ id: string }> }).items.map(item => item.id)).toContain(commentId);
+    const queueItems = (await queue.json() as { items: Array<{ id: string; display_name:string }> }).items;
+    expect(queueItems).toEqual(expect.arrayContaining([
+      expect.objectContaining({id:commentId,display_name:"Portfolio Customer"}),
+      expect.objectContaining({id:secondCommentId,display_name:"Second Customer"}),
+    ]));
     const hidden = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "hide", reason: "محتوى مخالف" });
     expect(hidden.status).toBe(200);
     expect((await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: unknown[] }).comments).toHaveLength(0);
