@@ -89,6 +89,7 @@ describe("Artisan portfolio routes", () => {
     ]));
     expect((await send("/api/v1/artisans/portfolio/comments/" + commentId, "DELETE", secondCustomerToken)).status).toBe(404);
     expect((await send("/api/v1/artisans/portfolio/comments/" + commentId, "DELETE", customerToken)).status).toBe(200);
+    expect((await send("/api/v1/artisans/portfolio/comments/" + secondCommentId, "DELETE", secondCustomerToken)).status).toBe(200);
     expect((await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).status).toBe(200);
     expect((await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: unknown[] }).comments).toHaveLength(0);
   });
