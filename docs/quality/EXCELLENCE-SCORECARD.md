@@ -36,7 +36,7 @@
 - Staging D1 has migrations 0041–0046; Production D1 remains at 0040.
 - Core Pages preview `VITE_CORE_APP_URL` is aligned to `https://staging.amal-core.pages.dev/`.
 - Firebase preflight confirmed the public API key is accepted and Email/Password is enabled; this is not a substitute for a real verified-user journey.
-- Cloudflare account plan is Free with a 500,000,000-byte daily observability allowance. Staging and loadtest telemetry use 5% sampling, query-string redaction, persisted logs/traces, invocation logs disabled and real-time issue detection. Production telemetry remains disabled.
+- Cloudflare account plan is Free with a 500,000,000-byte daily observability allowance; Free stops ingesting at the limit and has seven-day retention, with no paid overage. Staging and loadtest telemetry use 5% sampling, query-string redaction, persisted logs/traces, invocation logs disabled and real-time issue detection. Production telemetry remains disabled.
 
 ## Release acceptance
 - [ ] Every critical path CP-01–CP-10 has success and negative tests.
