@@ -89,8 +89,8 @@ describe("MVP workflow routes", () => {
 
     await env.DB.batch([
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(outsiderId, Date.now()),
-      env.DB.prepare("INSERT INTO artisan_profiles(user_id,display_name,commune,approval_status,created_at,updated_at) VALUES(?,'Second Artisan','Sétif','approved',?,?)")
-        .bind(outsiderId, Date.now(), Date.now()),
+      env.DB.prepare("UPDATE artisan_profiles SET display_name='Second Artisan',commune='Sétif',approval_status='approved' WHERE user_id=?")
+        .bind(outsiderId),
     ]);
     const secondArtisanToken = await token(outsiderId, ["artisan"]);
     const secondQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4700, estimatedDays: 4 }, secondArtisanToken, ulid());
