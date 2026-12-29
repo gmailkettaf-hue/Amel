@@ -92,10 +92,10 @@ jobs:
           fi
 
           BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health" | tee "$RUNNER_TEMP/amal-health.json"
+          curl --fail --silent --show-error --retry 10 --retry-delay 10 --retry-max-time 300 --retry-all-errors "$BASE_URL/health" --output "$RUNNER_TEMP/amal-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
 
-          curl --fail --silent --show-error "$BASE_URL/api/v1" | tee "$RUNNER_TEMP/amal-api-root.json"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-max-time 90 --retry-all-errors "$BASE_URL/api/v1" --output "$RUNNER_TEMP/amal-api-root.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.name!=="AMAL API"||x.version!=="v1")process.exit(1)' "$RUNNER_TEMP/amal-api-root.json"
 
           ME_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-me.json" -w '%{http_code}' "$BASE_URL/api/v1/accounts/me")"
@@ -132,7 +132,7 @@ jobs:
           pnpm --filter @amal/community-backend exec wrangler deploy --env staging
 
           COMMUNITY_URL="https://amal-community-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$COMMUNITY_URL/health" | tee "$RUNNER_TEMP/amal-community-health.json"
+          curl --fail --silent --show-error --retry 10 --retry-delay 10 --retry-max-time 300 --retry-all-errors "$COMMUNITY_URL/health" --output "$RUNNER_TEMP/amal-community-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-community-backend")process.exit(1)' "$RUNNER_TEMP/amal-community-health.json"
 
           COMMUNITY_AUTH_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-community-auth.json" -w '%{http_code}' -H 'Authorization: Bearer invalid-staging-token' "$COMMUNITY_URL/api/v1/community/feed")"
