@@ -5,7 +5,8 @@ import { ConflictError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
-import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "./audit";
+import { verifyOrganizationAuditChain } from "./services/organization-audit.service";
+import { createOrganizationWithOwner } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
 
 const createOrganizationSchema = z.object({
@@ -20,27 +21,14 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       const input = c.get("validatedInput") as z.infer<typeof createOrganizationSchema>;
       const id = ulid(), now = Date.now(), actor = c.get("auth").userId;
       try {
-        await c.env.DB.batch([
-          c.env.DB.prepare("INSERT INTO organizations(id,slug,name,status,created_by,created_at,updated_at) VALUES(?,?,?,'active',?,?,?)")
-            .bind(id,input.slug,input.name,actor,now,now),
-          c.env.DB.prepare("INSERT INTO organization_memberships(organization_id,user_id,role,status,invited_by,created_at,updated_at) VALUES(?,?,'owner','active',?,?,?)")
-            .bind(id,actor,actor,now,now),
-        ]);
-      } catch (error) {
-        if (/UNIQUE constraint failed: organizations\.slug/i.test(error instanceof Error ? error.message : String(error))) {
-          throw new ConflictError("Organization slug is already in use");
-        }
-        throw error;
-      }
-      try {
-        await appendOrganizationAuditEvent(c.env.DB, {
-          organizationId:id, actorUserId:actor, action:"organization.created",
-          targetType:"organization", targetId:id, requestId:c.req.header("CF-Ray") ?? null,
-          payload:{ name:input.name, slug:input.slug },
+        await createOrganizationWithOwner(c.env.DB, {
+          id, name:input.name, slug:input.slug, actorUserId:actor, now,
+          requestId:c.req.header("CF-Ray") ?? null,
         });
       } catch (error) {
-        // Do not leave a newly-created tenant without its mandatory creation audit event.
-        await c.env.DB.prepare("DELETE FROM organizations WHERE id=?").bind(id).run();
+        if (/UNIQUE constraint failed: organizations\\.slug/i.test(error instanceof Error ? error.message : String(error))) {
+          throw new ConflictError("Organization slug is already in use");
+        }
         throw error;
       }
       return c.json({ id, name:input.name, slug:input.slug, role:"owner" },201);
