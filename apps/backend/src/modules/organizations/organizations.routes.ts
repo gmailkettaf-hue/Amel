@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
-import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../accounts/services/crypto";
+import { createOpaqueToken, hashOpaqueToken } from "../accounts/services/crypto";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "./services/organization-audit.service";
-import { createOrganizationWithOwner } from "./services/organizations.service";
+import { createOrganizationWithOwner, transferOrganizationOwnership } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
 import { createOidcAuthorization, decryptOidcSecret, encryptOidcSecret, exchangeAndVerifyOidcCode, validateOidcIssuer, type OidcProviderRecord } from "./services/oidc.service";
 
@@ -450,27 +450,13 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (!target || target.status !== "active") throw new NotFoundError("Active organization member not found");
       if (target.role === "owner") throw new ConflictError("Target user is already an owner");
       const now = Date.now();
-      await c.env.DB.batch([
-        c.env.DB.prepare("UPDATE organization_memberships SET role='admin',updated_at=? WHERE organization_id=? AND user_id=? AND role='owner'")
-          .bind(now,organizationId,actor),
-        c.env.DB.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=? AND status='active'")
-          .bind(now,organizationId,targetUserId),
-      ]);
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId, actorUserId:actor, action:"organization.owner.transferred",
-          targetType:"membership", targetId:targetUserId, requestId:c.req.header("CF-Ray") ?? null,
-          payload:{ previousOwnerId:actor, newOwnerId:targetUserId },
-        });
-      } catch (error) {
-        await c.env.DB.batch([
-          c.env.DB.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=?")
-            .bind(Date.now(),organizationId,actor),
-          c.env.DB.prepare("UPDATE organization_memberships SET role=?,updated_at=? WHERE organization_id=? AND user_id=?")
-            .bind(target.role,Date.now(),organizationId,targetUserId),
-        ]);
-        throw error;
-      }
+      await transferOrganizationOwnership(c.env.DB, {
+        organizationId,
+        previousOwnerId: actor,
+        newOwnerId: targetUserId,
+        previousTargetRole: target.role,
+        requestId: c.req.header("CF-Ray") ?? null,
+      });
       return c.json({ organizationId, previousOwnerId:actor, ownerId:targetUserId });
     });
 
