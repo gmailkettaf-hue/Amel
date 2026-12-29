@@ -28,7 +28,7 @@ class ApiRequestTimeoutError extends Error {
   }
 }
 
-async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = API_REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   const callerSignal = init.signal;
   const abortFromCaller = () => controller.abort(callerSignal?.reason);
@@ -39,7 +39,7 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   const timeoutId = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, API_REQUEST_TIMEOUT_MS);
+  }, timeoutMs);
 
   try {
     return await fetch(input, { ...init, signal: controller.signal });
@@ -52,9 +52,9 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   }
 }
 
-async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = API_REQUEST_TIMEOUT_MS): Promise<Response> {
   try {
-    return await fetchWithTimeout(input, init);
+    return await fetchWithTimeout(input, init, timeoutMs);
   } catch (error) {
     if (init.signal?.aborted) throw error;
     if (error instanceof ApiRequestTimeoutError) {
@@ -163,6 +163,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   headers.set("Accept", "application/json");
   if (!headers.has("X-Request-Id")) headers.set("X-Request-Id", createRequestId());
   const method = (init.method ?? "GET").toUpperCase();
+  const requestTimeoutMs = method === "POST" && path.endsWith("/api/v1/reels/uploads") ? 300_000 : API_REQUEST_TIMEOUT_MS;
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
     headers.set("Idempotency-Key", createIdempotencyKey());
   }
@@ -171,13 +172,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response = await fetchApiResponse(
     /^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`,
     { ...init, headers },
+    requestTimeoutMs,
   );
   if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
     const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
+        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers }, requestTimeoutMs);
       }
   }
   if (sessionVersion !== expectedSessionVersion) {

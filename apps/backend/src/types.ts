@@ -9,10 +9,7 @@ export interface Env {
   OWNER_BOOTSTRAP_EMAIL?: string;
   // Explicit development-only bypass. It is honored only when APP_ENV is staging.
   STAGING_OTP_BYPASS?: string;
-  MUX_TOKEN_ID?: string;
-  MUX_TOKEN_SECRET?: string;
-  // Provider activation is denied unless a superseding media decision explicitly enables it.
-  MUX_UPLOADS_ENABLED?: string;
+  MEDIA_BUCKET?: R2Bucket;
   CORS_ALLOWED_ORIGINS?: string;
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_API_KEY?: string;

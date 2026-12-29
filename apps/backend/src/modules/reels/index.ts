@@ -19,7 +19,7 @@ export { ReelsRepository } from "./repositories/reels.repository";
 export type { ReelRow, ReelPublisherType, CreateReelRecord } from "./repositories/reels.repository";
 
 export { registerReelsRoutes } from "./reels.routes";
-export { registerMuxReelsRoutes } from "./mux.routes";
+export { registerR2ReelsRoutes } from "./r2.routes";
 
 
 export async function getReelsMetrics(db: D1Database) {

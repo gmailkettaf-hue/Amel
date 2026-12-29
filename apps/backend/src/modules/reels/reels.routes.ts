@@ -55,7 +55,7 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";
   if(publisherType==="artisan"&&!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
   const v=c.get("validatedInput") as ReelDraftInput;
-  const media = await c.env.DB.prepare("SELECT id FROM media_assets WHERE id=? AND owner_id=? AND status='ready' LIMIT 1").bind(v.mediaAssetId,a.user.id).first<{id:string}>();
+  const media = await c.env.DB.prepare("SELECT id FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(v.mediaAssetId,a.user.id).first<{id:string}>();
   if(!media)throw new ForbiddenError("A completed video upload owned by this account is required");
   return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
  });
@@ -64,13 +64,23 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   await activeAccount(c);
   const id=reelId(c),r=await ensureOwner(c,id);
   if(r.publication_state!=="draft"&&r.publication_state!=="processing")throw new ConflictError("Reel is not eligible for review");
-  const media=await c.env.DB.prepare("SELECT id FROM media_assets WHERE id=? AND owner_id=? AND status='ready' LIMIT 1").bind(r.media_asset_id,c.get("auth").userId).first<{id:string}>();
+  const media=await c.env.DB.prepare("SELECT id FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(r.media_asset_id,c.get("auth").userId).first<{id:string}>();
   if(!media)throw new ConflictError("A completed video upload is required before review");
   if(r.publication_state==="draft")await service(c).submitDraftForReview(id);
   else await service(c).transitionPublication(id,"processing","pending_review");
   return c.json({id,state:"pending_review"});
  });
- app.delete("/api/v1/reels/:id",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
+ app.delete("/api/v1/reels/:id",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);
+  await service(c).transitionPublication(id,r.publication_state,"deleted");
+  const media=await c.env.DB.prepare("SELECT object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND status='ready'").bind(r.media_asset_id,c.get("auth").userId).first<{object_key:string}>();
+  const shared=await c.env.DB.prepare("SELECT 1 AS found FROM reels WHERE media_asset_id=? AND id!=? AND publication_state!='deleted' LIMIT 1").bind(r.media_asset_id,id).first<{found:number}>();
+  if(media&&!shared&&c.env.MEDIA_BUCKET){
+    await c.env.MEDIA_BUCKET.delete(media.object_key);
+    await c.env.DB.prepare("UPDATE r2_media_assets SET status='deleted',updated_at=? WHERE id=?").bind(Date.now(),r.media_asset_id).run();
+  }
+  return c.body(null,204);
+ });
  app.post("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");const changed=await service(c).like(id,c.get("auth").userId);return c.json({liked:true,changed});});
  app.delete("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
  app.post("/api/v1/reels/:id/view",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});

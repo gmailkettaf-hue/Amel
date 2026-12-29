@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import { app } from "../../../index";
@@ -63,14 +63,14 @@ describe("Reels HTTP routes", () => {
       env.DB.prepare("INSERT OR IGNORE INTO artisan_profiles(user_id,display_name,commune,created_at,updated_at) VALUES(?,'Reels Artisan','سطيف',?,?)").bind(artisanId, now, now),
       env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved',is_available=1 WHERE user_id=?").bind(artisanId),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'admin',?)").bind(adminId, now),
-      env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'ready',?,?)")
-        .bind(publishedMediaId, artisanId, ulid(), now, now),
-      env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'ready',?,?)")
-        .bind(secondMediaId, artisanId, ulid(), now, now),
-      env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'ready',?,?)")
-        .bind(draftMediaId, artisanId, ulid(), now, now),
-      env.DB.prepare("INSERT INTO media_assets(id,owner_id,provider,provider_upload_id,status,created_at,updated_at) VALUES(?,?,'mux',?,'waiting',?,?)")
-        .bind(waitingMediaId, artisanId, ulid(), now, now),
+      env.DB.prepare("INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at) VALUES(?,?,'reel_video',?,'video/mp4',100,'ready',?,?)")
+        .bind(publishedMediaId, artisanId, `test/reels/${publishedMediaId}.mp4`, now, now),
+      env.DB.prepare("INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at) VALUES(?,?,'reel_video',?,'video/mp4',100,'ready',?,?)")
+        .bind(secondMediaId, artisanId, `test/reels/${secondMediaId}.mp4`, now, now),
+      env.DB.prepare("INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at) VALUES(?,?,'reel_video',?,'video/mp4',100,'ready',?,?)")
+        .bind(draftMediaId, artisanId, `test/reels/${draftMediaId}.mp4`, now, now),
+      env.DB.prepare("INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at) VALUES(?,?,'reel_video',?,'video/mp4',100,'uploading',?,?)")
+        .bind(waitingMediaId, artisanId, `test/reels/${waitingMediaId}.mp4`, now, now),
       env.DB.prepare("INSERT INTO reels(id,publisher_type,publisher_id,created_by,media_asset_id,caption,publication_state,distribution_state,is_free,is_active,published_at,created_at,updated_at) VALUES(?,'artisan',?,?,?,'Public Reel','published','active',0,1,?,?,?)")
         .bind(publishedReelId, artisanId, artisanId, publishedMediaId, now, now, now),
       env.DB.prepare("INSERT INTO reels(id,publisher_type,publisher_id,created_by,media_asset_id,caption,publication_state,distribution_state,is_free,is_active,published_at,created_at,updated_at) VALUES(?,'artisan',?,?,?,'Second Reel','published','active',0,1,?,?,?)")
@@ -170,14 +170,60 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/" + draftId, "DELETE", artisanToken)).status).toBe(204);
   });
 
-  it("keeps Mux upload endpoints fail-closed until media uploads are enabled", async () => {
-    const disabledUpload = await send("/api/v1/reels/uploads", "POST", artisanToken);
-    expect(disabledUpload.status).toBe(503);
-    const enabledWithoutCredentials: Env = { ...workerEnv, MUX_UPLOADS_ENABLED: "true" };
-    expect((await send("/api/v1/reels/uploads", "POST", artisanToken, undefined, enabledWithoutCredentials)).status).toBe(503);
-    const enabledWithCredentials: Env = { ...workerEnv, MUX_UPLOADS_ENABLED: "true", MUX_TOKEN_ID: "test-id", MUX_TOKEN_SECRET: "test-secret" };
-    expect((await get("/api/v1/reels/uploads/" + publishedMediaId + "/status", artisanToken, enabledWithCredentials)).status).toBe(200);
-    expect((await get("/api/v1/reels/uploads/" + waitingMediaId + "/status", artisanToken, enabledWithoutCredentials)).status).toBe(503);
-    expect((await get("/api/v1/reels/uploads/" + ulid() + "/status", artisanToken, enabledWithCredentials)).status).toBe(404);
+  it("uploads MP4 bytes to private R2 and serves them only after Reel publication", async () => {
+    const stored = new Map<string, Uint8Array>();
+    const bucket = {
+      put: vi.fn(async (key: string, value: ReadableStream<Uint8Array>) => {
+        stored.set(key, new Uint8Array(await new Response(value).arrayBuffer()));
+        return { size: stored.get(key)?.byteLength ?? 0 } as R2Object;
+      }),
+      delete: vi.fn(async (key: string) => { stored.delete(key); }),
+      get: vi.fn(async (key: string) => {
+        const bytes = stored.get(key);
+        if (!bytes) return null;
+        return {
+          body: new Response(bytes.buffer as ArrayBuffer).body!,
+          size: bytes.byteLength,
+          range: undefined,
+          httpEtag: '"r2-test-etag"',
+          writeHttpMetadata(headers: Headers) { headers.set("Content-Type", "video/mp4"); },
+        } as unknown as R2ObjectBody;
+      }),
+      head: vi.fn(async () => null),
+    } as unknown as R2Bucket;
+    const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
+    const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+    const uploaded = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
+      body: bytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(uploaded.status).toBe(201);
+    const asset = await uploaded.json() as { mediaAssetId: string; status: string };
+    expect(asset.status).toBe("ready");
+    expect(bucket.put).toHaveBeenCalledTimes(1);
+
+    const hiddenBeforePublish = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
+    expect(hiddenBeforePublish.status).toBe(404);
+    const draft = await send("/api/v1/reels/drafts", "POST", adminToken, { mediaAssetId: asset.mediaAssetId, caption: "R2 test" }, r2Env);
+    expect(draft.status).toBe(201);
+    const reelId = (await draft.json() as { id: string }).id;
+    expect((await send("/api/v1/reels/" + reelId + "/submit", "POST", adminToken, {}, r2Env)).status).toBe(200);
+    expect((await send("/api/v1/admin/reels/" + reelId + "/review", "PATCH", adminToken, { decision: "approve" }, r2Env)).status).toBe(200);
+    const media = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
+    expect(media.status).toBe(200);
+    expect(media.headers.get("Content-Type")).toBe("video/mp4");
+    expect(new Uint8Array(await media.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("keeps R2 uploads fail-closed when the environment has no bucket binding", async () => {
+    const upload = await send("/api/v1/reels/uploads", "POST", artisanToken);
+    expect(upload.status).toBe(503);
+    const ready = await get("/api/v1/reels/uploads/" + publishedMediaId + "/status", artisanToken);
+    expect(ready.status).toBe(200);
+    expect((await ready.json() as { status: string }).status).toBe("ready");
+    const waiting = await get("/api/v1/reels/uploads/" + waitingMediaId + "/status", artisanToken);
+    expect((await waiting.json() as { status: string }).status).toBe("uploading");
+    expect((await get("/api/v1/reels/uploads/" + ulid() + "/status", artisanToken)).status).toBe(404);
   });
 });
