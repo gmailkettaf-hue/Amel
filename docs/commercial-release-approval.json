@@ -41,9 +41,10 @@
     "independent_security_and_legal_review": {
       "status": "blocked",
       "evidence": [
-        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md"
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md",
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/security/INDEPENDENT-ASSESSMENT-SCOPE.md"
       ],
-      "note": "No independent penetration/security test or qualified Algerian legal/privacy/e-commerce sign-off exists. A source-linked counsel preparation checklist has been added at docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md, covering Law 18-07 as amended by 25-11, Law 18-05, ANPDP, vendor transfers and required written legal decisions. This preparation is not an independent review and does not close the gate."
+      "note": "No independent penetration/security test or qualified Algerian legal/privacy/e-commerce sign-off exists. A source-linked counsel preparation checklist has been added at docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md, covering Law 18-07 as amended by 25-11, Law 18-05, ANPDP, vendor transfers and required written legal decisions. This preparation is not an independent review and does not close the gate. An independent Staging assessment scope is also prepared at docs/security/INDEPENDENT-ASSESSMENT-SCOPE.md; an assessor, signed report and retest are still required."
     },
     "firebase_live_auth": {
       "status": "blocked",
