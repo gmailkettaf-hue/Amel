@@ -564,7 +564,7 @@ export function EmailPasswordLogin(props: {
   );
 }
 
-export type AmalAppId = "core" | "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
+export type AmalAppId = "core" | "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
 type AmalAppNavigationProps = {
   currentApp: AmalAppId;
   roles: string[];
@@ -577,6 +577,7 @@ const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string 
   { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
   { id: "customer", title: "الزبائن", href: configuredAppUrl("customer/"), icon: "⌕", role: "customer" },
   { id: "artisan", title: "الحرفي", href: configuredAppUrl("artisan/"), icon: "⌑", role: "artisan" },
+  { id: "organization", title: "المؤسسات", href: configuredAppUrl("organization/"), icon: "▦" },
   { id: "reels", title: "Reels", href: configuredAppUrl("reels/"), icon: "▶" },
   { id: "community", title: "المنشورات", href: configuredAppUrl("community/"), icon: "▤" },
   { id: "advertising", title: "الإعلانات", href: configuredAppUrl("advertising/"), icon: "◈" },
