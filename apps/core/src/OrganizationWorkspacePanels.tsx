@@ -9,6 +9,7 @@ const priorityLabels:Record<string,string>={low:"منخفضة",normal:"عادي�
 
 export function OrganizationMembersPanel({workspace}:{workspace:Workspace}) {
   const {selected,members,memberEmail,setMemberEmail,memberRole,setMemberRole,busy,addMember}=workspace;
+  if(!selected)return null;
   return (
     <section className="org-panel">
                   <div className="org-panel-heading"><div><span className="org-section-label">إدارة الفريق</span><h3>أعضاء المؤسسة</h3></div><span>{members.length} عضو</span></div>
@@ -28,6 +29,7 @@ export function OrganizationMembersPanel({workspace}:{workspace:Workspace}) {
 
 export function OrganizationWorkOrdersPanel({workspace}:{workspace:Workspace}) {
   const {selected,workOrders,workTitle,setWorkTitle,workDescription,setWorkDescription,workPriority,setWorkPriority,busy,createWorkOrder,updateWorkOrderStatus}=workspace;
+  if(!selected)return null;
   return (
     <section className="org-panel">
                   <div className="org-panel-heading"><div><span className="org-section-label">التنفيذ والمتابعة</span><h3>أوامر العمل</h3></div><span>{workOrders.length} أمر</span></div>
@@ -52,6 +54,7 @@ export function OrganizationWorkOrdersPanel({workspace}:{workspace:Workspace}) {
 
 export function OrganizationInvoicesPanel({workspace}:{workspace:Workspace}) {
   const {selected,invoices,invoiceDescription,setInvoiceDescription,invoiceAmount,setInvoiceAmount,invoiceCurrency,setInvoiceCurrency,busy,createInvoice,updateInvoiceStatus}=workspace;
+  if(!selected)return null;
   const money = formatOrganizationMoney;
   return (
     <section className="org-panel">
