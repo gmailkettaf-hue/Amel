@@ -71,6 +71,11 @@
     "../admin/src/screens/AdminNotificationsScreen.tsx",
     "../artisan/src/screens/ArtisanRequestsScreen.tsx",
     "../artisan/src/screens/ArtisanNotificationsScreen.tsx",
-    "../admin/src/screens/AdminUsersScreen.tsx"
+    "../admin/src/screens/AdminUsersScreen.tsx",
+    "../customer/src/useCustomerProfile.ts",
+    "../reels/src/useReelsComments.ts",
+    "../reels/src/useReelsEngagement.ts",
+    "../reels/src/useReelsFeed.ts",
+    "../reels/src/useReelsLibrary.ts"
   ]
 }
