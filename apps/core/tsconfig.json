@@ -28,6 +28,7 @@
     "vite.config.ts",
     "../customer/src/App.tsx",
     "../customer/src/useCustomerDashboard.tsx",
+    "../customer/src/useCustomerNotifications.ts",
     "../customer/src/screens/CustomerDashboardView.tsx",
     "../customer/src/components/CustomerArtisanCard.tsx",
     "../customer/src/ArtisanProfilePage.tsx",
