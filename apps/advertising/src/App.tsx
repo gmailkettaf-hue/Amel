@@ -96,7 +96,7 @@ export default function App() {
   }, [isAdmin, loadReviewQueue, loadReports]);
 
   useEffect(() => {
-    void restoreSession().then(current => { if (current) setSession(current); }).catch(() => undefined);
+    void restoreSession().then(current => { if (current) setSession(current); }).catch(cause => { if (!isStaleSessionRequest(cause)) setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة."); });
   }, []);
   useEffect(() => { if (session) void loadWorkspace(); }, [session, loadWorkspace]);
 

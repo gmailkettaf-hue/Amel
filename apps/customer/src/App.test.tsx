@@ -210,6 +210,7 @@ vi.mocked(api).mockImplementation(async p=>String(p).includes("/catalog/categori
 render(<App/>);
 expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();
 expect(screen.getByText("سجّل الدخول بحساب زبون لتتمكن من إرسال طلب خدمة ومتابعته.")).toBeTruthy();
+expect(screen.getByText("expired")).toBeTruthy();
 });
 it("covers empty customer dashboard states",async()=>{
 const u=userEvent.setup();
