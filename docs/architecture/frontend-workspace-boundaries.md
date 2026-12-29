@@ -1,0 +1,29 @@
+# Frontend workspace boundaries
+
+This repository uses independent Vite workspaces with a shared Core entry point.
+
+## Application ownership
+
+- `apps/core`: authentication/session restoration, workspace routing, app discovery, and sponsored inventory. `useCoreApp` owns state and server-facing actions; `core-routing` owns path-to-workspace resolution.
+- `apps/customer`: customer dashboard state stays in `useCustomerDashboard`. The dashboard view composes focused home, discovery, request, communication, and account sections.
+- `apps/artisan`: artisan dashboard state stays in `useArtisanDashboard`; portfolio, requests, and notifications are separate screens.
+- `apps/admin`: admin state is composed from focused catalog, moderation, artisan-management, account, advertising, and notification hooks. Dashboard sections are separate components.
+- `apps/reels`: `useReelsDashboard` owns feed pagination, engagement, comments, uploads, and library actions; `App` composes the feed and library UI.
+- `apps/advertising` and `apps/community`: standalone workspaces with their own API and UI boundaries.
+- `apps/backend`: domain modules own their routes, services, and repositories; cross-module imports must use public module entry points.
+
+## Change rules
+
+1. Keep UI composition separate from data fetching, mutation, and session lifecycle.
+2. Keep each screen/section focused on one user task.
+3. Preserve API contracts, role enforcement on the server, and existing route URLs during frontend refactors.
+4. Prefer existing shared packages; do not add runtime dependencies for structural refactors.
+5. Keep media and large user assets out of JavaScript bundles; load them through existing public/media paths and lazy UI boundaries.
+6. Add focused tests for extracted state/action hooks and retain app-level integration coverage.
+7. Keep the Core TypeScript project file list synchronized with source files imported across workspace boundaries.
+
+This document describes current module boundaries; it is not a claim that every frontend file has reached its final target size.
+
+## Verification
+
+Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` from the repository root before merging a structural refactor. The GitHub Actions workflow remains the authoritative full verification, including end-to-end tests and bundle budgets.
