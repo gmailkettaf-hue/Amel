@@ -15,7 +15,7 @@ import {
   type RefreshInput,
   type SocialNonceInput,
 } from "./schema";
-import { requireUlidParam, validateInput } from "../../http";
+import { authRateLimitMiddleware, requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "./auth.guard";
 import { AccountsService } from "./services/accounts.service";
@@ -44,26 +44,27 @@ function userIdParam(context: Context<AppEnv>): string {
 
 export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   const base = "/api/v1/accounts";
+  const authRateLimit = authRateLimitMiddleware();
 
-  app.post(`${base}/login`, validateInput(loginSchema), async context => {
+  app.post(`${base}/login`, authRateLimit, validateInput(loginSchema), async context => {
     const input = context.get("validatedInput") as LoginInput;
     return context.json(await service(context).login(input, requestMeta(context)), 200);
   });
 
-  app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
+  app.post(`${base}/social/nonce`, authRateLimit, validateInput(socialNonceSchema), async context => {
     const input = context.get("validatedInput") as SocialNonceInput;
     const challenge = await new SocialAuthService(context.env.DB, context.env).issueChallenge(input.provider, requestMeta(context));
     return context.json(challenge, 201);
   });
 
-  app.post(`${base}/social`, validateInput(socialAuthSchema), async context => {
+  app.post(`${base}/social`, authRateLimit, validateInput(socialAuthSchema), async context => {
     const input = context.get("validatedInput") as SocialAuthInput;
     const result = await new SocialAuthService(context.env.DB, context.env)
       .authenticateWithChallenge(input, requestMeta(context));
     return context.json(result, 200);
   });
 
-  app.post(`${base}/firebase/session`, async context => {
+  app.post(`${base}/firebase/session`, authRateLimit, async context => {
     let body: { idToken?: unknown };
     try { body = await context.req.json() as { idToken?: unknown }; }
     catch { return context.json({ message: "Invalid request body" }, 400); }
@@ -104,7 +105,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     return context.json({ code, expiresAt: now + 60_000 }, 201);
   });
 
-  app.post(`${base}/handoff/exchange`, async context => {
+  app.post(`${base}/handoff/exchange`, authRateLimit, async context => {
     let body: { code?: unknown };
     try { body = await context.req.json() as { code?: unknown }; }
     catch { return context.json({ message: "Invalid request body" }, 400); }
@@ -145,7 +146,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     }, 200);
   });
 
-  app.post(`${base}/refresh`, validateInput(refreshSchema), async context => {
+  app.post(`${base}/refresh`, authRateLimit, validateInput(refreshSchema), async context => {
     const input = context.get("validatedInput") as RefreshInput;
     return context.json(await service(context).refresh(input.refreshToken, requestMeta(context)), 200);
   });
