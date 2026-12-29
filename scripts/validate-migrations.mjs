@@ -10,7 +10,7 @@ for (const name of readdirSync(migrationsDir).filter(value => /^004[1-9]_.*\.sql
   if (/\bDROP\s+(?:TABLE|COLUMN|INDEX)\b|\bALTER\s+TABLE\b[\s\S]*?\bDROP\s+COLUMN\b/i.test(sql)) {
     failures.push(name + ": new migrations must be additive; use expand-then-contract");
   }
-  const docName = name.replace(/^([0-9]+)_(.*)\.sql$/, (_, version, slug) => version + "-" + slug + ".md");
+  const docName = name.replace(/^([0-9]+)_(.*)\.sql$/, (_, version, slug) => version + "-" + slug.replaceAll("_", "-") + ".md");
   if (!existsSync(join(docsDir, docName))) failures.push(name + ": missing rollback documentation docs/migrations/" + docName);
 }
 if (failures.length) {
