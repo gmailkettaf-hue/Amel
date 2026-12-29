@@ -16,6 +16,9 @@ export interface Env {
   CORS_ALLOWED_ORIGINS?: string;
   PADDLE_WEBHOOK_SECRET?: string;
   PADDLE_API_KEY?: string;
+  PADDLE_API_BASE_URL?: string;
+  PADDLE_PROFESSIONAL_PRICE_ID?: string;
+  PADDLE_PREMIUM_PRICE_ID?: string;
   GOOGLE_CLIENT_ID?: string;
   FIREBASE_PROJECT_ID?: string;
   FIREBASE_WEB_API_KEY?: string;
