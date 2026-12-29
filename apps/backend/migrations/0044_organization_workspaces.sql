@@ -72,7 +72,7 @@ CREATE INDEX IF NOT EXISTS idx_org_invoice_lines_tenant_invoice
 
 CREATE TRIGGER IF NOT EXISTS trg_org_invoice_issued_immutable
 BEFORE UPDATE ON organization_invoices
-WHEN OLD.status = 'issued' AND (
+WHEN OLD.status IN ('issued','void') AND (
   NEW.invoice_number <> OLD.invoice_number OR NEW.currency <> OLD.currency OR
   NEW.subtotal_minor <> OLD.subtotal_minor OR NEW.tax_basis_points <> OLD.tax_basis_points OR
   NEW.tax_minor <> OLD.tax_minor OR NEW.total_minor <> OLD.total_minor
@@ -83,7 +83,7 @@ END;
 CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_issued_immutable
 BEFORE INSERT ON organization_invoice_lines
 WHEN EXISTS (SELECT 1 FROM organization_invoices i
-  WHERE i.organization_id=NEW.organization_id AND i.id=NEW.invoice_id AND i.status='issued')
+  WHERE i.organization_id=NEW.organization_id AND i.id=NEW.invoice_id AND i.status IN ('issued','void'))
 BEGIN
   SELECT RAISE(ABORT, 'issued invoice lines are immutable');
 END;
@@ -111,4 +111,17 @@ WHEN NOT (
 )
 BEGIN
   SELECT RAISE(ABORT, 'invalid organization invoice status transition');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_issued_at_immutable
+BEFORE UPDATE ON organization_invoices
+WHEN OLD.status IN ('issued','void') AND NEW.issued_at IS NOT OLD.issued_at
+BEGIN
+  SELECT RAISE(ABORT, 'issued invoice timestamp is immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_no_delete_final
+BEFORE DELETE ON organization_invoices
+WHEN OLD.status IN ('issued','void')
+BEGIN
+  SELECT RAISE(ABORT, 'finalized invoices cannot be deleted');
 END;
