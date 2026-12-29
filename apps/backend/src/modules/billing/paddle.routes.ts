@@ -193,10 +193,18 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
   } catch {
     return c.json({ error: "Paddle API base URL is invalid" }, 503);
   }
+  const expectedHost = c.env.APP_ENV === "staging"
+    ? "sandbox-api.paddle.com"
+    : c.env.APP_ENV === "production"
+      ? "api.paddle.com"
+      : null;
   if (apiBase.protocol !== "https:" ||
       !["api.paddle.com", "sandbox-api.paddle.com"].includes(apiBase.hostname) ||
+      (expectedHost !== null && apiBase.hostname !== expectedHost) ||
+      apiBase.username !== "" || apiBase.password !== "" ||
+      apiBase.search !== "" || apiBase.hash !== "" ||
       (apiBase.pathname !== "/" && apiBase.pathname !== "")) {
-    return c.json({ error: "Paddle API base URL is not an approved endpoint" }, 503);
+    return c.json({ error: "Paddle API base URL is not approved for this environment" }, 503);
   }
 
   const idempotencyKey = c.req.header("Idempotency-Key")?.trim() ?? "";
