@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, AmalAppNavigation, AmalHammerMark, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
+import { api, AmalAppNavigation, AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, restoreSession, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 import UnifiedWorkspace, { type WorkspaceAppId } from "./UnifiedWorkspace";
@@ -185,7 +185,7 @@ export default function App() {
       <main className="amal-home amal-workspace-home" dir="rtl">
         <header className="amal-unified-header">
           <a className="amal-unified-brand" href="/" onClick={(event) => { event.preventDefault(); navigateToWorkspace(null); }}>
-            <span className="amal-unified-mark"><AmalHammerMark size={23} /></span>
+            <span className="amal-unified-mark"><AmalBrandMark size={23} /></span>
             <span>أمال</span>
           </a>
           <span className="amal-unified-caption">منصة واحدة · تجربة متصلة</span>
@@ -201,7 +201,7 @@ export default function App() {
     <main className="amal-home" dir="rtl">
       <header className="site-header">
         <a className="wordmark" href="/" aria-label="أمال، الرئيسية">
-          <span className="wordmark-symbol"><AmalHammerMark size={25} /></span>
+          <span className="wordmark-symbol"><AmalBrandMark size={25} /></span>
           <span className="wordmark-name">أمال</span>
         </a>
         <div className="header-center">
