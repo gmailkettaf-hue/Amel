@@ -97,9 +97,12 @@ describe("Paddle billing routes", () => {
         .bind(artisanId, "+21355" + artisanId.slice(-8), "Paddle Artisan", now, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(artisanId, now),
     ]);
-    const sessionId=ulid();
-    await env.DB.prepare(`INSERT INTO sessions(id,user_id,refresh_token_hash,expires_at,created_at,updated_at)
-      VALUES(?,?,?,?,?,?)`).bind(sessionId,artisanId,`test-refresh-${sessionId}`,now+15*60_000,now,now).run();
+    const sessionId = ulid();
+    await env.DB.prepare(`INSERT INTO sessions
+      (id,user_id,refresh_token_hash,expires_at,created_at,last_used_at,ip,user_agent)
+      VALUES(?,?,?,?,?,?,?,?)`)
+      .bind(sessionId, artisanId, `test-refresh-${sessionId}`, now + 15 * 60_000, now, now, "127.0.0.1", "vitest")
+      .run();
     artisanToken = (await signAccessToken(artisanId, ["artisan"], workerEnv.JWT_SECRET, now, sessionId)).token;
   });
 
