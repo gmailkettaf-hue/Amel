@@ -366,7 +366,7 @@ export class SocialAuthService {
       now, now, meta.ip, meta.userAgent,
     ).run();
 
-    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now);
+    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now, sessionId);
     return {
       accessToken: access.token,
       refreshToken,
