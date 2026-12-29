@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import type { Env } from "../../../types";
 import { app } from "../../../index";
-import { signAccessToken } from "../../accounts/services/crypto";
+import { signAccessToken } from "../../accounts";
 
 const workerEnv: Env = {
   DB: env.DB,
