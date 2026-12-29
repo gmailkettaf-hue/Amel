@@ -30,6 +30,8 @@
     "../customer/src/ArtisanProfilePage.tsx",
     "../artisan/src/App.tsx",
     "../admin/src/App.tsx",
+    "../admin/src/useAdminDashboard.ts",
+    "../admin/src/screens/AdminDashboardView.tsx",
     "../reels/src/App.tsx",
     "../advertising/src/App.tsx",
     "../community/src/App.tsx",
