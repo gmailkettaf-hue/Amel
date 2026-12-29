@@ -244,27 +244,35 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     if (transaction.intent === "link") {
       const userId = transaction.initiated_by_user_id;
       if (!userId) throw new UnauthorizedError("OIDC link transaction is invalid");
-      const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships
-        WHERE organization_id=? AND user_id=? AND status='active'`)
+      const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships m JOIN users u ON u.id=m.user_id
+        WHERE m.organization_id=? AND m.user_id=? AND m.status='active' AND u.status='active'`)
         .bind(transaction.organization_id,userId).first();
       if (!membership) throw new ForbiddenError("Organization membership is no longer active");
       const existing = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
         .bind(claims.issuer,claims.subject).first<{user_id:string}>();
       if (existing && existing.user_id!==userId) throw new ConflictError("This external identity is already linked to another Amal account");
-      if (existing) {
-        await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
-          .bind(now,claims.issuer,claims.subject,userId).run();
-      } else {
+      if (!existing) {
         await c.env.DB.prepare(`INSERT INTO external_identities
           (issuer,subject,user_id,email,email_verified,linked_at,last_authenticated_at)
           VALUES(?,?,?,?,?,?,?)`)
           .bind(claims.issuer,claims.subject,userId,claims.email,claims.emailVerified?1:0,now,now).run();
       }
-      await appendOrganizationAuditEvent(c.env.DB,{
-        organizationId:transaction.organization_id,actorUserId:userId,action:"organization.identity.linked",
-        targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
-        payload:{issuer:claims.issuer,emailVerified:claims.emailVerified},
-      });
+      try {
+        await appendOrganizationAuditEvent(c.env.DB,{
+          organizationId:transaction.organization_id,actorUserId:userId,action:existing
+            ? "organization.identity.reauthenticated" : "organization.identity.linked",
+          targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
+          payload:{issuer:claims.issuer,emailVerified:claims.emailVerified},
+        });
+      } catch (error) {
+        if (!existing) {
+          await c.env.DB.prepare("DELETE FROM external_identities WHERE issuer=? AND subject=? AND user_id=?")
+            .bind(claims.issuer,claims.subject,userId).run();
+        }
+        throw error;
+      }
+      await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
+        .bind(now,claims.issuer,claims.subject,userId).run();
       returnUrl.search = ""; returnUrl.hash = ""; returnUrl.searchParams.set("oidc","linked");
       return c.redirect(returnUrl.toString(),302);
     }
