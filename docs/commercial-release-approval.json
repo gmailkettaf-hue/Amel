@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "product": "Amal",
+  "decision": "BLOCKED",
+  "updatedAt": "2026-12-29",
+  "gates": {
+    "tenant_isolation": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "Organization workspace resources are scoped and have negative tests. Marketplace profiles, requests, quotes, messages, notifications, search, media, exports, caches and asynchronous paths are not certified as tenant-private."
+    },
+    "enterprise_identity": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "OIDC Authorization Code + PKCE implementation and mocked IdP tests exist. A real provider, client credentials, account linking and deprovisioning exercise have not been verified."
+    },
+    "audit_export": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "Organization audit hash chain and verified paginated export endpoint exist. A separately controlled immutable archive, independent access boundary, retention and restore evidence are not configured."
+    },
+    "operations": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "Staging deployment and encrypted backup exist. Restore drills, production rollback rehearsal, SLOs, Cloudflare logs/traces, external alerts and on-call ownership still require verified evidence."
+    },
+    "independent_security_and_legal_review": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "Independent penetration/security review and qualified Algerian legal/privacy/e-commerce review have not been performed."
+    },
+    "firebase_live_auth": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "Invalid Firebase token rejection is verified. A real test-account sign-in, verification, password reset and session lifecycle journey has not been completed."
+    },
+    "repository_governance": {
+      "status": "blocked",
+      "evidence": [],
+      "note": "GitHub main branch protection/rulesets and required production Environment reviewers/self-review prevention have not been independently verified as active."
+    }
+  },
+  "ownerApproval": {
+    "approved": false,
+    "approvedBy": null,
+    "approvedAt": null,
+    "scope": null
+  }
+}
