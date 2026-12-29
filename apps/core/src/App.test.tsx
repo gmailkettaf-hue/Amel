@@ -6,7 +6,7 @@ import App from "./App";
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
   AmalAppNavigation: () => null,
-  AmalHammerMark: () => null,
+  AmalBrandMark: () => null,
   EmailPasswordLogin: () => null,
   SocialAuthButtons: () => null,
   restoreSession: vi.fn(),
