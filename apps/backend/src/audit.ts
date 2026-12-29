@@ -9,14 +9,18 @@ export type AuditEventInput = {
   requestId: string;
   metadata?: Record<string, unknown>;
   createdAt?: number;
+  onlyIfPreviousChanged?: boolean;
 };
 
 /** Prepare an audit insert for inclusion in the same D1 batch as the state change. */
 export function prepareAuditEvent(db: D1Database, input: AuditEventInput): D1PreparedStatement {
   const metadata = redact(input.metadata ?? {});
-  return db.prepare(`INSERT INTO audit_events
-    (id,actor_user_id,action,target_type,target_id,request_id,metadata_json,created_at)
-    VALUES(?,?,?,?,?,?,?,?)`).bind(
+  const sql = input.onlyIfPreviousChanged
+    ? `INSERT INTO audit_events (id,actor_user_id,action,target_type,target_id,request_id,metadata_json,created_at)
+       SELECT ?,?,?,?,?,?,?,? WHERE changes() = 1`
+    : `INSERT INTO audit_events (id,actor_user_id,action,target_type,target_id,request_id,metadata_json,created_at)
+       VALUES(?,?,?,?,?,?,?,?)`;
+  return db.prepare(sql).bind(
       ulid(),
       input.actorUserId,
       input.action,
