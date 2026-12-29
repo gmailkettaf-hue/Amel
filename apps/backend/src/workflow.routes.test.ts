@@ -86,12 +86,27 @@ describe("MVP workflow routes", () => {
     const quoteId = (await quote.json() as { id: string }).id;
     const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, ulid());
     expect(duplicateQuote.status).toBe(409);
+
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(outsiderId, Date.now()),
+      env.DB.prepare("INSERT INTO artisan_profiles(user_id,display_name,commune,approval_status,created_at,updated_at) VALUES(?,'Second Artisan','Sétif','approved',?,?)")
+        .bind(outsiderId, Date.now(), Date.now()),
+    ]);
+    const secondArtisanToken = await token(outsiderId, ["artisan"]);
+    const secondQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4700, estimatedDays: 4 }, secondArtisanToken, ulid());
+    expect(secondQuote.status).toBe(201);
+
     await consumeOutboxNotifications(env.DB, 100);
     const submittedNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Submitted'").bind(customerId).first<{ id: string }>();
     expect(submittedNotice).not.toBeNull();
     const listed = await get("/api/v1/quotes/request/" + requestId, customerToken);
     expect(listed.status).toBe(200);
-    expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
+    const listedQuotes = (await listed.json() as { quotes: Array<{ artisan_name: string | null; artisan_commune: string | null }> }).quotes;
+    expect(listedQuotes).toHaveLength(2);
+    expect(listedQuotes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ artisan_name: "Artisan", artisan_commune: "El Eulma" }),
+      expect.objectContaining({ artisan_name: "Second Artisan", artisan_commune: "Sétif" }),
+    ]));
 
     const unrelatedCustomerToken = await token(outsiderId, ["customer"]);
     const unauthorizedDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, unrelatedCustomerToken, ulid());
