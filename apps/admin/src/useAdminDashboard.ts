@@ -18,7 +18,7 @@ async function load(){
  const isCurrent=()=>requestId===loadRequestRef.current;
  setBusy(true);setError("");setPartialErrors([]);
  try{
-  const [moderation,notificationResult]=await Promise.all([
+  const [moderationResult,notificationResult]=await Promise.all([
    api<{cases:Case[]}>("/api/v1/admin/moderation"),
    api<{notifications:Notification[]}>("/api/v1/notifications")
   ]);
