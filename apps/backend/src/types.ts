@@ -21,6 +21,9 @@ export interface Env {
   FIREBASE_WEB_API_KEY?: string;
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
+  OIDC_ENCRYPTION_KEY?: string;
+  OIDC_CALLBACK_URL?: string;
+  OIDC_RETURN_URL?: string;
 }
 
 export type AppEnv = {
@@ -29,5 +32,6 @@ export type AppEnv = {
     auth: AuthContext;
     validatedInput: unknown;
     requestId: string;
+    organization: { id: string; role: "owner" | "admin" | "manager" | "member" | "auditor" };
   };
 };
