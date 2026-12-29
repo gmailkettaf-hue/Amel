@@ -101,3 +101,18 @@ Validate the pilot with a small number of organizations before building SAML, SC
 - No merging of independent Workers/D1 databases merely to simplify the frontend.
 - No enterprise compliance claims without evidence, operational controls, and legal review.
 - Keep mobile performance and low-bandwidth behavior as release criteria.
+
+## Implementation status — 2026-12-29
+
+The enterprise foundation is implemented on the work branch, pending CI and review:
+- Organization and membership tables with organization-scoped membership roles.
+- Server-side membership guards, organization context, member administration and ownership transfer.
+- Tenant-scoped organization work orders/comments and invoices/lines.
+- Hash-linked organization audit events, append-only database triggers and chain verification.
+- OIDC Authorization Code + PKCE flow code with state/nonce, issuer/audience/signature/JWKS and expiry validation; providers remain disabled by default and require explicit secrets/configuration.
+- Explicit table-level tenancy classification and a CI architecture guard requiring every database table to be classified.
+- ADR-012 defines the tenant boundary and staged proof required before enterprise-private data can be onboarded.
+
+**This is not complete multi-tenancy or production-ready enterprise identity.** Existing marketplace domain tables and their routes/jobs/notifications/search/idempotency keys/media paths remain classified as not tenant-isolated. No private enterprise data may be placed in those paths until each domain is migrated and every route/background job/export/cache/object path has negative isolation tests. The earlier enterprise branch passed CI/CodeQL, but the combined mainline candidate must pass a fresh full CI run after the launch-hardening merge. No live enterprise-provider integration test has been performed. SAML and SCIM are not implemented. Audit hash chaining is tamper-evident within D1 but does not replace periodic export to separately controlled immutable storage.
+
+The commercial and enterprise release gates remain **BLOCKED**. Do not deploy these migrations to staging/production or claim enterprise readiness until CI, migration rehearsal, complete data-path isolation, OIDC integration verification, independent audit export, operational review, security testing and legal review are complete.
