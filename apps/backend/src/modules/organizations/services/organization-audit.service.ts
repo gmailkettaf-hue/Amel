@@ -39,7 +39,7 @@ async function eventHash(input: {
 export async function appendOrganizationAuditEvent(db: D1Database, input: OrganizationAuditInput) {
   const occurredAt = input.occurredAt ?? Date.now();
   const payloadJson = canonical(input.payload);
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     const head = await db.prepare(
       "SELECT sequence, last_hash FROM organization_audit_heads WHERE organization_id = ?",
     ).bind(input.organizationId).first<{ sequence: number; last_hash: string }>();
@@ -65,7 +65,11 @@ export async function appendOrganizationAuditEvent(db: D1Database, input: Organi
       return { id, sequence, hash, occurredAt };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/organization audit sequence conflict/i.test(message)) continue;
+      if (/organization audit sequence conflict/i.test(message)) {
+        const backoffMs = Math.min(5 * (2 ** attempt), 100);
+        await new Promise(resolve => setTimeout(resolve, backoffMs));
+        continue;
+      }
       throw error;
     }
   }
