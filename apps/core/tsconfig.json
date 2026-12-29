@@ -82,6 +82,7 @@
     "../advertising/src/useAdvertisingWorkspace.ts",
     "../artisan/src/screens/ArtisanHomeSection.tsx",
     "../artisan/src/screens/ArtisanMessagesSection.tsx",
-    "../artisan/src/useArtisanMutations.ts"
+    "../artisan/src/useArtisanMutations.ts",
+    "../artisan/src/screens/ArtisanProfileServicesSection.tsx"
   ]
 }
