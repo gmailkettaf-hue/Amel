@@ -178,17 +178,18 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       const input=c.get("validatedInput") as z.infer<typeof createInvoiceSchema>;
       const id=ulid(),now=Date.now(),invoiceNumber=`INV-${new Date(now).toISOString().slice(0,10).replace(/-/g,"")}-${id.slice(-6)}`;
       const lines=input.lines.map(line=>{
-        const amount=line.quantityMilli*line.unitPriceMinor/1000;
-        const lineTotal=Math.round(amount);
-        if(!Number.isSafeInteger(lineTotal)||lineTotal>10000000000000)throw new BadRequestError("Invoice line amount exceeds the supported limit");
-        return {id:ulid(),...line,lineTotal};
+        const exactProduct=BigInt(line.quantityMilli)*BigInt(line.unitPriceMinor);
+        const exactLineTotal=(exactProduct+500n)/1000n;
+        if(exactLineTotal>10_000_000_000_000n)throw new BadRequestError("Invoice line amount exceeds the supported limit");
+        return {id:ulid(),...line,lineTotal:Number(exactLineTotal)};
       });
-      const subtotal=lines.reduce((sum,line)=>sum+line.lineTotal,0);
-      const tax=Math.round(subtotal*input.taxBasisPoints/10000);
-      const total=subtotal+tax;
-      if(!Number.isSafeInteger(subtotal)||!Number.isSafeInteger(tax)||!Number.isSafeInteger(total)||total>100000000000000){
+      const subtotalExact=lines.reduce((sum,line)=>sum+BigInt(line.lineTotal),0n);
+      const taxExact=(subtotalExact*BigInt(input.taxBasisPoints)+5000n)/10000n;
+      const totalExact=subtotalExact+taxExact;
+      if(totalExact>100_000_000_000_000n||totalExact>BigInt(Number.MAX_SAFE_INTEGER)){
         throw new BadRequestError("Invoice total exceeds the supported limit");
       }
+      const subtotal=Number(subtotalExact),tax=Number(taxExact),total=Number(totalExact);
       await insertOrganizationInvoice(c.env.DB, {
         id, organizationId, invoiceNumber, currency:input.currency, subtotal,
         taxBasisPoints:input.taxBasisPoints, tax, total, dueAt:input.dueAt??null,
