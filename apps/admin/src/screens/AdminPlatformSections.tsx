@@ -4,6 +4,7 @@ type DashboardSectionProps = { dashboard: AdminDashboardState };
 
 export function AdminMetricsSection({ dashboard }: DashboardSectionProps) {
   const { metrics, vc } = dashboard;
+  if (!metrics) return null;
   return <section id="metrics" className={"panel"+vc("overview")}><div className="section-head"><div><h2>مؤشرات المنصة</h2><p className="muted">ملخص تشغيلي للحسابات والإعلانات وReels والإشراف وOutbox.</p></div></div><div className="metric-grid"><article className="metric-card"><small>الحسابات</small><strong>{metrics.users.total}</strong><span>نشطة {metrics.users.active} · معلّقة {metrics.users.suspended}</span></article><article className="metric-card"><small>الحملات الإعلانية</small><strong>{metrics.campaigns.total}</strong><span>معتمدة {metrics.campaigns.approved} · قيد المراجعة {metrics.campaigns.pending}</span></article><article className="metric-card"><small>مقاطع Reels</small><strong>{metrics.reels.total}</strong><span>منشورة {metrics.reels.published} · قيد المراجعة {metrics.reels.pending}</span></article><article className="metric-card"><small>البلاغات</small><strong>{metrics.moderation.total}</strong><span>معلّقة {metrics.moderation.pending}</span></article><article className="metric-card"><small>Outbox</small><strong>{metrics.outbox.pending}</strong><span>فاشلة {metrics.outbox.failed} · DLQ {metrics.outbox.deadLetters}</span></article></div></section>;
 }
 
