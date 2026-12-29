@@ -374,12 +374,18 @@ export class AccountsRepository {
     return summaries;
   }
 
+  prepareAuthHandoffCode(input: {
+    id:string; userId:string; codeHash:string; targetOrigin:string; expiresAt:number; createdAt:number;
+  }): D1PreparedStatement {
+    return this.db.prepare(
+      "INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)",
+    ).bind(input.id,input.userId,input.codeHash,input.targetOrigin,input.expiresAt,input.createdAt);
+  }
+
   async createAuthHandoffCode(input: {
     id:string; userId:string; codeHash:string; targetOrigin:string; expiresAt:number; createdAt:number;
   }): Promise<void> {
-    await this.db.prepare(
-      "INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)",
-    ).bind(input.id,input.userId,input.codeHash,input.targetOrigin,input.expiresAt,input.createdAt).run();
+    await this.prepareAuthHandoffCode(input).run();
   }
 
   async getAccount(userId: string): Promise<{ user: AccountRow; roles: string[] } | null> {
