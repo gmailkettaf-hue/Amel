@@ -14,6 +14,15 @@ export class ArtisansRepository {
  async getProfile(userId:string):Promise<ArtisanProfileRow|null> {
   return this.db.prepare("SELECT * FROM artisan_profiles WHERE user_id=?").bind(userId).first<ArtisanProfileRow>();
  }
+ async listPublicIdentities(userIds:string[]):Promise<Map<string,{displayName:string;commune:string}>> {
+  const uniqueIds=[...new Set(userIds.filter(Boolean))];
+  if(!uniqueIds.length)return new Map();
+  const placeholders=uniqueIds.map(()=>"?").join(",");
+  const rows=await this.db.prepare(`SELECT user_id,display_name,commune FROM artisan_profiles
+    WHERE user_id IN (${placeholders}) AND approval_status='approved' AND is_showcase=0`)
+    .bind(...uniqueIds).all<{user_id:string;display_name:string;commune:string}>();
+  return new Map(rows.results.map(row=>[row.user_id,{displayName:row.display_name,commune:row.commune}]));
+ }
  async createProfile(userId:string, displayName:string, commune:string):Promise<void> {
   const now=Date.now();
   await this.db.batch([
