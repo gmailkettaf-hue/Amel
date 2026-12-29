@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS organization_audit_events (
   id TEXT PRIMARY KEY,
   organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
   sequence INTEGER NOT NULL,
-  actor_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  actor_user_id TEXT, -- immutable actor identifier; do not cascade user deletion into audit history
   action TEXT NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT,
