@@ -43,3 +43,11 @@ This is not evidence of a current 2026-12-29 failure. Do not mark it resolved wi
 4. Configure approved alert delivery and assign an on-call owner.
 5. Keep Production telemetry disabled until a separate cost/privacy review approves its settings.
 6. Do not enable paid Logpush, external destinations or other add-ons without explicit cost approval.
+
+
+## Existing recovery and performance evidence
+
+- Staging disposable-D1 restore: [run 51447051974](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974), success on 2026-12-23; current Staging migration 0046 is newer and requires a rerun.
+- Production disposable-D1 restore: [run 51447324955](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955), success on 2026-12-23; the dependent Production deploy job was skipped.
+- Isolated transaction functional smoke: [run 51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923), 1 VU / 1 iteration, 19/19 checks, HTTP request p95 610 ms and full-flow 5.265 seconds. This is not a load test.
+- Earlier run 51439330818 failed its previous 5-second full-flow threshold at 7.459 seconds. The later passing run used a 10-second threshold; do not interpret that as a performance improvement.
