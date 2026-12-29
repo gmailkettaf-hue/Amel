@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ulid } from "ulid";
 import { validateInput } from "../../http";
 import { accountsAuth, getAccountById } from "../accounts";
 import { persistPaddleSubscription } from "./repositories/paddle.repository";
@@ -162,7 +163,7 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
     artisanId: userId,
     paddleCustomerId: subscription.customer_id ?? null,
     priceId,
-    plan: plan.plan,
+    plan,
     status: eventStatus(event.event_type, subscription.status),
     currencyCode,
     unitAmount,
