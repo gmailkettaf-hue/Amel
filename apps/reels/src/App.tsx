@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 import ReelFeed from "./components/ReelFeed";
 import ReelLibrary from "./components/ReelLibrary";
 import type { Reel, ReelComment, LibraryReel } from "./types";
-
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 
