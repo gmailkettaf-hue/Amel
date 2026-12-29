@@ -106,9 +106,10 @@ export class AccountsService {
     roles: string[],
     refreshToken: string,
     now: number,
+    sessionId: string,
   ): Promise<SessionResponse> {
     this.assertTokenConfiguration();
-    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now);
+    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now, sessionId);
     return {
       accessToken: access.token,
       refreshToken,
@@ -271,7 +272,7 @@ export class AccountsService {
     if (!verified) throw new UnauthorizedError("Verification challenge has already been used");
     await this.repository.markAttemptSuccessful(attemptId);
     const activeUser = { ...user, status: "active" as const, phone_verified_at: now };
-    return this.responseFor(activeUser, roles, session.refreshToken, now);
+    return this.responseFor(activeUser, roles, session.refreshToken, now, session.input.id);
   }
 
   async login(input: LoginInput, meta: RequestMeta): Promise<SessionResponse> {
@@ -305,7 +306,7 @@ export class AccountsService {
     const session = await this.createSessionInput(user.id, meta, now);
     await this.repository.createSession(session.input);
     await this.repository.markAttemptSuccessful(attemptId);
-    return this.responseFor(user, roles, session.refreshToken, now);
+    return this.responseFor(user, roles, session.refreshToken, now, session.input.id);
   }
 
   async refresh(refreshToken: string, meta: RequestMeta): Promise<SessionResponse> {
@@ -323,7 +324,7 @@ export class AccountsService {
     const nextSession = await this.createSessionInput(account.user.id, meta, now);
     const rotated = await this.repository.rotateSession(oldSession, nextSession.input);
     if (!rotated) throw new UnauthorizedError("Refresh token has already been used");
-    return this.responseFor(account.user, account.roles, nextSession.refreshToken, now);
+    return this.responseFor(account.user, account.roles, nextSession.refreshToken, now, nextSession.input.id);
   }
 
   async logout(refreshToken: string): Promise<void> {
