@@ -56,9 +56,11 @@ describe("Organization tenancy routes", () => {
     expect(added.status).toBe(201);
     const memberList = await request(`/api/v1/organizations/${organization.id}/members`,"GET",owner.token);
     expect(memberList.status).toBe(200);
-    expect(await memberList.json()).toMatchObject({items:[expect.objectContaining({
+    const listedMembers = await memberList.json() as {items:Array<{user_id:string;display_name:string;role:string;status:string}>};
+    expect(listedMembers.items).toEqual(expect.arrayContaining([expect.objectContaining({
       user_id:member.id,display_name:"Org member",role:"member",status:"active",
-    })]});
+    })]));
+    expect(listedMembers.items).toHaveLength(2);
 
     const outsiderContext = await request(`/api/v1/organizations/${organization.id}/context`,"GET",outsider.token);
     expect(outsiderContext.status).toBe(404);
