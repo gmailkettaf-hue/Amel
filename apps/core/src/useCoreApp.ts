@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, restoreSession, type AmalSession } from "@amal/ui";
+import { api, isAdminRole, restoreSession, type AmalSession } from "@amal/ui";
 import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
 
@@ -41,7 +41,7 @@ export function useCoreApp() {
       }
 
       const roles = currentSession?.user.roles ?? [];
-      const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+      const isAdmin = isAdminRole(roles);
       const allowed = Boolean(targetApp && roles.length > 0 && (
         (targetApp === "customer" && roles.includes("customer")) ||
         (targetApp === "artisan" && roles.includes("artisan")) ||
@@ -123,7 +123,7 @@ export function useCoreApp() {
     const roles = session.user.roles ?? [];
     const allowed = activeApp === "customer" ? roles.includes("customer")
       : activeApp === "artisan" ? roles.includes("artisan")
-      : activeApp === "admin" ? roles.includes("admin") || roles.includes("super_admin")
+      : activeApp === "admin" ? isAdminRole(roles)
       : roles.length > 0;
     if (!allowed) {
       window.history.replaceState({}, "", "/");
