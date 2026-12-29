@@ -1,8 +1,9 @@
-import { useOrganizationWorkspace } from "./useOrganizationWorkspace";
+import { useOrganizationWorkspace, type OrganizationWorkspaceTab } from "./useOrganizationWorkspace";
 import { OrganizationInvoicesPanel, OrganizationMembersPanel, OrganizationWorkOrdersPanel, roleLabels, statusLabels } from "./OrganizationWorkspacePanels";
 
 
 export default function OrganizationWorkspace() {
+  const workspace = useOrganizationWorkspace();
   const {
     organizations,selectedId,setSelectedId,members,workOrders,invoices,tab,setTab,loading,busy,error,notice,
     showCreateForm,setShowCreateForm,organizationName,setOrganizationName,organizationSlug,setOrganizationSlug,
@@ -10,7 +11,7 @@ export default function OrganizationWorkspace() {
     workPriority,setWorkPriority,invoiceDescription,setInvoiceDescription,invoiceAmount,setInvoiceAmount,
     invoiceCurrency,setInvoiceCurrency,selected,createOrganization,addMember,createWorkOrder,createInvoice,
     updateWorkOrderStatus,updateInvoiceStatus,
-  } = useOrganizationWorkspace();
+  } = workspace;
 
 
     <main className="org-workspace" dir="rtl">
@@ -59,7 +60,7 @@ export default function OrganizationWorkspace() {
                 <div className="org-role-chip">{roleLabels[selected.role]??selected.role}</div>
               </section>
               <nav className="org-tabs" aria-label="أقسام المؤسسة">
-                {([{id:"overview",label:"نظرة عامة"},{id:"members",label:"الأعضاء"},{id:"work-orders",label:"أوامر العمل"},{id:"invoices",label:"الفواتير"}] as Array<{id:Tab;label:string}>).map(item=>
+                {([{id:"overview",label:"نظرة عامة"},{id:"members",label:"الأعضاء"},{id:"work-orders",label:"أوامر العمل"},{id:"invoices",label:"الفواتير"}] as Array<{id:OrganizationWorkspaceTab;label:string}>).map(item=>
                   <button key={item.id} type="button" className={tab===item.id?"active":""} onClick={()=>setTab(item.id)}>{item.label}</button>
                 )}
               </nav>
@@ -75,8 +76,9 @@ export default function OrganizationWorkspace() {
                 </section>
               ):null}
 
-              <OrganizationMembersPanel workspace={workspace} /><OrganizationWorkOrdersPanel workspace={workspace} /><OrganizationInvoicesPanel workspace={workspace} />
-              ):null}
+              {tab==="members"?<OrganizationMembersPanel workspace={workspace} />:null}
+              {tab==="work-orders"?<OrganizationWorkOrdersPanel workspace={workspace} />:null}
+              {tab==="invoices"?<OrganizationInvoicesPanel workspace={workspace} />:null}
             </>
           ):null}
         </>
