@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { NotFoundError } from "@amal/errors";
 import { ulid } from "ulid";
 import { publishOutbox } from "@amal/events";
 import { emptyInputSchema, requestCreateSchema, type RequestCreate } from "@amal/schemas";
@@ -132,7 +133,7 @@ export function registerRequestRoutes(app: Hono<AppEnv>) {
       const request = await c.env.DB.prepare(
         "SELECT id,category_id,item_id,title,description,commune,latitude,longitude,status,created_at,updated_at FROM service_requests WHERE id=? AND (customer_id=? OR (status IN ('open','quoted') AND ?=1)) LIMIT 1",
       ).bind(requireUlidParam(c, "id"), userId, canViewOpen ? 1 : 0).first();
-      if (!request) return c.json({ status: 404, title: "Request not found" }, 404);
+      if (!request) throw new NotFoundError("Request not found");
       return c.json({ request });
     },
   );
