@@ -70,7 +70,17 @@ export function registerReelsRoutes(app:Hono<AppEnv>){
   else await service(c).transitionPublication(id,"processing","pending_review");
   return c.json({id,state:"pending_review"});
  });
- app.delete("/api/v1/reels/:id",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);await service(c).transitionPublication(id,r.publication_state,"deleted");return c.body(null,204);});
+ app.delete("/api/v1/reels/:id",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{
+  await activeAccount(c);const id=reelId(c),r=await ensureOwner(c,id);
+  await service(c).transitionPublication(id,r.publication_state,"deleted");
+  const media=await c.env.DB.prepare("SELECT object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND status='ready'").bind(r.media_asset_id,c.get("auth").userId).first<{object_key:string}>();
+  const shared=await c.env.DB.prepare("SELECT 1 AS found FROM reels WHERE media_asset_id=? AND id!=? AND publication_state!='deleted' LIMIT 1").bind(r.media_asset_id,id).first<{found:number}>();
+  if(media&&!shared&&c.env.MEDIA_BUCKET){
+    await c.env.MEDIA_BUCKET.delete(media.object_key);
+    await c.env.DB.prepare("UPDATE r2_media_assets SET status='deleted',updated_at=? WHERE id=?").bind(Date.now(),r.media_asset_id).run();
+  }
+  return c.body(null,204);
+ });
  app.post("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");const changed=await service(c).like(id,c.get("auth").userId);return c.json({liked:true,changed});});
  app.delete("/api/v1/reels/:id/like",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({liked:false,changed:await service(c).unlike(reelId(c),c.get("auth").userId)});});
  app.post("/api/v1/reels/:id/view",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);const id=reelId(c);if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");return c.json({recorded:await service(c).recordView(id,c.get("auth").userId)});});
