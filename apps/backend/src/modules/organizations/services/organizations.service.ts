@@ -13,7 +13,7 @@ export async function createOrganizationWithOwner(
     organizationId:input.id, actorUserId:input.actorUserId, action:"organization.created",
     targetType:"organization", targetId:input.id, requestId:input.requestId,
     occurredAt:input.now, payload:{ name:input.name, slug:input.slug },
-  });
+  }, { initialHead:{ sequence:0, last_hash:"GENESIS" } });
   return { id:input.id, name:input.name, slug:input.slug, role:"owner" as const };
 }
 
