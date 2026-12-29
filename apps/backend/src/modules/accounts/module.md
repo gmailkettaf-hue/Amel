@@ -41,12 +41,12 @@ Commands:
 - block and unblock a user
 
 Current public authentication contract:
-- Google and Facebook are the only public registration/sign-in methods.
-- Phone is optional and may be null.
-- No password, email/password login, phone OTP, or SMS is part of the public auth flow.
-- Provider identities are keyed by immutable provider subject. Email alone must never auto-link accounts.
-- Public signup may request only customer or artisan. Admin/super-admin roles are never accepted from client-supplied roles.
-- Google ID tokens are verified server-side against JWKS and required claims, including the server-issued nonce.
+- Firebase Email/Password public registration requires email verification; password reset is sent by Firebase email. Google sign-in remains available; Facebook is incomplete.
+- Phone is optional and may be null. No phone OTP or SMS is part of the public auth flow.
+- Firebase identities are verified server-side for signature, issuer, audience, time claims, verified email, account status and revocation before an Amal session is issued.
+- New Firebase identities receive only the server-assigned customer role. Existing active account roles are preserved when linking; suspended/pending accounts cannot be activated by Firebase.
+- Google identities are keyed by immutable provider subject and verified server-side against JWKS and required claims, including the server-issued nonce. Email alone must not auto-link Google identities.
+- Admin/super-admin roles are never accepted from client-supplied roles.
 - Facebook access tokens are validated server-side with Meta's debug-token endpoint and matching app/user identity. The one-time server challenge is consumed, but Facebook's access token does not carry Google's ID-token nonce claim.
 - Refresh and logout remain server-side session operations.
 
