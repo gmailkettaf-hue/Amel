@@ -9,7 +9,7 @@ import { accountsAuth } from "../accounts";
 import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "./services/organization-audit.service";
 import { createOrganizationWithOwner } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
-import { createOidcAuthorization, decryptOidcSecret, encryptOidcSecret, exchangeAndVerifyOidcCode, type OidcProviderRecord } from "./services/oidc.service";
+import { createOidcAuthorization, decryptOidcSecret, encryptOidcSecret, exchangeAndVerifyOidcCode, validateOidcIssuer, type OidcProviderRecord } from "./services/oidc.service";
 
 const createOrganizationSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -103,6 +103,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         throw new BadRequestError("OIDC callback URL must be HTTPS");
       }
       const id = ulid(), now = Date.now(), issuer = input.issuer.replace(/\/$/,"");
+      await validateOidcIssuer(issuer);
       const encryptedSecret = await encryptOidcSecret(input.clientSecret,c.env.OIDC_ENCRYPTION_KEY);
       await c.env.DB.prepare(`INSERT INTO organization_oidc_providers
         (id,organization_id,issuer,client_id,redirect_uri,scopes,enabled,created_by,created_at,updated_at,client_secret_ciphertext)
