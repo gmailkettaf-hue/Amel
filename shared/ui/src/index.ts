@@ -126,14 +126,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
   }
   if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
-    try {
-      const session = await restoreSession();
+    const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
         response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
       }
-    }
   }
   if (sessionVersion !== expectedSessionVersion) {
     throw new StaleSessionRequestError();
