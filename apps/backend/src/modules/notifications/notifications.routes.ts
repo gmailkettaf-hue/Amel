@@ -1,4 +1,5 @@
 import { executeNotificationBatch } from "./services/transaction.service";
+import { logger } from "@amal/logging";
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { emptyInputSchema } from "@amal/schemas";
@@ -6,11 +7,21 @@ import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
 
-type OutboxEvent = { id: string; event_type: string; payload: string; created_at: number };
+type OutboxEvent = { id: string; event_type: string; payload: string; metadata: string | null; created_at: number };
+
+function outboxRequestId(metadata: string | null): string | null {
+  if (!metadata) return null;
+  try {
+    const value = JSON.parse(metadata) as { requestId?: unknown };
+    return typeof value.requestId === "string" ? value.requestId : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function consumeOutboxNotifications(db: D1Database, now = Date.now()) {
   const rows = await db.prepare(
-    "SELECT id,event_type,payload,created_at FROM _outbox WHERE status='pending' ORDER BY created_at,id LIMIT 500",
+    "SELECT id,event_type,payload,metadata,created_at FROM _outbox WHERE status='pending' ORDER BY created_at,id LIMIT 500",
   ).all<OutboxEvent>();
 
   for (const event of rows.results) {
@@ -44,6 +55,7 @@ export async function consumeOutboxNotifications(db: D1Database, now = Date.now(
       ).bind(now, event.id));
       await executeNotificationBatch(db, statements);
     } catch {
+      logger.error("outbox.notification.failed", { eventId:event.id, eventType:event.event_type, requestId:outboxRequestId(event.metadata) });
       // Keep retries bounded and observable; after six failures maintenance moves
       // the event to the dead-letter queue without exposing payloads in logs.
       await db.prepare(

@@ -63,7 +63,7 @@ export function registerRequestRoutes(app: Hono<AppEnv>) {
             schemaVersion: 1,
             partitionKey: userId,
             payload: { requestId: id, customerId: userId },
-            createdAt: now,
+            metadata:{requestId:c.get("requestId")},createdAt: now,
           }),
           idempotencyInsert(c.env.DB, {
             key,

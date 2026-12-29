@@ -17,7 +17,7 @@ export function registerReviewRoutes(app: Hono<AppEnv>) {
     const id=ulid(),now=Date.now();
     await executeReviewBatch(c.env.DB,[
       c.env.DB.prepare("INSERT INTO reviews(id,service_id,customer_id,artisan_id,rating,comment,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,input.serviceId,userId,service.artisan_id,input.rating,input.comment??null,now,now),
-      ...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"Review",eventType:"Reviews.Created",schemaVersion:1,partitionKey:service.artisan_id,payload:{reviewId:id,artisanId:service.artisan_id,recipientId:service.artisan_id,customerId:userId,rating:input.rating},createdAt:now})
+      ...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"Review",eventType:"Reviews.Created",schemaVersion:1,partitionKey:service.artisan_id,payload:{reviewId:id,artisanId:service.artisan_id,recipientId:service.artisan_id,customerId:userId,rating:input.rating},metadata:{requestId:c.get("requestId")},createdAt:now})
     ]);
     return c.json({id},201);
   });

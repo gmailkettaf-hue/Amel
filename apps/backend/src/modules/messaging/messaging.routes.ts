@@ -27,7 +27,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const id = ulid(), now = Date.now();
     await executeMessagingBatch(c.env.DB, [
       c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) VALUES(?,?,?,?,?)").bind(id, requestId, service.customer_id, service.artisan_id, now),
-      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: requestId, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: userId, payload: { requestId, customerId: service.customer_id, artisanId: service.artisan_id, createdById: userId }, createdAt: now }),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: requestId, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: userId, payload: { requestId, customerId: service.customer_id, artisanId: service.artisan_id, createdById: userId }, metadata:{requestId:c.get("requestId")},createdAt: now }),
     ]);
     const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id=? AND customer_id=? AND artisan_id=?")
       .bind(requestId, service.customer_id, service.artisan_id).first<{ id: string }>();
@@ -42,7 +42,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const results = await executeMessagingBatch(c.env.DB, [
       c.env.DB.prepare("INSERT OR IGNORE INTO conversations(id,request_id,customer_id,artisan_id,created_at) SELECT ?,NULL,?,?,? WHERE EXISTS (SELECT 1 FROM users u JOIN artisan_profiles p ON p.user_id=u.id WHERE u.id=? AND u.status='active' AND p.approval_status='approved' AND (p.is_available=1 OR p.is_showcase=1) AND EXISTS (SELECT 1 FROM artisan_service_offerings o WHERE o.artisan_id=p.user_id AND o.is_active=1)) AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))")
         .bind(id, customerId, artisanId, now, artisanId, customerId, artisanId, artisanId, customerId),
-      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: artisanId, payload: { conversationId: id, customerId, artisanId, createdById: customerId }, createdAt: now }),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.ConversationCreated", schemaVersion: 1, partitionKey: artisanId, payload: { conversationId: id, customerId, artisanId, createdById: customerId }, metadata:{requestId:c.get("requestId")},createdAt: now }),
       c.env.DB.prepare("DELETE FROM conversation_hidden WHERE conversation_id=(SELECT id FROM conversations WHERE request_id IS NULL AND customer_id=? AND artisan_id=? AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))) AND user_id=?").bind(customerId, artisanId, customerId, artisanId, artisanId, customerId, customerId),
     ]);
     const conversation = await c.env.DB.prepare("SELECT id FROM conversations WHERE request_id IS NULL AND customer_id=? AND artisan_id=? AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))")
@@ -121,7 +121,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
       results = await executeMessagingBatch(c.env.DB,[
         c.env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))").bind(messageId, id, userId, body, now, userId, peer, peer, userId),
         c.env.DB.prepare("UPDATE conversations SET last_message_at=? WHERE id=? AND changes()=1").bind(now, id),
-        ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, createdAt: now }),
+        ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, metadata:{requestId:c.get("requestId")},createdAt: now }),
         idempotencyInsertIfChanged(c.env.DB, { key, userId, module: "messaging.send:" + id, payload, response: { id: messageId }, statusCode: 201, now }),
       ]);
     } catch (error) {
