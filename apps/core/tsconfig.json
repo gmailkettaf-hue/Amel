@@ -86,6 +86,8 @@
     "../artisan/src/screens/ArtisanProfileServicesSection.tsx",
     "../customer/src/useCustomerSearch.ts",
     "../customer/src/useCustomerFavorites.ts",
-    "../customer/src/useCustomerServiceActions.ts"
+    "../customer/src/useCustomerServiceActions.ts",
+    "../customer/src/artisanProfileTypes.ts",
+    "../customer/src/useArtisanPublicProfile.ts"
   ]
 }
