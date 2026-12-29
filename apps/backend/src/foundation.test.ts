@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
 import { logger, redact } from "@amal/logging";
 import { roleSchema } from "@amal/schemas";
 import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
-import { requireUlidParam } from "./http";
+import { installErrorHandler, requestIdMiddleware, requireUlidParam } from "./http";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database, JWT_SECRET: "foundation-test-secret-32-bytes-minimum", AUTH_PEPPER: "foundation-test-auth-pepper-32-bytes-minimum" };
 
@@ -17,6 +18,50 @@ describe("foundation HTTP", () => {
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(response.headers.get("X-Frame-Options")).toBe("DENY");
     expect(response.headers.get("Content-Security-Policy")).toContain("default-src 'self'");
+  });
+
+
+  it("accepts a safe request ID and echoes it in the response", async () => {
+    const response = await app.request("/health", {
+      headers: { "X-Request-Id": "client-request-123" },
+    }, env);
+    expect(response.headers.get("X-Request-Id")).toBe("client-request-123");
+  });
+
+  it("replaces an unsafe request ID with a generated identifier", async () => {
+    const response = await app.request("/health", {
+      headers: { "X-Request-Id": "bad request\\r\\nInjected: yes" },
+    }, env);
+    expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+
+  it("returns stable problem details without leaking unexpected exception text", async () => {
+    const isolated = new Hono<AppEnv>();
+    isolated.use("*", requestIdMiddleware);
+    installErrorHandler(isolated);
+    isolated.get("/failure", () => { throw new Error("database password and SQL details"); });
+    const response = await isolated.request("/failure", {
+      headers: { "X-Request-Id": "request-error-42" },
+    }, env);
+    const body = await response.json() as Record<string, unknown>;
+    expect(response.status).toBe(500);
+    expect(response.headers.get("Content-Type")).toContain("application/problem+json");
+    expect(response.headers.get("X-Request-Id")).toBe("request-error-42");
+    expect(body).toMatchObject({ status: 500, code: "INTERNAL_ERROR", requestId: "request-error-42" });
+    expect(JSON.stringify(body)).not.toContain("database password");
+    expect(JSON.stringify(body)).not.toContain("SQL details");
+  });
+
+  it("preserves typed application error codes and safe validation details", async () => {
+    const isolated = new Hono<AppEnv>();
+    isolated.use("*", requestIdMiddleware);
+    installErrorHandler(isolated);
+    isolated.get("/conflict", () => { throw new ConflictError("This operation conflicts with the current state"); });
+    const response = await isolated.request("/conflict", undefined, env);
+    const body = await response.json() as Record<string, unknown>;
+    expect(response.status).toBe(409);
+    expect(body).toMatchObject({ status: 409, code: "CONFLICT" });
+    expect(body.requestId).toBe(response.headers.get("X-Request-Id"));
   });
 
   it("allows only the configured development origins", async () => {
