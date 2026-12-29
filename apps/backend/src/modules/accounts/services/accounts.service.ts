@@ -146,6 +146,13 @@ export class AccountsService {
     return id;
   }
 
+  private async deliverOtp(phone: string, code: string): Promise<string | undefined> {
+    const senderDebugCode = await this.otpSender.send(phone, code);
+    const debugCodeAllowed = this.env.APP_ENV === "dev" || this.env.APP_ENV === "test" ||
+      (this.env.APP_ENV === "staging" && this.env.STAGING_OTP_BYPASS === "true");
+    return debugCodeAllowed ? senderDebugCode : undefined;
+  }
+
   private async recordOtpRequestAttempts(phone: string, meta: RequestMeta, now: number): Promise<void> {
     await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
     await this.recordAttempt(phone, meta, "otp_request", "ip", 10, FIFTEEN_MINUTES, now);
@@ -173,7 +180,7 @@ export class AccountsService {
       expiresAt,
       now,
     });
-    const debugCode = await this.otpSender.send(phone, code);
+    const debugCode = await this.deliverOtp(phone, code);
     return {
       challengeId,
       expiresAt,
@@ -221,7 +228,7 @@ export class AccountsService {
       throw error;
     }
 
-    const debugCode = await this.otpSender.send(phone, code);
+    const debugCode = await this.deliverOtp(phone, code);
     return {
       challengeId,
       expiresAt,
