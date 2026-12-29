@@ -235,7 +235,13 @@ const thinEntryPoints = [
   ["apps/backend/src/modules/advertising/advertising.routes.ts", 2048],
   ["apps/reels/src/App.tsx", 21000],
   ["apps/advertising/src/App.tsx", 14000],
-  ["apps/customer/src/useCustomerDashboard.tsx", 21000],
+  ["apps/customer/src/useCustomerDashboard.tsx", 11000],
+  ["apps/customer/src/ArtisanProfilePage.tsx", 6000],
+  ["apps/artisan/src/useArtisanDashboard.ts", 8500],
+  ["apps/artisan/src/screens/ArtisanDashboardView.tsx", 6500],
+  ["apps/core/src/OrganizationWorkspace.tsx", 6000],
+  ["apps/community/src/App.tsx", 8000],
+  ["apps/advertising/src/App.tsx", 6000],
 ] as const;
 for (const [path, maxCharacters] of thinEntryPoints) {
   const absolutePath = join(root, path);
