@@ -123,8 +123,17 @@ describe("Organization tenancy routes", () => {
     expect(crossTenantInvoice.status).toBe(404);
     const issued = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"issued"});
     expect(issued.status).toBe(200);
+    const invoiceLine = await env.DB.prepare("SELECT id FROM organization_invoice_lines WHERE organization_id=? AND invoice_id=?")
+      .bind(first.id,invoice.id).first<{id:string}>();
+    expect(invoiceLine?.id).toBeTruthy();
+    await expect(env.DB.prepare("UPDATE organization_invoice_lines SET description='tampered' WHERE id=?")
+      .bind(invoiceLine!.id).run()).rejects.toThrow(/immutable/i);
     const invalidTransition = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"issued"});
     expect(invalidTransition.status).toBe(409);
+    const voided = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"void"});
+    expect(voided.status).toBe(200);
+    await expect(env.DB.prepare("DELETE FROM organization_invoice_lines WHERE id=?")
+      .bind(invoiceLine!.id).run()).rejects.toThrow(/immutable/i);
   }, 20_000);
 
   it("validates and audits organization member removal", async () => {
