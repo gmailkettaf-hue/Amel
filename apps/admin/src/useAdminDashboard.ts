@@ -14,6 +14,7 @@ const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=us
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
 const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
 const accounts=useAdminAccounts({setBusy,setError,setNotice,reload:load});
+const { setUsers, setDeadLetters, setOutboxSummary, setAuditLog, setMetrics } = accounts;
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
