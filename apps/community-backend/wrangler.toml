@@ -35,3 +35,20 @@ binding = "DB"
 database_name = "amal-community-staging"
 database_id = "aca1f1f3-0f7e-4e94-a238-c92720be80ae"
 migrations_dir = "migrations"
+
+[env.staging.observability]
+redact_query_string = true
+
+[env.staging.observability.logs]
+enabled = true
+head_sampling_rate = 0.05
+invocation_logs = false
+persist = true
+
+[env.staging.observability.traces]
+enabled = true
+head_sampling_rate = 0.05
+persist = true
+
+[env.staging.observability.issues]
+enabled = true
