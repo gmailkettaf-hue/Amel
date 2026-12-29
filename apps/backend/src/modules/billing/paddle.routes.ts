@@ -254,7 +254,7 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
     return c.json({ error: "A recent checkout is already open or awaiting reconciliation" }, 409);
   }
 
-  await c.env.DB.prepare("DELETE FROM paddle_checkout_requests WHERE expires_at<=?").bind(now).run();
+  await c.env.DB.prepare("DELETE FROM paddle_checkout_requests WHERE expires_at<=? AND status IN ('created','failed')").bind(now).run();
   const reservation = await c.env.DB.prepare(`
     INSERT INTO paddle_checkout_requests
       (id,artisan_id,idempotency_key_hash,request_fingerprint,request_ip_hash,plan,status,created_at,updated_at,expires_at)
