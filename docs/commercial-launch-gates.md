@@ -60,3 +60,10 @@ AMAL must not be described, priced, or sold as an enterprise-ready multi-tenant 
 5. **Independent review:** complete security testing, migration rehearsal, rollback rehearsal, and legal/privacy review before any enterprise customer data is accepted.
 
 The organization schema, membership guard, D1 hash-chain audit foundation, and OIDC Authorization Code + PKCE implementation are foundations only. OIDC providers remain disabled by default; no live enterprise identity-provider integration, account lifecycle/deprovisioning exercise, or production secret-rotation test has been completed. These code foundations do not satisfy the gates by themselves. Status remains **BLOCKED** until each gate has non-empty evidence in the release approval ledger and explicit owner approval. The organization workspace UI is now present in Amal Core, but its automated E2E test uses mocked API responses; no real staging organization, live OIDC provider, or production data migration has been verified.
+
+
+## Staging evidence — 2026-12-29
+
+Staging-only enterprise foundation deployment completed successfully. Migrations 0041–0046 are applied to `amal-staging`, foreign-key check is clean, encrypted backups were uploaded for the main and Community staging D1 databases, both staging Workers passed smoke tests, and the Core organization workspace preview is available at https://staging-deploy.amal-core.pages.dev/organization/ with API requests directed to the staging Worker.
+
+Production remains untouched: its D1 migration ledger is still at 0040, and no production Worker or Pages deployment was performed. Enterprise readiness remains **BLOCKED** pending the remaining isolation, identity, audit-export, operational, security, legal and acceptance gates.

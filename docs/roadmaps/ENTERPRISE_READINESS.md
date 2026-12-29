@@ -117,3 +117,10 @@ The enterprise foundation is merged to main and the initial UI is merged to Core
 **This is not complete multi-tenancy or production-ready enterprise identity.** Existing marketplace domain tables and their routes/jobs/notifications/search/idempotency keys/media paths remain classified as not tenant-isolated. No private enterprise data may be placed in those paths until each domain is migrated and every route/background job/export/cache/object path has negative isolation tests. The combined backend and Core UI candidates passed CI/CodeQL, unit/integration, Playwright E2E, workspace builds and PWA checks before merge. No live enterprise-provider integration test has been performed. SAML and SCIM are not implemented. Audit hash chaining is tamper-evident within D1 but does not replace periodic export to separately controlled immutable storage.
 
 The commercial and enterprise release gates remain **BLOCKED**. Do not deploy these migrations to staging/production or claim enterprise readiness until CI, migration rehearsal, complete data-path isolation, OIDC integration verification, independent audit export, operational review, security testing and legal review are complete.
+
+
+## Staging verification — 2026-12-29
+
+The backend enterprise foundation and lazy-loaded Core organization workspace are merged. Staging D1 migrations 0041–0046 were applied and verified; the staging deployment workflow backed up both independent D1 databases, deployed both staging Workers, and passed health/auth smoke checks. The Core organization workspace preview is deployed at https://staging-deploy.amal-core.pages.dev/organization/ with its preview API base pointing to the staging backend.
+
+This is not production readiness. Marketplace tenant isolation, live OIDC integration, external immutable audit export, operational SLO/alerting, independent security review, real-device UAT, load evidence, legal review, branch protection and production approvals remain open. Production D1 remains at migration 0040 and production was not deployed.
