@@ -17,6 +17,7 @@ const createOrganizationSchema = z.object({
 export function registerOrganizationRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/organizations";
   app.post(base, accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:create"),
     validateInput(createOrganizationSchema), async c => {
       const input = c.get("validatedInput") as z.infer<typeof createOrganizationSchema>;
       const id = ulid(), now = Date.now(), actor = c.get("auth").userId;
@@ -35,7 +36,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     });
 
   app.get(base, accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
-    async c => {
+    accountsAuth.requirePermission("organizations:access"), validateInput(z.object({}).strict(), "none"), async c => {
       const rows = await c.env.DB.prepare(`SELECT o.id,o.name,o.slug,o.status,m.role
         FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
         WHERE m.user_id=? AND m.status='active' AND o.status='active'
@@ -43,12 +44,14 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       return c.json({ items:rows.results });
     });
 
-  app.get(base+"/:organizationId/context", accountsAuth.requireAuth(), requireOrganizationMembership, async c => {
+  app.get(base+"/:organizationId/context", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"), validateInput(z.object({}).strict(), "none"), requireOrganizationMembership, async c => {
     const organization = c.get("organization");
     return c.json({ organizationId:organization.id, role:organization.role });
   });
 
-  app.get(base+"/:organizationId/audit", accountsAuth.requireAuth(), requireOrganizationMembership,
+  app.get(base+"/:organizationId/audit", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"), validateInput(z.object({}).strict(), "none"), requireOrganizationMembership,
     requireOrganizationRole("owner","admin","auditor"), async c => {
       const organizationId = requireUlidParam(c,"organizationId");
       const rows = await c.env.DB.prepare(`SELECT id,sequence,actor_user_id,action,target_type,target_id,
@@ -58,7 +61,8 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       return c.json({ items:rows.results.map(row => ({...row,payload:JSON.parse(String(row.payload_json))})) });
     });
 
-  app.get(base+"/:organizationId/audit/verify", accountsAuth.requireAuth(), requireOrganizationMembership,
+  app.get(base+"/:organizationId/audit/verify", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"), validateInput(z.object({}).strict(), "none"), requireOrganizationMembership,
     requireOrganizationRole("owner","admin","auditor"), async c => {
       const organizationId = requireUlidParam(c,"organizationId");
       return c.json(await verifyOrganizationAuditChain(c.env.DB,organizationId));
