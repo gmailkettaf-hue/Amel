@@ -14,11 +14,14 @@ CREATE TABLE IF NOT EXISTS organization_oidc_transactions (
   expires_at INTEGER NOT NULL,
   consumed_at INTEGER,
   created_at INTEGER NOT NULL,
+  request_ip TEXT NOT NULL,
   CHECK ((intent = 'link' AND initiated_by_user_id IS NOT NULL) OR
          (intent = 'login' AND initiated_by_user_id IS NULL))
 );
 CREATE INDEX IF NOT EXISTS idx_org_oidc_transactions_expiry
   ON organization_oidc_transactions(expires_at, consumed_at);
+CREATE INDEX IF NOT EXISTS idx_org_oidc_transactions_ip_window
+  ON organization_oidc_transactions(request_ip, created_at);
 CREATE TRIGGER IF NOT EXISTS trg_org_oidc_transactions_no_reuse
 BEFORE UPDATE ON organization_oidc_transactions
 WHEN NOT (
@@ -29,6 +32,7 @@ WHEN NOT (
   AND NEW.nonce = OLD.nonce AND NEW.code_verifier_ciphertext = OLD.code_verifier_ciphertext
   AND NEW.redirect_uri = OLD.redirect_uri AND NEW.expires_at = OLD.expires_at
   AND NEW.created_at = OLD.created_at
+  AND NEW.request_ip = OLD.request_ip
 )
 BEGIN
   SELECT RAISE(ABORT, 'OIDC transaction is immutable except for one-time consumption');
