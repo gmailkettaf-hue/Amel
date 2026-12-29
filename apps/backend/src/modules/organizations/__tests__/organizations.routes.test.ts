@@ -78,6 +78,48 @@ describe("Organization tenancy routes", () => {
     expect(await verified.json()).toMatchObject({valid:true,checked:4,reason:null});
   }, 20_000);
 
+
+  it("isolates work orders and invoices between two organizations", async () => {
+    const actor = await createActor("Multi-tenant workspace owner");
+    const createOrg = async (name:string,slug:string) => {
+      const response = await request("/api/v1/organizations","POST",actor.token,{name,slug});
+      expect(response.status).toBe(201);
+      return await response.json() as {id:string};
+    };
+    const first = await createOrg("Workspace tenant one",`tenant-one-${actor.id.toLowerCase()}`);
+    const second = await createOrg("Workspace tenant two",`tenant-two-${actor.id.toLowerCase()}`);
+
+    const workOrderResponse = await request(`/api/v1/organizations/${first.id}/work-orders`,"POST",actor.token,{
+      title:"Repair office entrance",description:"Tenant one only",priority:"high",
+    });
+    expect(workOrderResponse.status).toBe(201);
+    const workOrder = await workOrderResponse.json() as {id:string;reference:string};
+
+    const tenantTwoOrders = await request(`/api/v1/organizations/${second.id}/work-orders`,"GET",actor.token);
+    expect(tenantTwoOrders.status).toBe(200);
+    expect(await tenantTwoOrders.json()).toMatchObject({items:[]});
+
+    const crossTenantUpdate = await request(`/api/v1/organizations/${second.id}/work-orders/${workOrder.id}`,"PATCH",actor.token,{
+      status:"completed",
+    });
+    expect(crossTenantUpdate.status).toBe(404);
+
+    const invoiceResponse = await request(`/api/v1/organizations/${first.id}/invoices`,"POST",actor.token,{
+      currency:"DZD",taxBasisPoints:1000,
+      lines:[{description:"Maintenance service",quantityMilli:1500,unitPriceMinor:2000}],
+    });
+    expect(invoiceResponse.status).toBe(201);
+    const invoice = await invoiceResponse.json() as {id:string;subtotalMinor:number;taxMinor:number;totalMinor:number};
+    expect(invoice).toMatchObject({subtotalMinor:3000,taxMinor:300,totalMinor:3300});
+
+    const crossTenantInvoice = await request(`/api/v1/organizations/${second.id}/invoices/${invoice.id}`,"GET",actor.token);
+    expect(crossTenantInvoice.status).toBe(404);
+    const issued = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"issued"});
+    expect(issued.status).toBe(200);
+    const invalidTransition = await request(`/api/v1/organizations/${first.id}/invoices/${invoice.id}/status`,"PATCH",actor.token,{status:"issued"});
+    expect(invalidTransition.status).toBe(409);
+  }, 20_000);
+
   it("does not let a regular member assign organization administrator privileges", async () => {
     const owner = await createActor("Permission owner");
     const member = await createActor("Permission member");
