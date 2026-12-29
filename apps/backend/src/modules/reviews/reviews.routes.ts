@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { NotFoundError } from "@amal/errors";
 import { ulid } from "ulid";
 import { publishOutbox } from "@amal/events";
 import { emptyInputSchema, reviewCreateSchema, type ReviewCreate } from "@amal/schemas";
@@ -12,7 +13,7 @@ export function registerReviewRoutes(app: Hono<AppEnv>) {
   app.post(base,accountsAuth.requireAuth(),accountsAuth.requireRole(["customer"]),accountsAuth.requirePermission("customers:profile:manage"),validateInput(reviewCreateSchema),async c=>{
     const input=c.get("validatedInput") as ReviewCreate,userId=c.get("auth").userId??"";
     const service=await getCompletedServiceForReview(c.env.DB,input.serviceId,userId);
-    if(!service)return c.json({status:404,title:"Completed service not found"},404);
+    if(!service)throw new NotFoundError("Completed service not found");
     const id=ulid(),now=Date.now();
     await executeReviewBatch(c.env.DB,[
       c.env.DB.prepare("INSERT INTO reviews(id,service_id,customer_id,artisan_id,rating,comment,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,input.serviceId,userId,service.artisan_id,input.rating,input.comment??null,now,now),

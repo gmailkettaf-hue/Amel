@@ -94,6 +94,15 @@ describe("Quote decision transaction", () => {
     const request = await createdRequest.json() as { id: string; status: string };
     expect(request.status).toBe("open");
 
+    const unrelatedCustomer = await createSocialSession("customer");
+    const hiddenRequestQuotes = await app.request("/api/v1/quotes/request/" + request.id, {
+      headers: { Authorization: `Bearer ${unrelatedCustomer.accessToken}` },
+    }, workerEnv);
+    expect(hiddenRequestQuotes.status).toBe(404);
+    expect(hiddenRequestQuotes.headers.get("Content-Type")).toContain("application/problem+json");
+    const hiddenRequestBody = await hiddenRequestQuotes.json() as Record<string, unknown>;
+    expect(hiddenRequestBody).toMatchObject({ status: 404, code: "NOT_FOUND" });
+
     const createdQuote = await jsonRequest("/api/v1/quotes", {
       requestId: request.id,
       amount: 4500,
