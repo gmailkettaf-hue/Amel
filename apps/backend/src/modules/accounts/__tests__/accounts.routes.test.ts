@@ -217,12 +217,18 @@ describe("Accounts HTTP routes", () => {
       expect(response.status).toBe(200);
       const session = await response.json() as {
         accessToken: string;
-        user: { phone: string | null; email: string; roles: string[] };
+        user: { id: string; phone: string | null; email: string; roles: string[] };
       };
       expect(session.accessToken).toBeTruthy();
       expect(session.user.phone).toBeNull();
       expect(session.user.email).toBe("google-test@example.com");
       expect(session.user.roles).toContain("customer");
+      const tokenPayload = JSON.parse(atob(session.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { sid?: string };
+      const storedSession = await env.DB.prepare(
+        "SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
+      ).bind(session.user.id).first<{ id: string }>();
+      expect(tokenPayload.sid).toBeTruthy();
+      expect(storedSession?.id).toBe(tokenPayload.sid);
       expect(fetchMock).toHaveBeenCalledOnce();
     } finally {
       fetchMock.mockRestore();
