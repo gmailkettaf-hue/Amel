@@ -91,6 +91,6 @@ jobs:
       - name: Enforce per-app gzip JavaScript budgets
         if: hashFiles('pnpm-lock.yaml') != ''
         run: node scripts/check-bundle-budgets.mjs
-      - name: Verify six PWA manifests and safe update workers
+      - name: Verify seven PWA manifests and safe update workers
         if: hashFiles('pnpm-lock.yaml') != ''
         run: node scripts/verify-pwa-build.mjs
