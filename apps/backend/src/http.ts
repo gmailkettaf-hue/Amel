@@ -61,8 +61,7 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
     const safeMessage = appError?.message ?? "An unexpected error occurred";
     c.header("X-Request-Id", requestId);
     logger.error("http.request.failed", { requestId, method: c.req.method, path: c.req.path, status, code: appError?.code ?? "INTERNAL_ERROR" });
-    c.header("Content-Type", "application/problem+json; charset=utf-8");
-    return c.json({
+    const response = c.json({
       type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal_error"}`,
       title: appError?.message ?? "Internal Server Error",
       status,
@@ -73,6 +72,8 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
       ...(appError?.errors.length ? { errors: appError.errors } : {}),
       trace_id: requestId,
     }, status);
+    response.headers.set("Content-Type", "application/problem+json; charset=utf-8");
+    return response;
   });
 }
 
