@@ -89,7 +89,7 @@ describe("foundation D1 migrations", () => {
       "organization_work_order_comments","organization_work_orders","organizations",
     ]);
     const triggers = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind(
       "trg_organizations_create_audit_head",
       "trg_org_audit_events_no_update",
@@ -99,6 +99,7 @@ describe("foundation D1 migrations", () => {
       "trg_org_audit_heads_validate_update",
       "trg_org_audit_heads_no_delete",
       "trg_org_oidc_transactions_protect_pending",
+      "trg_org_oidc_transactions_no_reuse",
       "trg_org_invoice_issued_at_immutable",
       "trg_org_invoice_issued_immutable",
       "trg_org_invoice_lines_issued_immutable",
@@ -113,7 +114,8 @@ describe("foundation D1 migrations", () => {
       "trg_org_invoice_issued_at_immutable","trg_org_invoice_issued_immutable",
       "trg_org_invoice_lines_issued_immutable","trg_org_invoice_lines_no_delete_issued",
       "trg_org_invoice_lines_no_update_issued","trg_org_invoice_no_delete_final",
-      "trg_org_invoice_status_transition","trg_org_oidc_transactions_protect_pending",
+      "trg_org_invoice_status_transition","trg_org_oidc_transactions_no_reuse",
+      "trg_org_oidc_transactions_protect_pending",
       "trg_organizations_create_audit_head",
     ]);
   });
