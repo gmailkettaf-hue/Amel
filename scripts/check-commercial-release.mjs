@@ -2,6 +2,8 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { argv, exit } from "node:process";
+import { error, log } from "node:console";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const approvalPath = resolve(root, "docs/commercial-release-approval.json");
@@ -39,7 +41,7 @@ export function validateCommercialRelease(document) {
   return failures;
 }
 
-if (process.argv.includes("--self-test")) {
+if (argv.includes("--self-test")) {
   const complete = {
     decision:"APPROVED",
     gates:Object.fromEntries(requiredGates.map(name=>[name,{status:"verified",evidence:["https://example.invalid/evidence"]}])),
@@ -54,14 +56,14 @@ if (process.argv.includes("--self-test")) {
   if (validateCommercialRelease({...complete, ownerApproval:{approved:false}}).length === 0) {
     throw new Error("Commercial release gate self-test accepted missing owner approval");
   }
-  console.log("Commercial release gate self-test passed (complete, blocked and unapproved cases).");
+  log("Commercial release gate self-test passed (complete, blocked and unapproved cases).");
 } else {
   const document = JSON.parse(await readFile(approvalPath, "utf8"));
   const failures = validateCommercialRelease(document);
   if (failures.length) {
-    console.error("::error::AMAL production release is BLOCKED.");
-    for (const failure of failures) console.error(` - ${failure}`);
-    process.exit(1);
+    error("::error::AMAL production release is BLOCKED.");
+    for (const failure of failures) error(` - ${failure}`);
+    exit(1);
   }
-  console.log("AMAL commercial release approval is complete.");
+  log("AMAL commercial release approval is complete.");
 }
