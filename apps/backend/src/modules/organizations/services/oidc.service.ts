@@ -82,10 +82,10 @@ export async function validateOidcIssuer(issuer: string): Promise<void> {
 }
 
 async function discovery(issuer: string): Promise<DiscoveryDocument> {
-  const normalizedIssuer = issuer.replace(/\/$/,"");
+  const normalizedIssuer = issuer;
   const issuerUrl = httpsUrl(normalizedIssuer,"issuer");
   if (issuerUrl.search || issuerUrl.hash) throw new UnauthorizedError("OIDC issuer must not contain query or fragment components");
-  const discoveryUrl = httpsUrl(`${normalizedIssuer}/.well-known/openid-configuration`,"discovery URL");
+  const discoveryUrl = httpsUrl(`${normalizedIssuer.replace(/\/$/,"")}/.well-known/openid-configuration`,"discovery URL");
   const response = await fetch(discoveryUrl, {
     headers:{Accept:"application/json"},
     redirect:"error",
@@ -197,7 +197,7 @@ export async function exchangeAndVerifyOidcCode(input: {
   const now = Math.floor(Date.now()/1000);
   const audiences = typeof claims.aud === "string" ? [claims.aud] :
     Array.isArray(claims.aud) ? claims.aud.filter((value):value is string => typeof value === "string") : [];
-  if (!signatureValid || claims.iss !== input.provider.issuer.replace(/\/$/,"") ||
+  if (!signatureValid || claims.iss !== input.provider.issuer ||
       !audiences.includes(input.provider.client_id) ||
       (audiences.length > 1 && claims.azp !== input.provider.client_id) ||
       typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255 ||
@@ -210,7 +210,7 @@ export async function exchangeAndVerifyOidcCode(input: {
   const email = typeof claims.email === "string" ? claims.email.toLowerCase() : null;
   const emailVerified = claims.email_verified === true;
   return {
-    issuer:input.provider.issuer.replace(/\/$/,""),
+    issuer:input.provider.issuer,
     subject:claims.sub,
     email,
     emailVerified,
