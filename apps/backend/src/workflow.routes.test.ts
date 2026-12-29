@@ -149,7 +149,7 @@ describe("MVP workflow routes", () => {
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
     const messageKey = ulid();
     const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
-    if (sent.status !== 201) throw new Error("message send failed: " + await sent.clone().text() + " (key " + messageKey + ")");
+    expect(sent.status, await sent.clone().text()).toBe(201);
     const sentBody = await sent.json() as { id: string };
     const replayedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
     expect(replayedMessage.status).toBe(201);
@@ -165,7 +165,7 @@ describe("MVP workflow routes", () => {
     const messageEventsBeforeBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
     await env.DB.prepare("INSERT INTO user_blocks(id,blocker_user_id,blocked_user_id,reason,created_at) VALUES(?,?,?,?,?)")
       .bind("01ARZ3NDEKTSV4RRFFQ69G5FC8", customerId, artisanId, "test", Date.now()).run();
-    const blockedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Blocked message" }, artisanToken);
+    const blockedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Blocked message" }, artisanToken, ulid());
     expect(blockedMessage.status).toBe(403);
     const messageEventsAfterBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
     expect(messageEventsAfterBlock?.total).toBe(messageEventsBeforeBlock?.total);
