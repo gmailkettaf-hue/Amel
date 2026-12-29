@@ -1,37 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { AppErrorBoundary } from "@amal/ui";
 import App from "./App";
 import "./style.css";
-
-class AppErrorBoundary extends React.Component<
-  React.PropsWithChildren,
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error) {
-    console.error("AMAL Core render failed:", error);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <main dir="rtl" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "#F5F0F2", color: "#30203D", fontFamily: "Tahoma, sans-serif", textAlign: "center" }}>
-          <section>
-            <h1>تعذر تحميل أمال</h1>
-            <p>حدث خطأ أثناء فتح الصفحة. أعد المحاولة بعد تحديث الاتصال.</p>
-            <button type="button" onClick={() => window.location.reload()} style={{ padding: "12px 22px", border: 0, borderRadius: 12, background: "#59416A", color: "white", font: "inherit" }}>إعادة المحاولة</button>
-          </section>
-        </main>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
