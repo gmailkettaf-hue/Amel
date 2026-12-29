@@ -1,15 +1,6 @@
 import type { FormEvent } from "react";
 import type { Reel, ReelComment } from "../types";
 
-const MuxPlayer = "mux-player" as unknown as React.ComponentType<{
-  "playback-id": string;
-  "aria-label"?: string;
-  title?: string;
-  controls?: boolean;
-  playsinline?: boolean;
-  onPlay?: () => void;
-}>;
-
 type Props = {
   feed: Reel[];
   feedLoading: boolean;
