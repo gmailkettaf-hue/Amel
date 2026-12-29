@@ -57,6 +57,8 @@ jobs:
           grep -q -- '--table' "$RUNNER_TEMP/wrangler-d1-export-help.txt"
           pnpm --filter @amal/backend exec wrangler d1 execute --help > "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
           grep -q -- '--json' "$RUNNER_TEMP/wrangler-d1-execute-help.txt"
+      - name: Self-test fail-closed commercial release gate
+        run: node scripts/check-commercial-release.mjs --self-test
       - name: Validate durable project context
         run: node scripts/validate-context.mjs
       - name: Architecture validation

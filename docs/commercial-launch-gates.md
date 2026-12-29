@@ -67,3 +67,10 @@ The organization schema, membership guard, D1 hash-chain audit foundation, and O
 Staging-only enterprise foundation deployment completed successfully. Migrations 0041–0046 are applied to `amal-staging`, foreign-key check is clean, encrypted backups were uploaded for the main and Community staging D1 databases, both staging Workers passed smoke tests, and the Core organization workspace preview is available at https://staging-deploy.amal-core.pages.dev/organization/ with API requests directed to the staging Worker.
 
 Production remains untouched: its D1 migration ledger is still at 0040, and no production Worker or Pages deployment was performed. Enterprise readiness remains **BLOCKED** pending the remaining isolation, identity, audit-export, operational, security, legal and acceptance gates.
+
+
+## Fail-closed production gate — 2026-12-29
+
+All production deployment workflows invoke `scripts/check-commercial-release.mjs` before any production backup or deployment, including the unified release, backend, Community and legacy Pages redirect workflows. The checker requires all seven enterprise gates to be verified with non-empty evidence and an explicit owner approval record in `docs/commercial-release-approval.json`. The workflows also verify exact-commit AMAL CI and CodeQL and run inside the GitHub `production` Environment. The repository-governance gate remains blocked until the owner verifies main branch rules and Environment reviewer/self-review settings in GitHub Settings; the connected GitHub API cannot inspect or change those settings. The current approval ledger deliberately remains **BLOCKED**.
+
+See `docs/ENTERPRISE_BLOCKER_CLOSURE_2026-12-29.md` for the exact state and required evidence. The gate checker is fail-closed and its validation logic is self-tested in CI.

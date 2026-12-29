@@ -136,6 +136,65 @@ describe("Organization tenancy routes", () => {
       .bind(invoiceLine!.id).run()).rejects.toThrow(/immutable/i);
   }, 20_000);
 
+  it("blocks cross-organization access to nested work-order comments", async () => {
+    const actor = await createActor("Comment isolation owner");
+    const createOrg = async (name:string,slug:string) => {
+      const response = await request("/api/v1/organizations","POST",actor.token,{name,slug});
+      expect(response.status).toBe(201);
+      return await response.json() as {id:string};
+    };
+    const first = await createOrg("Comment tenant one",`comment-one-${actor.id.toLowerCase()}`);
+    const second = await createOrg("Comment tenant two",`comment-two-${actor.id.toLowerCase()}`);
+    const created = await request(`/api/v1/organizations/${first.id}/work-orders`,"POST",actor.token,{
+      title:"Tenant one confidential task",description:"Private to tenant one",
+    });
+    expect(created.status).toBe(201);
+    const workOrder = await created.json() as {id:string};
+    const comment = await request(`/api/v1/organizations/${first.id}/work-orders/${workOrder.id}/comments`,"POST",actor.token,{
+      body:"Tenant one private note",
+    });
+    expect(comment.status).toBe(201);
+
+    const listFromOtherTenant = await request(`/api/v1/organizations/${second.id}/work-orders/${workOrder.id}/comments`,"GET",actor.token);
+    expect(listFromOtherTenant.status).toBe(404);
+    const createInOtherTenant = await request(`/api/v1/organizations/${second.id}/work-orders/${workOrder.id}/comments`,"POST",actor.token,{
+      body:"Attempted cross-tenant comment",
+    });
+    expect(createInOtherTenant.status).toBe(404);
+  },20_000);
+
+  it("exports organization audit events only after verifying the complete hash chain", async () => {
+    const owner = await createActor("Audit export owner");
+    const outsider = await createActor("Audit export outsider");
+    const created = await request("/api/v1/organizations","POST",owner.token,{
+      name:"Audit export organization",slug:`audit-export-${owner.id.toLowerCase()}`,
+    });
+    expect(created.status).toBe(201);
+    const organization = await created.json() as {id:string};
+    const task = await request(`/api/v1/organizations/${organization.id}/work-orders`,"POST",owner.token,{
+      title:"Audited export task",
+    });
+    expect(task.status).toBe(201);
+
+    const firstPage = await request(`/api/v1/organizations/${organization.id}/audit/export?limit=1`,"GET",owner.token);
+    expect(firstPage.status).toBe(200);
+    const first = await firstPage.json() as {integrity:{valid:boolean;checked:number};items:Array<{sequence:number;payload:unknown}>;nextAfterSequence:number|null};
+    expect(first.integrity.valid).toBe(true);
+    expect(first.integrity.checked).toBeGreaterThanOrEqual(2);
+    expect(first.items).toHaveLength(1);
+    expect(first.items[0].sequence).toBe(1);
+    expect(first.nextAfterSequence).toBe(1);
+
+    const secondPage = await request(`/api/v1/organizations/${organization.id}/audit/export?afterSequence=1&limit=10`,"GET",owner.token);
+    expect(secondPage.status).toBe(200);
+    const second = await secondPage.json() as {items:Array<{sequence:number}>;nextAfterSequence:number|null};
+    expect(second.items[0].sequence).toBe(2);
+    expect(second.nextAfterSequence).toBeNull();
+
+    const denied = await request(`/api/v1/organizations/${organization.id}/audit/export`,"GET",outsider.token);
+    expect(denied.status).toBe(404);
+  },20_000);
+
   it("validates and audits organization member removal", async () => {
     const owner = await createActor("Removal owner");
     const member = await createActor("Removal member");

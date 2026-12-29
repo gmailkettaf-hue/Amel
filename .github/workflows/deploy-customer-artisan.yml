@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: amal-customer-artisan-production
@@ -22,6 +23,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Require enterprise release approval and exact commit CI/CodeQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          node scripts/check-commercial-release.mjs
+          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_SHA&per_page=100")"
+          jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "AMAL CI" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::AMAL CI must pass on this exact commit."; exit 1; }
+          jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
@@ -49,6 +60,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Require enterprise release approval and exact commit CI/CodeQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          node scripts/check-commercial-release.mjs
+          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_SHA&per_page=100")"
+          jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "AMAL CI" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::AMAL CI must pass on this exact commit."; exit 1; }
+          jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
