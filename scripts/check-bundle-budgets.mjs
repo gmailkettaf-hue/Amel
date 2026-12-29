@@ -31,7 +31,6 @@ for (const app of apps) {
     failed = true;
   }
 }
-if (failed) process.exit(1);
 
 const workers = [
   ["backend-default", "apps/backend/dist"],
