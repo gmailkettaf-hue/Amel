@@ -1,7 +1,7 @@
 import { Component, useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
-export type WorkspaceAppId = "customer" | "artisan" | "admin" | "reels" | "advertising" | "community";
+export type WorkspaceAppId = "customer" | "artisan" | "admin" | "organization" | "reels" | "advertising" | "community";
 
 type WorkspaceBundle = {
   Screen: ComponentType;
@@ -96,6 +96,13 @@ async function loadWorkspace(appId: WorkspaceAppId): Promise<WorkspaceBundle> {
       ]);
       return { Screen: screen.default, css: styles.default };
     }
+    case "organization": {
+      const [screen, styles] = await Promise.all([
+        import("./OrganizationWorkspace"),
+        import("./organization.css?inline") as Promise<CssModule>,
+      ]);
+      return { Screen: screen.default, css: styles.default };
+    }
     case "community": {
       const [screen, styles] = await Promise.all([
         import("../../community/src/App"),
@@ -130,8 +137,8 @@ export default function UnifiedWorkspace({ appId, onNavigate }: { appId: Workspa
     if (!(anchor instanceof HTMLAnchorElement)) return;
     const destination = new URL(anchor.href, window.location.href);
     const current = new URL(window.location.href);
-    const appHost = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
-    const isWorkspacePath = /^\/(customer|artisan|admin|reels|community|advertising)(?:\/|$)/.test(destination.pathname);
+    const appHost = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|organization|reels|community|advertising)\.pages\.dev$/);
+    const isWorkspacePath = /^\/(customer|artisan|admin|organization|reels|community|advertising)(?:\/|$)/.test(destination.pathname);
     const isCoreHost = destination.hostname === "amal-core.pages.dev" ||
       destination.hostname === window.location.hostname;
     const isCoreHome = isCoreHost && destination.pathname === "/" && !destination.hash;
