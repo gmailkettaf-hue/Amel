@@ -232,6 +232,24 @@ describe("Accounts service", () => {
     })).resolves.toMatchObject({ tokenType: "Bearer" });
   });
 
+  it("enforces the OTP IP ceiling during registration", async () => {
+    const accounts = service();
+    for (let index = 0; index < 10; index += 1) {
+      await expect(accounts.register({
+        phone: `05570000${String(index).padStart(2, "0")}`,
+        password,
+        displayName: `Register IP ${index}`,
+        roles: ["customer"],
+      }, { ...meta, ip: "198.51.100.78" })).resolves.toHaveProperty("challengeId");
+    }
+    await expect(accounts.register({
+      phone: "0557000010",
+      password,
+      displayName: "Register IP blocked",
+      roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.78" })).rejects.toBeInstanceOf(TooManyRequestsError);
+  });
+
   it("enforces the OTP IP ceiling across distinct phone numbers", async () => {
     const repository = new AccountsRepository(env.DB);
     const { hashOpaqueToken } = await import("../services/crypto");
@@ -379,6 +397,21 @@ describe("Accounts service", () => {
       challengeId: "nonexistent-production-challenge",
       code: "000000",
     }, meta));
+
+    const productionWithSender = new AccountsService(env.DB, {
+      ...workerEnv,
+      APP_ENV: "production",
+    });
+    Object.defineProperty(productionWithSender, "otpSender", {
+      value: { available: true, send: async (_phone: string, code: string) => code },
+    });
+    const productionChallenge = await productionWithSender.register({
+      phone: "0551234599",
+      password,
+      displayName: "Production no debug",
+      roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.29" });
+    expect(Object.hasOwn(productionChallenge, "debugCode")).toBe(false);
     await expectOtpUnavailable(staging.register({
       phone: "0551234567",
       password,
