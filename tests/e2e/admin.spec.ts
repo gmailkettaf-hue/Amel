@@ -56,6 +56,7 @@ test("a restored admin session can review and resolve a report", async ({ page }
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeVisible();
+  await page.getByRole("navigation", { name: "التنقل الإداري" }).getByRole("link", { name: "البلاغات" }).click();
   await expect(page.getByText("بيانات مهنية غير صحيحة")).toBeVisible();
   await page.getByLabel("بحث في البلاغات").fill("لا يوجد تطابق");
   await expect(page.getByText("لا توجد بلاغات في هذا التصنيف")).toBeVisible();
