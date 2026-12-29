@@ -7,13 +7,11 @@ export default function OrganizationWorkspace() {
   const {
     organizations,selectedId,setSelectedId,members,workOrders,invoices,tab,setTab,loading,busy,error,notice,
     showCreateForm,setShowCreateForm,organizationName,setOrganizationName,organizationSlug,setOrganizationSlug,
-    memberEmail,setMemberEmail,memberRole,setMemberRole,workTitle,setWorkTitle,workDescription,setWorkDescription,
-    workPriority,setWorkPriority,invoiceDescription,setInvoiceDescription,invoiceAmount,setInvoiceAmount,
-    invoiceCurrency,setInvoiceCurrency,selected,createOrganization,addMember,createWorkOrder,createInvoice,
-    updateWorkOrderStatus,updateInvoiceStatus,
+    selected,createOrganization,
   } = workspace;
 
 
+  return (
     <main className="org-workspace" dir="rtl">
       <header className="org-header">
         <div>
