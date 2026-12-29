@@ -179,5 +179,5 @@ describe("Reels HTTP routes", () => {
     const waiting = await get("/api/v1/reels/uploads/" + waitingMediaId + "/status", artisanToken);
     expect((await waiting.json() as { status: string }).status).toBe("uploading");
     expect((await get("/api/v1/reels/uploads/" + ulid() + "/status", artisanToken)).status).toBe(404);
-  });;
+  });
 });
