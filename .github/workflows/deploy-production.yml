@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   actions: read
+  administration: read
 
 concurrency:
   group: amal-production-deploy
@@ -27,6 +28,43 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+
+      - name: Verify enterprise release approval and repository governance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          node scripts/check-commercial-release.mjs
+
+          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_SHA&per_page=100")"
+          jq -e --arg sha "$EXPECTED_SHA" '
+            any(.workflow_runs[]?; .name == "AMAL CI" and .head_sha == $sha and .conclusion == "success")
+          ' <<< "$RUNS" >/dev/null || { echo "::error::AMAL CI must pass on this exact commit."; exit 1; }
+          jq -e --arg sha "$EXPECTED_SHA" '
+            any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")
+          ' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
+
+          PROTECTION="$(gh api "repos/$GITHUB_REPOSITORY/branches/main/protection")"
+          jq -e '
+            .required_status_checks != null and
+            any(.required_status_checks.contexts[]?; contains("verify")) and
+            any(.required_status_checks.contexts[]?; contains("Analyze JavaScript and TypeScript")) and
+            (.required_pull_request_reviews.required_approving_review_count // 0) >= 1 and
+            .enforce_admins.enabled == true and
+            .allow_force_pushes.enabled == false and
+            .allow_deletions.enabled == false
+          ' <<< "$PROTECTION" >/dev/null || { echo "::error::main branch protection is incomplete."; exit 1; }
+
+          ENVIRONMENT="$(gh api "repos/$GITHUB_REPOSITORY/environments/production")"
+          jq -e '
+            any(.protection_rules[]?;
+              .type == "required_reviewers" and
+              ((.reviewers // []) | length >= 1) and
+              .prevent_self_review == true
+            )
+          ' <<< "$ENVIRONMENT" >/dev/null || { echo "::error::production Environment requires a reviewer and self-review prevention."; exit 1; }
+          echo "Release approval, exact-SHA CI/CodeQL, main protection and production reviewer controls verified."
 
       - name: Verify successful production restore drill for this exact commit
         env:
