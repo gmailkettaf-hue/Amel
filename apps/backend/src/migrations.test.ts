@@ -77,6 +77,23 @@ describe("foundation D1 migrations", () => {
     expect(trigger?.sql).toContain("'pending'");
   });
 
+
+  it("creates organization tenancy, membership, OIDC metadata and immutable audit schema", async () => {
+    const tables = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?)",
+    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events").all<{name:string}>();
+    expect(tables.results.map(row=>row.name).sort()).toEqual([
+      "external_identities","organization_audit_events","organization_audit_heads",
+      "organization_memberships","organization_oidc_providers","organizations",
+    ]);
+    const triggers = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?)",
+    ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete").all<{name:string}>();
+    expect(triggers.results.map(row=>row.name).sort()).toEqual([
+      "trg_org_audit_events_no_delete","trg_org_audit_events_no_update","trg_organizations_create_audit_head",
+    ]);
+  });
+
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
       table: string;
