@@ -126,8 +126,8 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
 
   const plan = resolvePlan(priceId, c.env);
   if (!plan) return c.json({ error: "Subscription price is not configured for this environment" }, 400);
-  const unitAmount = item.price?.unit_price?.amount;
-  const currencyCode = item.price?.unit_price?.currency_code;
+  const unitAmount = item?.price?.unit_price?.amount;
+  const currencyCode = item?.price?.unit_price?.currency_code;
   if (!unitAmount || !/^\\d+$/.test(unitAmount) || !currencyCode || !/^[A-Z]{3}$/.test(currencyCode)) {
     return c.json({ error: "Subscription price amount or currency is missing or invalid" }, 400);
   }
@@ -244,12 +244,17 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
       (SELECT COUNT(*) FROM paddle_checkout_requests WHERE artisan_id=? AND created_at>?) < ?
       AND
       (SELECT COUNT(*) FROM paddle_checkout_requests WHERE request_ip_hash=? AND created_at>?) < ?
+      AND NOT EXISTS (
+        SELECT 1 FROM paddle_checkout_requests
+        WHERE artisan_id=? AND status IN ('pending','created') AND created_at>?
+      )
     ON CONFLICT(artisan_id,idempotency_key_hash) DO NOTHING
   `).bind(
     ulid(),artisanId,idempotencyKeyHash,requestFingerprint,requestIpHash,plan,
     now,now,now+CHECKOUT_IDEMPOTENCY_RETENTION_MS,
     artisanId,now-CHECKOUT_RATE_WINDOW_MS,CHECKOUT_ARTISAN_LIMIT,
     requestIpHash,now-CHECKOUT_RATE_WINDOW_MS,CHECKOUT_IP_LIMIT,
+    artisanId,now-CHECKOUT_COOLDOWN_MS,
   ).run();
 
   if ((reservation.meta?.changes ?? 0) !== 1) {
@@ -262,6 +267,14 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
         return c.json({ transactionId: raced.transaction_id, checkoutUrl: raced.checkout_url, plan }, 200);
       }
       return c.json({ error: "This checkout request is already being processed" }, 409);
+    }
+    const recentAfterRace = await c.env.DB.prepare(`
+      SELECT id FROM paddle_checkout_requests
+      WHERE artisan_id=? AND status IN ('pending','created') AND created_at>?
+      LIMIT 1
+    `).bind(artisanId,now-CHECKOUT_COOLDOWN_MS).first<{id:string}>();
+    if (recentAfterRace) {
+      return c.json({ error: "A recent checkout is already open or awaiting reconciliation" }, 409);
     }
     return c.json({ error: "Checkout rate limit exceeded; try again later" }, 429);
   }
