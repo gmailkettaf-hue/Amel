@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 const root = process.cwd();
 const apps = ["core", "customer", "artisan", "admin", "reels", "advertising", "community"];
 const budgetBytes = 512 * 1024;
+const workerBudgetBytes = 1024 * 1024;
 let failed = false;
 
 function walk(directory) {
@@ -27,6 +28,30 @@ for (const app of apps) {
   console.log(app + ": " + kb + " KiB gzip JavaScript across " + files.length + " chunks (budget " + (budgetBytes / 1024) + " KiB)");
   if (bytes > budgetBytes) {
     console.error("::error::" + app + " exceeds its gzip JavaScript budget");
+    failed = true;
+  }
+}
+if (failed) process.exit(1);
+
+const workers = [
+  ["backend-default", "apps/backend/dist"],
+  ["backend-staging", "apps/backend/dist-staging"],
+  ["backend-production", "apps/backend/dist-production"],
+  ["community-backend", "apps/community-backend/dist"],
+];
+for (const [name, directory] of workers) {
+  const output = join(root, directory);
+  if (!existsSync(output)) {
+    console.error("::error::Missing dry-run Worker bundle for " + name);
+    failed = true;
+    continue;
+  }
+  const files = walk(output).filter(path => path.endsWith(".js"));
+  const bytes = files.reduce((sum, path) => sum + gzipSync(readFileSync(path)).byteLength, 0);
+  const kb = (bytes / 1024).toFixed(1);
+  console.log(name + ": " + kb + " KiB gzip JavaScript across " + files.length + " chunks (budget " + (workerBudgetBytes / 1024) + " KiB)");
+  if (bytes > workerBudgetBytes) {
+    console.error("::error::" + name + " exceeds its gzip JavaScript budget");
     failed = true;
   }
 }
