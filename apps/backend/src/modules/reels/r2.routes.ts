@@ -6,7 +6,7 @@ import { ulid } from "ulid";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 
-const MAX_REEL_BYTES = 90 * 1024 * 1024;
+const MAX_REEL_BYTES = 50 * 1024 * 1024;
 const MP4_CONTENT_TYPE = "video/mp4";
 
 async function activePublisher(c: Context<AppEnv>) {
@@ -77,7 +77,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     if (contentType !== MP4_CONTENT_TYPE) throw new BadRequestError("Upload must use video/mp4");
     const size = Number(c.req.header("Content-Length"));
     if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_REEL_BYTES) {
-      throw new BadRequestError("Video size must be between 1 byte and 90 MiB");
+      throw new BadRequestError("Video size must be between 1 byte and 50 MiB");
     }
     if (!c.req.raw.body) throw new BadRequestError("Video body is required");
 
