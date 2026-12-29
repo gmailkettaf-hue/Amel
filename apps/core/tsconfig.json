@@ -44,6 +44,8 @@
     "../reels/src/components/ReelLibrary.tsx",
     "../reels/src/types.ts",
     "../advertising/src/App.tsx",
+    "../advertising/src/types.ts",
+    "../advertising/src/components/AdvertisingWorkspaceSections.tsx",
     "../community/src/App.tsx",
     "../customer/src/types.ts",
     "../artisan/src/types.ts",
