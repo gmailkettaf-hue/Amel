@@ -24,7 +24,8 @@ function httpsUrl(value: string, label: string): URL {
   try { url = new URL(value); } catch { throw new UnauthorizedError(`Invalid OIDC ${label}`); }
   if (url.protocol !== "https:" || url.username || url.password ||
       url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
-      url.hostname.endsWith(".internal")) {
+      url.hostname.endsWith(".local") || url.hostname.endsWith(".internal") ||
+      /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(url.hostname) || url.hostname.includes(":")) {
     throw new UnauthorizedError(`OIDC ${label} must be a public HTTPS URL`);
   }
   return url;
@@ -82,6 +83,8 @@ export async function validateOidcIssuer(issuer: string): Promise<void> {
 
 async function discovery(issuer: string): Promise<DiscoveryDocument> {
   const normalizedIssuer = issuer.replace(/\/$/,"");
+  const issuerUrl = httpsUrl(normalizedIssuer,"issuer");
+  if (issuerUrl.search || issuerUrl.hash) throw new UnauthorizedError("OIDC issuer must not contain query or fragment components");
   const discoveryUrl = httpsUrl(`${normalizedIssuer}/.well-known/openid-configuration`,"discovery URL");
   const response = await fetch(discoveryUrl, {
     headers:{Accept:"application/json"},
@@ -162,7 +165,7 @@ export async function exchangeAndVerifyOidcCode(input: {
     header = JSON.parse(decoder.decode(decodeBase64Url(parts[0]))) as typeof header;
     claims = JSON.parse(decoder.decode(decodeBase64Url(parts[1]))) as Record<string,unknown>;
   } catch { throw new UnauthorizedError("OIDC ID token is malformed"); }
-  if (header.typ && header.typ !== "JWT") throw new UnauthorizedError("OIDC ID token type is invalid");
+  if ((header.typ && header.typ !== "JWT") || (header as {crit?:unknown}).crit !== undefined) throw new UnauthorizedError("OIDC ID token header is invalid");
   if (!header.kid || (header.alg !== "RS256" && header.alg !== "ES256")) {
     throw new UnauthorizedError("OIDC ID token signing algorithm is not supported");
   }
@@ -173,6 +176,12 @@ export async function exchangeAndVerifyOidcCode(input: {
   const jwks = await jwksResponse.json() as {keys?:JsonWebKey[]};
   const jwk = jwks.keys?.find(key => (key as JsonWebKey & {kid?:string;use?:string;alg?:string}).kid === header.kid);
   if (!jwk) throw new UnauthorizedError("OIDC signing key was not found");
+  const typedJwk = jwk as JsonWebKey & {alg?:string;kty?:string;crv?:string};
+  if ((typedJwk.alg && typedJwk.alg !== header.alg) ||
+      (header.alg === "RS256" && typedJwk.kty !== "RSA") ||
+      (header.alg === "ES256" && (typedJwk.kty !== "EC" || typedJwk.crv !== "P-256"))) {
+    throw new UnauthorizedError("OIDC signing key does not match the declared algorithm");
+  }
   const params = header.alg === "RS256"
     ? {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"}
     : {name:"ECDSA",namedCurve:"P-256"};
