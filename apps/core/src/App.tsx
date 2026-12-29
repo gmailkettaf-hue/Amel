@@ -1,4 +1,4 @@
-import { api, AmalAppNavigation, AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, logout } from "@amal/ui";
+import { api, AmalAppNavigation, AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, isAdminRole, logout } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 import UnifiedWorkspace from "./UnifiedWorkspace";
@@ -11,7 +11,7 @@ const appSymbols: Record<string, string> = {
 export default function App() {
   const { sponsored, session, authLoading, authError, activeApp, navigateToWorkspace, continueToDestination, onAuthenticated } = useCoreApp();
   const roles = session?.user.roles ?? [];
-  const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+  const isAdmin = isAdminRole(roles);
   const publicApps = session ? appEntries : [];
   const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
   const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")

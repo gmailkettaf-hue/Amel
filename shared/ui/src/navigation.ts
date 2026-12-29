@@ -1,5 +1,6 @@
 import React from "react";
 import { api } from "./session";
+import { isAdminRole } from "./roles";
 import { CORE_APP_URL, socialEnv } from "./config";
 
 export type AmalAppId = "core" | "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
@@ -73,7 +74,7 @@ const AMAL_NAV_STYLES = `
 export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavigationProps): React.ReactElement | null {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+  const isAdmin = isAdminRole(roles);
   const destinations = AMAL_APP_DESTINATIONS.filter((entry) => Boolean(entry.href)).map((entry) => {
     const lockedReason = roles.length === 0 && entry.id !== "core"
       ? "يتطلب اعتماد الحساب"
