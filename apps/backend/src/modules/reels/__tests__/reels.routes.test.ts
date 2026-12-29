@@ -175,7 +175,7 @@ describe("Reels HTTP routes", () => {
     const bucket = {
       put: vi.fn(async (key: string, value: ReadableStream<Uint8Array>) => {
         stored.set(key, new Uint8Array(await new Response(value).arrayBuffer()));
-        return {} as R2Object;
+        return { size: stored.get(key)?.byteLength ?? 0 } as R2Object;
       }),
       delete: vi.fn(async (key: string) => { stored.delete(key); }),
       get: vi.fn(async (key: string) => {
