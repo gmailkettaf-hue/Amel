@@ -120,7 +120,8 @@ jobs:
             exit 1
           fi
           GOOGLE_NONCE="$(jq -er '.nonce' "$RUNNER_TEMP/amal-google-nonce.json")"
-          GOOGLE_INVALID_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-invalid.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social" -H 'Content-Type: application/json' -d "{\\"provider\\":\\"google\\",\\"credential\\":\\"invalid-google-id-token-credential\\",\\"nonce\\":\\"$GOOGLE_NONCE\\",\\"roles\\":[\\"customer\\"]}")"
+          GOOGLE_PAYLOAD="$(jq -cn --arg nonce "$GOOGLE_NONCE" '{provider:"google",credential:"invalid-google-id-token-credential",nonce:$nonce,roles:["customer"]}')"
+          GOOGLE_INVALID_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-invalid.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social" -H 'Content-Type: application/json' -d "$GOOGLE_PAYLOAD")"
           if [ "$GOOGLE_INVALID_STATUS" != "401" ]; then
             echo "::error::Google social-auth must reject an invalid ID token with HTTP 401 (not an unconfigured-service error); got HTTP $GOOGLE_INVALID_STATUS."
             cat "$RUNNER_TEMP/amal-google-invalid.json"
