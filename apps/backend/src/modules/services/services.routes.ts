@@ -50,7 +50,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
       c.env.DB.prepare("UPDATE service_orders SET status=?,updated_at=?,started_at=CASE WHEN ?='in_progress' THEN ? ELSE started_at END,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=? AND status=?")
         .bind(status, now, status, now, status, now, id, expectedStatus),
       prepareAuditEvent(c.env.DB, { actorUserId: userId, action: "service.status.changed", targetType: "service_order", targetId: id, requestId: c.get("requestId"), metadata: { previousStatus: service.status, nextStatus: status }, createdAt: now, onlyIfPreviousChanged: true }),
-      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, createdAt: now }),
+      ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "ServiceOrder", eventType: "Services.StatusChanged", schemaVersion: 1, partitionKey: id, payload: { serviceId: id, status, recipientId: isArtisan ? service.customer_id : service.artisan_id }, metadata:{requestId:c.get("requestId")},createdAt: now }),
       idempotencyInsertIfChanged(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput, response: null, statusCode: 204, now }),
       ]);
     } catch (error) {
