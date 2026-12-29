@@ -62,6 +62,9 @@ jobs:
       - name: Architecture validation
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm validate:arch
+      - name: Validate additive migrations and rollback documentation
+        if: hashFiles('pnpm-lock.yaml') != ''
+        run: node scripts/validate-migrations.mjs
       - name: Unit and integration tests with coverage
         if: hashFiles('pnpm-lock.yaml') != ''
         run: pnpm test
