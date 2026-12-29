@@ -149,7 +149,7 @@ describe("MVP workflow routes", () => {
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
     const messageKey = ulid();
     const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
-    expect(sent.status, await sent.clone().text()).toBe(201);
+    if (sent.status !== 201) throw new Error("message send failed: " + await sent.clone().text() + " (key " + messageKey + ")");
     const sentBody = await sent.json() as { id: string };
     const replayedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
     expect(replayedMessage.status).toBe(201);
