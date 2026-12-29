@@ -1,4 +1,3 @@
-import { ConflictError } from "@amal/errors";
 import { ulid } from "ulid";
 import { appendOrganizationAuditEvent } from "./organization-audit.service";
 
