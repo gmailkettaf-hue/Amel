@@ -174,7 +174,7 @@ jobs:
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/amal-community-backend-staging/versions?per_page=1" \
             | jq -er '.result.items[0].id')"
-          COMMUNITY_VERSION_URL="https://${COMMUNITY_VERSION_ID:0:8}-${COMMUNITY_HOST#amal-community-backend-staging.}"
+          COMMUNITY_VERSION_URL="https://${COMMUNITY_VERSION_ID:0:8}-${COMMUNITY_HOST}"
           smoke_health community-version "$COMMUNITY_VERSION_URL" amal-community-backend
           smoke_health community-public "$COMMUNITY_URL" amal-community-backend
 
