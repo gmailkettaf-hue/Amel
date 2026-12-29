@@ -203,6 +203,11 @@ describe("MVP workflow routes", () => {
     expect(report.status).toBe(201);
     const cases = await get("/api/v1/admin/moderation", adminToken);
     expect((await cases.json() as { cases: unknown[] }).cases).toHaveLength(1);
+    const auditEvents = await get("/api/v1/admin/audit-events", adminToken);
+    expect(auditEvents.status).toBe(200);
+    expect((await auditEvents.json() as { items: Array<{ action: string; target_id: string; request_id: string }> }).items)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ action: "moderation.reported", target_id: customerId, request_id: expect.any(String) })]));
+    expect((await get("/api/v1/admin/audit-events", customerToken)).status).toBe(403);
     expect((await send("/api/v1/admin/moderation", "POST", { targetType: "user", targetId: customerId, reason: "Report" }, customerToken)).status).toBe(403);
   });
 });
