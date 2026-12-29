@@ -49,6 +49,10 @@ describe("organization audit chain", () => {
       .bind(event.id).run()).rejects.toThrow(/append-only/i);
     await expect(env.DB.prepare("DELETE FROM organization_audit_events WHERE id=?")
       .bind(event.id).run()).rejects.toThrow(/append-only/i);
+    await expect(env.DB.prepare("UPDATE organization_audit_heads SET sequence=99,last_hash='forged' WHERE organization_id=?")
+      .bind(organizationId).run()).rejects.toThrow(/audit head can only advance/i);
+    await expect(env.DB.prepare("INSERT INTO organization_audit_events (id,organization_id,sequence,actor_user_id,action,target_type,occurred_at,payload_json,previous_hash,event_hash) VALUES(?,?,99,?,'forged','test',?,'{}','GENESIS','forged')")
+      .bind(ulid(),organizationId,userId,Date.now()).run()).rejects.toThrow(/sequence conflict/i);
   });
 
   it("keeps organization memberships isolated by organization id", async () => {
