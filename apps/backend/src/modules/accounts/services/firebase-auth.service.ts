@@ -196,10 +196,11 @@ export class FirebaseAuthService {
 
     const refreshToken = createOpaqueToken();
     const refreshHash = await hashOpaqueToken(refreshToken);
-    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now);
+    const sessionId = ulid();
+    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now, sessionId);
     await this.db.prepare(
       "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind(ulid(), user.id, refreshHash, now + SESSION_TTL, now, now, meta.ip, meta.userAgent).run();
+    ).bind(sessionId, user.id, refreshHash, now + SESSION_TTL, now, now, meta.ip, meta.userAgent).run();
 
     return {
       accessToken: access.token, refreshToken, tokenType: "Bearer" as const, expiresIn: access.expiresIn,
