@@ -101,3 +101,15 @@ Validate the pilot with a small number of organizations before building SAML, SC
 - No merging of independent Workers/D1 databases merely to simplify the frontend.
 - No enterprise compliance claims without evidence, operational controls, and legal review.
 - Keep mobile performance and low-bandwidth behavior as release criteria.
+
+## Implementation status — 2026-12-29
+
+The first backend foundation is present on the enterprise-tenancy work branch:
+- Organization and membership tables with organization-scoped membership roles.
+- Server-side membership guard and organization context endpoint.
+- Hash-linked organization audit events, database triggers rejecting update/delete, and a chain verification endpoint.
+- OIDC provider metadata and external-identity mapping tables; provider activation defaults to disabled.
+
+**This is not complete multi-tenancy or enterprise identity.** Existing marketplace domain tables and all their queries/jobs/notifications/search/idempotency keys/media paths are still largely global. No cross-tenant data isolation claim is permitted until each domain is migrated and every route/background job/export/cache/object path has negative isolation tests. The OIDC authorization-code + PKCE flow, state/nonce validation, token/JWKS validation, session linking, provisioning/deprovisioning, and secret lifecycle are not implemented by the schema alone. SAML and SCIM are not implemented. Audit hash chaining is tamper-evident within D1 but does not replace periodic export to separately controlled immutable storage.
+
+The commercial release gate remains BLOCKED. Do not merge this foundation as evidence of enterprise readiness or deploy its migration to staging/production until the complete domain migration, OIDC implementation, independent audit export, tests and operational review are finished.
