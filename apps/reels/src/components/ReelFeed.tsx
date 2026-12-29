@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { API_BASE } from "@amal/ui";
 import type { Reel, ReelComment } from "../types";
 
 type Props = {
@@ -39,7 +40,7 @@ export default function ReelFeed({
           <div className="reel-media">
             {reel.media_url ? (
               <video
-                src={reel.media_url}
+                src={`${API_BASE}${reel.media_url}`}
                 title={reel.caption?.trim() || "مقطع من مجتمع أمال"}
                 aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"}
                 controls
