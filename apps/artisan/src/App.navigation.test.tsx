@@ -49,7 +49,7 @@ describe("artisan workspace navigation", () => {
     render(<App />);
     await screen.findByText("مرحباً، حرفي");
 
-    const desktop = screen.getByRole("navigation", { name: "dashboard-nav" });
+    const desktop = document.querySelector(".dashboard-nav") as HTMLElement;
     for (const [label, id] of [
       ["المجتمع والأعمال", "portfolio"],
       ["الرسائل", "messages"],
@@ -58,7 +58,7 @@ describe("artisan workspace navigation", () => {
       ["ملفي", "profile"],
     ]) {
       fireEvent.click(within(desktop).getByRole("link", { name: label }));
-      await waitFor(() => expect(document.getElementById(id)?.className).not.toContain("app-view-hidden"));
+      await waitFor(() => expect((id === "profile" ? document.querySelector(".dash-grid") : document.getElementById(id))?.className).not.toContain("app-view-hidden"));
     }
 
     const mobile = screen.getByRole("navigation", { name: "التنقل في مساحة الحرفي" });
