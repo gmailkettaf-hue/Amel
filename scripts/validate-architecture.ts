@@ -182,9 +182,9 @@ if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
   if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource)) {
     failures.push("Community must remain Firebase-free");
   }
-  if (!communitySource.includes("sessionRefreshInFlight") ||
-      !communitySource.includes("refreshCommunitySession")) {
-    failures.push("Community must deduplicate concurrent 401 session refreshes");
+  if (!communitySource.includes('import { api, restoreSession, type AmalSession } from "@amal/ui"') ||
+      !communitySource.includes("return api<T>(API+path")) {
+    failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
   }
 }
 
