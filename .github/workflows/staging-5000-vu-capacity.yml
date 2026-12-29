@@ -20,7 +20,7 @@ jobs:
       BASE_URL: https://amal-backend-staging.wissal-algeria.workers.dev
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify exact staging target
         shell: bash

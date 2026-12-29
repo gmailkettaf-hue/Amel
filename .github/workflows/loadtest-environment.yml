@@ -22,7 +22,7 @@ jobs:
       AMAL_JWT_SECRET: ${{ secrets.AMAL_LOADTEST_JWT_SECRET }}
       BASE_URL: https://amal-backend-loadtest.wissal-algeria.workers.dev
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0

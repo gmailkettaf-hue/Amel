@@ -32,7 +32,7 @@ jobs:
       VITE_CORE_APP_URL: https://staging.amal-core.pages.dev
     steps:
       - name: Checkout the exact commit whose staging backend passed
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 

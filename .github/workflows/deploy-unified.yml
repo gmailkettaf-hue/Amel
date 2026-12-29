@@ -48,7 +48,7 @@ jobs:
       SELECTED_APPS: ${{ inputs.applications }}
     steps:
       - name: Checkout exact main commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - name: Require enterprise release approval and exact commit CI/CodeQL

@@ -36,7 +36,7 @@ jobs:
       VITE_COMMUNITY_API_BASE_URL: https://amal-community-backend.wissal-algeria.workers.dev
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
       - name: Require enterprise release approval and exact commit CI/CodeQL
