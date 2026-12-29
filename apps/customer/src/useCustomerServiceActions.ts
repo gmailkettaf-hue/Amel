@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
-import type { Quote, RequestRow, View } from "./types";
+import type { Quote, View } from "./types";
 
 type Actions={
   categoryId:string;requestTitle:string;requestDescription:string;requestCommune:string;
