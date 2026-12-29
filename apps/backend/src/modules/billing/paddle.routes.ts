@@ -145,7 +145,7 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   }
   const unitAmount = item?.price?.unit_price?.amount;
   const currencyCode = item?.price?.unit_price?.currency_code;
-  if (!unitAmount || !/^\\d+$/.test(unitAmount) || !currencyCode || !/^[A-Z]{3}$/.test(currencyCode)) {
+  if (!unitAmount || !/^\d+$/.test(unitAmount) || !currencyCode || !/^[A-Z]{3}$/.test(currencyCode)) {
     return quarantinePaddleEvent(c,event.event_id,event.event_type,"invalid_price_amount_or_currency",rawBody);
   }
 
