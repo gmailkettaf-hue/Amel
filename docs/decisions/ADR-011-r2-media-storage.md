@@ -11,7 +11,7 @@
 2. Access the bucket only through a Cloudflare Worker R2 binding named `MEDIA_BUCKET`. Do not expose S3 credentials, object keys, or public bucket access.
 3. Separate objects by environment prefix (`staging/`, `production/`, etc.) within the bucket.
 4. Store provider-independent object metadata in D1's additive `r2_media_assets` table. The legacy `media_assets` table and migration remain historical only; new code must not call Mux.
-5. Accept browser-compatible MP4 uploads only, verify the MP4 `ftyp` signature, and cap each Reel file at 100 MiB.
+5. Accept MP4 container uploads only; browser codec compatibility is not guaranteed and no conversion is performed, verify the MP4 `ftyp` signature, and cap each Reel file at 90 MiB.
 6. Enforce one active Reel video asset per owner and a reservation ceiling before uploading: 7 GiB in production and 1 GiB across non-production environments (8 GiB total). Reject uploads when the limit cannot be verified or is reached.
 7. Serve media only when its associated Reel is published and actively distributed. Support HTTP byte-range reads for progressive playback.
 8. R2 is object storage, not a video transcoding service. Do not claim adaptive bitrate, HLS generation, codec conversion, thumbnail generation, or moderation scanning. These remain separate requirements if needed.
