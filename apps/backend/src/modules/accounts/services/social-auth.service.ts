@@ -362,7 +362,7 @@ export class SocialAuthService {
         (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
-      ulid(), user.id, await hashOpaqueToken(refreshToken), now + SESSION_TTL_MS,
+      sessionId, user.id, await hashOpaqueToken(refreshToken), now + SESSION_TTL_MS,
       now, now, meta.ip, meta.userAgent,
     ).run();
 
