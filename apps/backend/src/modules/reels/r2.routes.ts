@@ -7,7 +7,6 @@ import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 
 const MAX_REEL_BYTES = 100 * 1024 * 1024;
-const MAX_BUCKET_BYTES = 8 * 1024 * 1024 * 1024;
 const MP4_CONTENT_TYPE = "video/mp4";
 
 async function activePublisher(c: Context<AppEnv>) {
@@ -83,6 +82,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     if (!c.req.raw.body) throw new BadRequestError("Video body is required");
 
     const id = ulid(), now = Date.now();
+    const maxBucketBytes = c.env.APP_ENV === "production" ? 7 * 1024 * 1024 * 1024 : 1 * 1024 * 1024 * 1024;
     const environment = c.env.APP_ENV === "production" ? "production" : c.env.APP_ENV;
     const key = `${environment}/reels/${account.user.id}/${id}.mp4`;
     const reservation = await c.env.DB.prepare(`
@@ -91,9 +91,9 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
       WHERE
         (SELECT COALESCE(SUM(size_bytes),0) FROM r2_media_assets WHERE status IN ('uploading','ready')) + ? <= ?
         AND (SELECT COUNT(*) FROM r2_media_assets WHERE owner_id=? AND media_type='reel_video' AND status IN ('uploading','ready')) < 1
-    `).bind(id, account.user.id, key, MP4_CONTENT_TYPE, size, now, now, size, MAX_BUCKET_BYTES, account.user.id).run();
+    `).bind(id, account.user.id, key, MP4_CONTENT_TYPE, size, now, now, size, maxBucketBytes, account.user.id).run();
     if (reservation.meta.changes !== 1) {
-      throw new ConflictError("Media quota reached: only one active Reel per account and an 8 GB application storage ceiling are allowed");
+      throw new ConflictError("Media quota reached: only one active Reel per account and the environment storage ceiling are allowed");
     }
 
     try {
