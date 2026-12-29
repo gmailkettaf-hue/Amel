@@ -19,7 +19,7 @@
 - Adds a CI self-test for complete, blocked and unapproved release-ledger cases.
 - Calls the release gate before production Worker and Core Pages deployments.
 - Requires successful AMAL CI and CodeQL for the exact release SHA.
-- Requires main branch protection with required checks, pull-request review, no force pushes/deletion, and a production Environment reviewer with self-review prevention.
+- Requires an explicit repository-governance evidence record before release approval; the production Environment must be configured with a required reviewer and self-review prevention in GitHub Settings.
 - Adds a paginated organization audit export route; it refuses export if the full hash chain fails verification.
 - Adds negative tests for nested work-order comments across organizations and for audit-export access/pagination.
 
