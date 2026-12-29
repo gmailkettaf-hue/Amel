@@ -1,7 +1,7 @@
 # Migration 0045 — organization work orders and invoices
 
 ## Change
-Adds organization-scoped work orders, comments, invoices and invoice lines, tenant-aware unique constraints, indexes, assignment membership checks, and financial immutability/status triggers.
+Adds organization-scoped work orders, comments, invoices and invoice lines, tenant-aware unique constraints, indexes, assignment membership checks, and financial immutability/status triggers. Once an invoice is issued or void, its lines, due date, creator and financial values are immutable.
 
 ## Rollout
 - Apply after migrations 0042–0044.
