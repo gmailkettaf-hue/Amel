@@ -139,6 +139,25 @@ describe("foundation D1 migrations", () => {
       "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_org_single_active_owner'",
     ).first<{name:string}>();
     expect(index?.name).toBe("idx_org_single_active_owner");
+
+    const suffix = Date.now().toString(36);
+    const firstOwner = `owner-a-${suffix}`;
+    const secondOwner = `owner-b-${suffix}`;
+    const organizationId = `organization-${suffix}`;
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,email,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,?,'active',?,?)")
+        .bind(firstOwner,`legacy:${firstOwner}`,`${firstOwner}@example.invalid`,"First owner",now,now),
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,email,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,?,'active',?,?)")
+        .bind(secondOwner,`legacy:${secondOwner}`,`${secondOwner}@example.invalid`,"Second owner",now,now),
+      env.DB.prepare("INSERT INTO organizations(id,slug,name,status,created_by,created_at,updated_at) VALUES(?,?,?,'active',?,?,?)")
+        .bind(organizationId,`single-owner-${suffix}`,"Single owner invariant",firstOwner,now,now),
+      env.DB.prepare("INSERT INTO organization_memberships(organization_id,user_id,role,status,created_at,updated_at) VALUES(?,?,'owner','active',?,?)")
+        .bind(organizationId,firstOwner,now,now),
+    ]);
+    await expect(env.DB.prepare(
+      "INSERT INTO organization_memberships(organization_id,user_id,role,status,created_at,updated_at) VALUES(?,?,'owner','active',?,?)",
+    ).bind(organizationId,secondOwner,now,now).run()).rejects.toThrow(/unique/i);
   });
 
   it("keeps the complete migration chain referentially consistent", async () => {
