@@ -82,7 +82,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       const organizationId = requireUlidParam(c,"organizationId");
       const rows = await c.env.DB.prepare(`SELECT user_id,role,status,created_at
         FROM organization_memberships
-        WHERE organization_id=? ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,created_at`)
+        WHERE organization_id=? ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,created_at LIMIT 200`)
         .bind(organizationId).all<{user_id:string;role:string;status:string;created_at:number}>();
       const accounts = await listAccountSummaries(c.env.DB,rows.results.map(row=>row.user_id));
       const accountById = new Map(accounts.map(account=>[account.id,account]));
