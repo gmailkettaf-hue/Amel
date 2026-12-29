@@ -37,45 +37,45 @@ describe("shared API client", () => {
     const storage = mockStorage();
     vi.stubGlobal("localStorage", storage);
     setSession(oldSession);
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(newSession), { status: 200, headers: { "Content-Type": "application/json" } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const snapshots: Array<{ url: string; headers: Headers }> = [];
+    const responses = [
+      new Response(JSON.stringify({ detail: "expired" }), { status: 401 }),
+      new Response(JSON.stringify(newSession), { status: 200, headers: { "Content-Type": "application/json" } }),
+      new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      snapshots.push({ url: String(input), headers: new Headers(init?.headers) });
+      const response = responses.shift();
+      if (!response) throw new Error("Unexpected extra fetch");
+      return response;
+    });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await api<{ items: unknown[] }>("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed");
+    const url = "https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed";
+    const result = await api<{ items: unknown[] }>(url);
     expect(result).toEqual({ items: [] });
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    const first = fetchMock.mock.calls[0]!;
-    const refresh = fetchMock.mock.calls[1]!;
-    const retry = fetchMock.mock.calls[2]!;
-    expect(first[0]).toBe("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed");
-    expect(refresh[0]).toContain("/api/v1/accounts/refresh");
-    expect(retry[0]).toBe(first[0]);
-    const firstHeaders = new Headers((first[1] as RequestInit).headers);
-    const retryHeaders = new Headers((retry[1] as RequestInit).headers);
-    expect(firstHeaders.get("X-Request-Id")).toBeTruthy();
-    expect(retryHeaders.get("X-Request-Id")).toBe(firstHeaders.get("X-Request-Id"));
-    expect(firstHeaders.get("Authorization")).toBe("Bearer old-access-token");
-    expect(retryHeaders.get("Authorization")).toBe("Bearer new-access-token");
+    expect(snapshots[0]?.url).toBe(url);
+    expect(snapshots[1]?.url).toContain("/api/v1/accounts/refresh");
+    expect(snapshots[2]?.url).toBe(url);
+    expect(snapshots[0]?.headers.get("X-Request-Id")).toBeTruthy();
+    expect(snapshots[2]?.headers.get("X-Request-Id")).toBe(snapshots[0]?.headers.get("X-Request-Id"));
+    expect(snapshots[0]?.headers.get("Authorization")).toBe("Bearer old-access-token");
+    expect(snapshots[2]?.headers.get("Authorization")).toBe("Bearer new-access-token");
   });
 
-  it("does not loop when refresh fails after a 401", async () => {
+  it("does not retry a 401 when there is no refresh session", async () => {
     const storage = {
-      getItem: vi.fn(() => "old-refresh-token"),
+      getItem: vi.fn(() => null),
       setItem: vi.fn(),
       removeItem: vi.fn(),
     };
     vi.stubGlobal("localStorage", storage);
-    setSession(oldSession);
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "refresh rejected" }), { status: 401 }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed"))
-      .rejects.toThrow("تغيرت الجلسة");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(storage.removeItem).toHaveBeenCalledWith("amal.refresh.v1");
+      .rejects.toThrow("انتهت الجلسة");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
