@@ -20,6 +20,11 @@ const addMemberSchema = z.object({
   role: z.enum(["admin","manager","member","auditor"]),
 }).strict();
 
+
+const transferOwnershipSchema = z.object({
+  targetUserId: z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/),
+}).strict();
+
 const updateMemberSchema = z.object({
   role: z.enum(["admin","manager","member","auditor"]).optional(),
   status: z.enum(["active","suspended"]).optional(),
@@ -57,6 +62,19 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       return c.json({ items:rows.results });
     });
 
+
+
+  app.get(base+"/:organizationId/members", accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),
+    validateInput(z.object({}).strict(), "none"), requireOrganizationMembership, async c => {
+      const organizationId = requireUlidParam(c,"organizationId");
+      const rows = await c.env.DB.prepare(`SELECT m.user_id,m.role,m.status,m.created_at,u.display_name
+        FROM organization_memberships m JOIN users u ON u.id=m.user_id
+        WHERE m.organization_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,u.display_name`)
+        .bind(organizationId).all();
+      return c.json({ items:rows.results });
+    });
 
   app.post(base+"/:organizationId/members", accountsAuth.requireAuth(),
     accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
@@ -178,6 +196,46 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     const organization = c.get("organization");
     return c.json({ organizationId:organization.id, role:organization.role });
   });
+
+
+  app.post(base+"/:organizationId/transfer-ownership", accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),
+    validateInput(transferOwnershipSchema), requireOrganizationMembership,
+    requireOrganizationRole("owner"), async c => {
+      const organizationId = requireUlidParam(c,"organizationId");
+      const { targetUserId } = c.get("validatedInput") as z.infer<typeof transferOwnershipSchema>;
+      const actor = c.get("auth").userId;
+      if (targetUserId === actor) throw new BadRequestError("The current owner already owns this organization");
+      const target = await c.env.DB.prepare(`SELECT role,status FROM organization_memberships
+        WHERE organization_id=? AND user_id=?`).bind(organizationId,targetUserId)
+        .first<{role:string;status:string}>();
+      if (!target || target.status !== "active") throw new NotFoundError("Active organization member not found");
+      if (target.role === "owner") throw new ConflictError("Target user is already an owner");
+      const now = Date.now();
+      await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE organization_memberships SET role='admin',updated_at=? WHERE organization_id=? AND user_id=? AND role='owner'")
+          .bind(now,organizationId,actor),
+        c.env.DB.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=? AND status='active'")
+          .bind(now,organizationId,targetUserId),
+      ]);
+      try {
+        await appendOrganizationAuditEvent(c.env.DB,{
+          organizationId, actorUserId:actor, action:"organization.owner.transferred",
+          targetType:"membership", targetId:targetUserId, requestId:c.req.header("CF-Ray") ?? null,
+          payload:{ previousOwnerId:actor, newOwnerId:targetUserId },
+        });
+      } catch (error) {
+        await c.env.DB.batch([
+          c.env.DB.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=?")
+            .bind(Date.now(),organizationId,actor),
+          c.env.DB.prepare("UPDATE organization_memberships SET role=?,updated_at=? WHERE organization_id=? AND user_id=?")
+            .bind(target.role,Date.now(),organizationId,targetUserId),
+        ]);
+        throw error;
+      }
+      return c.json({ organizationId, previousOwnerId:actor, ownerId:targetUserId });
+    });
 
   app.get(base+"/:organizationId/audit", accountsAuth.requireAuth(), accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
     accountsAuth.requirePermission("organizations:access"), validateInput(z.object({}).strict(), "none"), requireOrganizationMembership,
