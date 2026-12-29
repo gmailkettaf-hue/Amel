@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
-import { z } from "zod";
 import { BadRequestError, ConflictError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
 import { validateInput } from "../../http";
