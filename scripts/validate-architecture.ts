@@ -225,6 +225,22 @@ if (!existsSync(join(root, ".github/dependabot.yml"))) {
   failures.push("Dependabot update configuration is missing");
 }
 
+const thinEntryPoints = [
+  ["apps/admin/src/App.tsx", 2048],
+  ["apps/customer/src/App.tsx", 2048],
+  ["apps/artisan/src/App.tsx", 2048],
+  ["shared/ui/src/index.ts", 512],
+  ["apps/backend/src/modules/organizations/organizations.routes.ts", 2048],
+  ["apps/backend/src/modules/advertising/advertising.routes.ts", 2048],
+] as const;
+for (const [path, maxCharacters] of thinEntryPoints) {
+  const absolutePath = join(root, path);
+  if (!existsSync(absolutePath)) {
+    failures.push(`${path}: structural entry point is missing`);
+  } else if (readFileSync(absolutePath, "utf8").length > maxCharacters) {
+    failures.push(`${path}: entry point exceeds ${maxCharacters} characters; move feature logic into cohesive modules`);
+  }
+}
 const navigationSource = readFileSync(join(root, "shared/ui/src/navigation.ts"), "utf8");
 if (!navigationSource.includes('"aria-disabled": entry.lockedReason ? true : undefined') ||
     !navigationSource.includes("يتطلب حساب حرفي معتمد") ||
