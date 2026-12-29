@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../accounts/services/crypto";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "@amal/errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
@@ -242,7 +242,8 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
         payload:{issuer:claims.issuer,emailVerified:claims.emailVerified},
       });
-      return c.redirect(`${returnUrl.toString().split("?")[0]}?oidc=linked`,302);
+      returnUrl.search = ""; returnUrl.hash = ""; returnUrl.searchParams.set("oidc","linked");
+      return c.redirect(returnUrl.toString(),302);
     }
     const identity = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
       .bind(claims.issuer,claims.subject).first<{user_id:string}>();
