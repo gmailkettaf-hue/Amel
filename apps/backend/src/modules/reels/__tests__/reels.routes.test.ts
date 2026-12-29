@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import { app } from "../../../index";
@@ -168,6 +168,52 @@ describe("Reels HTTP routes", () => {
     const reviewed = await send("/api/v1/admin/reels/" + draftId + "/review", "PATCH", adminToken, { decision: "approve" });
     expect((await reviewed.json() as { state: string }).state).toBe("published");
     expect((await send("/api/v1/reels/" + draftId, "DELETE", artisanToken)).status).toBe(204);
+  });
+
+  it("uploads MP4 bytes to private R2 and serves them only after Reel publication", async () => {
+    const stored = new Map<string, Uint8Array>();
+    const bucket = {
+      put: vi.fn(async (key: string, value: ReadableStream<Uint8Array>) => {
+        stored.set(key, new Uint8Array(await new Response(value).arrayBuffer()));
+        return {} as R2Object;
+      }),
+      delete: vi.fn(async (key: string) => { stored.delete(key); }),
+      get: vi.fn(async (key: string) => {
+        const bytes = stored.get(key);
+        if (!bytes) return null;
+        return {
+          body: new Blob([bytes]).stream(),
+          size: bytes.byteLength,
+          range: undefined,
+          httpEtag: '"r2-test-etag"',
+          writeHttpMetadata(headers: Headers) { headers.set("Content-Type", "video/mp4"); },
+        } as unknown as R2ObjectBody;
+      }),
+      head: vi.fn(async () => null),
+    } as unknown as R2Bucket;
+    const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
+    const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+    const uploaded = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
+      body: bytes,
+    }, r2Env);
+    expect(uploaded.status).toBe(201);
+    const asset = await uploaded.json() as { mediaAssetId: string; status: string };
+    expect(asset.status).toBe("ready");
+    expect(bucket.put).toHaveBeenCalledTimes(1);
+
+    const hiddenBeforePublish = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
+    expect(hiddenBeforePublish.status).toBe(404);
+    const draft = await send("/api/v1/reels/drafts", "POST", adminToken, { mediaAssetId: asset.mediaAssetId, caption: "R2 test" }, r2Env);
+    expect(draft.status).toBe(201);
+    const reelId = (await draft.json() as { id: string }).id;
+    expect((await send("/api/v1/reels/" + reelId + "/submit", "POST", adminToken, {}, r2Env)).status).toBe(200);
+    expect((await send("/api/v1/admin/reels/" + reelId + "/review", "PATCH", adminToken, { decision: "approve" }, r2Env)).status).toBe(200);
+    const media = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
+    expect(media.status).toBe(200);
+    expect(media.headers.get("Content-Type")).toBe("video/mp4");
+    expect(new Uint8Array(await media.arrayBuffer())).toEqual(bytes);
   });
 
   it("keeps R2 uploads fail-closed when the environment has no bucket binding", async () => {
