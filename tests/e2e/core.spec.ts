@@ -347,5 +347,6 @@ test("Core home explains restricted customer artisan and admin workspaces", asyn
   await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "/reels/");
   await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", "/community/");
   await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", "/advertising/");
+  await expect(appGrid.getByRole("link", { name: "المؤسسات" })).toHaveAttribute("href", "/organization/");
   await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
 });
