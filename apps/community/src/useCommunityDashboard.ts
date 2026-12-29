@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
-import { communityRequest as request, type CommunityComment, type Notice, type Post, type Report } from "./communityApi";
+import { CORE_URL, communityRequest as request, type CommunityComment, type Notice, type Post, type Report } from "./communityApi";
 
 export function useCommunityDashboard() {
   const [session,setSession]=useState<AmalSession|null>(null);
@@ -22,6 +22,7 @@ export function useCommunityDashboard() {
   const [reporting,setReporting]=useState<string|null>(null);
   const [reportReason,setReportReason]=useState("محتوى غير مناسب");
   const [filter,setFilter]=useState("all");
+  const signIn=()=>{const target=window.location.href;window.location.assign(CORE_URL+"?returnTo="+encodeURIComponent(target));};
 
   const load=useCallback(async(current:AmalSession,reset=true)=>{
     setError("");
@@ -40,7 +41,7 @@ export function useCommunityDashboard() {
     let live=true;
     restoreSession().then(current=>{
       if(!live)return;
-      if(!current)return;
+      if(!current){signIn();return;}
       setSession(current);
     }).catch(()=>{
       if(live)setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");
@@ -175,7 +176,7 @@ export function useCommunityDashboard() {
 
   return {
     session,loading,posts,body,kind,media,busy,error,cursor,activeComments,comments,replyTo,notifications,unread,reports,
-    commentBody,reporting,reportReason,filter,setBody,setKind,setMedia,setActiveComments,setReplyTo,setCommentBody,
+    commentBody,reporting,reportReason,filter,signIn,setBody,setKind,setMedia,setActiveComments,setReplyTo,setCommentBody,
     setReporting,setReportReason,setFilter,load,markNotice,readAll,moderateReport,publish,like,showComments,addComment,report,
   };
 }
