@@ -110,7 +110,8 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         throw new BadRequestError("OIDC encryption key and callback URL must be configured before adding a provider");
       }
       const callback = new URL(c.env.OIDC_CALLBACK_URL);
-      if (callback.protocol !== "https:" || callback.username || callback.password) {
+      if (callback.protocol !== "https:" || callback.username || callback.password ||
+          callback.pathname !== "/api/v1/organizations/oidc/callback" || callback.search || callback.hash) {
         throw new BadRequestError("OIDC callback URL must be HTTPS");
       }
       const id = ulid(), now = Date.now(), issuer = input.issuer;
