@@ -56,3 +56,17 @@
 - **Partial:** implementation or selected tests exist, but coverage/evidence is incomplete.
 - **Blocked:** an external permission, credential, qualified reviewer or owner decision is required.
 - **Not started:** no implementation evidence has been found.
+
+
+## Current Staging evidence update — 2026-12-29
+
+Current main commit: `90ae076188abd79a41e54e2ef0299c7b24b31ff4`.
+
+- AMAL CI [52502072129](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072129) — pass.
+- CodeQL [52502072217](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072217) — pass.
+- Staging Workers [52502396141](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502396141) — pass.
+- Seven-app Pages preview [52502602365](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602365) — pass.
+- 100-VU catalog/D1 load [52502602236](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602236) — pass: 23,234 HTTP requests, p95 280.39 ms, 0.03% HTTP failures, 99.96% checks.
+- Current-snapshot disposable-D1 restore [52502602220](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602220) — pass, including integrity/foreign-key checks.
+
+The current Staging load and restore evidence is now present. Performance remains Partial because only the read-only 100-VU Staging catalog profile has been exercised; 500/5,000-VU capacity, real-device, constrained-network and mobile field results remain outstanding. Recovery remains Partial because Worker rollback rehearsal and Production recovery evidence for the current Production schema have not been freshly exercised. Real Firebase user journeys, full app UAT, tenant isolation, OIDC, governance and independent legal/security reviews remain open.
