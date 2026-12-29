@@ -101,6 +101,7 @@ export async function signAccessToken(
   roles: string[],
   secret: string,
   now = Date.now(),
+  sessionId?: string,
 ): Promise<AccessTokenResult> {
   const issuedAt = Math.floor(now / 1000);
   const header = encodeBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
@@ -110,6 +111,7 @@ export async function signAccessToken(
     iat: issuedAt,
     exp: issuedAt + ACCESS_TOKEN_TTL_SECONDS,
     jti: ulid(),
+    ...(sessionId ? { sid: sessionId } : {}),
   })));
   const signingInput = `${header}.${payload}`;
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), {
@@ -153,15 +155,21 @@ export async function verifyAccessToken(
       iat?: unknown;
       exp?: unknown;
       jti?: unknown;
+      sid?: unknown;
     };
     const nowSeconds = Math.floor(now / 1000);
     if (typeof claims.sub !== "string" || !Array.isArray(claims.roles) ||
         !claims.roles.every(role => typeof role === "string") ||
         typeof claims.exp !== "number" || claims.exp <= nowSeconds ||
         typeof claims.iat !== "number" || claims.iat > nowSeconds + 60 ||
-        typeof claims.jti !== "string") return null;
+        typeof claims.jti !== "string" ||
+        (claims.sid !== undefined && (typeof claims.sid !== "string" || !claims.sid))) return null;
 
-    return { userId: claims.sub, roles: claims.roles as string[] };
+    return {
+      userId: claims.sub,
+      roles: claims.roles as string[],
+      ...(typeof claims.sid === "string" ? { sessionId: claims.sid } : {}),
+    };
   } catch {
     return null;
   }

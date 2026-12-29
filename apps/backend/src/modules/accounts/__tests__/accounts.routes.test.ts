@@ -62,6 +62,7 @@ async function createSession(role: "customer" | "artisan" = "customer") {
   const userId = ulid();
   const now = Date.now();
   const refreshToken = createOpaqueToken();
+  const sessionId = ulid();
   await env.DB.batch([
     env.DB.prepare(`
       INSERT INTO users (id, phone, email, display_name, status, created_at, updated_at)
@@ -74,10 +75,10 @@ async function createSession(role: "customer" | "artisan" = "customer") {
       INSERT INTO sessions
         (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(ulid(), userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "route-test"),
+    `).bind(sessionId, userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "route-test"),
   ]);
-  const access = await signAccessToken(userId, [role], secret, now);
-  return { accessToken: access.token, refreshToken, user: { id: userId } };
+  const access = await signAccessToken(userId, [role], secret, now, sessionId);
+  return { accessToken: access.token, refreshToken, sessionId, user: { id: userId } };
 }
 
 describe("Accounts HTTP routes", () => {
@@ -385,11 +386,21 @@ describe("Accounts HTTP routes", () => {
 
     const refresh = await jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken });
     expect(refresh.status).toBe(200);
-    const rotated = await refresh.json() as { refreshToken: string };
+    const rotated = await refresh.json() as { accessToken:string; refreshToken: string };
     expect(rotated.refreshToken).not.toBe(session.refreshToken);
+    expect((await app.request("/api/v1/accounts/me", {
+      headers:{Authorization:`Bearer ${session.accessToken}`},
+    },workerEnv)).status).toBe(401);
+    expect((await app.request("/api/v1/accounts/me", {
+      headers:{Authorization:`Bearer ${rotated.accessToken}`},
+    },workerEnv)).status).toBe(200);
 
     const logout = await jsonRequest("/api/v1/accounts/logout", { refreshToken: rotated.refreshToken });
     expect(logout.status).toBe(204);
+    const revokedAccess = await app.request("/api/v1/accounts/me", {
+      headers:{Authorization:`Bearer ${rotated.accessToken}`},
+    },workerEnv);
+    expect(revokedAccess.status).toBe(401);
     const reused = await jsonRequest("/api/v1/accounts/refresh", { refreshToken: rotated.refreshToken });
     expect(reused.status).toBe(401);
   }, 20_000);

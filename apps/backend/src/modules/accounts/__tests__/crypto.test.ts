@@ -50,10 +50,11 @@ describe("Accounts cryptography", () => {
       ["customer", "artisan"],
       "unit-test-jwt-secret-with-at-least-32-characters",
       now,
+      "session-test-id",
     );
     expect(expiresIn).toBe(900);
     expect(await verifyAccessToken(token, "unit-test-jwt-secret-with-at-least-32-characters", now))
-      .toEqual({ userId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", roles: ["customer", "artisan"] });
+      .toEqual({ userId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", roles: ["customer", "artisan"], sessionId:"session-test-id" });
     expect(await verifyAccessToken(token, "wrong-secret-with-at-least-32-characters", now)).toBeNull();
     expect(await verifyAccessToken(token, "unit-test-jwt-secret-with-at-least-32-characters", now + 901_000)).toBeNull();
 

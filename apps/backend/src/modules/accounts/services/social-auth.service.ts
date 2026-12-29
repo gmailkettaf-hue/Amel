@@ -356,6 +356,7 @@ export class SocialAuthService {
     if (!roles.length) throw new UnauthorizedError("Account has no assigned role");
 
     const refreshToken = createOpaqueToken();
+    const sessionId = ulid();
     await this.db.prepare(`
       INSERT INTO sessions
         (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
@@ -365,7 +366,7 @@ export class SocialAuthService {
       now, now, meta.ip, meta.userAgent,
     ).run();
 
-    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now);
+    const access = await signAccessToken(user.id, roles, this.env.JWT_SECRET, now, sessionId);
     return {
       accessToken: access.token,
       refreshToken,
