@@ -94,11 +94,7 @@ export default function AdminDashboardView({ dashboard, coreAppUrl }: AdminDashb
     decide,
     go,
     vc,
-    formElement,
-    form,
     visible,
-    term,
-    textMatch,
     pendingCount,
     reviewingCount,
     resolvedCount
