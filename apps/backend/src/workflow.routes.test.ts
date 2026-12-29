@@ -67,6 +67,9 @@ describe("MVP workflow routes", () => {
     const created = await send("/api/v1/requests", "POST", { categoryId, title: "Repair plumbing", description: "Water leak in the kitchen", commune: "El Eulma" }, customerToken);
     expect(created.status).toBe(201);
     const requestId = (await created.json() as { id: string }).id;
+    const requestEvent = await env.DB.prepare("SELECT metadata FROM _outbox WHERE event_type='Requests.Created' AND aggregate_id=?")
+      .bind(requestId).first<{ metadata:string|null }>();
+    expect(JSON.parse(requestEvent?.metadata ?? "{}")).toMatchObject({ requestId:created.headers.get("X-Request-Id") });
     expect((await get("/api/v1/requests/me", customerToken)).status).toBe(200);
 
     const missingRequest = await get("/api/v1/requests/" + ulid(), customerToken);
@@ -84,6 +87,9 @@ describe("MVP workflow routes", () => {
     const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken, ulid());
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
+    const quoteEvent = await env.DB.prepare("SELECT metadata FROM _outbox WHERE event_type='Quotes.Submitted' AND aggregate_id=?")
+      .bind(quoteId).first<{ metadata:string|null }>();
+    expect(JSON.parse(quoteEvent?.metadata ?? "{}")).toMatchObject({ requestId:quote.headers.get("X-Request-Id") });
     const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, ulid());
     expect(duplicateQuote.status).toBe(409);
 
