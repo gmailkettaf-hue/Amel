@@ -76,6 +76,10 @@ interface DiscoveryDocument {
   jwks_uri: string;
 }
 
+export async function validateOidcIssuer(issuer: string): Promise<void> {
+  await discovery(issuer);
+}
+
 async function discovery(issuer: string): Promise<DiscoveryDocument> {
   const normalizedIssuer = issuer.replace(/\/$/,"");
   const discoveryUrl = httpsUrl(`${normalizedIssuer}/.well-known/openid-configuration`,"discovery URL");
