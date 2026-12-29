@@ -262,6 +262,34 @@ test("unified SPA preserves customer artisan deep links and browser history", as
   await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
 });
 
+test("organization workspace creates a new organization for a signed-in account", async ({ page }) => {
+  await mockUnifiedCustomerSession(page);
+  let organizations: Array<{id:string;name:string;slug:string;status:string;role:string}> = [];
+  await page.route("**/api/v1/organizations**", async route => {
+    const request=route.request();
+    const url=new URL(request.url());
+    if(request.method()==="OPTIONS"){await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, PATCH, DELETE, OPTIONS"}});return;}
+    let body:unknown={items:[]},status=200;
+    if(url.pathname==="/api/v1/organizations"&&request.method()==="GET")body={items:organizations};
+    else if(url.pathname==="/api/v1/organizations"&&request.method()==="POST"){
+      const input=request.postDataJSON() as {name:string;slug:string};
+      const created={id:"01J00000000000000000000020",name:input.name,slug:input.slug,status:"active",role:"owner"};
+      organizations=[created];body=created;status=201;
+    } else if(url.pathname.endsWith("/members"))body={items:[]};
+    else if(url.pathname.endsWith("/work-orders"))body={items:[]};
+    else if(url.pathname.endsWith("/invoices"))body={items:[]};
+    await route.fulfill({status,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:JSON.stringify(body)});
+  });
+
+  await page.goto("/organization/");
+  await expect(page.getByRole("heading",{name:"ابدأ بإنشاء مؤسستك"})).toBeVisible();
+  await page.getByLabel("اسم المؤسسة").fill("مؤسسة جديدة");
+  await page.getByLabel("المعرّف المختصر").fill("new-company");
+  await page.getByRole("button",{name:"إنشاء المؤسسة"}).click();
+  await expect(page.getByRole("heading",{name:"مؤسسة جديدة"})).toBeVisible();
+  await expect(page.getByText("مالك المؤسسة")).toBeVisible();
+});
+
 test("organization workspace loads inside the unified Core shell and creates a work order", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
   const organizations = [{ id:"01J00000000000000000000010",name:"مؤسسة الاختبار",slug:"test-company",status:"active",role:"owner" }];
