@@ -158,5 +158,5 @@ export function registerOrganizationOidcRoutes(app: Hono<AppEnv>, base: string):
       provider,code,nonce:transaction.nonce,
       verifier:await decryptOidcSecret(transaction.code_verifier_ciphertext,c.env.OIDC_ENCRYPTION_KEY),
       clientSecret:await decryptOidcSecret(provider.client_secret_ciphertext,c.env.OIDC_ENCRYPTION_KEY),
-    });
+    });  });
 }
