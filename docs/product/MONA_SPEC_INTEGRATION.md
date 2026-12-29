@@ -189,14 +189,12 @@ The full requirement-by-requirement status map and expanded conflict register ar
 
 ## 10. Superseding authentication decision — 2026-12-25
 
-This section records the product owner's later explicit decision and supersedes the email/password and legacy phone/OTP transition wording in sections 2.1 and 6 for the public authentication flow.
+The current public authentication contract is governed by [ADR-010](../decisions/ADR-010-google-facebook-auth.md) as amended by [ADR-013](../decisions/ADR-013-firebase-email-password-auth.md).
 
-- Google and Facebook are the only public registration and sign-in methods.
-- Phone is optional.
-- Passwords, email/password registration, phone OTP and SMS are not part of the public authentication flow.
-- Provider identities are keyed by immutable provider subject; email alone must not auto-link accounts.
-- Public signup may request only customer or artisan. Admin privileges remain server-side.
-- The accepted decision is [ADR-010: Google and Facebook Authentication](../decisions/ADR-010-google-facebook-auth.md).
-- The earlier email/password migration assessment is superseded and must not be implemented.
-- Provider configuration and real Google/Facebook user journeys remain verification gates; CI mocks do not prove live OAuth.
-- Production D1 migrations, secret changes and deployments require separate explicit approval.
+- Firebase Email/Password public registration requires email verification; password reset uses Firebase email.
+- Google sign-in remains available; Facebook is incomplete and must not be presented as operational.
+- Phone is optional; phone OTP and SMS are not part of the public authentication flow.
+- Firebase identities are verified server-side before an Amal session is issued; new users receive only the server-assigned customer role.
+- Existing active roles are preserved when linking an identity; suspended/pending accounts cannot be activated by Firebase.
+- Admin/super-admin roles remain server-controlled and cannot be supplied by the browser.
+- Real Firebase and Google sign-in journeys remain acceptance gates; mocked E2E tests are not proof of live authentication.
