@@ -3,9 +3,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
 import { validateInput } from "../../http";
-import { accountsAuth, getAccountById } from "../accounts";
+import { accountsAuth, getAccountById, hashOpaqueToken } from "../accounts";
 import { persistPaddleSubscription } from "./repositories/paddle.repository";
-import { hashOpaqueToken } from "../accounts/services/crypto";
 import type { AppEnv } from "../../types";
 
 const MAX_CLOCK_SKEW_SECONDS = 5;
