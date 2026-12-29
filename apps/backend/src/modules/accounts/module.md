@@ -34,19 +34,19 @@ No other module may import this module's repositories or services.
 
 Commands:
 - issue a provider-scoped social-auth challenge
-- register/sign in with a verified Google or Facebook identity
+- register/sign in with a verified Firebase Email/Password or Google identity; Facebook remains disabled until provider acceptance
 - add an allowed public role to an already-linked provider identity
 - rotate refresh token
 - logout/revoke the supplied refresh-token session
 - block and unblock a user
 
 Current public authentication contract:
-- Google and Facebook are the only public registration/sign-in methods.
-- Phone is optional and may be null.
-- No password, email/password login, phone OTP, or SMS is part of the public auth flow.
-- Provider identities are keyed by immutable provider subject. Email alone must never auto-link accounts.
-- Public signup may request only customer or artisan. Admin/super-admin roles are never accepted from client-supplied roles.
-- Google ID tokens are verified server-side against JWKS and required claims, including the server-issued nonce.
+- Firebase Email/Password public registration requires email verification; password reset is sent by Firebase email. Google sign-in remains available; Facebook is incomplete.
+- Phone is optional and may be null. No phone OTP or SMS is part of the public auth flow.
+- Firebase identities are verified server-side for signature, issuer, audience, time claims, verified email, account status and revocation before an Amal session is issued.
+- New Firebase identities receive only the server-assigned customer role. Existing active account roles are preserved when linking; suspended/pending accounts cannot be activated by Firebase.
+- Google identities are keyed by immutable provider subject and verified server-side against JWKS and required claims, including the server-issued nonce. Email alone must not auto-link Google identities.
+- Admin/super-admin roles are never accepted from client-supplied roles.
 - Facebook access tokens are validated server-side with Meta's debug-token endpoint and matching app/user identity. The one-time server challenge is consumed, but Facebook's access token does not carry Google's ID-token nonce claim.
 - Refresh and logout remain server-side session operations.
 
@@ -71,11 +71,14 @@ Events are appended through shared/events and committed in the same D1 batch as 
 
 ## 7. Authentication configuration and release gates
 
-Public Pages build variables:
+Public Pages build variables (Core only):
+- `VITE_FIREBASE_API_KEY`
 - `VITE_GOOGLE_CLIENT_ID`
-- `VITE_FACEBOOK_APP_ID`
+- `VITE_FACEBOOK_APP_ID` (only after Meta is configured)
 
 Worker-side configuration:
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_WEB_API_KEY`
 - `GOOGLE_CLIENT_ID`
 - `FACEBOOK_APP_ID`
 - `FACEBOOK_APP_SECRET`
@@ -86,6 +89,8 @@ Configuration presence alone does not prove successful authentication. Real Goog
 Production migration, secret mutation, and deployment require separate explicit approval.
 
 ## 8. Test plan and Definition of Done
+- Firebase ID-token verification: signature, issuer, audience, expiry, issued-at, verified email, authentication time, Firebase account status, revocation boundary and rate limit.
+- Firebase registration sends verification email; password reset uses Firebase email; unverified accounts cannot obtain an Amal session.
 - Google ID-token verification: issuer, audience, expiry, issued-at, verified email and nonce.
 - Facebook token validation: app ID, token validity and matching /me user ID; challenge replay rejection.
 - Provider mismatch, malformed/expired credentials, expired/replayed challenge, and provider outage.
@@ -100,7 +105,7 @@ Production migration, secret mutation, and deployment require separate explicit 
 ## Security review notes
 - The auth guard revalidates active account status and current role assignments from D1 on each authenticated request rather than trusting stale JWT role claims.
 - Session rotation is a conditional D1 batch that consumes the old refresh session before inserting the replacement; logout revokes by refresh-token hash.
-- Public password/OTP routes are retired. Legacy schema objects may remain for migration compatibility but are not public login methods.
+- The legacy Accounts `/login` password-credential route and phone/OTP/SMS routes are not the public signup flow. Public email/password registration, email verification and password reset run through Firebase Identity Toolkit from Core; `/firebase/session` accepts only a verified Firebase ID token.
 - D1-backed social-auth throttles exist. Cloudflare edge rate-limit rules are not verified by this source document.
 
 ## Admin command guarantees

@@ -125,4 +125,41 @@ describe("Organization OIDC routes",()=>{
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken).toBeTruthy();
   },30_000);
+  it("keeps OIDC providers isolated between organizations",async()=>{
+    const owner=await createOwner();
+    const createOrganization=async(name:string,slug:string)=>{
+      const response=await api("/api/v1/organizations","POST",owner.token,{name,slug});
+      expect(response.status).toBe(201);
+      return await response.json() as {id:string};
+    };
+    const first=await createOrganization("OIDC tenant one",`oidc-one-${owner.id.toLowerCase()}`);
+    const second=await createOrganization("OIDC tenant two",`oidc-two-${owner.id.toLowerCase()}`);
+    vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>{
+      const url=String(input);
+      if(url.endsWith("/.well-known/openid-configuration"))return new Response(JSON.stringify({
+        issuer:"https://idp.example.com",
+        authorization_endpoint:"https://idp.example.com/authorize",
+        token_endpoint:"https://idp.example.com/token",
+        jwks_uri:"https://idp.example.com/keys",
+      }),{status:200});
+      return new Response("not found",{status:404});
+    }));
+
+    const created=await api(`/api/v1/organizations/${first.id}/oidc/providers`,"POST",owner.token,{
+      issuer:"https://idp.example.com",clientId:"tenant-one-client",clientSecret:"tenant-one-secret",
+    });
+    expect(created.status).toBe(201);
+    const provider=await created.json() as {id:string};
+
+    const otherList=await api(`/api/v1/organizations/${second.id}/oidc/providers`,"GET",owner.token);
+    expect(otherList.status).toBe(200);
+    expect(await otherList.json()).toMatchObject({items:[]});
+    const otherEnable=await api(`/api/v1/organizations/${second.id}/oidc/providers/${provider.id}`,"PATCH",owner.token,{enabled:true});
+    expect(otherEnable.status).toBe(404);
+    const otherLink=await api(`/api/v1/organizations/${second.id}/oidc/${provider.id}/link`,"POST",owner.token,{});
+    expect(otherLink.status).toBe(404);
+    const otherLogin=await api(`/api/v1/organizations/oidc/start/${second.id}/${provider.id}`,"GET");
+    expect(otherLogin.status).toBe(404);
+  },20_000);
+
 });

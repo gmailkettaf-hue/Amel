@@ -9,7 +9,7 @@
 - `CONSTITUTION.md` is authoritative. Preserve the current Modular Monolith, backend-owned authorization, six-app product architecture and independent Community Worker/D1.
 - `ADR-002-otp-provider.md`: no SMS provider selected; production OTP must fail closed.
 - `ADR-007-independent-frontend-applications.md` and `ADR-008-unified-amal-spa.md`: preserve the accepted SPA decision and lazy loading; no broad UI rewrite.
-- `ADR-010-google-facebook-auth.md`: Google/Facebook are public signup providers; email/password only for provisioned accounts; do not restore public OTP signup.
+- `ADR-010-google-facebook-auth.md` as amended by `ADR-013-firebase-email-password-auth.md`: Firebase Email/Password public signup with verification/reset, Google sign-in retained, Facebook incomplete, no phone OTP/SMS.
 - `docs/roadmaps/ENTERPRISE_READINESS.md`: tenant isolation and enterprise identity are pilot-gated, not part of this launch-hardening work.
 - `docs/commercial-launch-gates.md`: production remains blocked pending separate owner approval and external/legal gates.
 

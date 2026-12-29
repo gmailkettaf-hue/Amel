@@ -1,7 +1,7 @@
 # Mona → Amel Implementation Progress
 
 **Target:** `gmailkettaf-hue/Amel`
-**Source of truth:** `MONA_SPEC_INTEGRATION.md`, the approved authentication ADR-010, and `MONA_AMEL_REQUIREMENTS_MATRIX.md`.
+**Source of truth:** `MONA_SPEC_INTEGRATION.md`, authentication ADR-010 as amended by ADR-013, and `MONA_AMEL_REQUIREMENTS_MATRIX.md`.
 **Execution rule:** implement one feature at a time in specification order; preserve existing Amel capabilities and explicit release gates.
 
 ## Global rules
@@ -17,7 +17,7 @@
 | Sequence | Requirement | Status | Evidence / next action |
 |---:|---|---|---|
 | 0 | Establish additive integration documents and conflict matrix | DONE | PR #39 merged into main; merge commit `0f2fdf23d6f507fd7802115f69068ea1d4b390e7`. |
-| 1 | Public registration/login | IMPLEMENTED / PROVIDER VALIDATION OPEN | Google and Facebook are the only public providers under ADR-010. Backend verification, nonce challenge, provider identity storage, and UI controls are in source and merged. Phone is optional; no password, phone OTP, or SMS. Google production configuration exists; real sign-in still requires user journey validation. Facebook App ID/secret and Live-mode setup remain outstanding. |
+| 1 | Public registration/login | IMPLEMENTED / LIVE ACCEPTANCE OPEN | Firebase Email/Password public signup, email verification, email password reset and server-side token/account validation are implemented under ADR-013. Google sign-in remains available. Phone is optional; no phone OTP or SMS. Real Firebase test-account journey remains pending; Facebook App ID/secret and Live-mode setup remain outstanding. |
 | 2 | Stable internal user identity and one artisan profile per account | PARTIAL / VERIFY | Social identities use immutable provider subject; verify one-profile uniqueness against current schema and tests before adding anything. |
 | 3 | Customer profile, privacy, favorites, follows and activity history | PARTIAL | Customer profile/preferences and addresses exist; Reels follows exist. Favorites are a separate relationship and must not be conflated with follows. |
 | 4 | Artisan profile fields, portfolio limit (15), public/private fields, profile approval workflow | PARTIAL / MEDIA BLOCKED | Artisan profile and offerings exist. Portfolio uploads depend on the approved media-lifecycle decision. |
@@ -40,14 +40,12 @@
 
 ## Authentication decision — authoritative
 
-ADR-010 supersedes the imported Mona email/password wording:
+ADR-013 supersedes ADR-010's earlier restriction on public email/password signup:
 
-- Google and Facebook are the only public registration and sign-in methods.
-- Phone is optional.
-- No password, SMS, phone OTP, email/password registration, or password-recovery flow is part of the public authentication contract.
-- Provider identities are keyed by immutable provider subject; email alone must not auto-link accounts.
-- Public roles are customer and artisan only. Admin privileges remain server-side.
-- Do not implement the superseded email/password migration assessment.
+- Firebase Email/Password public signup requires verified email; password recovery uses Firebase email.
+- Google sign-in remains available; Facebook remains incomplete.
+- Phone is optional; no SMS or phone OTP.
+- New accounts receive only the server-assigned customer role. Admin/artisan privilege escalation from client input remains prohibited.
 
 ## Current authentication evidence
 

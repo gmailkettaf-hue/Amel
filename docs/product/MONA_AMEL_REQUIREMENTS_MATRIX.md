@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1–2 | Social discovery, artisan portfolios, Reels, interactions, follows, favorites, messaging, ads and moderation, while retaining Amel marketplace functions | Existing six frontends and 13 backend modules; Requests, Quotes, Services and Reviews remain part of Amel | EXISTS / VERIFY |
 | 3 | Customer, Artisan and Admin roles with server-side authorization | Accounts, Customers, Artisans, Admin; fixed role guards | EXISTS / VERIFY |
-| 4 | Public registration/login via Google and Facebook only; optional phone; no password, SMS or OTP | ADR-010 accepted; social-auth routes, provider identities, nullable phone and frontend controls are merged | IMPLEMENTED / PROVIDER VALIDATION OPEN — Google real-user journey pending; Facebook configuration incomplete |
+| 4 | Public registration/login via Firebase Email/Password with email verification/reset; Google sign-in remains; optional phone; no SMS/OTP | ADR-013 accepted; Firebase token verification/session bridge and Core UI implemented; Google social auth retained | IMPLEMENTED / LIVE ACCEPTANCE OPEN — dedicated Firebase test-account journey pending; Facebook configuration incomplete |
 | 5 | One stable identity per person; one artisan profile per account; prevent duplicates | Accounts owns identity; Artisans owns artisan_profiles | PARTIAL |
 | 6 | Customer photo, first/last name, email; editable profile; private favorites/follows/activity history | Customers currently owns profile preferences and addresses | GAP / PARTIAL |
 | 7 | Advanced artisan search, favorites, follows, likes and comments; no service request/quote/review in Mona scope | Catalog/Artisans/Reels; Amel Requests/Quotes/Reviews remain valid additional features | PARTIAL |
@@ -49,7 +49,7 @@
 ## Conflict register — decisions required before code changes
 
 ### C-01 — Authentication and identity — product decision resolved
-The original Mona import proposed email/password, but the product owner later selected Google and Facebook as the only public registration/sign-in providers in accepted ADR-010. Phone is optional; passwords, SMS and phone OTP are not part of the public flow. Provider identities use immutable provider subjects and must not auto-link by email alone. This later decision supersedes the earlier email/password requirement and the associated migration assessment. Google and Facebook real-provider journeys remain verification gates.
+The original Mona import proposed email/password. ADR-010 later selected Google/Facebook, and ADR-013 subsequently approved Firebase Email/Password public signup with email verification and password reset while retaining Google sign-in. Phone remains optional; SMS and phone OTP are out of scope. Firebase and Google identities are validated server-side; client-supplied privileged roles are rejected. Real Firebase and Google journeys remain verification gates; Facebook remains incomplete.
 
 ### C-02 — Geographic distance search
 Mona requires distance-based artisan discovery and optional customer GPS. Amel ADR-004 explicitly defers distance ranking and geocoding for MVP, while allowing optional coordinate storage. Implementing distance ranking changes the accepted MVP boundary. Keep manual wilaya/municipality discovery available and do not introduce a paid maps/geocoding provider without approval.
@@ -102,13 +102,13 @@ No feature is COMPLETE merely because it is documented or a route exists.
 
 ## C-01 implementation audit update — superseded 2026-12-25
 
-The earlier 2026-12-24 audit described an email/password and legacy phone/OTP target. That target was superseded by accepted ADR-010. The current public contract is Google and Facebook only, optional phone, and no password, SMS or phone OTP.
+The earlier 2026-12-24 audit described an email/password and legacy phone/OTP target. ADR-010 later changed the public contract to Google/Facebook, and ADR-013 subsequently approved Firebase Email/Password public signup, email verification and reset. The current contract is Firebase Email/Password plus Google sign-in, optional phone, and no SMS or phone OTP.
 
 - Social-auth routes, immutable provider identity storage, nullable phone support and frontend controls are merged into `main`.
 - Google provider configuration is present, but a real Google sign-in journey remains unverified.
 - Facebook provider configuration remains incomplete; do not present it as working.
 - Session refresh and logout remain supported.
-- Do not implement email/password registration, password recovery, or public phone/OTP routes.
+- Do not add phone OTP/SMS. Firebase email/password registration and email recovery are approved by ADR-013; do not add client-controlled role assignment.
 - The former [Email/Password Registration — Safe Migration Assessment](../architecture/email-password-registration-migration.md) is superseded and explicitly not an active migration plan.
 
 **Implementation status:** SOURCE IMPLEMENTED / LIVE PROVIDER VALIDATION OPEN.
@@ -395,10 +395,9 @@ No app/workflow source was changed because doing so could trigger the push-based
 Production migration/deployment is not authorized by this audit. No database or Cloudflare configuration was changed.
 
 
-## Authentication decision supersession — 2026-12-25
+## Authentication decision supersession — 2026-12-26
 
-ADR-010 is the authoritative product decision and supersedes the earlier C-01 email/password target and row 4 wording. Google and Facebook are the only public sign-in/registration providers; phone is optional; no password, SMS or phone OTP is required. The former email/password migration plan is superseded. Source implementation is merged, but live Google sign-in still requires a real user journey and Facebook configuration remains incomplete. A green mocked E2E run is not proof of OAuth provider operation.
-
+ADR-013 supersedes ADR-010's restriction on public email/password signup. Firebase Email/Password registration, verified-email enforcement and password reset are implemented; Google sign-in remains; Facebook is incomplete. A dedicated real Firebase test-account journey is still required. Mocked E2E tests and provider preflight checks are not proof of a real user authentication journey.
 
 ## Social platform implementation batch — 2026-12-25
 

@@ -1,6 +1,9 @@
 # ADR-010: Google and Facebook Authentication
 
-- **Status:** Accepted product decision; source implementation merged; live provider validation pending
+**Supersession notice (2026-12-26):** ADR-013 now authorizes Firebase Email/Password public registration, email verification and email password reset. Google sign-in remains available; Facebook remains incomplete. ADR-013 supersedes only the conflicting public-registration/password restrictions below; the server-side identity and role-security requirements in this ADR remain active.
+
+
+- **Status:** Historical decision amended by ADR-013; Google identity-security requirements remain active
 - **Date:** 2026-12-25
 - **Scope:** Public account registration and sign-in for Amal
 
@@ -18,7 +21,7 @@
 ## Consequences
 - The product owner has confirmed there are no existing customer/artisan accounts to preserve. No synthetic phone values are allowed.
 - Phone is nullable in the social-account schema; session types allow a null phone.
-- Public registration and OTP routes remain retired. The login endpoint accepts email/password only for accounts with an existing credential; session refresh and logout remain.
+- At the time of ADR-010, public registration used Google/Facebook only. ADR-013 supersedes that restriction by approving Firebase Email/Password public registration, verified email and email password reset. Session refresh/logout and server-side role controls remain.
 - The selected Google Identity Services flow uses popup credentials and authorized JavaScript origins.
 - A successful source edit or mocked E2E test is not proof of live provider operation.
 
@@ -28,7 +31,7 @@ See [the authentication roadmap](../architecture/google-facebook-auth-production
 - Backend Google JWKS verification and Facebook server-side token verification are implemented in source.
 - Server-issued five-minute, provider-scoped, single-use nonce challenges are implemented.
 - Customer, Artisan, Admin, Advertising and Reels social sign-in controls are implemented.
-- Public phone/password registration and OTP routes are removed. The email/password login endpoint is retained for provisioned credentials.
+- Firebase Email/Password public signup and password recovery are now governed by ADR-013; the legacy Accounts password route is not the Firebase public signup flow. Phone OTP/SMS remain out of scope.
 - Legacy hardcoded phone-based owner promotion is removed; verified Google email allowlisting is the owner bootstrap path.
 - Migrations `0025_social_auth.sql`, `0026_social_auth_nonces.sql`, and `0027_nullable_user_phone.sql` are recorded as applied to production D1.
 - Migration `0028_social_auth_rate_limits.sql` is merged to `main` but remains unapplied to production D1; it must be included in a separately approved, coordinated release.

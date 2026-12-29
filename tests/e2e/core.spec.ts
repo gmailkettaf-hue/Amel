@@ -95,6 +95,98 @@ test("email/password sign-in reports network failures and re-enables the button"
 });
 
 
+test("Firebase public registration sends a verification email before any Amal session", async ({ page }) => {
+  const verificationRequests: string[] = [];
+  let sessionCalls = 0;
+  await page.route("https://identitytoolkit.googleapis.com/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const body = route.request().postDataJSON() as { requestType?: string };
+    if (path.endsWith("/accounts:signUp")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ idToken: "firebase-signup-token", localId: "firebase-new-user" }) });
+      return;
+    }
+    if (path.endsWith("/accounts:update")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ idToken: "firebase-verified-profile-token" }) });
+      return;
+    }
+    if (path.endsWith("/accounts:sendOobCode")) {
+      verificationRequests.push(body.requestType ?? "");
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ email: "new-user@example.invalid" }) });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+  });
+  await page.route("**/api/v1/accounts/firebase/session", async route => {
+    sessionCalls += 1;
+    await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "إنشاء حساب جديد" }).click();
+  await page.getByLabel("الاسم الظاهر").fill("مستخدم جديد");
+  await page.locator('section.email-password-auth input[name="email"]').fill("new-user@example.invalid");
+  await page.locator('section.email-password-auth input[name="password"]').fill("a-strong-test-password");
+  await page.getByRole("button", { name: "إنشاء حساب جديد" }).click();
+
+  await expect(page.locator(".email-password-auth .success")).toContainText("تحقق من بريدك الإلكتروني");
+  expect(verificationRequests).toEqual(["VERIFY_EMAIL"]);
+  expect(sessionCalls).toBe(0);
+  await expect(page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" })).toBeVisible();
+});
+
+test("Firebase password reset sends the PASSWORD_RESET email action", async ({ page }) => {
+  let resetRequest = "";
+  await page.route("https://identitytoolkit.googleapis.com/v1/**", async route => {
+    const body = route.request().postDataJSON() as { requestType?: string };
+    resetRequest = body.requestType ?? "";
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ email: "reset-user@example.invalid" }) });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "نسيت كلمة المرور؟" }).click();
+  await page.locator('section.email-password-auth input[name="email"]').fill("reset-user@example.invalid");
+  await page.getByRole("button", { name: "إرسال رابط الاستعادة" }).click();
+
+  await expect(page.locator(".email-password-auth .success")).toContainText("أرسلنا رابط إعادة تعيين كلمة المرور");
+  expect(resetRequest).toBe("PASSWORD_RESET");
+});
+
+test("Firebase refuses an unverified email before creating an Amal session", async ({ page }) => {
+  let verificationRequest = "";
+  let sessionCalls = 0;
+  await page.route("https://identitytoolkit.googleapis.com/v1/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const body = route.request().postDataJSON() as { requestType?: string };
+    if (path.endsWith("/accounts:signInWithPassword")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ idToken: "firebase-unverified-token" }) });
+      return;
+    }
+    if (path.endsWith("/accounts:lookup")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ users: [{ emailVerified: false }] }) });
+      return;
+    }
+    if (path.endsWith("/accounts:sendOobCode")) {
+      verificationRequest = body.requestType ?? "";
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+  });
+  await page.route("**/api/v1/accounts/firebase/session", async route => {
+    sessionCalls += 1;
+    await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
+  });
+
+  await page.goto("/");
+  await page.locator('section.email-password-auth input[name="email"]').fill("unverified@example.invalid");
+  await page.locator('section.email-password-auth input[name="password"]').fill("a-strong-test-password");
+  await page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("يجب تأكيد بريدك الإلكتروني أولاً");
+  expect(verificationRequest).toBe("VERIFY_EMAIL");
+  expect(sessionCalls).toBe(0);
+});
+
 async function mockUnifiedCustomerSession(page: import("@playwright/test").Page, roles = ["customer"]) {
   const session = {
     accessToken: "e2e-access-token",

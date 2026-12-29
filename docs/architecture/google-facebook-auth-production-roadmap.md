@@ -3,10 +3,10 @@
 **Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 was merged with the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
-- Google and Facebook are the public registration methods.
-- Email/password sign-in is available only to active accounts with an already provisioned password credential; no public password-registration or reset flow is introduced.
-- Phone is optional; social signup does not require phone OTP or SMS.
-- Public signup can request only `customer` and `artisan`.
+- Firebase Email/Password public registration requires verified email; password recovery uses Firebase email (ADR-013).
+- Google sign-in remains available. Facebook remains incomplete and is not operational.
+- Phone is optional; no phone OTP or SMS is used.
+- New Firebase accounts receive only the server-assigned `customer` role; existing active roles are preserved during identity linking.
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
 - No synthetic phone values are created.
 
@@ -16,9 +16,9 @@
 - Facebook access tokens are checked server-side with Meta's debug-token endpoint; app ID and /me user ID are matched. The JavaScript SDK uses Graph API `v27.0`.
 - Google/Facebook identities are stored by stable provider subject. Email-only automatic account linking is rejected.
 - Existing linked social identities can add the selected public role without receiving privileged roles.
-- Customer, Artisan and Reels sign-in screens support the shared email/password form alongside Google/Facebook controls; role membership is checked after authentication.
+- Amal Core provides the shared Firebase Email/Password form and Google sign-in controls. Customer, Artisan and other workspace navigation occurs after the Core session is established; role membership is checked server-side.
 - Admin and Advertising continue using their existing access controls.
-- Public registration and phone OTP routes remain retired. Email/password login is limited to pre-provisioned credentials; session refresh/logout remain.
+- Firebase Email/Password public signup, verification and email password reset are implemented in Amal Core. Backend Firebase token/account validation creates customer-only new accounts and preserves existing active server-assigned roles; session refresh/logout remain.
 - Legacy hardcoded phone-based owner promotion has been removed; owner bootstrap is available only through the configured verified Google email.
 - The follow-up adds a narrowly allowlisted Google owner-link path for an already bootstrapped super-admin account. It requires the verified allowlisted email plus matching bootstrap lock, audit row and super-admin role.
 
@@ -27,16 +27,19 @@ The server-issued nonce is cryptographically checked against Google's ID-token n
 
 ## Configuration still required
 Public Pages build variables:
+- `VITE_FIREBASE_API_KEY`: Firebase Web API key for the Core browser build only.
 - `VITE_GOOGLE_CLIENT_ID`: exact Google OAuth Web Client ID.
-- `VITE_FACEBOOK_APP_ID`: Meta App ID.
+- `VITE_FACEBOOK_APP_ID`: Meta App ID (not operational until Meta is configured).
 
 Server-side Worker variables/secrets:
+- `FIREBASE_PROJECT_ID`: Firebase project ID.
+- `FIREBASE_WEB_API_KEY`: Firebase Web API key used by the backend to re-check Firebase account status.
 - `GOOGLE_CLIENT_ID`: same Web Client ID.
 - `FACEBOOK_APP_ID`: same Meta App ID.
 - `FACEBOOK_APP_SECRET`: Meta App Secret as a Cloudflare Worker secret; never expose it to Vite.
 - `OWNER_BOOTSTRAP_EMAIL`: exact owner email allowlist as a protected Worker variable; never client-controlled.
 
-The Pages workflows inject the public IDs from GitHub Actions variables; they do not configure Worker secrets. Google Authorized JavaScript origins must include `https://amal-customer.pages.dev`, `https://amal-artisan.pages.dev`, `https://amal-admin.pages.dev`, `https://amal-advertising.pages.dev`, and `https://amal-reels.pages.dev` (plus staging origins before staging tests). `https://amal-core.pages.dev` alone is not sufficient because provider buttons run on the individual app origins.
+The Pages workflows inject the public IDs from GitHub Actions variables; they do not configure Worker secrets. Google Authorized JavaScript origins must include `https://amal-core.pages.dev` and the staging Core origin used for live acceptance. Amal Core is the single public authentication gateway; legacy app origins redirect to Core.
 
 ## Database and development status
 - Migration `0003_accounts.sql` defines `users.phone` as nullable for a clean database initialized from the current migration chain.
