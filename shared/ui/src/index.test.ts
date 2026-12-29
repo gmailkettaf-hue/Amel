@@ -80,6 +80,25 @@ describe("shared API client", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("preserves an explicit caller abort signal", async () => {
+    const storage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    vi.stubGlobal("localStorage", storage);
+    const controller = new AbortController();
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories", { signal: controller.signal });
+    const assertion = expect(pending).rejects.toThrow("Aborted");
+    controller.abort();
+    await assertion;
+  });
+
   it("gives explicit retry guidance for a rate-limited API response", async () => {
     vi.stubGlobal("localStorage", {
       getItem: vi.fn(() => null),
