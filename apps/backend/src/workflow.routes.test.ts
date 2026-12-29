@@ -31,6 +31,7 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM user_blocks"),
       env.DB.prepare("DELETE FROM moderation_queue"),
       env.DB.prepare("DELETE FROM admin_actions_log"),
+      env.DB.prepare("DELETE FROM _idempotency"),
       env.DB.prepare("DELETE FROM messages"),
       env.DB.prepare("DELETE FROM conversation_mutes"),
       env.DB.prepare("DELETE FROM conversations"),
@@ -148,7 +149,7 @@ describe("MVP workflow routes", () => {
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
     const messageKey = ulid();
     const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
-    expect(sent.status).toBe(201);
+    expect(sent.status, await sent.clone().text()).toBe(201);
     const sentBody = await sent.json() as { id: string };
     const replayedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
     expect(replayedMessage.status).toBe(201);
