@@ -48,3 +48,15 @@ The machine-readable source of truth is `docs/commercial-release-approval.json`.
 - Cloudflare API currently reports Workers Logs and Traces disabled for both staging and production; `logpush=false`. The prior statement that native Worker observability is enabled is superseded. Enable and verify logs/traces, query-string redaction, external export and alert delivery before commercial launch.
 - Production Worker version 12 and production D1 migration ledger (21 records) lag current main/staging. Current main uses schema objects absent from production; no production deployment or migration is approved by this audit.
 - Staging contains a `STAGING_OTP_BYPASS` secret binding whose value must be checked to ensure the bypass is not active outside a controlled test.
+
+## Enterprise sale gate — mandatory, separate from marketplace launch
+
+AMAL must not be described, priced, or sold as an enterprise-ready multi-tenant platform until all of the following are verified with evidence:
+
+1. **Tenant isolation:** inventory every tenant-owned table, API read/write, search, notification, scheduled job, export, cache key, idempotency scope, and object-storage path. Enforce tenant scope server-side, backfill existing records with an approved reversible migration, and pass cross-tenant negative tests for every path.
+2. **Enterprise identity:** complete OIDC Authorization Code + PKCE with issuer/audience/signature/JWKS validation, state and nonce protection, safe account linking, session revocation, and organization membership provisioning/deprovisioning. SAML/SCIM remain out of scope unless a signed pilot requires them.
+3. **Audit evidence:** cover all privileged and sensitive operations, verify the hash chain, export checkpoints to separately controlled immutable storage, test restoration and retention, and restrict audit access.
+4. **Authorization:** enforce organization-scoped RBAC/ABAC on every backend operation; test denied cross-organization access and approval thresholds.
+5. **Independent review:** complete security testing, migration rehearsal, rollback rehearsal, and legal/privacy review before any enterprise customer data is accepted.
+
+The initial organization schema, membership guard, and D1 hash-chain audit foundation do not satisfy these gates by themselves. OIDC metadata tables do not mean OIDC login is implemented. Status remains **BLOCKED** until each gate has non-empty evidence in the release approval ledger and explicit owner approval.
