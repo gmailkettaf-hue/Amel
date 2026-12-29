@@ -7,7 +7,7 @@
 - `getReelsMetrics(db)` — bounded Admin dashboard aggregate, queried inside Reels.
 
 ## Ownership
-Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` adds provider metadata. The presence of `media_assets` and legacy Mux integration does not mean uploads are enabled or a complete media service is approved.
+Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `r2_media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` is retained as historical legacy schema; `0024_r2_media_assets.sql` adds R2 object metadata. New uploads and playback use the private R2 bucket binding only.
 
 ## Public API and behavior
 Routes are registered by the backend composition root. The API supports feed and public detail reads, owner draft/library operations, likes, unique views, comments, reports, follows, and admin review. Authenticated mutations require the existing Accounts guard and check current account status and current role membership. Artisan ownership is checked against the authenticated publisher.
@@ -25,10 +25,10 @@ Advertising owns ad inventory, approval, schedules, signed tracking tokens, and 
 This is the backend API contract for the Reels client. The standalone Reels frontend remains a release blocker until it implements this consumer flow; documenting the contract does not claim that the UI integration is already shipped.
 
 ## Boundaries
-Accounts owns identity; Artisans owns professional profiles; Admin owns administrative authorization. Reels does not write other modules’ tables or own requests, quotes, services, messaging, or payments. The current Artisans schema has no professional approval/suspension state, so this implementation does not claim such a check. The legacy Mux route source is retained for traceability but is disabled by default; both upload creation and status polling require MUX_UPLOADS_ENABLED=true in addition to credentials. Do not set that flag until a superseding media-lifecycle decision and cost approval exist.
+Accounts owns identity; Artisans owns professional profiles; Admin owns administrative authorization. Reels does not write other modules’ tables or own requests, quotes, services, messaging, or payments. The current Artisans schema has no professional approval/suspension state, so this implementation does not claim such a check. The legacy Mux route and provider service have been removed from the runtime source. R2 uploads require an authenticated active publisher and the environment's `MEDIA_BUCKET` binding.
 
 ## Release blockers
-A media ADR, upload authorization, file validation, processing/transcoding, durable storage, playback delivery, deletion/retention, operational monitoring, independent Reels frontend, media pipeline and full CI evidence are required before production readiness. No paid provider or production resource may be activated without explicit approval.
+R2 video upload and private playback routes are implemented with MP4 signature checks, 100 MB per-file cap, one active Reel asset per account, an 8 GB application storage ceiling, owner checks, and publication-gated playback. R2 does not transcode video; upload accepts MP4 files directly. Image portfolio uploads, deletion/retention automation, media scanning, and full CI verification remain separate release blockers.
 
 ## Verification checkpoint
 Historical checkpoint: feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836` (typecheck, lint, architecture validation, unit/integration tests, E2E, workspace build). That result does not validate the current `main` head or later changes. Current-main automated validation remains paused by owner instruction.
@@ -37,7 +37,7 @@ Historical checkpoint: feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f67
 A provider-neutral media contract plus approved storage/transcoding provider, upload authorization and scanning, trusted processing worker, playable delivery, retention/deletion and monitoring remain unimplemented. A complete vertical-video client remains release work. Report triage and report-review audit are implemented; media-linked moderation remains blocked by the deferred media pipeline. No paid provider or production resource may be activated without explicit approval.
 
 ## Media-provider decision
-Superseding ADR-005 / D-016 approves provider-neutral preparation only. No paid media provider is selected, connected, or provisioned. R2 is a candidate, not a decision. Do not add provider SDKs, bindings, credentials, buckets, or enable the legacy Mux path. The Mux route guard remains fail-closed. Upload/processing/playback remain unavailable until a provider adapter and complete media lifecycle are separately activated and verified. Test doubles are isolated to tests and must not appear as real published media.
+Superseding ADR-011 selects Cloudflare R2 Standard for private media object storage. The existing `amalmedia` bucket is bound to the backend Worker in staging and production configuration; object keys are separated by environment prefix. R2 does not provide transcoding, so only browser-compatible MP4 is accepted. No production deployment or database migration has been run by this change. Test doubles are isolated to tests and must not appear as real published media.
 
 
 ## Authorization contract — 2026-12-24
