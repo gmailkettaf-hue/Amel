@@ -67,7 +67,7 @@ jobs:
           echo "Verified production restore drill run $RESTORE_RUN_ID for $GITHUB_SHA."
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 9.15.0
 

@@ -34,7 +34,7 @@ jobs:
           jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "AMAL CI" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::AMAL CI must pass on this exact commit."; exit 1; }
           jq -e --arg sha "$EXPECTED_SHA" 'any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 9.15.0
       - name: Setup Node
