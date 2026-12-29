@@ -2,7 +2,7 @@
 
 ## Configuration applied
 
-Cloudflare account plan was read as **Free**, status **normal**, with a daily observability allowance of **500,000,000 bytes**. No plan upgrade, paid add-on or external export destination was enabled.
+Cloudflare account plan was read as **Free**, status **normal**, with a daily observability allowance of **500,000,000 bytes** and seven-day retention. On Free, Cloudflare stops ingesting at the daily limit until the next UTC reset; it does not bill overage ingestion. No plan upgrade, paid add-on or external export destination was enabled.
 
 The following Workers now have observability enabled:
 - `amal-backend-staging`
