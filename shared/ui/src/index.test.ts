@@ -14,6 +14,18 @@ const newSession: AmalSession = {
   refreshToken: "new-refresh-token",
 };
 
+function mockStorage() {
+  const values = new Map<string, string>([
+    ["amal.refresh.v1", "old-refresh-token"],
+    ["amal.core-gateway.v1", "1"],
+  ]);
+  return {
+    getItem: vi.fn((key: string) => values.get(key) ?? null),
+    setItem: vi.fn((key: string, value: string) => { values.set(key, value); }),
+    removeItem: vi.fn((key: string) => { values.delete(key); }),
+  };
+}
+
 afterEach(() => {
   clearSession();
   vi.unstubAllGlobals();
@@ -22,11 +34,7 @@ afterEach(() => {
 
 describe("shared API client", () => {
   it("sends request IDs and retries an absolute Community API URL once after session refresh", async () => {
-    const storage = {
-      getItem: vi.fn((key: string) => key === "amal.refresh.v1" ? "old-refresh-token" : "1"),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-    };
+    const storage = mockStorage();
     vi.stubGlobal("localStorage", storage);
     setSession(oldSession);
     const fetchMock = vi.fn()
