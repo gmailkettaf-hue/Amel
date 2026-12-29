@@ -287,7 +287,7 @@ test("organization workspace creates a new organization for a signed-in account"
   await page.getByLabel("المعرّف المختصر").fill("new-company");
   await page.getByRole("button",{name:"إنشاء المؤسسة"}).click();
   await expect(page.getByRole("heading",{name:"مؤسسة جديدة"})).toBeVisible();
-  await expect(page.getByText("مالك المؤسسة")).toBeVisible();
+  await expect(page.locator(".org-role-chip")).toHaveText("مالك المؤسسة");
 });
 
 test("organization workspace loads inside the unified Core shell and creates a work order", async ({ page }) => {
