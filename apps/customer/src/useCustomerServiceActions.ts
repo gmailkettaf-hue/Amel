@@ -6,14 +6,13 @@ type Actions={
   categoryId:string;requestTitle:string;requestDescription:string;requestCommune:string;
   reviewRatings:Record<string,string>;reviewComments:Record<string,string>;
   setCategoryId:(value:string)=>void;setRequestTitle:(value:string)=>void;setRequestDescription:(value:string)=>void;setRequestCommune:(value:string)=>void;
-  setRequests:(update:RequestRow[]|((current:RequestRow[])=>RequestRow[]))=>void;
   setBusy:(busy:boolean)=>void;setError:(message:string)=>void;setNotice:(message:string)=>void;
   setView:(view:View)=>void;
   loadRequests:()=>Promise<void>;
 };
 
 export function useCustomerServiceActions(state:Actions) {
-  const {categoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setRequests,setBusy,setError,setNotice,setView,loadRequests}=state;
+  const {categoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setBusy,setError,setNotice,setView,loadRequests}=state;
   const quotesLoadRef=useRef<Record<string,number>>({});
   const [quotes,setQuotes]=useState<Record<string,Quote[]>>({});
 
