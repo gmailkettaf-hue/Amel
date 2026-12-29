@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
 import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "../audit";
@@ -21,18 +21,6 @@ async function seedOrganization() {
 }
 
 describe("organization audit chain", () => {
-  beforeEach(async () => {
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM organization_audit_events"),
-      env.DB.prepare("DELETE FROM organization_memberships"),
-      env.DB.prepare("DELETE FROM organization_oidc_providers"),
-      env.DB.prepare("DELETE FROM external_identities"),
-      env.DB.prepare("DELETE FROM organizations"),
-      env.DB.prepare("DELETE FROM user_roles"),
-      env.DB.prepare("DELETE FROM users"),
-    ]);
-  });
-
   it("appends sequential hash-linked events and verifies the chain", async () => {
     const { userId, organizationId } = await seedOrganization();
     const first = await appendOrganizationAuditEvent(env.DB, {
