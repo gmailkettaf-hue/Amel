@@ -24,7 +24,11 @@ describe("foundation D1 migrations", () => {
       "firebase_auth_attempts", "auth_handoff_codes",
     ).all<{ name: string }>();
     expect(result.results.map(row => row.name)).toEqual([
+      "auth_handoff_codes",
+      "firebase_auth_attempts",
       "login_attempts",
+      "owner_bootstrap_audit",
+      "owner_bootstrap_lock",
       "sessions",
       "user_blocks",
       "user_credentials",
