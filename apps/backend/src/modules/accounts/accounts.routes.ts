@@ -135,10 +135,11 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     if (!roles.length) return context.json({ message: "Account has no assigned role" }, 403);
     const refreshToken = createOpaqueToken();
     const refreshHash = await hashOpaqueToken(refreshToken);
-    const access = await signAccessToken(user.id, roles, context.env.JWT_SECRET, now);
+    const sessionId = ulid();
+    const access = await signAccessToken(user.id, roles, context.env.JWT_SECRET, now, sessionId);
     await context.env.DB.prepare(
       "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind(ulid(), user.id, refreshHash, now + 30 * 24 * 60 * 60 * 1000, now, now, context.req.header("CF-Connecting-IP") ?? "unknown", context.req.header("User-Agent") ?? null).run();
+    ).bind(sessionId, user.id, refreshHash, now + 30 * 24 * 60 * 60 * 1000, now, now, context.req.header("CF-Connecting-IP") ?? "unknown", context.req.header("User-Agent") ?? null).run();
     return context.json({
       accessToken: access.token, refreshToken, tokenType: "Bearer" as const, expiresIn: access.expiresIn,
       user: { id: user.id, phone: user.phone, displayName: user.display_name, roles },
