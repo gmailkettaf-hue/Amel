@@ -83,6 +83,9 @@
     "../artisan/src/screens/ArtisanHomeSection.tsx",
     "../artisan/src/screens/ArtisanMessagesSection.tsx",
     "../artisan/src/useArtisanMutations.ts",
-    "../artisan/src/screens/ArtisanProfileServicesSection.tsx"
+    "../artisan/src/screens/ArtisanProfileServicesSection.tsx",
+    "../customer/src/useCustomerSearch.ts",
+    "../customer/src/useCustomerFavorites.ts",
+    "../customer/src/useCustomerServiceActions.ts"
   ]
 }
