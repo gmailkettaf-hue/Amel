@@ -23,7 +23,7 @@ import {
   signAccessToken,
   verifyPassword,
 } from "./crypto";
-import { createOtpSender, DEVELOPMENT_OTP_CODE, OTP_TTL_MS } from "./otp";
+import { createOtpSender, generateOtpCode, OTP_TTL_MS } from "./otp";
 import { AccountsRepository, type AccountRow, type SessionInput } from "../repositories/accounts.repository";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
@@ -146,6 +146,11 @@ export class AccountsService {
     return id;
   }
 
+  private async recordOtpRequestAttempts(phone: string, meta: RequestMeta, now: number): Promise<void> {
+    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
+    await this.recordAttempt(phone, meta, "otp_request", "ip", 10, FIFTEEN_MINUTES, now);
+  }
+
   private async issueOtp(
     user: AccountRow,
     meta: RequestMeta,
@@ -156,18 +161,19 @@ export class AccountsService {
     if (!this.otpSender.available) {
       throw new ServiceUnavailableError("Production OTP delivery is not configured");
     }
-    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
+    await this.recordOtpRequestAttempts(phone, meta, now);
     const challengeId = ulid();
     const expiresAt = now + OTP_TTL_MS;
+    const code = generateOtpCode(this.env);
     await this.repository.createVerification({
       id: challengeId,
       userId: user.id,
       phone,
-      tokenHash: await hashOpaqueToken(DEVELOPMENT_OTP_CODE),
+      tokenHash: await hashOpaqueToken(code),
       expiresAt,
       now,
     });
-    const debugCode = await this.otpSender.send(phone, DEVELOPMENT_OTP_CODE);
+    const debugCode = await this.otpSender.send(phone, code);
     return {
       challengeId,
       expiresAt,
@@ -176,19 +182,20 @@ export class AccountsService {
   }
 
   async register(input: RegisterInput, meta: RequestMeta) {
-    this.assertTokenConfiguration();
     if (!this.otpSender.available) {
       throw new ServiceUnavailableError("Production OTP delivery is not configured");
     }
+    this.assertTokenConfiguration();
     const phone = normalizePhone(input.phone);
     if (await this.repository.findUserByPhone(phone)) {
       throw new ConflictError("An account with this phone number already exists");
     }
 
     const now = Date.now();
-    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
+    await this.recordOtpRequestAttempts(phone, meta, now);
     const userId = ulid();
     const challengeId = ulid();
+    const code = generateOtpCode(this.env);
     const passwordHash = await hashPassword(input.password, this.env.AUTH_PEPPER);
     const expiresAt = now + OTP_TTL_MS;
 
@@ -201,7 +208,7 @@ export class AccountsService {
         roles: input.roles,
         verification: {
           id: challengeId,
-          tokenHash: await hashOpaqueToken(DEVELOPMENT_OTP_CODE),
+          tokenHash: await hashOpaqueToken(code),
           expiresAt,
         },
         now,
@@ -214,7 +221,7 @@ export class AccountsService {
       throw error;
     }
 
-    const debugCode = await this.otpSender.send(phone, DEVELOPMENT_OTP_CODE);
+    const debugCode = await this.otpSender.send(phone, code);
     return {
       challengeId,
       expiresAt,
@@ -223,6 +230,9 @@ export class AccountsService {
   }
 
   async requestOtp(input: RequestOtpInput, meta: RequestMeta) {
+    if (!this.otpSender.available) {
+      throw new ServiceUnavailableError("Production OTP delivery is not configured");
+    }
     const phone = normalizePhone(input.phone);
     const user = await this.repository.findUserByPhone(phone);
     if (!user) throw new NotFoundError("Account not found");
@@ -234,6 +244,9 @@ export class AccountsService {
   }
 
   async verifyOtp(input: VerifyOtpInput, meta: RequestMeta): Promise<SessionResponse> {
+    if (!this.otpSender.available) {
+      throw new ServiceUnavailableError("Production OTP delivery is not configured");
+    }
     this.assertTokenConfiguration();
     const now = Date.now();
     const verification = await this.repository.getVerification(input.challengeId);
