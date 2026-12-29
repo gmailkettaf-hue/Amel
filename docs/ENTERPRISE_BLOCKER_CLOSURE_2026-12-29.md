@@ -17,7 +17,7 @@
 - Adds `docs/commercial-release-approval.json` with all seven gates explicitly blocked and owner approval false.
 - Adds `scripts/check-commercial-release.mjs`; production approval requires all seven gates to be marked verified with evidence and an explicit owner approval record.
 - Adds a CI self-test for complete, blocked and unapproved release-ledger cases.
-- Calls the release gate before production Worker and Core Pages deployments.
+- Calls the release gate and exact-SHA CI/CodeQL check before every production deployment path, including unified, backend, Community and legacy Pages redirect workflows.
 - Requires successful AMAL CI and CodeQL for the exact release SHA.
 - Requires an explicit repository-governance evidence record before release approval; the production Environment must be configured with a required reviewer and self-review prevention in GitHub Settings.
 - Adds a paginated organization audit export route; it refuses export if the full hash chain fails verification.
