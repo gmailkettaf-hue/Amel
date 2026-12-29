@@ -5,6 +5,7 @@ import App from "./App";
 
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
+  isAdminRole: (roles: string[]) => roles.includes("admin"),
   AmalAppNavigation: () => null,
   AmalBrandMark: () => null,
   EmailPasswordLogin: () => null,
