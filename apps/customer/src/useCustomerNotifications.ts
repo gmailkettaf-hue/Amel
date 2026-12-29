@@ -44,5 +44,5 @@ export function useCustomerNotifications(onError: (message: string) => void) {
     setUnreadNotificationCount(0);
   }
 
-  return { notifications, unreadNotificationCount, loadNotifications, markNotificationRead, clearNotifications };
+  return { notifications, unreadNotificationCount, setNotifications, setUnreadNotificationCount, loadNotifications, markNotificationRead, clearNotifications };
 }
