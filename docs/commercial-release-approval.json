@@ -40,8 +40,10 @@
     },
     "independent_security_and_legal_review": {
       "status": "blocked",
-      "evidence": [],
-      "note": "Independent penetration/security review and qualified Algerian legal/privacy/e-commerce review have not been performed."
+      "evidence": [
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md"
+      ],
+      "note": "No independent penetration/security test or qualified Algerian legal/privacy/e-commerce sign-off exists. A source-linked counsel preparation checklist has been added at docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md, covering Law 18-07 as amended by 25-11, Law 18-05, ANPDP, vendor transfers and required written legal decisions. This preparation is not an independent review and does not close the gate."
     },
     "firebase_live_auth": {
       "status": "blocked",
