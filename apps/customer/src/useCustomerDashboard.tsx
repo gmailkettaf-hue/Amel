@@ -6,7 +6,7 @@ import { useCustomerNotifications } from "./useCustomerNotifications";
 /** Owns customer data, navigation state, and customer actions. */
 export function useCustomerDashboard() {
 
- const conversationRequestRef=useRef(0),activeConversationRef=useRef("");const messageDraftVersionRef=useRef(0);const searchRequestRef=useRef(0),requestsLoadRef=useRef(0),profileLoadRef=useRef(0),addressesLoadRef=useRef(0),notificationsLoadRef=useRef(0),conversationsLoadRef=useRef(0),quotesLoadRef=useRef<Record<string,number>>({});
+ const conversationRequestRef=useRef(0),activeConversationRef=useRef("");const messageDraftVersionRef=useRef(0);const searchRequestRef=useRef(0),requestsLoadRef=useRef(0),profileLoadRef=useRef(0),addressesLoadRef=useRef(0),conversationsLoadRef=useRef(0),quotesLoadRef=useRef<Record<string,number>>({});
  const [session,setSession]=useState<AmalSession|null>(null);
  const [view,setView]=useState<View>("home");
  const go=(next:View)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
@@ -133,8 +133,6 @@ export function useCustomerDashboard() {
     setReviews,
     setReviewRatings,
     setReviewComments,
-    setNotifications,
-    setUnreadNotificationCount,
     setAddresses,
     setPreferredLanguage,
     setCustomerBio,
