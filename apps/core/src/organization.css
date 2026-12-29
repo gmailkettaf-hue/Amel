@@ -63,3 +63,9 @@
 .priority-high{background:#fff4e7;color:#94602a}
 @media(max-width:760px){.org-workspace{padding:18px 12px 40px}.org-header{padding-top:12px}.org-selector{flex-wrap:wrap}.org-selector select{order:3;max-width:none;width:100%}.org-status{margin-inline-start:auto}.org-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.org-inline-form,.org-inline-form.invoice-form{grid-template-columns:1fr}.org-record{align-items:flex-start;flex-direction:column}.org-record-actions{width:100%;justify-content:flex-start}.org-panel{padding:14px}.org-tabs button{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){.org-workspace *{scroll-behavior:auto!important;transition:none!important}}
+
+.org-create-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.org-secondary{min-height:40px;padding:8px 13px;border:1px solid #C4A5A0;border-radius:10px;background:#FFFCFE;color:#59416A;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.org-secondary:hover{background:#F0E5E8}
+.org-add-organization{white-space:nowrap}
+@media(max-width:760px){.org-add-organization{width:100%}}
