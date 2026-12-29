@@ -24,9 +24,9 @@ export default function ReelLibrary({
     <section className="library">
       {isAuthenticated && canPublish && <form className="upload-panel" onSubmit={onUpload}>
         <h3>رفع فيديو جديد إلى Reels</h3>
-        <label>ملف الفيديو<input type="file" accept="video/*" required disabled={uploadBusy} onChange={event => onVideoChange(event.target.files?.[0] ?? null)} /></label>
+        <label>ملف الفيديو<input type="file" accept="video/mp4" required disabled={uploadBusy} onChange={event => onVideoChange(event.target.files?.[0] ?? null)} /></label>
         <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => onCaptionChange(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
-        <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع والمعالجة…" : "رفع الفيديو وحفظه كمسودة"}</button>
+        <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع إلى التخزين…" : "رفع الفيديو وحفظه كمسودة"}</button>
         {uploadStatus && <p role="status">{uploadStatus}</p>}
       </form>}
       {!isAuthenticated ? (
