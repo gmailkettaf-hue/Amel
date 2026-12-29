@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { api, isStaleSessionRequest, restoreSession } from "@amal/ui";
+import { api, restoreSession } from "@amal/ui";
 import App from "./App";
 
 vi.mock("@amal/ui", () => ({
