@@ -1,0 +1,225 @@
+import { isCoreAuthHost, redirectToCoreAuth } from "./config";
+
+export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string | null; displayName: string; roles: string[] } };
+export class StaleSessionRequestError extends Error {
+  constructor() {
+    super("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
+    this.name = "StaleSessionRequestError";
+  }
+}
+export function isStaleSessionRequest(error: unknown): boolean {
+  return error instanceof StaleSessionRequestError;
+}
+let accessToken: string | null = null;
+let sessionVersion = 0;
+let refreshInFlight: Promise<AmalSession | null> | null = null;
+const REFRESH_KEY = "amal.refresh.v1";
+const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
+const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
+const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
+export const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
+
+const API_REQUEST_TIMEOUT_MS = 20_000;
+
+class ApiRequestTimeoutError extends Error {
+  constructor() {
+    super("API request timed out");
+    this.name = "ApiRequestTimeoutError";
+  }
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const callerSignal = init.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, API_REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) throw new ApiRequestTimeoutError();
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetchWithTimeout(input, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    if (error instanceof ApiRequestTimeoutError) {
+      throw new Error("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
+    }
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    throw new Error(offline
+      ? "الاتصال بالإنترنت غير متاح. تحقق من الشبكة ثم أعد المحاولة."
+      : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
+  }
+}
+export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
+export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
+export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared")); }
+export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
+function createRequestId(): string { return globalThis.crypto?.randomUUID?.() ?? createIdempotencyKey(); }
+
+export async function restoreSession(): Promise<AmalSession | null> {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const handoffCode = params.get("amal_handoff") ?? fragment.get("amal_handoff");
+    if (handoffCode) {
+      params.delete("amal_handoff");
+      const returnHash = fragment.get("returnHash") ?? "";
+      const query = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${returnHash}`);
+      const response = await fetchApiResponse(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() },
+        body: JSON.stringify({ code: handoffCode }),
+      });
+      if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
+      const session = await response.json() as AmalSession;
+      setSession(session);
+      try { localStorage.setItem(CORE_GATEWAY_KEY, "1"); } catch { /* storage may be unavailable */ }
+      return session;
+    }
+  }
+  const token = getRefreshToken();
+  if (token && !isCoreAuthHost()) {
+    let gatewaySession = false;
+    try { gatewaySession = localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { /* storage may be unavailable */ }
+    if (!gatewaySession) {
+      clearSession();
+      redirectToCoreAuth();
+      return null;
+    }
+  }
+  if (!token) return null;
+  if (!refreshInFlight) {
+    const requestVersion = sessionVersion;
+    const request = fetchApiResponse(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
+      .catch(error => {
+        const timedOut = error instanceof Error && error.message.includes("انتهت مهلة الاتصال بالخادم");
+        throw new Error(timedOut
+          ? "انتهت مهلة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة."
+          : "تعذر الاتصال بخدمة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة.");
+      })
+      .then(async response => {
+        if (!response.ok) {
+          if ((response.status === 401 || response.status === 403) &&
+              sessionVersion === requestVersion && getRefreshToken() === token) clearSession();
+          throw new Error(response.status === 401 || response.status === 403
+            ? "انتهت الجلسة، يرجى تسجيل الدخول مجدداً"
+            : response.status >= 500
+              ? "خدمة تسجيل الدخول غير متاحة مؤقتاً. ستبقى جلستك محفوظة؛ أعد المحاولة."
+              : "تعذر تجديد الجلسة. أعد المحاولة.");
+        }
+        const session = await response.json() as AmalSession;
+        if (sessionVersion !== requestVersion || getRefreshToken() !== token) return null;
+        setSession(session);
+        return session;
+      })
+      .finally(() => { if (refreshInFlight === request) refreshInFlight = null; });
+    refreshInFlight = request;
+  }
+  return refreshInFlight;
+}
+function createIdempotencyKey(): string {
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let timestamp = Date.now();
+  let timePart = "";
+  for (let index = 0; index < 10; index += 1) {
+    timePart = alphabet[timestamp % 32] + timePart;
+    timestamp = Math.floor(timestamp / 32);
+  }
+  const random = new Uint8Array(10);
+  globalThis.crypto.getRandomValues(random);
+  let randomPart = "";
+  for (let group = 0; group < 16; group += 1) {
+    let value = 0;
+    for (let bit = 0; bit < 5; bit += 1) {
+      const bitIndex = group * 5 + bit;
+      value = (value << 1) | ((random[bitIndex >> 3] >> (7 - (bitIndex & 7))) & 1);
+    }
+    randomPart += alphabet[value];
+  }
+  return timePart + randomPart;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const requestVersion = sessionVersion;
+  let expectedSessionVersion = requestVersion;
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (!headers.has("X-Request-Id")) headers.set("X-Request-Id", createRequestId());
+  const method = (init.method ?? "GET").toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", createIdempotencyKey());
+  }
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  let response: Response = await fetchApiResponse(
+    /^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`,
+    { ...init, headers },
+  );
+  if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
+    const session = await restoreSession();
+      if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
+        expectedSessionVersion = sessionVersion;
+        headers.set("Authorization", `Bearer ${session.accessToken}`);
+        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
+      }
+  }
+  if (sessionVersion !== expectedSessionVersion) {
+    throw new StaleSessionRequestError();
+  }
+  if (!response.ok) {
+    let message = response.status === 401
+      ? "انتهت الجلسة. سجّل الدخول مجدداً ثم أعد المحاولة."
+      : response.status === 403
+        ? "لا تملك الصلاحية اللازمة لتنفيذ هذا الإجراء."
+        : response.status === 429
+          ? "تجاوزت الخدمة الحد المؤقت للطلبات. انتظر قليلاً ثم أعد المحاولة."
+          : response.status >= 500
+            ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
+            : `تعذر إكمال الطلب (${response.status})`;
+    if (response.status !== 401 && response.status !== 403 && response.status < 500) {
+      try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
+    }
+    if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  const result = await response.json() as T;
+  if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
+  return result;
+}
+export async function authenticate(path: "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
+  const session = await api<AmalSession>(path, { method: "POST", body: JSON.stringify(body) });
+  setSession(session);
+  return session;
+}
+export async function logout(): Promise<void> {
+  const token = getRefreshToken();
+  clearSession();
+  if (token) {
+    try {
+      await fetchApiResponse(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) });
+    } catch {
+      // Local credentials are already cleared; a network failure must not block local sign-out.
+    }
+  }
+}
+
+
+/** Prevents an uncaught React render error from leaving an app as a blank screen. */
