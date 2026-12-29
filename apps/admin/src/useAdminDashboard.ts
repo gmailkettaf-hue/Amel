@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { Notification, Case, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
+import type { Notification, Case, AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
 import { useAdminCatalog } from "./useAdminCatalog";
 import { useAdminModeration } from "./useAdminModeration";
 import { useAdminArtisanManagement } from "./useAdminArtisanManagement";
 import { useAdminContentModeration } from "./useAdminContentModeration";
 import { useAdminAccounts } from "./useAdminAccounts";
+import { useAdminAdvertising } from "./useAdminAdvertising";
 
 /** Owns the admin dashboard state and its server-side actions. */
 export function useAdminDashboard() {
 
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
-const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[session,setSession]=useState<AmalSession|null>(null),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[session,setSession]=useState<AmalSession|null>(null),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
 const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
 const artisans=useAdminArtisanManagement({setBusy,setError,setNotice,reload:load});
 const contentModeration=useAdminContentModeration({setBusy,setError,setNotice,reload:load});
 const accounts=useAdminAccounts({setBusy,setError,setNotice,reload:load});
 const { setUsers, setDeadLetters, setOutboxSummary, setAuditLog, setMetrics } = accounts;
+const advertising=useAdminAdvertising({setBusy,setError,setNotice,reload:load});
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
@@ -33,8 +35,7 @@ async function load(){
   moderation.setCases(moderationResult.cases??[]);setNotifications(notificationResult.notifications??[]);
   await artisans.loadAdminArtisans(isCurrent,label=>setPartialErrors(current=>[...current,label]));
   if(!await contentModeration.loadContentModeration(isCurrent,label=>setPartialErrors(current=>[...current,label])))return;
-  try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/pending");if(!isCurrent())return;setPendingCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingCampaigns([]);setPartialErrors(current=>[...current,"مراجعة الإعلانات"]);}}
-  try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/campaigns");if(!isCurrent())return;setManagedCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setManagedCampaigns([]);setPartialErrors(current=>[...current,"إدارة الإعلانات المنشورة"]);}}
+  if(!await advertising.loadAdminCampaigns(isCurrent,label=>setPartialErrors(current=>[...current,label])))return;
   if(!isCurrent())return;
   try{const result=await api<{users:AdminUser[]}>("/api/v1/admin/users");if(!isCurrent())return;setUsers(result?.users??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setUsers([]);setPartialErrors(current=>[...current,"قائمة الحسابات"]);}}
   if(!isCurrent())return;
@@ -59,47 +60,13 @@ async function signOut(){
  loadRequestRef.current+=1;
  await logout();
  setSession(null);moderation.clearModerationState();setNotifications([]);artisans.clearArtisanState();contentModeration.clearContentModerationState();
- setPendingCampaigns([]);setManagedCampaigns([]);accounts.clearAccountState();
+ advertising.clearAdvertisingState();accounts.clearAccountState();
  catalog.clearCatalogState();setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
 
 
 
-async function reviewCampaign(id:string,decision:"approve"|"reject"){setBusy(true);setError("");try{await api(`/api/v1/advertising/admin/campaigns/${id}/review`,{method:"PATCH",body:JSON.stringify({decision})});setNotice(decision==="approve"?"تم اعتماد الحملة الإعلانية.":"تم رفض الحملة الإعلانية.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذرت مراجعة الحملة");}finally{setBusy(false);}}
-async function createAdminCampaign(e:React.FormEvent<HTMLFormElement>){
- e.preventDefault();const formElement=e.currentTarget;const form=new FormData(formElement);setBusy(true);setError("");
- try{
-  const startsAt=new Date(String(form.get("startsAt"))).getTime(),endsAt=new Date(String(form.get("endsAt"))).getTime();
-  await api("/api/v1/advertising/admin/campaigns",{method:"POST",body:JSON.stringify({
-   name:String(form.get("name")),objective:String(form.get("objective")),budgetMinor:Math.round(Number(form.get("budget"))*100),
-   startsAt,endsAt,title:String(form.get("title")),assetId:String(form.get("assetId")),destinationUrl:String(form.get("destinationUrl"))
-  })});
-  formElement.reset();setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");await load();
- }catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر إنشاء الإعلان");}
- finally{setBusy(false);}
-}
-async function updateCampaignSchedule(e:React.FormEvent<HTMLFormElement>,id:string){
- e.preventDefault();const form=new FormData(e.currentTarget);setBusy(true);setError("");
- try{await api("/api/v1/advertising/admin/campaigns/"+id+"/schedule",{method:"PATCH",body:JSON.stringify({
-  startsAt:new Date(String(form.get("startsAt"))).getTime(),endsAt:new Date(String(form.get("endsAt"))).getTime()
- })});setNotice("تم تحديث موعد الإعلان.");await load();}
- catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر تعديل الموعد");}
- finally{setBusy(false);}
-}
-async function setCampaignActivation(id:string,active:boolean){
- setBusy(true);setError("");
- try{await api("/api/v1/advertising/admin/campaigns/"+id+"/"+(active?"activate":"pause"),{method:"POST"});setNotice(active?"تم تفعيل الإعلان.":"تم إيقاف الإعلان.");await load();}
- catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر تحديث حالة الإعلان");}
- finally{setBusy(false);}
-}
-async function deleteCampaign(id:string){
- if(!window.confirm("سيُحذف الإعلان وبيانات قياسه نهائياً. هل تريد المتابعة؟"))return;
- setBusy(true);setError("");
- try{await api("/api/v1/advertising/admin/campaigns/"+id,{method:"DELETE"});setNotice("تم حذف الإعلان.");await load();}
- catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر حذف الإعلان");}
- finally{setBusy(false);}
-}
 
 
 
@@ -111,12 +78,11 @@ async function deleteCampaign(id:string){
     ...artisans,
     ...contentModeration,
     ...accounts,
+    ...advertising,
     view,
     notifications,
     session,
 
-    pendingCampaigns,
-    managedCampaigns,
 
     error,
     partialErrors,
@@ -127,11 +93,6 @@ async function deleteCampaign(id:string){
     signOut,
     markNotificationRead,
 
-    reviewCampaign,
-    createAdminCampaign,
-    updateCampaignSchedule,
-    setCampaignActivation,
-    deleteCampaign,
 
     go,
     vc,
