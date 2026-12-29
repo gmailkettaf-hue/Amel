@@ -17,8 +17,12 @@ describe("foundation D1 migrations", () => {
 
   it("creates all Accounts-owned tables", async () => {
     const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
-    ).bind("users", "user_credentials", "sessions", "user_roles", "verification_tokens", "login_attempts", "user_blocks").all<{ name: string }>();
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
+    ).bind(
+      "users", "user_credentials", "sessions", "user_roles", "verification_tokens",
+      "login_attempts", "user_blocks", "owner_bootstrap_lock", "owner_bootstrap_audit",
+      "firebase_auth_attempts", "auth_handoff_codes",
+    ).all<{ name: string }>();
     expect(result.results.map(row => row.name)).toEqual([
       "login_attempts",
       "sessions",
