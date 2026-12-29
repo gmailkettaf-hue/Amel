@@ -84,6 +84,17 @@ describe("MVP workflow routes", () => {
     await consumeOutboxNotifications(env.DB, 50);
     expect((await env.DB.prepare("SELECT id FROM notifications WHERE user_id=?").bind(customerId).all()).results).toHaveLength(0);
 
+    const invalidQuote = await send("/api/v1/quotes", "POST", { requestId, amount: -1, estimatedDays: 2 }, artisanToken, ulid());
+    expect(invalidQuote.status).toBe(422);
+    const wrongRoleQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500 }, customerToken, ulid());
+    expect(wrongRoleQuote.status).toBe(403);
+    const missingQuoteKey = await app.request("/api/v1/quotes", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + artisanToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, amount: 4500 }),
+    }, workerEnv);
+    expect(missingQuoteKey.status).toBe(409);
+
     const quote = await send("/api/v1/quotes", "POST", { requestId, amount: 4500, estimatedDays: 2 }, artisanToken, ulid());
     expect(quote.status).toBe(201);
     const quoteId = (await quote.json() as { id: string }).id;
@@ -92,6 +103,17 @@ describe("MVP workflow routes", () => {
     expect(JSON.parse(quoteEvent?.metadata ?? "{}")).toMatchObject({ requestId:quote.headers.get("X-Request-Id") });
     const duplicateQuote = await send("/api/v1/quotes", "POST", { requestId, amount: 4600, estimatedDays: 3 }, artisanToken, ulid());
     expect(duplicateQuote.status).toBe(409);
+
+    const closedRequestResponse = await send("/api/v1/requests", "POST", {
+      categoryId, title: "Closed request quote test", description: "A closed request must reject new quotes.", commune: "El Eulma",
+    }, customerToken);
+    expect(closedRequestResponse.status).toBe(201);
+    const closedRequestId = (await closedRequestResponse.json() as { id: string }).id;
+    await env.DB.prepare("UPDATE service_requests SET status='accepted' WHERE id=?").bind(closedRequestId).run();
+    const closedRequestQuote = await send("/api/v1/quotes", "POST", {
+      requestId: closedRequestId, amount: 1200,
+    }, artisanToken, ulid());
+    expect(closedRequestQuote.status).toBe(404);
 
     await env.DB.batch([
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(outsiderId, Date.now()),
@@ -117,8 +139,12 @@ describe("MVP workflow routes", () => {
     const unrelatedCustomerToken = await token(outsiderId, ["customer"]);
     const unauthorizedDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, unrelatedCustomerToken, ulid());
     expect(unauthorizedDecision.status).toBe(404);
+    const artisanDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, artisanToken, ulid());
+    expect(artisanDecision.status).toBe(403);
     const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
     expect(decision.status, await decision.clone().text()).toBe(204);
+    const staleDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "rejected" }, customerToken, ulid());
+    expect(staleDecision.status).toBe(409);
     const quoteAudit = await env.DB.prepare("SELECT actor_user_id,request_id,metadata_json FROM audit_events WHERE action='quote.decision.recorded' AND target_id=?")
       .bind(quoteId).first<{ actor_user_id: string; request_id: string; metadata_json: string }>();
     expect(quoteAudit?.actor_user_id).toBe(customerId);
@@ -158,6 +184,35 @@ describe("MVP workflow routes", () => {
     expect((await ownReviews.json() as { reviews: Array<{ service_id: string; rating: number }> }).reviews).toEqual(expect.arrayContaining([expect.objectContaining({ service_id: service!.id, rating: 5 })]));
     const reviews = await get("/api/v1/reviews/artisan/" + artisanId, artisanToken);
     expect((await reviews.json() as { reviews: unknown[] }).reviews).toHaveLength(1);
+  });
+
+  it("replays quote rejection and never creates a service order", async () => {
+    const createdRequest = await send("/api/v1/requests", "POST", {
+      categoryId, title: "Reject quote lifecycle", description: "Rejecting a quote must not create a service order.", commune: "El Eulma",
+    }, customerToken);
+    expect(createdRequest.status).toBe(201);
+    const requestId = (await createdRequest.json() as { id: string }).id;
+    const createdQuote = await send("/api/v1/quotes", "POST", {
+      requestId, amount: 3200, description: "Quote to reject", estimatedDays: 2,
+    }, artisanToken, ulid());
+    expect(createdQuote.status).toBe(201);
+    const quoteId = (await createdQuote.json() as { id: string }).id;
+    const key = ulid();
+    const decision = () => send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "rejected" }, customerToken, key);
+    const first = await decision();
+    const replay = await decision();
+    expect(first.status).toBe(204);
+    expect(replay.status).toBe(204);
+    const persistedQuote = await env.DB.prepare("SELECT status FROM quotes WHERE id=?").bind(quoteId).first<{ status: string }>();
+    expect(persistedQuote?.status).toBe("rejected");
+    const persistedRequest = await env.DB.prepare("SELECT status FROM service_requests WHERE id=?").bind(requestId).first<{ status: string }>();
+    expect(persistedRequest?.status).toBe("quoted");
+    const serviceOrders = await env.DB.prepare("SELECT COUNT(*) AS total FROM service_orders WHERE quote_id=?").bind(quoteId).first<{ total: number }>();
+    expect(serviceOrders?.total).toBe(0);
+    const decidedEvents = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Quotes.Decided'").bind(quoteId).first<{ total: number }>();
+    expect(decidedEvents?.total).toBe(1);
+    const staleAcceptance = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
+    expect(staleAcceptance.status).toBe(409);
   });
 
   it("enforces participant messaging and serves notifications", async () => {
