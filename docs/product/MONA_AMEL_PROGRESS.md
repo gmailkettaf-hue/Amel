@@ -40,14 +40,12 @@
 
 ## Authentication decision — authoritative
 
-ADR-010 supersedes the imported Mona email/password wording:
+ADR-013 supersedes ADR-010's earlier restriction on public email/password signup:
 
-- Google and Facebook are the only public registration and sign-in methods.
-- Phone is optional.
-- No password, SMS, phone OTP, email/password registration, or password-recovery flow is part of the public authentication contract.
-- Provider identities are keyed by immutable provider subject; email alone must not auto-link accounts.
-- Public roles are customer and artisan only. Admin privileges remain server-side.
-- Do not implement the superseded email/password migration assessment.
+- Firebase Email/Password public signup requires verified email; password recovery uses Firebase email.
+- Google sign-in remains available; Facebook remains incomplete.
+- Phone is optional; no SMS or phone OTP.
+- New accounts receive only the server-assigned customer role. Admin/artisan privilege escalation from client input remains prohibited.
 
 ## Current authentication evidence
 
