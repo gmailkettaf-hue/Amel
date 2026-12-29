@@ -60,7 +60,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     return c.json({items:rows.results});
   });
 
-  app.post(base+"/work-orders",...auth,validateInput(createWorkOrderSchema),
+  app.post(base+"/work-orders",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(createWorkOrderSchema),
     requireOrganizationRole("owner","admin","manager"),async c=>{
       const organizationId=requireUlidParam(c,"organizationId");
       const input=c.get("validatedInput") as z.infer<typeof createWorkOrderSchema>;
@@ -86,7 +87,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       return c.json({id,reference,title:input.title,status:"open",priority:input.priority},201);
     });
 
-  app.patch(base+"/work-orders/:workOrderId",...auth,validateInput(updateWorkOrderSchema),
+  app.patch(base+"/work-orders/:workOrderId",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(updateWorkOrderSchema),
     requireOrganizationRole("owner","admin","manager"),async c=>{
       const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
       const input=c.get("validatedInput") as z.infer<typeof updateWorkOrderSchema>,actor=c.get("auth").userId;
@@ -123,7 +125,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       return c.json({id:workOrderId,...next});
     });
 
-  app.get(base+"/work-orders/:workOrderId/comments",...auth,validateInput(z.object({}).strict(),"none"),async c=>{
+  app.get(base+"/work-orders/:workOrderId/comments",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(z.object({}).strict(),"none"),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
     const exists=await c.env.DB.prepare("SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?")
       .bind(organizationId,workOrderId).first();
@@ -134,7 +137,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     return c.json({items:rows.results});
   });
 
-  app.post(base+"/work-orders/:workOrderId/comments",...auth,validateInput(commentSchema),async c=>{
+  app.post(base+"/work-orders/:workOrderId/comments",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(commentSchema),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
     const input=c.get("validatedInput") as z.infer<typeof commentSchema>,actor=c.get("auth").userId;
     const exists=await c.env.DB.prepare("SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?")
@@ -154,7 +158,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     return c.json({id,workOrderId,authorUserId:actor,body:input.body,createdAt:now},201);
   });
 
-  app.get(base+"/invoices",...auth,validateInput(z.object({status:z.enum(["draft","issued","void"]).optional()}).strict(),"query"),async c=>{
+  app.get(base+"/invoices",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(z.object({status:z.enum(["draft","issued","void"]).optional()}).strict(),"query"),async c=>{
     const organizationId=requireUlidParam(c,"organizationId");
     const {status}=c.get("validatedInput") as {status?:"draft"|"issued"|"void"};
     const rows=status
@@ -165,7 +170,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     return c.json({items:rows.results});
   });
 
-  app.post(base+"/invoices",...auth,validateInput(createInvoiceSchema),
+  app.post(base+"/invoices",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(createInvoiceSchema),
     requireOrganizationRole("owner","admin"),async c=>{
       const organizationId=requireUlidParam(c,"organizationId"),actor=c.get("auth").userId;
       const input=c.get("validatedInput") as z.infer<typeof createInvoiceSchema>;
@@ -204,7 +210,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
         taxBasisPoints:input.taxBasisPoints,taxMinor:tax,totalMinor:total,dueAt:input.dueAt??null},201);
     });
 
-  app.get(base+"/invoices/:invoiceId",...auth,validateInput(z.object({}).strict(),"none"),async c=>{
+  app.get(base+"/invoices/:invoiceId",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(z.object({}).strict(),"none"),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),invoiceId=requireUlidParam(c,"invoiceId");
     const invoice=await c.env.DB.prepare(`SELECT id,invoice_number,status,currency,subtotal_minor,tax_basis_points,tax_minor,total_minor,due_at,issued_at,created_at
       FROM organization_invoices WHERE organization_id=? AND id=?`).bind(organizationId,invoiceId).first();
@@ -214,7 +221,8 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     return c.json({invoice,lines:lines.results});
   });
 
-  app.patch(base+"/invoices/:invoiceId/status",...auth,validateInput(invoiceStatusSchema),
+  app.patch(base+"/invoices/:invoiceId/status",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(invoiceStatusSchema),
     requireOrganizationRole("owner","admin"),async c=>{
       const organizationId=requireUlidParam(c,"organizationId"),invoiceId=requireUlidParam(c,"invoiceId");
       const {status}=c.get("validatedInput") as z.infer<typeof invoiceStatusSchema>,actor=c.get("auth").userId;
