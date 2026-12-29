@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, AuditLog, PlatformMetrics } from "./types";
+import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, ReelReport, PortfolioComment } from "./types";
 import { useAdminCatalog } from "./useAdminCatalog";
 import { useAdminModeration } from "./useAdminModeration";
+import { useAdminAccounts } from "./useAdminAccounts";
 
 /** Owns the admin dashboard state and its server-side actions. */
 export function useAdminDashboard() {
 
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
-const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[artisanReviewQueue,setArtisanReviewQueue]=useState<PendingArtisan[]>([]),[artisanReviewReason,setArtisanReviewReason]=useState(""),[session,setSession]=useState<AmalSession|null>(null),[pendingReels,setPendingReels]=useState<PendingReel[]>([]),[reelReports,setReelReports]=useState<ReelReport[]>([]),[portfolioComments,setPortfolioComments]=useState<PortfolioComment[]>([]),[publicationAudit,setPublicationAudit]=useState<PublicationAudit[]>([]),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[users,setUsers]=useState<AdminUser[]>([]),[deadLetters,setDeadLetters]=useState<DeadLetter[]>([]),[outboxSummary,setOutboxSummary]=useState<OutboxSummary|null>(null),[auditLog,setAuditLog]=useState<AuditLog[]>([]), [metrics,setMetrics]=useState<PlatformMetrics|null>(null),[newArtisanName,setNewArtisanName]=useState(""),[newArtisanBio,setNewArtisanBio]=useState(""),[newArtisanCommune,setNewArtisanCommune]=useState(""),[newArtisanAddress,setNewArtisanAddress]=useState(""),[newArtisanYears,setNewArtisanYears]=useState("0"),[newArtisanCategory,setNewArtisanCategory]=useState(""),[newArtisanService,setNewArtisanService]=useState(""),[newArtisanDescription,setNewArtisanDescription]=useState(""),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[artisanReviewQueue,setArtisanReviewQueue]=useState<PendingArtisan[]>([]),[artisanReviewReason,setArtisanReviewReason]=useState(""),[session,setSession]=useState<AmalSession|null>(null),[pendingReels,setPendingReels]=useState<PendingReel[]>([]),[reelReports,setReelReports]=useState<ReelReport[]>([]),[portfolioComments,setPortfolioComments]=useState<PortfolioComment[]>([]),[publicationAudit,setPublicationAudit]=useState<PublicationAudit[]>([]),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[newArtisanName,setNewArtisanName]=useState(""),[newArtisanBio,setNewArtisanBio]=useState(""),[newArtisanCommune,setNewArtisanCommune]=useState(""),[newArtisanAddress,setNewArtisanAddress]=useState(""),[newArtisanYears,setNewArtisanYears]=useState("0"),[newArtisanCategory,setNewArtisanCategory]=useState(""),[newArtisanService,setNewArtisanService]=useState(""),[newArtisanDescription,setNewArtisanDescription]=useState(""),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
 const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
+const accounts=useAdminAccounts({setBusy,setError,setNotice,reload:load});
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
@@ -59,8 +61,9 @@ async function signOut(){
  loadRequestRef.current+=1;
  await logout();
  setSession(null);moderation.clearModerationState();setNotifications([]);setArtisanReviewQueue([]);setPendingReels([]);setReelReports([]);setPortfolioComments([]);
- setPublicationAudit([]);setPendingCampaigns([]);setManagedCampaigns([]);setUsers([]);setDeadLetters([]);setOutboxSummary(null);
- catalog.clearCatalogState();setAuditLog([]);setMetrics(null);setError("");setNotice("");
+ setPublicationAudit([]);setPendingCampaigns([]);setManagedCampaigns([]);
+ accounts.clearAccountState();
+ catalog.clearCatalogState();setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
 async function createAdminArtisan(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await api("/api/v1/admin/artisans",{method:"POST",body:JSON.stringify({displayName:newArtisanName,bio:newArtisanBio||null,commune:newArtisanCommune,addressText:newArtisanAddress.trim()||null,yearsExperience:Number(newArtisanYears),...(newArtisanCategory&&newArtisanService.trim()?{initialOffering:{categoryId:newArtisanCategory,title:newArtisanService,description:newArtisanDescription||null,priceType:"quote"}}:{})})});setNewArtisanName("");setNewArtisanBio("");setNewArtisanCommune("");setNewArtisanAddress("");setNewArtisanYears("0");setNewArtisanService("");setNewArtisanDescription("");setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");await load();}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذرت إضافة الحرفي");}finally{setBusy(false);}}
@@ -103,14 +106,15 @@ async function deleteCampaign(id:string){
  catch(error){if(isStaleSessionRequest(error))return;setError(error instanceof Error?error.message:"تعذر حذف الإعلان");}
  finally{setBusy(false);}
 }
-async function setUserStatus(id:string,status:"active"|"suspended"){setBusy(true);setError("");try{await api(`/api/v1/admin/users/${id}/status`,{method:"PATCH",body:JSON.stringify({status})});setNotice(status==="suspended"?"تم تعليق الحساب.":"تمت إعادة تفعيل الحساب.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث حالة الحساب");}finally{setBusy(false);}}
-async function setUserRoles(id:string,roles:string[]){setBusy(true);setError("");try{await api(`/api/v1/admin/users/${id}/roles`,{method:"PATCH",body:JSON.stringify({roles})});setNotice("تم تحديث أدوار الحساب.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث أدوار الحساب");}finally{setBusy(false);}}
-async function replayDeadLetter(id:string){setBusy(true);setError("");try{await api(`/api/v1/admin/outbox/dead-letters/${id}/replay`,{method:"POST"});setNotice("أُعيد الحدث إلى قائمة المعالجة.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذرت إعادة الحدث");}finally{setBusy(false);}}
+
+
+
 
 
   return {
     ...catalog,
     ...moderation,
+    ...accounts,
     view,
     notifications,
     artisanReviewQueue,
@@ -122,11 +126,7 @@ async function replayDeadLetter(id:string){setBusy(true);setError("");try{await 
     publicationAudit,
     pendingCampaigns,
     managedCampaigns,
-    users,
-    deadLetters,
-    outboxSummary,
-    auditLog,
-    metrics,
+
     newArtisanName,
     newArtisanBio,
     newArtisanCommune,
@@ -163,9 +163,7 @@ async function replayDeadLetter(id:string){setBusy(true);setError("");try{await 
     updateCampaignSchedule,
     setCampaignActivation,
     deleteCampaign,
-    setUserStatus,
-    setUserRoles,
-    replayDeadLetter,
+
     go,
     vc,
   };
