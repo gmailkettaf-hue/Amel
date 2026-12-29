@@ -1,8 +1,8 @@
 import type { CustomerDashboardState } from "../useCustomerDashboard";
 
-type Props = { dashboard: CustomerDashboardState };
+type Props = { dashboard: CustomerDashboardState; coreAppUrl: string };
 
-export default function CustomerAccountSection({ dashboard }: Props) {
+export default function CustomerAccountSection({ dashboard, coreAppUrl }: Props) {
   const { session, view, addresses, preferredLanguage, customerBio, addressLabel, addressCommune, addressLine, commune, busy, setPreferredLanguage, setCustomerBio, setAddressLabel, setAddressCommune, setAddressLine, saveCustomerProfile, createAddress, setDefaultAddress, deleteAddress, signOut } = dashboard;
   return (
   <section className={"account-section "+(view==="account"?"":"app-view-hidden")}>

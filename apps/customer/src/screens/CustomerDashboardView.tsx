@@ -34,7 +34,7 @@ export default function CustomerDashboardView({ dashboard, coreAppUrl }: Custome
   {error&&<p className="error app-banner" role="alert">{error}</p>}
   {notice&&<p className="notice app-banner" role="status">{notice}</p>}
 
-  <CustomerHomeSections dashboard={dashboard} coreAppUrl={coreAppUrl} />  <CustomerExploreSection dashboard={dashboard} />  <CustomerRequestSection dashboard={dashboard} />  <CustomerCommunicationSection dashboard={dashboard} />  <CustomerAccountSection dashboard={dashboard} />  {session&&<SupportCenter request={api} />}
+  <CustomerHomeSections dashboard={dashboard} coreAppUrl={coreAppUrl} />  <CustomerExploreSection dashboard={dashboard} />  <CustomerRequestSection dashboard={dashboard} />  <CustomerCommunicationSection dashboard={dashboard} />  <CustomerAccountSection dashboard={dashboard} coreAppUrl={coreAppUrl} />  {session&&<SupportCenter request={api} />}
 
   <nav className="customer-mobile-nav app-bottom-nav" aria-label="التنقل السفلي">{tabs.map(t=><button type="button" key={t.view} className={view===t.view?"active":""} aria-current={view===t.view?"page":undefined} onClick={()=>go(t.view)}><span aria-hidden="true">{t.icon}</span><small>{t.label}</small></button>)}</nav>
   <footer>أمال © 2026 <span>من سطيف، لكل الجزائر.</span></footer>

@@ -1,4 +1,4 @@
-import { AmalAppNavigation, AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, logout } from "@amal/ui";
+import { api, AmalAppNavigation, AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, logout } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 import UnifiedWorkspace from "./UnifiedWorkspace";
