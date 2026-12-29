@@ -20,7 +20,7 @@
 - Production deployment workflows call the release gate and exact-SHA CI/CodeQL check before deployment, including unified, backend, Community and legacy Pages redirect paths.
 - A paginated organization audit export route refuses export if the full hash chain fails verification.
 - Negative tests cover nested work-order comment isolation and audit-export access/pagination.
-- Main CI and CodeQL both passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e68b`.
+- Main CI run `52497482771` and CodeQL run `52497482794` both passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e38aa2a80`.
 
 ## Production safety
 
