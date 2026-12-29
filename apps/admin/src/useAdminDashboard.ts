@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { Notification, Case, PendingReel, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, AuditLog, PlatformMetrics } from "./types";
+import type { Notification, Case, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
 import { useAdminCatalog } from "./useAdminCatalog";
 import { useAdminModeration } from "./useAdminModeration";
 import { useAdminArtisanManagement } from "./useAdminArtisanManagement";
 import { useAdminAccounts } from "./useAdminAccounts";
+import { useAdminContentModeration } from "./useAdminContentModeration";
 
 /** Owns the admin dashboard state and its server-side actions. */
 export function useAdminDashboard() {
 
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
-const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[session,setSession]=useState<AmalSession|null>(null),[pendingReels,setPendingReels]=useState<PendingReel[]>([]),[reelReports,setReelReports]=useState<ReelReport[]>([]),[portfolioComments,setPortfolioComments]=useState<PortfolioComment[]>([]),[publicationAudit,setPublicationAudit]=useState<PublicationAudit[]>([]),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[session,setSession]=useState<AmalSession|null>(null),[pendingCampaigns,setPendingCampaigns]=useState<PendingCampaign[]>([]),[managedCampaigns,setManagedCampaigns]=useState<PendingCampaign[]>([]),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
 const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
 const artisans=useAdminArtisanManagement({setBusy,setError,setNotice,reload:load});
 const accounts=useAdminAccounts({setBusy,setError,setNotice,reload:load});
 const { setUsers, setDeadLetters, setOutboxSummary, setAuditLog, setMetrics } = accounts;
+const contentModeration=useAdminContentModeration({setBusy,setError,setNotice,reload:load});
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
@@ -30,13 +32,7 @@ async function load(){
   if(!isCurrent())return;
   moderation.setCases(moderationResult.cases??[]);setNotifications(notificationResult.notifications??[]);
   await artisans.loadAdminArtisans(isCurrent,label=>setPartialErrors(current=>[...current,label]));
-  try{const result=await api<{items:PendingReel[]}>("/api/v1/admin/reels/pending");if(!isCurrent())return;setPendingReels(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingReels([]);setPartialErrors(current=>[...current,"مراجعة Reels"]);}}
-  if(!isCurrent())return;
-  try{const result=await api<{items:ReelReport[]}>("/api/v1/admin/reels/reports");if(!isCurrent())return;setReelReports(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setReelReports([]);setPartialErrors(current=>[...current,"بلاغات Reels"]);}}
-  if(!isCurrent())return;
-  try{const result=await api<{items:PortfolioComment[]}>("/api/v1/admin/artisan-portfolio/comments");if(!isCurrent())return;setPortfolioComments(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPortfolioComments([]);setPartialErrors(current=>[...current,"تعليقات معرض الحرفيين"]);}}
-  if(!isCurrent())return;
-  try{const result=await api<{items:PublicationAudit[]}>("/api/v1/admin/reels/publication-audit");if(!isCurrent())return;setPublicationAudit(result?.items??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPublicationAudit([]);setPartialErrors(current=>[...current,"سجل نشر Reels"]);}}
+  if(!await contentModeration.loadContentModeration(isCurrent,label=>setPartialErrors(current=>[...current,label])))return;
   if(!isCurrent())return;
   try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/pending");if(!isCurrent())return;setPendingCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setPendingCampaigns([]);setPartialErrors(current=>[...current,"مراجعة الإعلانات"]);}}
   try{const result=await api<{campaigns:PendingCampaign[]}>("/api/v1/advertising/admin/campaigns");if(!isCurrent())return;setManagedCampaigns(result?.campaigns??[]);}catch (error) { if (isStaleSessionRequest(error)) return;if(isCurrent()){setManagedCampaigns([]);setPartialErrors(current=>[...current,"إدارة الإعلانات المنشورة"]);}}
@@ -63,14 +59,10 @@ async function load(){
 async function signOut(){
  loadRequestRef.current+=1;
  await logout();
- setSession(null);moderation.clearModerationState();setNotifications([]);artisans.clearArtisanState();setPendingReels([]);setReelReports([]);setPortfolioComments([]);
- setPublicationAudit([]);setPendingCampaigns([]);setManagedCampaigns([]);accounts.clearAccountState();
+ setSession(null);moderation.clearModerationState();setNotifications([]);artisans.clearArtisanState();contentModeration.clearContentModerationState();setPendingCampaigns([]);setManagedCampaigns([]);accounts.clearAccountState();
  catalog.clearCatalogState();setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
-async function reviewReel(id:string,decision:"approve"|"reject"){setBusy(true);setError("");try{await api(`/api/v1/admin/reels/${id}/review`,{method:"PATCH",body:JSON.stringify({decision})});setNotice(decision==="approve"?"تم اعتماد المقطع ونشره.":"تم رفض المقطع.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر مراجعة المقطع");}finally{setBusy(false);}}
-async function reviewReelReport(id:string,status:"reviewing"|"resolved"|"dismissed"){setBusy(true);setError("");try{await api(`/api/v1/admin/reels/reports/${id}/review`,{method:"PATCH",body:JSON.stringify({status})});setNotice("تم تحديث بلاغ Reels وتسجيل الإجراء.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث بلاغ Reels");}finally{setBusy(false);}}
-async function reviewPortfolioComment(id:string,action:"hide"|"restore"|"delete"){setBusy(true);setError("");try{await api(`/api/v1/admin/artisan-portfolio/comments/${id}`,{method:"PATCH",body:JSON.stringify({action})});setNotice(action==="hide"?"تم إخفاء التعليق.":action==="restore"?"تمت استعادة التعليق.":"تم حذف التعليق المخالف.");await load();}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذرت مراجعة التعليق");}finally{setBusy(false);}}
 async function reviewCampaign(id:string,decision:"approve"|"reject"){setBusy(true);setError("");try{await api(`/api/v1/advertising/admin/campaigns/${id}/review`,{method:"PATCH",body:JSON.stringify({decision})});setNotice(decision==="approve"?"تم اعتماد الحملة الإعلانية.":"تم رفض الحملة الإعلانية.");await load();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذرت مراجعة الحملة");}finally{setBusy(false);}}
 async function createAdminCampaign(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();const formElement=e.currentTarget;const form=new FormData(formElement);setBusy(true);setError("");
@@ -115,13 +107,10 @@ async function deleteCampaign(id:string){
     ...moderation,
     ...artisans,
     ...accounts,
+    ...contentModeration,
     view,
     notifications,
     session,
-    pendingReels,
-    reelReports,
-    portfolioComments,
-    publicationAudit,
     pendingCampaigns,
     managedCampaigns,
 
@@ -133,9 +122,6 @@ async function deleteCampaign(id:string){
     load,
     signOut,
     markNotificationRead,
-    reviewReel,
-    reviewReelReport,
-    reviewPortfolioComment,
     reviewCampaign,
     createAdminCampaign,
     updateCampaignSchedule,
