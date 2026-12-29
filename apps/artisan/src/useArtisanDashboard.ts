@@ -24,7 +24,7 @@ async function updateService(id:string,status:"in_progress"){setBusy(true);setEr
 async function updatePortfolioItem(item:PortfolioItem,patch:{position?:number;status?:"active"|"hidden"}){setBusy(true);setError("");try{await api(`/api/v1/artisans/me/portfolio/${item.id}`,{method:"PATCH",body:JSON.stringify(patch)});await load();setNotice("تم تحديث عنصر معرض الأعمال.");}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تحديث عنصر المعرض");}finally{setBusy(false);}}
 async function deletePortfolioItem(item:PortfolioItem){setBusy(true);setError("");try{await api(`/api/v1/artisans/me/portfolio/${item.id}`,{method:"DELETE"});await load();setNotice("تم حذف العنصر من معرضك.");}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر حذف العنصر");}finally{setBusy(false);}}
 async function submitQuote(e:React.FormEvent,id:string){e.preventDefault();setBusy(true);setError("");try{await api("/api/v1/quotes",{method:"POST",body:JSON.stringify({requestId:id,amount:Number(quoteAmount[id]),description:quoteText[id]||undefined,estimatedDays:quoteDays[id]?Number(quoteDays[id]):undefined})});setNotice("تم إرسال عرض السعر.");setRequests(rows=>rows.filter(r=>r.id!==id));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر إرسال العرض");}finally{setBusy(false);}}
- if(!session)
+ 
   return {
     view,
     session,

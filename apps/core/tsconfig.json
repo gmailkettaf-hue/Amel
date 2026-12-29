@@ -27,7 +27,7 @@
     "src",
     "vite.config.ts",
     "../customer/src/App.tsx",
-    "../customer/src/useCustomerDashboard.ts",
+    "../customer/src/useCustomerDashboard.tsx",
     "../customer/src/screens/CustomerDashboardView.tsx",
     "../customer/src/ArtisanProfilePage.tsx",
     "../artisan/src/App.tsx",
