@@ -72,31 +72,32 @@ BEFORE UPDATE ON organization_invoices
 WHEN OLD.status IN ('issued','void') AND (
   NEW.invoice_number <> OLD.invoice_number OR NEW.currency <> OLD.currency OR
   NEW.subtotal_minor <> OLD.subtotal_minor OR NEW.tax_basis_points <> OLD.tax_basis_points OR
-  NEW.tax_minor <> OLD.tax_minor OR NEW.total_minor <> OLD.total_minor
+  NEW.tax_minor <> OLD.tax_minor OR NEW.total_minor <> OLD.total_minor OR
+  NEW.due_at IS NOT OLD.due_at OR NEW.created_by <> OLD.created_by
 )
 BEGIN
   SELECT RAISE(ABORT, 'issued invoice financial fields are immutable');
 END;
-CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_issued_immutable
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_final_immutable
 BEFORE INSERT ON organization_invoice_lines
 WHEN EXISTS (SELECT 1 FROM organization_invoices i
   WHERE i.organization_id=NEW.organization_id AND i.id=NEW.invoice_id AND i.status IN ('issued','void'))
 BEGIN
   SELECT RAISE(ABORT, 'issued invoice lines are immutable');
 END;
-CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_no_update_issued
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_no_update_final
 BEFORE UPDATE ON organization_invoice_lines
 WHEN EXISTS (SELECT 1 FROM organization_invoices i
-  WHERE i.organization_id=OLD.organization_id AND i.id=OLD.invoice_id AND i.status='issued')
+  WHERE i.organization_id=OLD.organization_id AND i.id=OLD.invoice_id AND i.status IN ('issued','void'))
 BEGIN
-  SELECT RAISE(ABORT, 'issued invoice lines are immutable');
+  SELECT RAISE(ABORT, 'final invoice lines are immutable');
 END;
-CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_no_delete_issued
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_lines_no_delete_final
 BEFORE DELETE ON organization_invoice_lines
 WHEN EXISTS (SELECT 1 FROM organization_invoices i
-  WHERE i.organization_id=OLD.organization_id AND i.id=OLD.invoice_id AND i.status='issued')
+  WHERE i.organization_id=OLD.organization_id AND i.id=OLD.invoice_id AND i.status IN ('issued','void'))
 BEGIN
-  SELECT RAISE(ABORT, 'issued invoice lines are immutable');
+  SELECT RAISE(ABORT, 'final invoice lines are immutable');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_org_invoice_status_transition
