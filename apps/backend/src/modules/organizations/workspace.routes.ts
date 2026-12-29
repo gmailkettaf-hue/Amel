@@ -46,10 +46,8 @@ const invoiceStatusSchema = z.object({status:z.enum(["issued","void"])}).strict(
 
 export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
   const base="/api/v1/organizations/:organizationId";
-  const auth=[accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
-    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership];
-
-  app.get(base+"/work-orders",...auth,validateInput(listSchema,"query"),async c=>{
+  app.get(base+"/work-orders",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(listSchema,"query"),async c=>{
     const organizationId=requireUlidParam(c,"organizationId");
     const {status}=c.get("validatedInput") as z.infer<typeof listSchema>;
     const rows=status
