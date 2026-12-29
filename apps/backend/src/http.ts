@@ -11,6 +11,16 @@ const DEV_ORIGINS = new Set([
   "http://localhost:5175",
 ]);
 
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+
+export const requestIdMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const supplied = c.req.header("X-Request-Id")?.trim() ?? "";
+  const requestId = REQUEST_ID_PATTERN.test(supplied) ? supplied : crypto.randomUUID();
+  c.set("requestId", requestId);
+  c.header("X-Request-Id", requestId);
+  await next();
+};
+
 export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
   c.header("X-Content-Type-Options", "nosniff");
@@ -31,7 +41,8 @@ export const corsWhitelist: MiddlewareHandler<AppEnv> = async (c, next) => {
 
   if (origin && allowed.has(origin)) {
     c.header("Access-Control-Allow-Origin", origin);
-    c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version");
+    c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version, X-Request-Id");
+    c.header("Access-Control-Expose-Headers", "X-Request-Id");
     c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   }
   if (c.req.method === "OPTIONS") {
@@ -45,14 +56,20 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
   app.onError((error, c) => {
     const appError = error instanceof AppError ? error : null;
     const status = (appError?.status ?? 500) as ContentfulStatusCode;
+    const requestId = c.get("requestId") ?? crypto.randomUUID();
+    const safeMessage = appError?.message ?? "An unexpected error occurred";
+    c.header("X-Request-Id", requestId);
+    c.header("Content-Type", "application/problem+json; charset=utf-8");
     return c.json({
-      type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal"}`,
+      type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal_error"}`,
       title: appError?.message ?? "Internal Server Error",
       status,
-      detail: appError?.message ?? "An unexpected error occurred",
+      detail: safeMessage,
+      code: appError?.code ?? "INTERNAL_ERROR",
+      requestId,
       instance: c.req.path,
       ...(appError?.errors.length ? { errors: appError.errors } : {}),
-      trace_id: crypto.randomUUID(),
+      trace_id: requestId,
     }, status);
   });
 }
