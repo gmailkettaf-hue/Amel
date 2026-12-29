@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, ReelReport, PortfolioComment } from "./types";
+import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, AuditLog, PlatformMetrics } from "./types";
 import { useAdminCatalog } from "./useAdminCatalog";
 import { useAdminModeration } from "./useAdminModeration";
 import { useAdminAccounts } from "./useAdminAccounts";
