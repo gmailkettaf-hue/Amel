@@ -31,9 +31,10 @@
       "status": "blocked",
       "evidence": [
         "https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245",
-        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/deployment-and-recovery-runbook.md"
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/deployment-and-recovery-runbook.md",
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/OBSERVABILITY-BASELINE-2026-12-29.md"
       ],
-      "note": "Staging deployment and encrypted backup exist. Restore drills, production rollback rehearsal, SLOs, Cloudflare logs/traces, external alerts and on-call ownership still require verified evidence."
+      "note": "Staging deployment and encrypted pre-deploy backup exist. Free-plan Workers logs/traces/issues are enabled only on Staging and isolated loadtest at 5% sampling with query-string redaction (500,000,000-byte daily account allowance); a 15-minute query returned no sampled events, so there is no workload baseline. Restore drills, production rollback rehearsal, SLOs, alert delivery, Production telemetry and on-call ownership remain unverified."
     },
     "independent_security_and_legal_review": {
       "status": "blocked",
