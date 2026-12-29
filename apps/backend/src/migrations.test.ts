@@ -80,11 +80,11 @@ describe("foundation D1 migrations", () => {
 
   it("creates organization tenancy, membership, OIDC metadata and immutable audit schema", async () => {
     const tables = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?)",
-    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events").all<{name:string}>();
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?, ?)",
+    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events","organization_oidc_transactions").all<{name:string}>();
     expect(tables.results.map(row=>row.name).sort()).toEqual([
       "external_identities","organization_audit_events","organization_audit_heads",
-      "organization_memberships","organization_oidc_providers","organizations",
+      "organization_memberships","organization_oidc_providers","organization_oidc_transactions","organizations",
     ]);
     const triggers = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?)",
