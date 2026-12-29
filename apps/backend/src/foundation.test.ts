@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "@amal/errors";
 import { logger, redact } from "@amal/logging";
 import { roleSchema } from "@amal/schemas";
-import type { Env } from "./types";
+import type { AppEnv, Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
 import { installErrorHandler, requestIdMiddleware, requireUlidParam } from "./http";
