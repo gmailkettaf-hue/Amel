@@ -240,6 +240,27 @@ describe("Paddle billing routes", () => {
     expect(payload.custom_data).toMatchObject({ user_id: artisanId, purpose: "artisan_subscription" });
   });
 
+  it("fails closed when staging is configured with the Live Paddle endpoint", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await app.request("/api/v1/billing/checkout", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + artisanToken,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "staging-live-endpoint-block-001",
+      },
+      body: JSON.stringify({ plan: "professional" }),
+    }, {
+      ...workerEnv,
+      APP_ENV: "staging",
+      PADDLE_API_KEY: "test-placeholder",
+      PADDLE_API_BASE_URL: "https://api.paddle.com",
+    });
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("requires an idempotency key and replays the same checkout without creating another transaction", async () => {
     const missingKey = await app.request("/api/v1/billing/checkout", {
       method: "POST",
