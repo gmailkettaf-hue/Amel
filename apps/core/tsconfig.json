@@ -38,6 +38,9 @@
     "../admin/src/types.ts",
     "../customer/src/screens/CustomerNotificationsScreen.tsx",
     "../artisan/src/screens/ArtisanPortfolioScreen.tsx",
-    "../admin/src/screens/AdminNotificationsScreen.tsx"
+    "../admin/src/screens/AdminNotificationsScreen.tsx",
+    "../artisan/src/screens/ArtisanRequestsScreen.tsx",
+    "../artisan/src/screens/ArtisanNotificationsScreen.tsx",
+    "../admin/src/screens/AdminUsersScreen.tsx"
   ]
 }
