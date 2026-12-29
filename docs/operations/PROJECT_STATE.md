@@ -112,7 +112,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 ## Identity and invariants
 
-Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.16 remains authoritative.
+Canonical product and architecture invariants are listed in sections 1 and 7 above; Constitution v6.17 remains authoritative.
 
 ## Current blockers
 
