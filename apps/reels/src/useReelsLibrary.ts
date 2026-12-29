@@ -62,6 +62,7 @@ export function useReelsLibrary(
     setUploadBusy(true);
     setUploadStatus("جارٍ تجهيز مساحة الرفع…");
     setError("");
+    let uploadedAssetId: string | null = null;
     try {
       const created = await api<{ mediaAssetId: string; status: string }>("/api/v1/reels/uploads", {
         method: "POST",
@@ -69,18 +70,23 @@ export function useReelsLibrary(
         headers: { "Content-Type": selectedVideo.type || "video/mp4" },
       });
       if (actionVersion !== sessionActionRef.current) return;
+      uploadedAssetId = created.mediaAssetId;
       if (created.status !== "ready") throw new Error("لم يكتمل حفظ الفيديو في R2");
       setUploadStatus("تم حفظ الفيديو في التخزين الآمن…");
       await api("/api/v1/reels/drafts", {
         method: "POST",
         body: JSON.stringify({ mediaAssetId: created.mediaAssetId, caption: uploadCaption.trim() || null }),
       });
+      uploadedAssetId = null;
       if (actionVersion !== sessionActionRef.current) return;
       setSelectedVideo(null);
       setUploadCaption("");
       setUploadStatus("اكتمل رفع الفيديو وحُفظ كمسودة للمراجعة.");
       await loadLibrary();
     } catch (cause) {
+      if (uploadedAssetId && actionVersion === sessionActionRef.current) {
+        await api(`/api/v1/reels/uploads/${uploadedAssetId}`, { method: "DELETE" }).catch(() => undefined);
+      }
       if (!isStaleSessionRequest(cause) && actionVersion === sessionActionRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
         setUploadStatus("");
