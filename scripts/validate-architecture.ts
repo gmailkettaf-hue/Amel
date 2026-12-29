@@ -234,6 +234,7 @@ const thinEntryPoints = [
   ["apps/backend/src/modules/advertising/advertising.routes.ts", 2048],
   ["apps/reels/src/App.tsx", 21000],
   ["apps/advertising/src/App.tsx", 14000],
+  ["apps/customer/src/useCustomerDashboard.tsx", 21000],
 ] as const;
 for (const [path, maxCharacters] of thinEntryPoints) {
   const absolutePath = join(root, path);

@@ -80,7 +80,6 @@ export function useCustomerDashboard() {
  async function signOut(){requestsLoadRef.current+=1;setRequestsLoading(false);profileLoadRef.current+=1;addressesLoadRef.current+=1;notificationsLoadRef.current+=1;conversationsLoadRef.current+=1;conversationRequestRef.current+=1;activeConversationRef.current="";searchRequestRef.current+=1;quotesLoadRef.current={};await logout();setSession(null);setRequests([]);setQuotes({});setAddresses([]);setNotifications([]);setUnreadNotificationCount(0);setConversations([]);setMessages([]);setActiveConversation("");setServices([]);setReviews([]);setCustomerBio("");setPreferredLanguage("ar");setAddressLabel("المنزل");setAddressCommune("");setAddressLine("");setMessageBody("");setNotice("تم تسجيل الخروج.");setView("home");}
 
  const isCustomer=!!session?.user.roles.includes("customer");
- const renderArtisan=(a:Artisan)=><article className="artisan-card" key={a.offering_id}><div className="avatar avatar-placeholder"><svg className="avatar-placeholder-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M10 57c1.8-13.2 10.2-20 22-20s20.2 6.8 22 20H10Z" fill="currentColor"/></svg><span className="avatar-availability" aria-label={a.is_available?"متاح":"غير متاح"} title={a.is_available?"متاح":"غير متاح"} style={{backgroundColor:a.is_available?"#16a34a":"#9ca3af"}}/></div><a className="card-content" href={`/customer/artisans/${encodeURIComponent(a.user_id)}`}><div className="card-title"><h3>{a.display_name}</h3><span>{a.commune}</span></div><b>{a.title}</b><p>{a.bio||a.description||"حرفي مسجل على منصة أمال"}</p><small>{a.years_experience} سنوات خبرة</small></a><div className="price">{a.price_min!=null?`من ${a.price_min} دج`:"السعر بالاتفاق"}</div><a className="ghost" href={`/customer/artisans/${encodeURIComponent(a.user_id)}`}>عرض الملف والتواصل</a>{isCustomer&&!a.is_showcase&&<button type="button" className="ghost" disabled={busy} onClick={e=>{e.stopPropagation();void toggleFavorite(a.user_id);}}>{favoriteArtisanIds.includes(a.user_id)?"إزالة من المفضّلة":"إضافة للمفضّلة"}</button>}</article>;
 
  
   return {
@@ -192,8 +191,7 @@ export function useCustomerDashboard() {
     signOut,
     go,
     categoryPhotoPosition,
-    isCustomer,
-    renderArtisan
+    isCustomer
   };
 }
 
