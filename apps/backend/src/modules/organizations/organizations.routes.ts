@@ -58,7 +58,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await createOrganizationWithOwner(c.env.DB, {
           id, name:input.name, slug:input.slug, actorUserId:actor, now,
-          requestId:c.req.header("CF-Ray") ?? null,
+          requestId:c.get("requestId"),
         });
       } catch (error) {
         if (/UNIQUE constraint failed: organizations\.slug/i.test(error instanceof Error ? error.message : String(error))) {
@@ -134,7 +134,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.created",
-          targetType:"oidc_provider",targetId:id,requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"oidc_provider",targetId:id,requestId:c.get("requestId"),
           payload:{issuer,clientId:input.clientId,enabled:false},
         });
       } catch (error) {
@@ -164,7 +164,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.status_changed",
-          targetType:"oidc_provider",targetId:providerId,requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"oidc_provider",targetId:providerId,requestId:c.get("requestId"),
           payload:{before:provider.enabled===1,after:enabled},
         });
       } catch (error) {
@@ -283,7 +283,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId:transaction.organization_id,actorUserId:userId,action:existing
             ? "organization.identity.reauthenticated" : "organization.identity.linked",
-          targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),
           payload:{issuer:claims.issuer,emailVerified:claims.emailVerified},
         });
       } catch (error) {
@@ -310,7 +310,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     if (!account.roles.length) throw new ForbiddenError("Amal account has no assigned system role");
     await appendOrganizationAuditEvent(c.env.DB,{
       organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
-      targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
+      targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),
       payload:{issuer:claims.issuer},
     });
     await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
@@ -353,7 +353,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId, actorUserId:actor, action:"organization.member.added",
-          targetType:"membership", targetId:user.id, requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"membership", targetId:user.id, requestId:c.get("requestId"),
           payload:{ role:input.role },
         });
       } catch (error) {
@@ -393,7 +393,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId, actorUserId:actor, action:"organization.member.updated",
-          targetType:"membership", targetId:targetUserId, requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"membership", targetId:targetUserId, requestId:c.get("requestId"),
           payload:{ before:{role:current.role,status:current.status}, after:{role:nextRole,status:nextStatus} },
         });
       } catch (error) {
@@ -425,7 +425,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       try {
         await appendOrganizationAuditEvent(c.env.DB,{
           organizationId, actorUserId:actor, action:"organization.member.removed",
-          targetType:"membership", targetId:targetUserId, requestId:c.req.header("CF-Ray") ?? null,
+          targetType:"membership", targetId:targetUserId, requestId:c.get("requestId"),
           payload:{ role:current.role, status:current.status },
         });
       } catch (error) {
@@ -463,7 +463,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         previousOwnerId: actor,
         newOwnerId: targetUserId,
         previousTargetRole: target.role,
-        requestId: c.req.header("CF-Ray") ?? null,
+        requestId: c.get("requestId"),
       });
       return c.json({ organizationId, previousOwnerId:actor, ownerId:targetUserId });
     });

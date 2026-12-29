@@ -79,7 +79,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
         .bind(id,organizationId,reference,input.title,input.description,input.priority,input.assignedToUserId??null,actor,input.dueAt??null,now,now).run();
       try{
         await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.work_order.created",
-          targetType:"work_order",targetId:id,requestId:c.req.header("CF-Ray")??null,
+          targetType:"work_order",targetId:id,requestId:c.get("requestId"),
           payload:{reference,title:input.title,priority:input.priority,assignedToUserId:input.assignedToUserId??null}});
       }catch(error){
         await c.env.DB.prepare("DELETE FROM organization_work_orders WHERE organization_id=? AND id=?").bind(organizationId,id).run();
@@ -115,7 +115,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
         .bind(next.title,next.description,next.status,next.priority,next.assignedToUserId,next.dueAt,Date.now(),organizationId,workOrderId).run();
       try{
         await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.work_order.updated",
-          targetType:"work_order",targetId:workOrderId,requestId:c.req.header("CF-Ray")??null,
+          targetType:"work_order",targetId:workOrderId,requestId:c.get("requestId"),
           payload:{before:current,after:next}});
       }catch(error){
         await c.env.DB.prepare(`UPDATE organization_work_orders SET title=?,description=?,status=?,priority=?,
@@ -150,7 +150,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       VALUES(?,?,?,?,?,?)`).bind(id,organizationId,workOrderId,actor,input.body,now).run();
     try{
       await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.work_order.comment_added",
-        targetType:"work_order_comment",targetId:id,requestId:c.req.header("CF-Ray")??null,
+        targetType:"work_order_comment",targetId:id,requestId:c.get("requestId"),
         payload:{workOrderId,bodyLength:input.body.length}});
     }catch(error){
       await c.env.DB.prepare("DELETE FROM organization_work_order_comments WHERE organization_id=? AND id=?").bind(organizationId,id).run();
@@ -196,7 +196,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       });
       try{
         await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.invoice.created",
-          targetType:"invoice",targetId:id,requestId:c.req.header("CF-Ray")??null,
+          targetType:"invoice",targetId:id,requestId:c.get("requestId"),
           payload:{invoiceNumber,currency:input.currency,subtotalMinor:subtotal,taxMinor:tax,totalMinor:total,lineCount:lines.length}});
       }catch(error){
         await c.env.DB.prepare("DELETE FROM organization_invoices WHERE organization_id=? AND id=?").bind(organizationId,id).run();
@@ -233,7 +233,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
         .bind(status,issuedAt,now,organizationId,invoiceId).run();
       try{
         await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.invoice.status_changed",
-          targetType:"invoice",targetId:invoiceId,requestId:c.req.header("CF-Ray")??null,
+          targetType:"invoice",targetId:invoiceId,requestId:c.get("requestId"),
           payload:{before:current.status,after:status}});
       }catch(error){
         await c.env.DB.prepare("UPDATE organization_invoices SET status=?,issued_at=? WHERE organization_id=? AND id=?")

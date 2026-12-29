@@ -24,13 +24,14 @@ async function createActor(displayName: string) {
   return { id, token:token.token };
 }
 
-function request(path: string, method: string, token: string, body?: unknown) {
+function request(path: string, method: string, token: string, body?: unknown, requestId?: string) {
   return app.request(path, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type":"application/json",
       "CF-Connecting-IP":"198.51.100.40",
+      ...(requestId ? { "X-Request-Id":requestId } : {}),
     },
     ...(body === undefined ? {} : { body:JSON.stringify(body) }),
   }, workerEnv);
@@ -232,4 +233,28 @@ describe("Organization tenancy routes", () => {
     });
     expect(response.status).toBe(403);
   }, 20_000);
+
+  it("stores the application request id in organization audit events", async () => {
+    const owner = await createActor("Correlation owner");
+    const createRequestId = ulid();
+    const workOrderRequestId = ulid();
+    const created = await request("/api/v1/organizations","POST",owner.token,{
+      name:"Correlation audit organization",
+      slug:`correlation-${owner.id.toLowerCase()}`,
+    },createRequestId);
+    expect(created.status).toBe(201);
+    const organization = await created.json() as {id:string};
+    const workOrder = await request(`/api/v1/organizations/${organization.id}/work-orders`,"POST",owner.token,{
+      title:"Correlation test work order",
+    },workOrderRequestId);
+    expect(workOrder.status).toBe(201);
+    const audit = await request(`/api/v1/organizations/${organization.id}/audit`,"GET",owner.token);
+    expect(audit.status).toBe(200);
+    const items = (await audit.json() as {items:Array<{action:string;request_id:string|null}>}).items;
+    expect(items).toEqual(expect.arrayContaining([
+      expect.objectContaining({action:"organization.created",request_id:createRequestId}),
+      expect.objectContaining({action:"organization.work_order.created",request_id:workOrderRequestId}),
+    ]));
+  },20_000);
+
 });
