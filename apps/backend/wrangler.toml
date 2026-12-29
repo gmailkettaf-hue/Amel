@@ -30,6 +30,10 @@ database_name = "amal-staging"
 database_id = "b6870cc2-4bb6-407e-a38b-01bd36b8ee3d"
 migrations_dir = "migrations"
 
+[[env.staging.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "amalmedia"
+
 [env.staging.triggers]
 crons = ["*/5 * * * *", "0 3 * * *"]
 
@@ -70,6 +74,10 @@ binding = "DB"
 database_name = "amal-production"
 database_id = "3393dfa5-40e0-4fed-8e8c-54deeeff8472"
 migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "amalmedia"
 
 [env.production.triggers]
 crons = ["*/5 * * * *", "0 3 * * *"]
