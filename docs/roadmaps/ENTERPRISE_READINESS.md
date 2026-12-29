@@ -104,8 +104,9 @@ Validate the pilot with a small number of organizations before building SAML, SC
 
 ## Implementation status — 2026-12-29
 
-The enterprise foundation is implemented on the work branch, pending CI and review:
+The enterprise foundation is merged to main and the initial UI is merged to Core. The backend and UI PRs passed CI, CodeQL and Playwright verification:
 - Organization and membership tables with organization-scoped membership roles.
+- Lazy-loaded Amal Core organization workspace UI for organization creation, member administration, work orders and invoice lifecycle.
 - Server-side membership guards, organization context, member administration and ownership transfer.
 - Tenant-scoped organization work orders/comments and invoices/lines.
 - Hash-linked organization audit events, append-only database triggers and chain verification.
@@ -113,6 +114,6 @@ The enterprise foundation is implemented on the work branch, pending CI and revi
 - Explicit table-level tenancy classification and a CI architecture guard requiring every database table to be classified.
 - ADR-012 defines the tenant boundary and staged proof required before enterprise-private data can be onboarded.
 
-**This is not complete multi-tenancy or production-ready enterprise identity.** Existing marketplace domain tables and their routes/jobs/notifications/search/idempotency keys/media paths remain classified as not tenant-isolated. No private enterprise data may be placed in those paths until each domain is migrated and every route/background job/export/cache/object path has negative isolation tests. The earlier enterprise branch passed CI/CodeQL, but the combined mainline candidate must pass a fresh full CI run after the launch-hardening merge. No live enterprise-provider integration test has been performed. SAML and SCIM are not implemented. Audit hash chaining is tamper-evident within D1 but does not replace periodic export to separately controlled immutable storage.
+**This is not complete multi-tenancy or production-ready enterprise identity.** Existing marketplace domain tables and their routes/jobs/notifications/search/idempotency keys/media paths remain classified as not tenant-isolated. No private enterprise data may be placed in those paths until each domain is migrated and every route/background job/export/cache/object path has negative isolation tests. The combined backend and Core UI candidates passed CI/CodeQL, unit/integration, Playwright E2E, workspace builds and PWA checks before merge. No live enterprise-provider integration test has been performed. SAML and SCIM are not implemented. Audit hash chaining is tamper-evident within D1 but does not replace periodic export to separately controlled immutable storage.
 
 The commercial and enterprise release gates remain **BLOCKED**. Do not deploy these migrations to staging/production or claim enterprise readiness until CI, migration rehearsal, complete data-path isolation, OIDC integration verification, independent audit export, operational review, security testing and legal review are complete.
