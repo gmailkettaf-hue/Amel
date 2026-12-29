@@ -96,3 +96,10 @@ export async function createAuthHandoffCode(
 ) {
   return new AccountsRepository(db).createAuthHandoffCode(input);
 }
+
+export function prepareAuthHandoffCode(
+  db: D1Database,
+  input: { id:string; userId:string; codeHash:string; targetOrigin:string; expiresAt:number; createdAt:number },
+) {
+  return new AccountsRepository(db).prepareAuthHandoffCode(input);
+}
