@@ -59,16 +59,23 @@ export async function restoreSession(): Promise<AmalSession | null> {
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
     const request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
+      .catch(() => {
+        throw new Error("تعذر الاتصال بخدمة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة.");
+      })
       .then(async response => {
-        if (!response.ok) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مجدداً");
+        if (!response.ok) {
+          if ((response.status === 401 || response.status === 403) &&
+              sessionVersion === requestVersion && getRefreshToken() === token) clearSession();
+          throw new Error(response.status === 401 || response.status === 403
+            ? "انتهت الجلسة، يرجى تسجيل الدخول مجدداً"
+            : response.status >= 500
+              ? "خدمة تسجيل الدخول غير متاحة مؤقتاً. ستبقى جلستك محفوظة؛ أعد المحاولة."
+              : "تعذر تجديد الجلسة. أعد المحاولة.");
+        }
         const session = await response.json() as AmalSession;
         if (sessionVersion !== requestVersion || getRefreshToken() !== token) return null;
         setSession(session);
         return session;
-      })
-      .catch(error => {
-        if (sessionVersion === requestVersion && getRefreshToken() === token) clearSession();
-        throw error;
       })
       .finally(() => { if (refreshInFlight === request) refreshInFlight = null; });
     refreshInFlight = request;
@@ -119,14 +126,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
   }
   if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
-    try {
-      const session = await restoreSession();
+    const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
         response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
       }
-    } catch { /* the original 401 is returned below */ }
   }
   if (sessionVersion !== expectedSessionVersion) {
     throw new StaleSessionRequestError();

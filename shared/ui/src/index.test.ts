@@ -78,4 +78,35 @@ describe("shared API client", () => {
       .rejects.toThrow("انتهت الجلسة");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("preserves the refresh token when the auth service returns a transient 5xx", async () => {
+    const storage = mockStorage();
+    vi.stubGlobal("localStorage", storage);
+    setSession(oldSession);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "temporarily unavailable" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed"))
+      .rejects.toThrow("خدمة تسجيل الدخول غير متاحة مؤقتاً");
+    expect(storage.getItem("amal.refresh.v1")).toBe("old-refresh-token");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves the refresh token when session refresh fails because the network is offline", async () => {
+    const storage = mockStorage();
+    vi.stubGlobal("localStorage", storage);
+    setSession(oldSession);
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "expired" }), { status: 401 }))
+      .mockRejectedValueOnce(new TypeError("fetch failed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed"))
+      .rejects.toThrow("تعذر الاتصال بخدمة تجديد الجلسة");
+    expect(storage.getItem("amal.refresh.v1")).toBe("old-refresh-token");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
 });
