@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
-import type { Quote, RequestRow } from "./types";
+import type { Quote, RequestRow, View } from "./types";
 
 type Actions={
   categoryId:string;requestTitle:string;requestDescription:string;requestCommune:string;
@@ -8,7 +8,7 @@ type Actions={
   setCategoryId:(value:string)=>void;setRequestTitle:(value:string)=>void;setRequestDescription:(value:string)=>void;setRequestCommune:(value:string)=>void;
   setRequests:(update:RequestRow[]|((current:RequestRow[])=>RequestRow[]))=>void;
   setBusy:(busy:boolean)=>void;setError:(message:string)=>void;setNotice:(message:string)=>void;
-  setView:(view:"home"|"search"|"requests"|"account"|"messages"|"notifications"|"favorites"|"addresses")=>void;
+  setView:(view:View)=>void;
   loadRequests:()=>Promise<void>;
 };
 
