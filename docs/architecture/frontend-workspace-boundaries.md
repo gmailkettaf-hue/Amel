@@ -23,3 +23,7 @@ This repository uses independent Vite workspaces with a shared Core entry point.
 7. Keep the Core TypeScript project file list synchronized with source files imported across workspace boundaries.
 
 This document describes current module boundaries; it is not a claim that every frontend file has reached its final target size.
+
+## Verification
+
+Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` from the repository root before merging a structural refactor. The GitHub Actions workflow remains the authoritative full verification, including end-to-end tests and bundle budgets.
