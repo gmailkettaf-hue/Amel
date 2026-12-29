@@ -113,6 +113,20 @@ jobs:
             exit 1
           fi
 
+          GOOGLE_NONCE_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-nonce.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social/nonce" -H 'Content-Type: application/json' -d '{"provider":"google"}')"
+          if [ "$GOOGLE_NONCE_STATUS" != "201" ]; then
+            echo "::error::Google social-auth challenge must be available in Staging; got HTTP $GOOGLE_NONCE_STATUS."
+            cat "$RUNNER_TEMP/amal-google-nonce.json"
+            exit 1
+          fi
+          GOOGLE_NONCE="$(jq -er '.nonce' "$RUNNER_TEMP/amal-google-nonce.json")"
+          GOOGLE_INVALID_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-invalid.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social" -H 'Content-Type: application/json' -d "{\\"provider\\":\\"google\\",\\"credential\\":\\"invalid-google-id-token-credential\\",\\"nonce\\":\\"$GOOGLE_NONCE\\",\\"roles\\":[\\"customer\\"]}")"
+          if [ "$GOOGLE_INVALID_STATUS" != "401" ]; then
+            echo "::error::Google social-auth must reject an invalid ID token with HTTP 401 (not an unconfigured-service error); got HTTP $GOOGLE_INVALID_STATUS."
+            cat "$RUNNER_TEMP/amal-google-invalid.json"
+            exit 1
+          fi
+
           pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community-staging --remote --env staging
           pnpm --filter @amal/community-backend exec wrangler deploy --env staging
 
