@@ -1,1 +1,0 @@
-export {registerQuoteRoutes} from "./quotes.routes";
