@@ -123,6 +123,4 @@ html,body,.dashboard{background:#F5F0F2;color:#29232D}.dashboard .topbar{backgro
 
 /* App shell: views stay mounted, switched by class */
 .app-view-hidden{display:none!important}
-.dash-hero,.panel{animation:appViewIn .26s ease both}
-@keyframes appViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.dash-hero,.panel{animation:none}}
