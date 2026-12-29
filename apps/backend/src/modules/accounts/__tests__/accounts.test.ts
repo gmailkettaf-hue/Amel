@@ -49,6 +49,9 @@ describe("Accounts service", () => {
   it("allows the fixed OTP only in dev and test environments", () => {
     expect(generateOtpCode({ APP_ENV: "dev" })).toBe("000000");
     expect(generateOtpCode({ APP_ENV: "test" })).toBe("000000");
+    const stagingCode = generateOtpCode({ APP_ENV: "staging" });
+    expect(stagingCode).toMatch(/^\\d{6}$/);
+    expect(stagingCode).not.toBe("000000");
   });
 
   beforeEach(async () => {
