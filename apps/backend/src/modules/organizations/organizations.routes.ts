@@ -189,17 +189,18 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       const authorization = await createOidcAuthorization(provider);
       const now = Date.now();
       const requestIpHash = await hashOpaqueToken(c.req.header("CF-Connecting-IP")?.trim() || "unknown");
-      const attempts = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM organization_oidc_transactions WHERE request_ip_hash=? AND created_at>?")
-        .bind(requestIpHash,now-15*60_000).first<{total:number}>();
-      if ((attempts?.total ?? 0) >= 20) throw new TooManyRequestsError("Too many OIDC attempts; try again later");
       await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=?")
         .bind(now-15*60_000).run();
-      await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
+      const inserted = await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
         (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at,request_ip_hash)
-        VALUES(?,?,?,?,'link',?,?,?,?,?,?,?)`)
+        SELECT ?,?,?,?,'link',?,?,?,?,?,?,?
+        WHERE (SELECT COUNT(*) FROM organization_oidc_transactions WHERE request_ip_hash=? AND created_at>?) < 20`)
         .bind(ulid(),await hashOpaqueToken(authorization.state),organizationId,providerId,c.get("auth").userId,
           authorization.nonce,await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),
-          provider.redirect_uri,now+5*60_000,now,requestIpHash).run();
+          provider.redirect_uri,now+5*60_000,now,requestIpHash,requestIpHash,now-15*60_000).run();
+      if ((inserted.meta?.changes ?? 0) !== 1) {
+        throw new TooManyRequestsError("Too many OIDC attempts; try again later");
+      }
       return c.redirect(authorization.authorizationUrl,302);
     });
 
@@ -214,16 +215,18 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     const authorization = await createOidcAuthorization(provider);
     const now = Date.now();
     const requestIpHash = await hashOpaqueToken(c.req.header("CF-Connecting-IP")?.trim() || "unknown");
-    const attempts = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM organization_oidc_transactions WHERE request_ip_hash=? AND created_at>?")
-      .bind(requestIpHash,now-15*60_000).first<{total:number}>();
-    if ((attempts?.total ?? 0) >= 20) throw new TooManyRequestsError("Too many OIDC attempts; try again later");
     await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=?")
       .bind(now-15*60_000).run();
-    await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
+    const inserted = await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
       (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at,request_ip_hash)
-      VALUES(?,?,?,?,'login',NULL,?,?,?,?,?,?)`)
+      SELECT ?,?,?,?,'login',NULL,?,?,?,?,?,?
+      WHERE (SELECT COUNT(*) FROM organization_oidc_transactions WHERE request_ip_hash=? AND created_at>?) < 20`)
       .bind(ulid(),await hashOpaqueToken(authorization.state),organizationId,providerId,authorization.nonce,
-        await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),provider.redirect_uri,now+5*60_000,now,requestIpHash).run();
+        await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),provider.redirect_uri,now+5*60_000,now,requestIpHash,
+        requestIpHash,now-15*60_000).run();
+    if ((inserted.meta?.changes ?? 0) !== 1) {
+      throw new TooManyRequestsError("Too many OIDC attempts; try again later");
+    }
     return c.redirect(authorization.authorizationUrl,302);
   });
 
