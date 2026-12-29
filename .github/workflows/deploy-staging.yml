@@ -92,13 +92,13 @@ jobs:
           fi
 
           BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --retry 30 --retry-max-time 300 --retry-all-errors "$BASE_URL/health" --output "$RUNNER_TEMP/amal-health.json"
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 30 --retry-delay 2 --retry-max-time 300 --retry-all-errors "$BASE_URL/health" --output "$RUNNER_TEMP/amal-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
 
-          curl --fail --silent --show-error --retry 10 --retry-max-time 90 --retry-all-errors "$BASE_URL/api/v1" --output "$RUNNER_TEMP/amal-api-root.json"
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 10 --retry-delay 2 --retry-max-time 90 --retry-all-errors "$BASE_URL/api/v1" --output "$RUNNER_TEMP/amal-api-root.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.name!=="AMAL API"||x.version!=="v1")process.exit(1)' "$RUNNER_TEMP/amal-api-root.json"
 
-          ME_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-me.json" -w '%{http_code}' "$BASE_URL/api/v1/accounts/me")"
+          ME_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-me.json" -w '%{http_code}' "$BASE_URL/api/v1/accounts/me")"
           if [ "$ME_STATUS" != "401" ]; then
             echo "::error::Protected /accounts/me endpoint must reject anonymous requests with HTTP 401; got $ME_STATUS."
             cat "$RUNNER_TEMP/amal-me.json"
@@ -106,14 +106,14 @@ jobs:
           fi
 
           INVALID_FIREBASE_TOKEN="$(printf '%180s' '' | tr ' ' 'x')"
-          FIREBASE_SESSION_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-firebase-session.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/firebase/session" -H 'Content-Type: application/json' -d "{\"idToken\":\"$INVALID_FIREBASE_TOKEN\"}")"
+          FIREBASE_SESSION_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-firebase-session.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/firebase/session" -H 'Content-Type: application/json' -d "{\"idToken\":\"$INVALID_FIREBASE_TOKEN\"}")"
           if [ "$FIREBASE_SESSION_STATUS" != "401" ]; then
             echo "::error::Firebase session endpoint must reject an invalid token with HTTP 401; got $FIREBASE_SESSION_STATUS."
             cat "$RUNNER_TEMP/amal-firebase-session.json"
             exit 1
           fi
 
-          GOOGLE_NONCE_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-nonce.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social/nonce" -H 'Content-Type: application/json' -d '{"provider":"google"}')"
+          GOOGLE_NONCE_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-nonce.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social/nonce" -H 'Content-Type: application/json' -d '{"provider":"google"}')"
           if [ "$GOOGLE_NONCE_STATUS" != "201" ]; then
             echo "::error::Google social-auth challenge must be available in Staging; got HTTP $GOOGLE_NONCE_STATUS."
             cat "$RUNNER_TEMP/amal-google-nonce.json"
@@ -121,7 +121,7 @@ jobs:
           fi
           GOOGLE_NONCE="$(jq -er '.nonce' "$RUNNER_TEMP/amal-google-nonce.json")"
           GOOGLE_PAYLOAD="$(jq -cn --arg nonce "$GOOGLE_NONCE" '{provider:"google",credential:"invalid-google-id-token-credential",nonce:$nonce,roles:["customer"]}')"
-          GOOGLE_INVALID_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-google-invalid.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social" -H 'Content-Type: application/json' -d "$GOOGLE_PAYLOAD")"
+          GOOGLE_INVALID_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-invalid.json" -w '%{http_code}' -X POST "$BASE_URL/api/v1/accounts/social" -H 'Content-Type: application/json' -d "$GOOGLE_PAYLOAD")"
           if [ "$GOOGLE_INVALID_STATUS" != "401" ]; then
             echo "::error::Google social-auth must reject an invalid ID token with HTTP 401 (not an unconfigured-service error); got HTTP $GOOGLE_INVALID_STATUS."
             cat "$RUNNER_TEMP/amal-google-invalid.json"
@@ -132,10 +132,10 @@ jobs:
           pnpm --filter @amal/community-backend exec wrangler deploy --env staging
 
           COMMUNITY_URL="https://amal-community-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --retry 30 --retry-max-time 300 --retry-all-errors "$COMMUNITY_URL/health" --output "$RUNNER_TEMP/amal-community-health.json"
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 30 --retry-delay 2 --retry-max-time 300 --retry-all-errors "$COMMUNITY_URL/health" --output "$RUNNER_TEMP/amal-community-health.json"
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-community-backend")process.exit(1)' "$RUNNER_TEMP/amal-community-health.json"
 
-          COMMUNITY_AUTH_STATUS="$(curl --silent --show-error -o "$RUNNER_TEMP/amal-community-auth.json" -w '%{http_code}' -H 'Authorization: Bearer invalid-staging-token' "$COMMUNITY_URL/api/v1/community/feed")"
+          COMMUNITY_AUTH_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-community-auth.json" -w '%{http_code}' -H 'Authorization: Bearer invalid-staging-token' "$COMMUNITY_URL/api/v1/community/feed")"
           if [ "$COMMUNITY_AUTH_STATUS" != "401" ]; then
             echo "::error::Community Worker must reach the staging auth service and reject an invalid session with HTTP 401; got $COMMUNITY_AUTH_STATUS."
             cat "$RUNNER_TEMP/amal-community-auth.json"
