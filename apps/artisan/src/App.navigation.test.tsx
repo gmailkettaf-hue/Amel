@@ -82,7 +82,7 @@ describe("artisan workspace navigation", () => {
     fireEvent.click(screen.getByRole("link", { name: "معرض أعمالي" }));
     await waitFor(() => expect(document.getElementById("portfolio")?.className).not.toContain("app-view-hidden"));
     fireEvent.click(screen.getByRole("link", { name: /الرسائل الخاصة/ }));
-    fireEvent.click(screen.getByRole("link", { name: /الإشعارات/ }));
+    fireEvent.click(within(document.getElementById("home") as HTMLElement).getByRole("link", { name: /الإشعارات/ }));
     fireEvent.click(screen.getByRole("link", { name: "اكتشف فرص العمل" }));
     fireEvent.click(screen.getByRole("link", { name: "تحديث ملفك وخدماتك" }));
 
