@@ -39,3 +39,24 @@
 6. Do not implement enterprise multi-tenancy, OIDC, SAML, SCIM, invoice/work-order APIs, escrow, online payments or Jobs & Recruitment.
 7. Record bundle, cold-start and p95 measurements only when reproducible measurements exist; otherwise explicitly write **not measured**. Do not invent baselines.
 8. No change is complete until its associated test and CI run pass.
+
+## Execution status on this branch
+
+| Package | Status | Evidence / limitation |
+|---|---|---|
+| 1. Edge abuse controls | **BLOCKED — not enabled** | Current code has no public OTP routes (ADR-010 retires them). Social/Firebase/login application counters exist. Cloudflare Worker Rate Limiting is documented as approximate per location; official account-specific pricing/entitlement is not confirmed, so no binding/WAF rule was configured. |
+| 2. Error contract | Implemented in source | Existing problem response extended with stable code and requestId; unknown exceptions return generic detail; HTTP error logs carry requestId only. Unit tests added. |
+| 3. Request IDs/logging | Implemented in source | Main and Community Workers accept safe IDs or generate one, return X-Request-Id, and CORS exposes it. Shared API client sends it on API/session/logout requests. No token, password, or phone is added to logs. |
+| 4. Idempotency | Implemented for message send | Message creation now uses the existing idempotency helper; replay, one-row persistence and changed-payload conflict tests added. Quote and service paths already used the helper and remain covered by existing tests. |
+| 5. D1 authorization | Existing controls retained; negative coverage extended | Auth guard reads account roles from D1; quote decision and service mutation validate ownership from D1. Cross-user negative tests added. |
+| 6. Module boundaries | Implemented in CI source | Architecture validation resolves relative imports and rejects private cross-module paths; unit tests cover allowed public index and rejected internal imports. |
+| 7. Large UI files | First extraction step only | Customer, Artisan and Admin type declarations moved to local types.ts files. Screen/view extraction is intentionally deferred to later small PRs to avoid a broad UI rewrite. |
+| 8. Shared network client | Implemented in source | Community now uses the shared API client for absolute Community Worker URLs, bounded single refresh and explicit failure; tests cover retry once and refresh failure. Community Worker/D1 remain independent. |
+| 9. Append-only audit | Implemented in source; migration not applied | Additive audit_events migration with update/delete guards; quote, service and admin/moderation actions recorded with actor/target/time/requestId; metadata redacted; admin-only read endpoint and tests added. No hash-chain or tamper-proof claim. |
+| 10. CI/budgets | Implemented in workflow; measurements pending | CI now checks migration policy and gzip JS budgets (512 KiB/app). Cold-start, real-device performance and API p95 are **not measured**. Existing deployment workflows were not consolidated because that could change release behavior; no release workflow was executed. |
+| 11. Migration discipline | Implemented for new migration | Migration 0041 is additive and has a rollback note; CI checks new migrations for destructive operations and required rollback documentation. |
+
+### Release safety
+
+This branch has not been deployed. Migration 0041 has not been applied to staging or production D1. No production Worker, Pages project, secret, Cloudflare billing setting or production environment was changed. CI/CodeQL evidence must be read from the final branch SHA before merge.
+
