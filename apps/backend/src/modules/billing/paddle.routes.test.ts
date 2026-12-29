@@ -88,6 +88,7 @@ describe("Paddle billing routes", () => {
     const now = Date.now();
     await env.DB.batch([
       env.DB.prepare("DELETE FROM paddle_checkout_requests WHERE artisan_id = ?").bind(artisanId),
+      env.DB.prepare("DELETE FROM paddle_webhook_quarantine"),
       env.DB.prepare("DELETE FROM artisan_subscriptions WHERE artisan_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(artisanId),
@@ -126,10 +127,15 @@ describe("Paddle billing routes", () => {
 
   it("rejects unknown plans and subscription owners without an active artisan role", async () => {
     const unknownPrice = await sendWebhook(subscriptionEvent({ priceId: "pri_not_amal" }));
-    expect(unknownPrice.status).toBe(400);
+    expect(unknownPrice.status).toBe(200);
+    expect(await unknownPrice.json()).toEqual({ received: true, quarantined: true });
 
     const unknownOwner = await sendWebhook(subscriptionEvent({ userId: ulid() }));
-    expect(unknownOwner.status).toBe(400);
+    expect(unknownOwner.status).toBe(200);
+    expect(await unknownOwner.json()).toEqual({ received: true, quarantined: true });
+    const quarantined = await env.DB.prepare("SELECT COUNT(*) AS count FROM paddle_webhook_quarantine")
+      .first<{ count: number }>();
+    expect(quarantined?.count).toBe(2);
   });
 
   it("persists valid subscriptions idempotently and ignores older state", async () => {
