@@ -35,6 +35,9 @@
     "../community/src/App.tsx",
     "../customer/src/types.ts",
     "../artisan/src/types.ts",
-    "../admin/src/types.ts"
+    "../admin/src/types.ts",
+    "../customer/src/screens/CustomerNotificationsScreen.tsx",
+    "../artisan/src/screens/ArtisanPortfolioScreen.tsx",
+    "../admin/src/screens/AdminNotificationsScreen.tsx"
   ]
 }
