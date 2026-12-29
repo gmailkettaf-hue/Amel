@@ -55,6 +55,7 @@ async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}
   try {
     return await fetchWithTimeout(input, init);
   } catch (error) {
+    if (init.signal?.aborted) throw error;
     if (error instanceof ApiRequestTimeoutError) {
       throw new Error("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
     }
