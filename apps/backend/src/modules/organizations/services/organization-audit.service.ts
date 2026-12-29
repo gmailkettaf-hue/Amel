@@ -76,6 +76,53 @@ export async function appendOrganizationAuditEvent(db: D1Database, input: Organi
   throw new ConflictError("Audit chain changed concurrently; retry the operation");
 }
 
+export async function runOrganizationMutationWithAudit(
+  db: D1Database,
+  mutations: () => D1PreparedStatement[],
+  input: OrganizationAuditInput,
+) {
+  const occurredAt = input.occurredAt ?? Date.now();
+  const payloadJson = canonical(input.payload);
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const head = await db.prepare(
+      "SELECT sequence, last_hash FROM organization_audit_heads WHERE organization_id = ?",
+    ).bind(input.organizationId).first<{ sequence: number; last_hash: string }>();
+    if (!head) throw new NotFoundError("Organization audit chain not found");
+    const sequence = head.sequence + 1;
+    const previousHash = head.last_hash;
+    const event = {
+      organizationId: input.organizationId, sequence, previousHash,
+      actorUserId: input.actorUserId, action: input.action, targetType: input.targetType,
+      targetId: input.targetId ?? null, requestId: input.requestId ?? null,
+      occurredAt, payloadJson,
+    };
+    const hash = await eventHash(event);
+    const id = ulid();
+    const auditStatement = db.prepare(`INSERT INTO organization_audit_events
+      (id, organization_id, sequence, actor_user_id, action, target_type, target_id,
+       request_id, occurred_at, payload_json, previous_hash, event_hash)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, input.organizationId, sequence, input.actorUserId, input.action,
+        input.targetType, input.targetId ?? null, input.requestId ?? null,
+        occurredAt, payloadJson, previousHash, hash);
+    try {
+      // D1 batch is one transaction: the domain mutation rolls back if its
+      // matching audit event cannot be appended.
+      await db.batch([...mutations(), auditStatement]);
+      return { id, sequence, hash, occurredAt };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/organization audit sequence conflict/i.test(message)) {
+        const backoffMs = Math.min(5 * (2 ** attempt), 100);
+        await new Promise(resolve => setTimeout(resolve, backoffMs));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new ConflictError("Audit chain changed concurrently; retry the operation");
+}
+
 export async function verifyOrganizationAuditChain(db: D1Database, organizationId: string) {
   let previousHash = "GENESIS";
   let expectedSequence = 1;
