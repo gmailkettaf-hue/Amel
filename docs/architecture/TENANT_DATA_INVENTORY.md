@@ -17,7 +17,7 @@
 |---|---|
 | Tenant-owned | organizations, organization_memberships, organization_oidc_providers, organization_audit_heads, organization_audit_events, organization_oidc_transactions, organization_work_orders, organization_work_order_comments, organization_invoices, organization_invoice_lines |
 | Account-global | users, user_credentials, sessions, user_roles, verification_tokens, login_attempts, user_blocks, owner_bootstrap_lock, owner_bootstrap_audit, firebase_auth_attempts, auth_handoff_codes, external_identities |
-| Platform-global | admin_actions_log, moderation_queue, feature_flags, reel_moderation_audit, reel_publication_audit |
+| Platform-global | admin_actions_log, moderation_queue, feature_flags, reel_moderation_audit, reel_publication_audit, audit_events |
 | Shared infrastructure | _outbox, _inbox, _outbox_dlq, _idempotency, notification_consumer_state |
 | Marketplace not tenant-isolated | service_categories, service_items, catalog_search_fts, customer_profiles, customer_addresses, artisan_profiles, artisan_service_offerings, service_requests, request_artisans, quotes, service_orders, reviews, conversations, messages, conversation_mutes, notifications, reels, reels_feed, reel_interactions, reel_comments, reel_follows, reel_reports, media_assets, advertising_campaigns, advertising_creatives, advertising_events, advertising_event_rate_limits, customer_favorites, conversation_hidden, support_cases, support_case_messages, support_case_status_history, artisan_profile_review_history |
 
