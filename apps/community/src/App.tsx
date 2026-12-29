@@ -1,58 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
+import { CORE_URL } from "./communityApi";
+import { useCommunityDashboard } from "./useCommunityDashboard";
 
-const CORE_URL = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
-const API = ((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/,"");
-type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
-type Comment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
-type Notice = {id:string;type:string;post_id:string;comment_id:string|null;message:string;created_at:number;read_at:number|null};
-type Report = {id:string;post_id:string;reason:string;post_body:string;author_name:string;created_at:number};
-async function request<T>(path:string, token:string, init:RequestInit={}):Promise<T>{
- const headers=new Headers(init.headers);
- headers.set("Authorization",`Bearer ${token}`);
- return api<T>(API+path,{...init,headers});
-}
-export default function App(){
- const [session,setSession]=useState<AmalSession|null>(null);
- const [loading,setLoading]=useState(true);
- const [posts,setPosts]=useState<Post[]>([]);
- const [body,setBody]=useState("");
- const [kind,setKind]=useState("post");
- const [media,setMedia]=useState("");
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState("");
- const [cursor,setCursor]=useState<string|null>(null);
- const [activeComments,setActiveComments]=useState<string|null>(null);
- const [comments,setComments]=useState<Comment[]>([]);
- const [replyTo,setReplyTo]=useState<Comment|null>(null);
- const [notifications,setNotifications]=useState<Notice[]>([]);
- const [unread,setUnread]=useState(0);
- const [reports,setReports]=useState<Report[]>([]);
- const [commentBody,setCommentBody]=useState("");
- const [reporting,setReporting]=useState<string|null>(null);
- const [reportReason,setReportReason]=useState("محتوى غير مناسب");
- const [filter,setFilter]=useState("all");
- const signIn=()=>{const target=window.location.href;window.location.assign(CORE_URL+"?returnTo="+encodeURIComponent(target));};
- const load=useCallback(async(current:AmalSession,reset=true)=>{
-  setError("");
-  try{const query=new URLSearchParams({limit:"15",...(reset?{}:cursor?{cursor}:{}) ,...(filter!=="all"?{kind:filter}:{})});
-   const result=await request<{items:Post[];nextCursor:string|null}>("/api/v1/community/feed?"+query,current.accessToken);
-   setPosts(old=>reset?result.items:[...old,...result.items]);setCursor(result.nextCursor);
-  }catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تحميل المنشورات");}
- },[cursor,filter]);
- useEffect(()=>{let live=true;restoreSession().then(s=>{if(!live)return;if(!s){signIn();return;}setSession(s);}).catch(()=>{if(live)setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;}},[]);
- useEffect(()=>{if(session){void load(session,true);void loadNotifications(session);if(session.user.roles?.some((r:string)=>["admin","super_admin"].includes(r)))void loadReports(session);}},[session,filter]);
- async function loadNotifications(current:AmalSession){try{const r=await request<{items:Notice[];unread:number}>("/api/v1/community/notifications",current.accessToken);setNotifications(r.items);setUnread(r.unread);}catch{/* Notifications must not block the feed. */}}
- async function loadReports(current:AmalSession){try{const r=await request<{items:Report[]}>("/api/v1/community/admin/reports",current.accessToken);setReports(r.items);}catch{/* Non-admin sessions are rejected by the server. */}}
- async function markNotice(n:Notice){if(!session)return;try{await request(`/api/v1/community/notifications/${n.id}/read`,session.accessToken,{method:"PATCH"});setNotifications(items=>items.map(x=>x.id===n.id?{...x,read_at:Date.now()}:x));setUnread(x=>Math.max(0,x-1));}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
- async function readAll(){if(!session)return;try{await request("/api/v1/community/notifications/read-all",session.accessToken,{method:"POST"});setNotifications(items=>items.map(x=>({...x,read_at:Date.now()})));setUnread(0);}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعارات");}}
- async function moderateReport(id:string,status:"resolved"|"dismissed",postId?:string){if(!session)return;try{if(postId&&status==="resolved")await request(`/api/v1/community/admin/posts/${postId}`,session.accessToken,{method:"PATCH",body:JSON.stringify({status:"hidden"})});await request(`/api/v1/community/admin/reports/${id}`,session.accessToken,{method:"PATCH",body:JSON.stringify({status})});setReports(items=>items.filter(x=>x.id!==id));if(postId&&status==="resolved")setPosts(items=>items.filter(x=>x.id!==postId));}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تنفيذ إجراء الإشراف");}}
- async function publish(e:React.FormEvent){e.preventDefault();if(!session||!body.trim())return;setBusy(true);setError("");try{const urls=media.split("\n").map(x=>x.trim()).filter(Boolean);await request("/api/v1/community/posts",session.accessToken,{method:"POST",body:JSON.stringify({body:body.trim(),kind,mediaUrls:urls})});setBody("");setMedia("");await load(session,true);}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر نشر المنشور");}finally{setBusy(false);}}
- async function like(post:Post){if(!session)return;try{const result=await request<{liked:boolean;likeCount:number}>(`/api/v1/community/posts/${post.id}/like`,session.accessToken,{method:"POST"});setPosts(items=>items.map(p=>p.id===post.id?{...p,liked:result.liked,like_count:result.likeCount}:p));}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تسجيل التفاعل");}}
- async function loadComments(postId:string){try{const r=await request<{items:Comment[]}>(`/api/v1/community/posts/${postId}/comments`,session!.accessToken);setComments(r.items);}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر تحميل التعليقات");}}
- async function showComments(postId:string){if(activeComments===postId){setActiveComments(null);return;}setActiveComments(postId);await loadComments(postId);}
- async function addComment(e:React.FormEvent){e.preventDefault();if(!session||!activeComments||!commentBody.trim())return;try{await request(`/api/v1/community/posts/${activeComments}/comments`,session.accessToken,{method:"POST",body:JSON.stringify({body:commentBody.trim(),...(replyTo?{replyToId:replyTo.id}:{})})});setCommentBody("");setReplyTo(null);await loadComments(activeComments);await load(session,true);await loadNotifications(session);}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر إضافة التعليق");}}
- async function report(e:React.FormEvent){e.preventDefault();if(!session||!reporting)return;try{await request(`/api/v1/community/posts/${reporting}/reports`,session.accessToken,{method:"POST",body:JSON.stringify({reason:reportReason})});setReporting(null);}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذر إرسال البلاغ");}}
+export default function App() {
+  const {
+    session,loading,posts,body,kind,media,busy,error,cursor,activeComments,comments,replyTo,notifications,unread,reports,
+    commentBody,reporting,reportReason,filter,setBody,setKind,setMedia,setReplyTo,setCommentBody,
+    setReporting,setReportReason,setFilter,load,markNotice,readAll,moderateReport,publish,like,showComments,addComment,report,
+  } = useCommunityDashboard();
+
+  const signIn=()=>{const target=window.location.href;window.location.assign(CORE_URL+"?returnTo="+encodeURIComponent(target));};
  if(loading)return <main className="loading">جارٍ فتح مجتمع أمال…</main>;
  if(!session)return <main className="loading"><p>يلزم تسجيل الدخول بحساب أمال.</p>{error?<p role="alert">{error}</p>:null}<button onClick={signIn}>تسجيل الدخول</button></main>;
  return <main className="community" dir="rtl">
