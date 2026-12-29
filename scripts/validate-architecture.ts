@@ -201,10 +201,10 @@ if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
   }
   const communitySource = readFileSync(join(root, "apps/community/src/App.tsx"), "utf8");
   const communityApiSource = readFileSync(join(root, "apps/community/src/communityApi.ts"), "utf8");
-  if (/from\\s+["']firebase(?:\\/|["'])|initializeApp\\s*\\(/i.test(communitySource + communityApiSource)) {
+  if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource + communityApiSource)) {
     failures.push("Community must remain Firebase-free");
   }
-  if (!/import\\s*\\{[^}]*\\bapi\\b[^}]*\\}\\s*from\\s*["']@amal\\/ui["']/.test(communityApiSource) ||
+  if (!/import\s*\{[^}]*\bapi\b[^}]*\}\s*from\s*["']@amal\/ui["']/.test(communityApiSource) ||
       !communityApiSource.includes("return api<T>(API+path")) {
     failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
   }
