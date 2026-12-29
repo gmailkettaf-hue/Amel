@@ -22,3 +22,34 @@ export async function createOrganizationWithOwner(
   }
   return { id:input.id, name:input.name, slug:input.slug, role:"owner" as const };
 }
+
+
+export async function transferOrganizationOwnership(
+  db: D1Database,
+  input: { organizationId: string; previousOwnerId: string; newOwnerId: string; previousTargetRole: string; requestId: string | null },
+) {
+  const now = Date.now();
+  await db.batch([
+    db.prepare("UPDATE organization_memberships SET role='admin',updated_at=? WHERE organization_id=? AND user_id=? AND role='owner'")
+      .bind(now,input.organizationId,input.previousOwnerId),
+    db.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=? AND status='active'")
+      .bind(now,input.organizationId,input.newOwnerId),
+  ]);
+  try {
+    await appendOrganizationAuditEvent(db, {
+      organizationId:input.organizationId, actorUserId:input.previousOwnerId,
+      action:"organization.owner.transferred", targetType:"membership", targetId:input.newOwnerId,
+      requestId:input.requestId,
+      payload:{ previousOwnerId:input.previousOwnerId, newOwnerId:input.newOwnerId },
+    });
+  } catch (error) {
+    const rollbackAt = Date.now();
+    await db.batch([
+      db.prepare("UPDATE organization_memberships SET role='owner',updated_at=? WHERE organization_id=? AND user_id=?")
+        .bind(rollbackAt,input.organizationId,input.previousOwnerId),
+      db.prepare("UPDATE organization_memberships SET role=?,updated_at=? WHERE organization_id=? AND user_id=?")
+        .bind(input.previousTargetRole,rollbackAt,input.organizationId,input.newOwnerId),
+    ]);
+    throw error;
+  }
+}
