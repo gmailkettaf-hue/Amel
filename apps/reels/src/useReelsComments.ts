@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest, type AmalSession } from "@amal/ui";
-import type { Reel, ReelComment } from "./types";
+import type { ReelComment } from "./types";
 
 export function useReelsComments(
   session: AmalSession | null,
