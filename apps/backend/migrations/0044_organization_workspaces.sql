@@ -7,15 +7,13 @@ CREATE TABLE IF NOT EXISTS organization_work_orders (
   description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 10000),
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','completed','cancelled')),
   priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
-  assigned_to_user_id TEXT,
+  assigned_to_user_id TEXT REFERENCES users(id),
   created_by TEXT NOT NULL REFERENCES users(id),
   due_at INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   UNIQUE (organization_id, id),
-  UNIQUE (organization_id, reference),
-  FOREIGN KEY (organization_id, assigned_to_user_id)
-    REFERENCES organization_memberships(organization_id, user_id)
+  UNIQUE (organization_id, reference)
 );
 CREATE INDEX IF NOT EXISTS idx_org_work_orders_tenant_status
   ON organization_work_orders(organization_id,status,updated_at DESC);
@@ -29,8 +27,7 @@ CREATE TABLE IF NOT EXISTS organization_work_order_comments (
   created_at INTEGER NOT NULL,
   FOREIGN KEY (organization_id,work_order_id)
     REFERENCES organization_work_orders(organization_id,id) ON DELETE CASCADE,
-  FOREIGN KEY (organization_id,author_user_id)
-    REFERENCES organization_memberships(organization_id,user_id)
+  FOREIGN KEY (author_user_id) REFERENCES users(id)
 );
 CREATE INDEX IF NOT EXISTS idx_org_work_order_comments_tenant_order
   ON organization_work_order_comments(organization_id,work_order_id,created_at);
@@ -124,4 +121,30 @@ BEFORE DELETE ON organization_invoices
 WHEN OLD.status IN ('issued','void')
 BEGIN
   SELECT RAISE(ABORT, 'finalized invoices cannot be deleted');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_org_work_order_assignee_validate_insert
+BEFORE INSERT ON organization_work_orders
+WHEN NEW.assigned_to_user_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM organization_memberships m
+  WHERE m.organization_id=NEW.organization_id AND m.user_id=NEW.assigned_to_user_id AND m.status='active'
+)
+BEGIN
+  SELECT RAISE(ABORT, 'work order assignee must be an active organization member');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_org_work_order_assignee_validate_update
+BEFORE UPDATE OF organization_id,assigned_to_user_id ON organization_work_orders
+WHEN NEW.assigned_to_user_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM organization_memberships m
+  WHERE m.organization_id=NEW.organization_id AND m.user_id=NEW.assigned_to_user_id AND m.status='active'
+)
+BEGIN
+  SELECT RAISE(ABORT, 'work order assignee must be an active organization member');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_org_membership_removal_unassign_work
+AFTER DELETE ON organization_memberships
+BEGIN
+  UPDATE organization_work_orders
+  SET assigned_to_user_id=NULL,updated_at=(unixepoch()*1000)
+  WHERE organization_id=OLD.organization_id AND assigned_to_user_id=OLD.user_id;
 END;
