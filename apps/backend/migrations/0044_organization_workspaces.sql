@@ -148,3 +148,12 @@ BEGIN
   SET assigned_to_user_id=NULL,updated_at=(unixepoch()*1000)
   WHERE organization_id=OLD.organization_id AND assigned_to_user_id=OLD.user_id;
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_org_membership_suspension_unassign_work
+AFTER UPDATE OF status ON organization_memberships
+WHEN NEW.status <> 'active'
+BEGIN
+  UPDATE organization_work_orders
+  SET assigned_to_user_id=NULL,updated_at=(unixepoch()*1000)
+  WHERE organization_id=NEW.organization_id AND assigned_to_user_id=NEW.user_id;
+END;
