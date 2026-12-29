@@ -4,6 +4,7 @@ import { ConflictError, ServiceUnavailableError, TooManyRequestsError, Unauthori
 import type { Env } from "../../../types";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import { AccountsService } from "../services/accounts.service";
+import { generateOtpCode } from "../services/otp";
 
 const workerEnv: Env = {
   DB: env.DB,
@@ -45,6 +46,11 @@ async function registerAndVerify(phone = "0551234567", displayName = "Test User"
 }
 
 describe("Accounts service", () => {
+  it("allows the fixed OTP only in dev and test environments", () => {
+    expect(generateOtpCode({ APP_ENV: "dev" })).toBe("000000");
+    expect(generateOtpCode({ APP_ENV: "test" })).toBe("000000");
+  });
+
   beforeEach(async () => {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM user_blocks"),
