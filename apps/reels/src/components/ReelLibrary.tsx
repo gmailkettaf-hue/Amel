@@ -1,0 +1,44 @@
+import type { FormEvent } from "react";
+import type { LibraryReel } from "../types";
+
+type Props = {
+  isAuthenticated: boolean;
+  canPublish: boolean;
+  library: LibraryReel[];
+  uploadBusy: boolean;
+  selectedVideo: File | null;
+  uploadCaption: string;
+  uploadStatus: string;
+  onLogin: () => void;
+  onUpload: (event: FormEvent) => void;
+  onVideoChange: (file: File | null) => void;
+  onCaptionChange: (caption: string) => void;
+  onSubmitReel: (id: string) => void;
+};
+
+export default function ReelLibrary({
+  isAuthenticated, canPublish, library, uploadBusy, selectedVideo, uploadCaption,
+  uploadStatus, onLogin, onUpload, onVideoChange, onCaptionChange, onSubmitReel,
+}: Props) {
+  return (
+    <section className="library">
+      {isAuthenticated && canPublish && <form className="upload-panel" onSubmit={onUpload}>
+        <h3>رفع فيديو جديد إلى Reels</h3>
+        <label>ملف الفيديو<input type="file" accept="video/*" required disabled={uploadBusy} onChange={event => onVideoChange(event.target.files?.[0] ?? null)} /></label>
+        <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => onCaptionChange(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
+        <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع والمعالجة…" : "رفع الفيديو وحفظه كمسودة"}</button>
+        {uploadStatus && <p role="status">{uploadStatus}</p>}
+      </form>}
+      {!isAuthenticated ? (
+        <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button type="button" onClick={onLogin} aria-haspopup="dialog">تسجيل الدخول</button></div>
+      ) : canPublish ? library.length ? library.map((item, index) => (
+        <article className="library-item" key={item.id ?? index}>
+          <div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div>
+          <span>{item.is_free ? "مجاني" : "مدفوع"}</span>
+          {(item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => onSubmitReel(item.id)}>إرسال للمراجعة</button>}
+        </article>
+      )) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
+        <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
+    </section>
+  );
+}
