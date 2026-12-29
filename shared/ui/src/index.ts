@@ -603,7 +603,7 @@ export async function navigateToAmalApp(targetUrl: string): Promise<void> {
   window.location.assign(destination.toString());
 }
 
-export function AmalHammerMark(props: { size?: number; className?: string } = {}): React.ReactElement {
+export function AmalBrandMark(props: { size?: number; className?: string } = {}): React.ReactElement {
   const size = props.size ?? 24;
   return React.createElement("svg", {
     viewBox: "0 0 64 64",
@@ -615,10 +615,14 @@ export function AmalHammerMark(props: { size?: number; className?: string } = {}
     "aria-hidden": true,
     focusable: false,
   },
-    React.createElement("g", { transform: "rotate(-43 32 32)", fill: "currentColor" },
-      React.createElement("rect", { x: 28, y: 23, width: 8, height: 37, rx: 3 }),
-      React.createElement("path", { d: "M14 8h36v9a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5V8Z" }),
-    ),
+    React.createElement("circle", { cx: 17, cy: 32, r: 10, stroke: "currentColor", strokeWidth: 6 }),
+    React.createElement("path", {
+      d: "M27 32H55M44 32V42M52 32V38",
+      stroke: "currentColor",
+      strokeWidth: 6,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    }),
   );
 }
 
