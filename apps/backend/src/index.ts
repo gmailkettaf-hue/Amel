@@ -15,7 +15,7 @@ import { registerMessagingRoutes } from "./modules/messaging";
 import { registerSupportRoutes } from "./modules/support";
 import { registerNotificationRoutes, consumeOutboxNotifications } from "./modules/notifications";
 import { registerAdminRoutes } from "./modules/admin";
-import { registerOrganizationRoutes } from "./modules/organizations/organizations.routes";
+import { registerOrganizationRoutes } from "./modules/organizations";
 import { registerPaddleRoutes } from "./modules/billing";
 import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
