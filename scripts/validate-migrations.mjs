@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import process from "node:process";
+import console from "node:console";
 
 const root = process.cwd();
 const migrationsDir = join(root, "apps/backend/migrations");
