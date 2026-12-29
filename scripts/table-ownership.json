@@ -58,5 +58,6 @@
   "organization_oidc_providers": "organizations",
   "external_identities": "organizations",
   "organization_audit_heads": "organizations",
-  "organization_audit_events": "organizations"
+  "organization_audit_events": "organizations",
+  "organization_oidc_transactions": "organizations"
 }
