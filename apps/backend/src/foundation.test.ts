@@ -11,6 +11,28 @@ import { installErrorHandler, requestIdMiddleware, requireUlidParam } from "./ht
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database, JWT_SECRET: "foundation-test-secret-32-bytes-minimum", AUTH_PEPPER: "foundation-test-auth-pepper-32-bytes-minimum" };
 
 describe("foundation HTTP", () => {
+
+  it("redacts sensitive audit metadata before preparing the insert", () => {
+    let captured: unknown[] = [];
+    const db = {
+      prepare(sql: string) {
+        expect(sql).toContain("INSERT INTO audit_events");
+        return { bind(...values: unknown[]) { captured = values; return {} as D1PreparedStatement; } };
+      },
+    } as unknown as D1Database;
+    prepareAuditEvent(db, {
+      actorUserId: "01ARZ3NDEKTSV4RRFFQ69G5FC1",
+      action: "account.roles.updated",
+      targetType: "user",
+      targetId: "01ARZ3NDEKTSV4RRFFQ69G5FC2",
+      requestId: "audit-request-1",
+      metadata: { email: "private@example.invalid", token: "secret", nextRoles: ["artisan"] },
+    });
+    const metadata = JSON.parse(String(captured[6])) as Record<string, unknown>;
+    expect(metadata).toEqual({ email: "[REDACTED]", token: "[REDACTED]", nextRoles: ["artisan"] });
+    expect(captured[5]).toBe("audit-request-1");
+  });
+
   it("serves health and mandatory security headers", async () => {
     const response = await app.request("/health", undefined, env);
     expect(response.status).toBe(200);
