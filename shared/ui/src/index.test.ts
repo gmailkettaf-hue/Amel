@@ -64,6 +64,20 @@ describe("shared API client", () => {
     expect(snapshots[2]?.headers.get("Authorization")).toBe("Bearer new-access-token");
   });
 
+  it("gives explicit retry guidance for a rate-limited API response", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      new Response("Rate limited", { status: 429, headers: { "Content-Type": "text/plain" } }),
+    ));
+
+    await expect(api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories"))
+      .rejects.toThrow("تجاوزت الخدمة الحد المؤقت للطلبات. انتظر قليلاً ثم أعد المحاولة.");
+  });
+
   it("does not retry a 401 when there is no refresh session", async () => {
     const storage = {
       getItem: vi.fn(() => null),
