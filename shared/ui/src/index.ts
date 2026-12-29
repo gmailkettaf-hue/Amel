@@ -21,6 +21,8 @@ export function getRefreshToken(): string | null { try { return localStorage.get
 export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
 export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared")); }
 export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
+function createRequestId(): string { return globalThis.crypto?.randomUUID?.() ?? createIdempotencyKey(); }
+
 export async function restoreSession(): Promise<AmalSession | null> {
   if (typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
@@ -33,7 +35,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
       window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${returnHash}`);
       const response = await fetch(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() },
         body: JSON.stringify({ code: handoffCode }),
       });
       if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
@@ -56,7 +58,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
   if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
-    const request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ refreshToken: token }) })
+    const request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
       .then(async response => {
         if (!response.ok) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مجدداً");
         const session = await response.json() as AmalSession;
@@ -100,6 +102,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let expectedSessionVersion = requestVersion;
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  if (!headers.has("X-Request-Id")) headers.set("X-Request-Id", createRequestId());
   const method = (init.method ?? "GET").toUpperCase();
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
     headers.set("Idempotency-Key", createIdempotencyKey());
@@ -108,7 +111,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    response = await fetch(/^https?:\\/\\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
   } catch {
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     throw new Error(offline
@@ -121,7 +124,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+        response = await fetch(/^https?:\\/\\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
       }
     } catch { /* the original 401 is returned below */ }
   }
