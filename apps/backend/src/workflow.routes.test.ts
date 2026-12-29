@@ -3,7 +3,7 @@ import { ulid } from "ulid";
 import { env } from "cloudflare:workers";
 import { app } from "./index";
 import type { Env } from "./types";
-import { signAccessToken } from "./modules/accounts/services/crypto";
+import { signAccessToken } from "./modules/accounts";
 import { consumeOutboxNotifications } from "./modules/notifications";
 
 const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
@@ -31,6 +31,7 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM user_blocks"),
       env.DB.prepare("DELETE FROM moderation_queue"),
       env.DB.prepare("DELETE FROM admin_actions_log"),
+      env.DB.prepare("DELETE FROM _idempotency"),
       env.DB.prepare("DELETE FROM messages"),
       env.DB.prepare("DELETE FROM conversation_mutes"),
       env.DB.prepare("DELETE FROM conversations"),
@@ -85,8 +86,16 @@ describe("MVP workflow routes", () => {
     expect(listed.status).toBe(200);
     expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
 
+    const unrelatedCustomerToken = await token(outsiderId, ["customer"]);
+    const unauthorizedDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, unrelatedCustomerToken, ulid());
+    expect(unauthorizedDecision.status).toBe(404);
     const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
     expect(decision.status, await decision.clone().text()).toBe(204);
+    const quoteAudit = await env.DB.prepare("SELECT actor_user_id,request_id,metadata_json FROM audit_events WHERE action='quote.decision.recorded' AND target_id=?")
+      .bind(quoteId).first<{ actor_user_id: string; request_id: string; metadata_json: string }>();
+    expect(quoteAudit?.actor_user_id).toBe(customerId);
+    expect(quoteAudit?.request_id).toBeTruthy();
+    expect(JSON.parse(quoteAudit?.metadata_json ?? "{}")).toMatchObject({ decision: "accepted" });
     await consumeOutboxNotifications(env.DB, 200);
     const decisionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Decided'").bind(artisanId).first<{ id: string }>();
     const serviceNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.Created'").bind(artisanId).first<{ id: string }>();
@@ -96,6 +105,8 @@ describe("MVP workflow routes", () => {
     expect((await customerServices.json() as { services: unknown[] }).services).toHaveLength(1);
     const service = await env.DB.prepare("SELECT id FROM service_orders WHERE quote_id=?").bind(quoteId).first<{ id: string }>();
     expect(service).not.toBeNull();
+    const unauthorizedServiceUpdate = await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, unrelatedCustomerToken, ulid());
+    expect(unauthorizedServiceUpdate.status).toBe(404);
     expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, artisanToken, ulid())).status).toBe(204);
     expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "completed" }, customerToken, ulid())).status).toBe(204);
     await consumeOutboxNotifications(env.DB, 300);
@@ -103,6 +114,11 @@ describe("MVP workflow routes", () => {
     const completionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.StatusChanged'").bind(artisanId).first<{ id: string }>();
     expect(progressNotice).not.toBeNull();
     expect(completionNotice).not.toBeNull();
+    const serviceAudit = await env.DB.prepare("SELECT actor_user_id,request_id FROM audit_events WHERE action='service.status.changed' AND target_id=? ORDER BY created_at")
+      .bind(service!.id).all<{ actor_user_id: string; request_id: string }>();
+    expect(serviceAudit.results).toHaveLength(2);
+    expect(serviceAudit.results.map(row => row.actor_user_id).sort()).toEqual([customerId, artisanId].sort());
+    expect(serviceAudit.results.every(row => row.request_id.length > 0)).toBe(true);
 
     const review = await send("/api/v1/reviews", "POST", { serviceId: service!.id, rating: 5, comment: "Excellent work" }, customerToken);
     expect(review.status).toBe(201);
@@ -131,15 +147,25 @@ describe("MVP workflow routes", () => {
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
-    const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken);
-    expect(sent.status).toBe(201);
+    const messageKey = ulid();
+    const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
+    expect(sent.status, await sent.clone().text()).toBe(201);
+    const sentBody = await sent.json() as { id: string };
+    const replayedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
+    expect(replayedMessage.status).toBe(201);
+    expect(await replayedMessage.json()).toEqual(sentBody);
+    const duplicatePayload = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Different payload" }, customerToken, messageKey);
+    expect(duplicatePayload.status).toBe(409);
+    const persistedMessageCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE conversation_id=? AND sender_id=? AND body='Bonjour'")
+      .bind(conversationId, customerId).first<{ total: number }>();
+    expect(persistedMessageCount?.total).toBe(1);
     const artisanMessages = await get("/api/v1/conversations/" + conversationId + "/messages", artisanToken);
     expect((await artisanMessages.json() as { messages: Array<{ sender_id: string; body: string }> }).messages)
       .toEqual(expect.arrayContaining([expect.objectContaining({ sender_id: customerId, body: "Bonjour" })]));
     const messageEventsBeforeBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
     await env.DB.prepare("INSERT INTO user_blocks(id,blocker_user_id,blocked_user_id,reason,created_at) VALUES(?,?,?,?,?)")
       .bind("01ARZ3NDEKTSV4RRFFQ69G5FC8", customerId, artisanId, "test", Date.now()).run();
-    const blockedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Blocked message" }, artisanToken);
+    const blockedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Blocked message" }, artisanToken, ulid());
     expect(blockedMessage.status).toBe(403);
     const messageEventsAfterBlock = await env.DB.prepare("SELECT COUNT(*) AS total FROM _outbox WHERE event_type='Messaging.MessageSent'").first<{ total: number }>();
     expect(messageEventsAfterBlock?.total).toBe(messageEventsBeforeBlock?.total);
@@ -178,6 +204,11 @@ describe("MVP workflow routes", () => {
     expect(report.status).toBe(201);
     const cases = await get("/api/v1/admin/moderation", adminToken);
     expect((await cases.json() as { cases: unknown[] }).cases).toHaveLength(1);
+    const auditEvents = await get("/api/v1/admin/audit-events", adminToken);
+    expect(auditEvents.status).toBe(200);
+    expect((await auditEvents.json() as { items: Array<{ action: string; target_id: string; request_id: string }> }).items)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ action: "moderation.reported", target_id: customerId, request_id: expect.any(String) })]));
+    expect((await get("/api/v1/admin/audit-events", customerToken)).status).toBe(403);
     expect((await send("/api/v1/admin/moderation", "POST", { targetType: "user", targetId: customerId, reason: "Report" }, customerToken)).status).toBe(403);
   });
 });

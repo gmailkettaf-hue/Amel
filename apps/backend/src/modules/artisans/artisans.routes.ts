@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 
 import { emptyInputSchema, passwordSchema, emailSchema } from "@amal/schemas";
-import { hashPassword } from "../accounts/services/crypto";
+import { hashPassword } from "../accounts";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, createAdminManagedArtisan } from "../accounts";

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { crossModuleInternalImport } from "./module-boundaries";
 import * as ts from "typescript";
 
 const root = process.cwd();
@@ -46,10 +47,8 @@ for (const file of sourceFiles) {
 
   if (file.startsWith(backend)) {
     for (const specifier of imports) {
-      const moduleImport = specifier.match(/^(?:\.\.\/)+modules\/([^/]+)\/(.+)$/);
-      if (moduleImport && moduleImport[2] !== "index" && !moduleImport[2].startsWith("index.")) {
-        failures.push(`${backendRel}: cross-module import must use modules/${moduleImport[1]}/index.ts`);
-      }
+      const targetModule = crossModuleInternalImport(file, specifier, modulesRoot);
+      if (targetModule) failures.push(`${backendRel}: cross-module import into modules/${targetModule} must use its public index.ts`);
     }
 
     const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -182,9 +181,9 @@ if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
   if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource)) {
     failures.push("Community must remain Firebase-free");
   }
-  if (!communitySource.includes("sessionRefreshInFlight") ||
-      !communitySource.includes("refreshCommunitySession")) {
-    failures.push("Community must deduplicate concurrent 401 session refreshes");
+  if (!communitySource.includes('import { api, restoreSession, type AmalSession } from "@amal/ui"') ||
+      !communitySource.includes("return api<T>(API+path")) {
+    failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
   }
 }
 

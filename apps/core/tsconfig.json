@@ -32,6 +32,9 @@
     "../admin/src/App.tsx",
     "../reels/src/App.tsx",
     "../advertising/src/App.tsx",
-    "../community/src/App.tsx"
+    "../community/src/App.tsx",
+    "../customer/src/types.ts",
+    "../artisan/src/types.ts",
+    "../admin/src/types.ts"
   ]
 }

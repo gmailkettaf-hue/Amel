@@ -4,8 +4,7 @@ import { accountsAuth, registerAccountsRoutes, runAccountsMaintenance } from "./
 import { registerCatalogRoutes, runCatalogSearchMaintenance } from "./modules/catalog";
 import { registerCustomerRoutes } from "./modules/customers";
 import { registerArtisanRoutes } from "./modules/artisans";
-import { registerReelsRoutes } from "./modules/reels";
-import { registerMuxReelsRoutes } from "./modules/reels/mux.routes";
+import { registerReelsRoutes, registerMuxReelsRoutes } from "./modules/reels";
 import { registerAdvertisingRoutes } from "./modules/advertising";
 import { registerRequestRoutes } from "./modules/requests";
 import { registerQuoteRoutes } from "./modules/quotes";
@@ -16,12 +15,13 @@ import { registerSupportRoutes } from "./modules/support";
 import { registerNotificationRoutes, consumeOutboxNotifications } from "./modules/notifications";
 import { registerAdminRoutes } from "./modules/admin";
 import { registerPaddleRoutes } from "./modules/billing";
-import { corsWhitelist, installErrorHandler, securityHeaders } from "./http";
+import { corsWhitelist, installErrorHandler, requestIdMiddleware, securityHeaders } from "./http";
 import { runMaintenance } from "./maintenance";
 import type { AppEnv, Env } from "./types";
 
 registerAuth(accountsAuth);
 export const app = new Hono<AppEnv>();
+app.use("*", requestIdMiddleware);
 app.use("*", securityHeaders);
 app.use("*", corsWhitelist);
 installErrorHandler(app);

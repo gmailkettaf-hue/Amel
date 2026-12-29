@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { ulid } from "ulid";
 
 describe("foundation D1 migrations", () => {
   it("creates the outbox, inbox, DLQ and idempotency tables", async () => {
@@ -75,6 +76,23 @@ describe("foundation D1 migrations", () => {
       "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_user_roles_create_artisan_profile'",
     ).first<{ sql: string }>();
     expect(trigger?.sql).toContain("'pending'");
+  });
+
+
+  it("creates an append-only audit ledger with actor, target and request ID", async () => {
+    const table = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='audit_events'")
+      .first<{ name: string }>();
+    expect(table?.name).toBe("audit_events");
+    const id = ulid(), now = Date.now();
+    await env.DB.prepare(`INSERT INTO audit_events
+      (id,actor_user_id,action,target_type,target_id,request_id,metadata_json,created_at)
+      VALUES(?,?,?,?,?,?,?,?)`)
+      .bind(id,"01ARZ3NDEKTSV4RRFFQ69G5FC1","account.roles.updated","user","01ARZ3NDEKTSV4RRFFQ69G5FC2","migration-test-request","{}",now).run();
+    await expect(env.DB.prepare("UPDATE audit_events SET action='tampered' WHERE id=?").bind(id).run()).rejects.toThrow();
+    await expect(env.DB.prepare("DELETE FROM audit_events WHERE id=?").bind(id).run()).rejects.toThrow();
+    const stored = await env.DB.prepare("SELECT action,request_id FROM audit_events WHERE id=?")
+      .bind(id).first<{ action: string; request_id: string }>();
+    expect(stored).toEqual({ action: "account.roles.updated", request_id: "migration-test-request" });
   });
 
   it("keeps the complete migration chain referentially consistent", async () => {

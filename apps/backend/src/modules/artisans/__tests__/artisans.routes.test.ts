@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
-import { signAccessToken } from "../../accounts/services/crypto";
+import { signAccessToken } from "../../accounts";
 
 const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
 const userId = "01ARZ3NDEKTSV4RRFFQ69G5FD1";

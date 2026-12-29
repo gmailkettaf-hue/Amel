@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { idempotencyInsertIfChanged } from "../../../idempotency";
-import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../../accounts/services/crypto";
+import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../../accounts";
 
 const workerEnv: Env = {
   DB: env.DB,

@@ -1,24 +1,9 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession  } from "@amal/ui";
+import type { Notification, Case, PendingReel, PendingArtisan, PublicationAudit, PendingCampaign, AdminUser, DeadLetter, OutboxSummary, ReelReport, PortfolioComment, CatalogCategory, CatalogItem, AuditLog, PlatformMetrics } from "./types";
 
 const coreEnvironment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
 const coreAppUrl = coreEnvironment.VITE_CORE_APP_URL?.trim() || (coreEnvironment.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
-type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
-type Case={id:string;target_type:string;target_id:string;reporter_id:string;reason:string;created_at:number;updated_at:number;status:"pending"|"reviewing"|"resolved"|"dismissed"};
-type PendingReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;media_asset_id:string;created_at:number};
-type PendingArtisan={userId:string;displayName:string;bio:string|null;commune:string;addressText?:string|null;yearsExperience:number;approvalStatus:"pending"|"approved"|"rejected";createdAt:number};
-type PublicationAudit={id:string;reel_id:string;actor_id:string;from_status:string;to_status:string;created_at:number};
-type PendingCreative={id:string;title:string;asset_id:string;destination_url:string;status:string;review_note:string|null;created_at:number};
-type PendingCampaign={id:string;owner_id:string;name:string;objective:string;budget_minor:number;starts_at:number;ends_at:number;status:string;activated_at:number|null;created_at:number;creative_count:number;creatives:PendingCreative[]};
-type AdminUser={id:string;phone:string|null;email:string|null;display_name:string;status:string;phone_verified_at:number|null;created_at:number;roles:string};
-type DeadLetter={id:string;aggregate_id:string;aggregate_type:string;event_type:string;created_at:number;failed_at:number;error_message:string;attempts:number;replayable:number};
-type OutboxSummary={counts:{status:string;total:number}[];oldestPendingAt:number|null;deadLetterCount:number};
-type ReelReport={id:string;reel_id:string;reporter_id:string;reason:string;details:string|null;status:"pending"|"reviewing"|"resolved"|"dismissed";created_at:number;updated_at:number;publisher_type:string;publisher_id:string;caption:string|null};
-type PortfolioComment={id:string;item_id:string;user_id:string;display_name:string;body:string;status:"visible"|"hidden";created_at:number;artisan_id:string;artisan_name:string};
-type CatalogCategory={id:string;nameAr:string;nameFr:string;slug:string;isActive:boolean};
-type CatalogItem={id:string;categoryId:string;nameAr:string;nameFr:string;slug:string;isActive:boolean};
-type AuditLog={id:string;admin_id:string;action:string;target_type:string;target_id:string;reason:string|null;created_at:number};
-type PlatformMetrics={users:{total:number;active:number;suspended:number};campaigns:{total:number;approved:number;pending:number};reels:{total:number;published:number;pending:number};moderation:{total:number;pending:number};outbox:{pending:number;failed:number;deadLetters:number}};
 export default function App(){
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};

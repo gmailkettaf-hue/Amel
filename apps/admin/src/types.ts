@@ -1,0 +1,16 @@
+export type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
+export type Case={id:string;target_type:string;target_id:string;reporter_id:string;reason:string;created_at:number;updated_at:number;status:"pending"|"reviewing"|"resolved"|"dismissed"};
+export type PendingReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;media_asset_id:string;created_at:number};
+export type PendingArtisan={userId:string;displayName:string;bio:string|null;commune:string;addressText?:string|null;yearsExperience:number;approvalStatus:"pending"|"approved"|"rejected";createdAt:number};
+export type PublicationAudit={id:string;reel_id:string;actor_id:string;from_status:string;to_status:string;created_at:number};
+export type PendingCreative={id:string;title:string;asset_id:string;destination_url:string;status:string;review_note:string|null;created_at:number};
+export type PendingCampaign={id:string;owner_id:string;name:string;objective:string;budget_minor:number;starts_at:number;ends_at:number;status:string;activated_at:number|null;created_at:number;creative_count:number;creatives:PendingCreative[]};
+export type AdminUser={id:string;phone:string|null;email:string|null;display_name:string;status:string;phone_verified_at:number|null;created_at:number;roles:string};
+export type DeadLetter={id:string;aggregate_id:string;aggregate_type:string;event_type:string;created_at:number;failed_at:number;error_message:string;attempts:number;replayable:number};
+export type OutboxSummary={counts:{status:string;total:number}[];oldestPendingAt:number|null;deadLetterCount:number};
+export type ReelReport={id:string;reel_id:string;reporter_id:string;reason:string;details:string|null;status:"pending"|"reviewing"|"resolved"|"dismissed";created_at:number;updated_at:number;publisher_type:string;publisher_id:string;caption:string|null};
+export type PortfolioComment={id:string;item_id:string;user_id:string;display_name:string;body:string;status:"visible"|"hidden";created_at:number;artisan_id:string;artisan_name:string};
+export type CatalogCategory={id:string;nameAr:string;nameFr:string;slug:string;isActive:boolean};
+export type CatalogItem={id:string;categoryId:string;nameAr:string;nameFr:string;slug:string;isActive:boolean};
+export type AuditLog={id:string;admin_id:string;action:string;target_type:string;target_id:string;reason:string|null;created_at:number};
+export type PlatformMetrics={users:{total:number;active:number;suspended:number};campaigns:{total:number;approved:number;pending:number};reels:{total:number;published:number;pending:number};moderation:{total:number;pending:number};outbox:{pending:number;failed:number;deadLetters:number}};

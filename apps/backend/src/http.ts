@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "@amal/errors";
 import type { AppEnv } from "./types";
+import { logger } from "@amal/logging";
 import { BadRequestError, ValidationError } from "@amal/errors";
 import type { ZodTypeAny } from "zod";
 
@@ -10,6 +11,16 @@ const DEV_ORIGINS = new Set([
   "http://localhost:5174",
   "http://localhost:5175",
 ]);
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+
+export const requestIdMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const supplied = c.req.header("X-Request-Id")?.trim() ?? "";
+  const requestId = REQUEST_ID_PATTERN.test(supplied) ? supplied : crypto.randomUUID();
+  c.set("requestId", requestId);
+  c.header("X-Request-Id", requestId);
+  await next();
+};
 
 export const securityHeaders: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
@@ -31,7 +42,8 @@ export const corsWhitelist: MiddlewareHandler<AppEnv> = async (c, next) => {
 
   if (origin && allowed.has(origin)) {
     c.header("Access-Control-Allow-Origin", origin);
-    c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version");
+    c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version, X-Request-Id");
+    c.header("Access-Control-Expose-Headers", "X-Request-Id");
     c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   }
   if (c.req.method === "OPTIONS") {
@@ -45,15 +57,23 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
   app.onError((error, c) => {
     const appError = error instanceof AppError ? error : null;
     const status = (appError?.status ?? 500) as ContentfulStatusCode;
-    return c.json({
-      type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal"}`,
+    const requestId = c.get("requestId") ?? crypto.randomUUID();
+    const safeMessage = appError?.message ?? "An unexpected error occurred";
+    c.header("X-Request-Id", requestId);
+    logger.error("http.request.failed", { requestId, method: c.req.method, path: c.req.path, status, code: appError?.code ?? "INTERNAL_ERROR" });
+    const response = c.json({
+      type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal_error"}`,
       title: appError?.message ?? "Internal Server Error",
       status,
-      detail: appError?.message ?? "An unexpected error occurred",
+      detail: safeMessage,
+      code: appError?.code ?? "INTERNAL_ERROR",
+      requestId,
       instance: c.req.path,
       ...(appError?.errors.length ? { errors: appError.errors } : {}),
-      trace_id: crypto.randomUUID(),
+      trace_id: requestId,
     }, status);
+    response.headers.set("Content-Type", "application/problem+json; charset=utf-8");
+    return response;
   });
 }
 

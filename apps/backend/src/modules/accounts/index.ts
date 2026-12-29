@@ -4,6 +4,7 @@ import { AccountsRepository } from "./repositories/accounts.repository";
 export { accountsAuth } from "./auth.guard";
 export { registerAccountsRoutes } from "./accounts.routes";
 export { AccountsService } from "./services/accounts.service";
+export { createOpaqueToken, hashOpaqueToken, hashPassword, signAccessToken } from "./services/crypto";
 
 export async function createAdminManagedArtisan(db: D1Database, input: { id: string; displayName: string; commune: string; addressText: string | null; bio: string | null; yearsExperience: number; email?: string | null; passwordHash?: string | null; now: number }): Promise<void> {
   return new AccountsRepository(db).createAdminManagedArtisan(input);

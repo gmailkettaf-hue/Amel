@@ -28,5 +28,6 @@ export type AppEnv = {
   Variables: {
     auth: AuthContext;
     validatedInput: unknown;
+    requestId: string;
   };
 };

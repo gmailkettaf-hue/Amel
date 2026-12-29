@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { restoreSession, type AmalSession  } from "@amal/ui";
+import { api, restoreSession, type AmalSession } from "@amal/ui";
 
 const CORE_URL = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
 const API = ((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/,"");
@@ -7,33 +7,10 @@ type Post = {id:string;author_id:string;author_name:string;author_roles:string[]
 type Comment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
 type Notice = {id:string;type:string;post_id:string;comment_id:string|null;message:string;created_at:number;read_at:number|null};
 type Report = {id:string;post_id:string;reason:string;post_body:string;author_name:string;created_at:number};
-let latestAccessToken:string|null=null;
-let sessionRefreshInFlight:Promise<AmalSession|null>|null=null;
-function refreshCommunitySession():Promise<AmalSession|null>{
- if(!sessionRefreshInFlight){
-  sessionRefreshInFlight=restoreSession().then(refreshed=>{
-   if(refreshed?.accessToken)latestAccessToken=refreshed.accessToken;
-   return refreshed;
-  }).finally(()=>{sessionRefreshInFlight=null;});
- }
- return sessionRefreshInFlight;
-}
 async function request<T>(path:string, token:string, init:RequestInit={}):Promise<T>{
- const send=(accessToken:string)=>{const headers=new Headers(init.headers);headers.set("Authorization",`Bearer ${accessToken}`);headers.set("Accept","application/json");if(init.body && !(init.body instanceof FormData))headers.set("Content-Type","application/json");return fetch(API+path,{...init,headers});};
- const firstToken=latestAccessToken||token;
- let response=await send(firstToken);
- if(response.status===401){
-  try{
-   if(latestAccessToken&&latestAccessToken!==firstToken){
-    response=await send(latestAccessToken);
-   }else{
-    const refreshed=await refreshCommunitySession();
-    if(refreshed?.accessToken&&refreshed.accessToken!==firstToken)response=await send(refreshed.accessToken);
-   }
-  }catch{/* Preserve the original API response when refresh is unavailable. */}
- }
- if(!response.ok){let message="تعذر إكمال الطلب";try{const data=await response.json() as {message?:string};message=data.message||message;}catch{message="تعذر إكمال الطلب";}throw new Error(message);}
- if(response.status===204)return undefined as T;return response.json() as Promise<T>;
+ const headers=new Headers(init.headers);
+ headers.set("Authorization",`Bearer ${token}`);
+ return api<T>(API+path,{...init,headers});
 }
 export default function App(){
  const [session,setSession]=useState<AmalSession|null>(null);
@@ -63,7 +40,7 @@ export default function App(){
    setPosts(old=>reset?result.items:[...old,...result.items]);setCursor(result.nextCursor);
   }catch(e){setError(e instanceof Error?e.message:"تعذر تحميل المنشورات");}
  },[cursor,filter]);
- useEffect(()=>{let live=true;restoreSession().then(s=>{if(!live)return;if(!s){signIn();return;}latestAccessToken=s.accessToken;setSession(s);}).catch(()=>{if(live)setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;}},[]);
+ useEffect(()=>{let live=true;restoreSession().then(s=>{if(!live)return;if(!s){signIn();return;}setSession(s);}).catch(()=>{if(live)setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;}},[]);
  useEffect(()=>{if(session){void load(session,true);void loadNotifications(session);if(session.user.roles?.some((r:string)=>["admin","super_admin"].includes(r)))void loadReports(session);}},[session,filter]);
  async function loadNotifications(current:AmalSession){try{const r=await request<{items:Notice[];unread:number}>("/api/v1/community/notifications",current.accessToken);setNotifications(r.items);setUnread(r.unread);}catch{/* Notifications must not block the feed. */}}
  async function loadReports(current:AmalSession){try{const r=await request<{items:Report[]}>("/api/v1/community/admin/reports",current.accessToken);setReports(r.items);}catch{/* Non-admin sessions are rejected by the server. */}}

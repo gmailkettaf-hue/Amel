@@ -1,9 +1,9 @@
 import { useEffect,useRef,useState } from "react";
 import { api,isStaleSessionRequest,logout,restoreSession,SupportCenter,type AmalSession } from "@amal/ui";
+import type { View, Category, Artisan, RequestRow, Quote, Service, Review, Conversation, Message, Notification, Address, CustomerProfile } from "./types";
 
 const coreEnvironment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
 const coreAppUrl = coreEnvironment.VITE_CORE_APP_URL?.trim() || (coreEnvironment.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
-type View="home"|"explore"|"request"|"messages"|"notifications"|"account";
 const tabs:Array<{view:View;label:string;icon:string}>=[
  {view:"home",label:"الرئيسية",icon:"⌂"},
  {view:"explore",label:"اكتشف",icon:"⌕"},
@@ -11,17 +11,6 @@ const tabs:Array<{view:View;label:string;icon:string}>=[
  {view:"messages",label:"الرسائل",icon:"✉"},
  {view:"account",label:"حسابي",icon:"●"},
 ];
-type Category={id:string;nameAr:string;nameFr:string};
-type Artisan={user_id:string;display_name:string;bio:string|null;commune:string;years_experience:number;is_available:number;is_showcase:number;offering_id:string;title:string;description:string|null;price_min:number|null;price_max:number|null};
-type RequestRow={id:string;title:string;description:string;commune:string;status:string;created_at:number};
-type Quote={id:string;artisan_id:string;artisan_name:string|null;artisan_commune:string|null;amount:number;currency:string;description:string|null;estimated_days:number|null;status:string;created_at:number};
-type Service={id:string;request_id:string;status:string;created_at:number;updated_at:number};
-type Review={id:string;service_id:string;rating:number;comment:string|null;created_at:number};
-type Conversation={id:string;request_id:string|null;customer_id:string;artisan_id:string;artisan_name?:string;last_message_at:number|null};
-type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:number};
-type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
-type Address={id:string;label:string;commune:string;addressLine:string;latitude:number|null;longitude:number|null;isDefault:boolean};
-type CustomerProfile={userId:string;preferredLanguage:"ar"|"fr";bio:string|null};
 export default function App(){
  const conversationRequestRef=useRef(0),activeConversationRef=useRef("");const messageDraftVersionRef=useRef(0);const searchRequestRef=useRef(0),requestsLoadRef=useRef(0),profileLoadRef=useRef(0),addressesLoadRef=useRef(0),notificationsLoadRef=useRef(0),conversationsLoadRef=useRef(0),quotesLoadRef=useRef<Record<string,number>>({});
  const [session,setSession]=useState<AmalSession|null>(null);
