@@ -25,7 +25,7 @@ function httpsUrl(value: string, label: string): URL {
   if (url.protocol !== "https:" || url.username || url.password ||
       url.hostname === "localhost" || url.hostname.endsWith(".localhost") ||
       url.hostname.endsWith(".local") || url.hostname.endsWith(".internal") ||
-      /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(url.hostname) || url.hostname.includes(":")) {
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname) || url.hostname.includes(":")) {
     throw new UnauthorizedError(`OIDC ${label} must be a public HTTPS URL`);
   }
   return url;
