@@ -17,7 +17,7 @@ async function token(userId: string, roles: string[]) {
   return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET)).token;
 }
 function send(path: string, method: string, body: unknown, bearer: string, idempotencyKey?: string) {
-  return app.request(path, { method, headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: JSON.stringify(body) }, workerEnv);
+  return app.request(path, { method, headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json", ...(idempotencyKey || (method.toUpperCase() === "POST" && path === "/api/v1/requests") ? { "Idempotency-Key": idempotencyKey ?? ulid() } : {}) }, body: JSON.stringify(body) }, workerEnv);
 }
 function get(path: string, bearer: string) {
   return app.request(path, { headers: { Authorization: "Bearer " + bearer } }, workerEnv);
