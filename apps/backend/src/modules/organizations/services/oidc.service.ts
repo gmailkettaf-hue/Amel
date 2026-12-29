@@ -205,6 +205,7 @@ export async function exchangeAndVerifyOidcCode(input: {
     Array.isArray(claims.aud) ? claims.aud.filter((value):value is string => typeof value === "string") : [];
   if (!signatureValid || claims.iss !== input.provider.issuer ||
       !audiences.includes(input.provider.client_id) ||
+      (claims.azp !== undefined && claims.azp !== input.provider.client_id) ||
       (audiences.length > 1 && claims.azp !== input.provider.client_id) ||
       typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255 ||
       typeof claims.exp !== "number" || claims.exp <= now ||
