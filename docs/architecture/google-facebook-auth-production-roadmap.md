@@ -3,12 +3,12 @@
 **Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 was merged with the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
-- Firebase Email/Password is also approved for public registration and sign-in; email verification is mandatory before an Amal session, and password recovery uses Firebase email. See [ADR-013](../decisions/ADR-013-firebase-email-password-auth.md).
-- Google sign-in remains available. Facebook is not operational until Meta credentials and a live journey are validated.
+- Firebase Email/Password public registration, mandatory email verification and email password reset are governed by [ADR-013](../decisions/ADR-013-firebase-email-password-auth.md).
+- Google sign-in remains available; Facebook remains incomplete and is not operational.
 
-- Google and Facebook are the public registration methods.
-- Email/password sign-in is available only to active accounts with an already provisioned password credential; no public password-registration or reset flow is introduced.
-- Phone is optional; social signup does not require phone OTP or SMS.
+- Firebase Email/Password is approved for public registration and sign-in; email verification is mandatory and password recovery uses Firebase email (ADR-013).
+- Google sign-in remains available. Facebook is not operational until Meta credentials and a live journey are validated.
+- Phone is optional; no phone OTP or SMS is used.
 - Public signup can request only `customer` and `artisan`.
 - Admin/super-admin is never accepted from client-supplied roles. Owner bootstrap is server-side and requires the configured, verified Google email.
 - No synthetic phone values are created.
@@ -21,7 +21,7 @@
 - Existing linked social identities can add the selected public role without receiving privileged roles.
 - Customer, Artisan and Reels sign-in screens support the shared email/password form alongside Google/Facebook controls; role membership is checked after authentication.
 - Admin and Advertising continue using their existing access controls.
-- Public registration and phone OTP routes remain retired. Email/password login is limited to pre-provisioned credentials; session refresh/logout remain.
+- Firebase Email/Password public signup, verification and email password reset are implemented in Amal Core. Backend Firebase token/account validation creates customer-only new accounts and preserves existing active server-assigned roles; session refresh/logout remain.
 - Legacy hardcoded phone-based owner promotion has been removed; owner bootstrap is available only through the configured verified Google email.
 - The follow-up adds a narrowly allowlisted Google owner-link path for an already bootstrapped super-admin account. It requires the verified allowlisted email plus matching bootstrap lock, audit row and super-admin role.
 
