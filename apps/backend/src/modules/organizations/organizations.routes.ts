@@ -5,7 +5,7 @@ import { ulid } from "ulid";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth, createOpaqueToken, findActiveAccountByEmail, getAccountById, hashOpaqueToken, listAccountSummaries } from "../accounts";
+import { accountsAuth, createOpaqueToken, findActiveAccountByEmail, getAccountById, hashOpaqueToken, listAccountSummaries, prepareAuthHandoffCode } from "../accounts";
 import { runOrganizationMutationWithAudit, verifyOrganizationAuditChain } from "./services/organization-audit.service";
 import { createOrganizationWithOwner, transferOrganizationOwnership } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
@@ -294,8 +294,10 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     await runOrganizationMutationWithAudit(c.env.DB,()=>[
       c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
         .bind(now,claims.issuer,claims.subject,account.user.id),
-      c.env.DB.prepare("INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)")
-        .bind(handoffCodeId,account.user.id,handoffCodeHash,returnUrl.origin,now+60_000,now),
+      prepareAuthHandoffCode(c.env.DB,{
+        id:handoffCodeId,userId:account.user.id,codeHash:handoffCodeHash,
+        targetOrigin:returnUrl.origin,expiresAt:now+60_000,createdAt:now,
+      }),
     ],{organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
       targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
       payload:{issuer:claims.issuer}});
