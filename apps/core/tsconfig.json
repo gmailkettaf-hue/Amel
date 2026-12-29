@@ -42,6 +42,7 @@
     "../admin/src/useAdminModeration.ts",
     "../admin/src/useAdminArtisanManagement.ts",
     "../admin/src/useAdminAccounts.ts",
+    "../admin/src/useAdminContentModeration.ts",
     "../admin/src/screens/AdminDashboardView.tsx",
     "../admin/src/screens/AdminPlatformSections.tsx",
     "../admin/src/screens/AdminModerationSections.tsx",
