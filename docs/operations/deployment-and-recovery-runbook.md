@@ -86,7 +86,7 @@ For a separately authorized production change, use this order: verify the exact 
 
 ## Free-tier Staging observability — 2026-12-29
 
-- Cloudflare account plan was read as `free`, status `normal`, with a daily observability allowance of 500,000,000 bytes. No plan upgrade or paid destination was enabled.
+- Cloudflare account plan was read as `free`, status `normal`, with a daily observability allowance of 500,000,000 bytes and seven-day retention. On Free, ingestion stops at the daily limit until the next UTC reset; overage ingestion is not billed. No plan upgrade or paid destination was enabled.
 - `amal-backend-staging`, `amal-community-backend-staging` and the isolated `amal-backend-loadtest` have Workers observability enabled with 5% request/log/trace sampling, persisted logs and traces, real-time Issues enabled, query-string redaction enabled, and invocation logs disabled.
 - Production Workers remain unchanged and observability remains disabled there.
 - A sampled query for these three services over 2026-12-29 10:00–10:15 UTC returned no events. This is not proof of zero traffic or zero errors: at 5% sampling, no baseline was captured in that window.
