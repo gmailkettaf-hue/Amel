@@ -1,13 +1,13 @@
 # Amal engineering excellence scorecard
 
-**Baseline:** `6808614f46dfbe9d80f4557338b6b1d7fff6e68b`  
+**Baseline:** `104c1cc67c2ed0cd9bb764502db7453e38aa2a80`  
 **Last checked:** 2026-12-29  
 **Rule:** Status is evidence-based. `Partial` and `Blocked` are not accepted as complete. Re-evaluate against the exact release SHA before each release.
 
 | Area | Baseline status | Evidence / remaining work |
 |---|---|---|
-| Main CI | Pass on baseline | AMAL CI run 52496417972 succeeded on exact baseline SHA |
-| CodeQL | Pass on baseline | CodeQL run 52496417947 succeeded on exact baseline SHA |
+| Main CI | Pass on baseline | AMAL CI run 52497482771 succeeded on exact baseline SHA |
+| CodeQL | Pass on baseline | CodeQL run 52497482794 succeeded on exact baseline SHA |
 | Architecture validation | Implemented | `scripts/validate-architecture.ts`; executed by the passing CI workflow |
 | Organization schema foundation | Partial | Migrations 0042–0046 and tenant-owned workspace tables exist in Staging; Production remains at 0040; full marketplace path isolation is not established |
 | Tenant data inventory | Partial | Table classification exists; every route, join, queue, cache, export, media and scheduled job still needs traceability |
@@ -19,7 +19,7 @@
 | Audit trail | Partial | Append-only D1 foundation, organization chain and paginated export exist; complete event coverage and independently controlled immutable archive are not proven |
 | API contracts and errors | Partial | ValidateInput and shared error foundations exist; full cross-module contract coverage and uniform error envelope require verification |
 | Idempotency | Partial | Foundation exists; prove coverage for every critical mutation and retry path |
-| Operational observability | Partial | Request IDs and structured foundations exist; SLO, alert delivery, p95/p99 and incident drills need measured evidence |
+| Operational observability | Partial | Free-tier Cloudflare Workers observability is enabled on Staging and loadtest at 5% sampling with query-string redaction. The 10:00–10:15 UTC sampled query returned no events, so there is no measured traffic baseline; SLOs, alert routing, on-call ownership and Production telemetry remain outstanding |
 | Restore / rollback | Partial | Encrypted Staging pre-deploy backups and health/auth smoke checks passed; successful restore and rollback rehearsals are not evidenced |
 | Performance | Partial | CI enforces per-app gzip JavaScript budgets; real-device cold-load, slow-network, p95/p99 and before/after measurements are missing |
 | Seven-app quality | Partial | Seven Pages previews and CI app checks passed; complete app-by-app UAT evidence is still required |
@@ -36,6 +36,7 @@
 - Staging D1 has migrations 0041–0046; Production D1 remains at 0040.
 - Core Pages preview `VITE_CORE_APP_URL` is aligned to `https://staging.amal-core.pages.dev/`.
 - Firebase preflight confirmed the public API key is accepted and Email/Password is enabled; this is not a substitute for a real verified-user journey.
+- Cloudflare account plan is Free with a 500,000,000-byte daily observability allowance. Staging and loadtest telemetry use 5% sampling, query-string redaction, persisted logs/traces, invocation logs disabled and real-time issue detection. Production telemetry remains disabled.
 
 ## Release acceptance
 - [ ] Every critical path CP-01–CP-10 has success and negative tests.
