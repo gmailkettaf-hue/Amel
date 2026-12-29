@@ -339,3 +339,5 @@ html,body{background:#F5F0F2;color:#29232D}.amal{color:#29232D}.topbar{backgroun
  .icon-button{width:38px;height:38px}
 }
 @media(prefers-reduced-motion:reduce){.app-shell .section,.app-shell .customer-hero{animation:none}}
+
+.app-view-hidden{display:none!important}

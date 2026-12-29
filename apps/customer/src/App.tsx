@@ -113,7 +113,7 @@ export default function App(){
   {error&&<p className="error app-banner" role="alert">{error}</p>}
   {notice&&<p className="notice app-banner" role="status">{notice}</p>}
 
-  {view==="home"&&<>
+  <div className={view==="home"?"app-view":"app-view-hidden"}><>
    <section className="customer-hero" aria-labelledby="customer-hero-title">
     <div className="customer-hero-copy">
      <span className="eyebrow">AMAL · سطيف</span>
@@ -138,9 +138,9 @@ export default function App(){
      {!requests.length&&!requestsLoading&&<div className="empty"><b>لم ترسل أي طلب بعد</b><p><button type="button" className="ghost" onClick={()=>go("request")}>أرسل طلبك الأول</button></p></div>}
     </section>
    </>}
-  </>}
+  </></div>
 
-  {view==="explore"&&<section className="section">
+  <section className={"section "+(view==="explore"?"":"app-view-hidden")}>
    {!directoryCategoryId?<>
     <div className="section-head"><div><span className="eyebrow">دليل الحرفيين</span><h2>اختر التخصص</h2><p className="muted">اختر المجال الذي تبحث عنه لعرض الحرفيين المتخصصين فيه.</p></div></div>
     <div className="category-grid">{categories.map((category,index)=><button type="button" className="category-tile" key={category.id} onClick={()=>{setDirectoryCategoryId(category.id);void searchByCategory(category.id);}}><span className="category-tile-photo" role="img" aria-label={`صورة تمثل تخصص ${category.nameAr}`} style={{backgroundPosition:categoryPhotoPosition(category.nameAr,index)}}/><span className="category-tile-copy"><strong>{category.nameAr}</strong><small>استكشف الحرفيين في هذا التخصص</small></span><span className="category-tile-arrow" aria-hidden="true">←</span></button>)}</div>
@@ -157,30 +157,30 @@ export default function App(){
     <div className="results">{items.map(renderArtisan)}</div>
     {hasSearched&&!items.length&&<div className="empty"><b>لا يوجد حرفيون في هذا التخصص حالياً</b><p>يمكنك العودة إلى التخصصات واختيار مجال آخر.</p></div>}
    </>}
-  </section>}
+  </section>
 
-  {view==="request"&&<section className="section">
+  <section className={"section "+(view==="request"?"":"app-view-hidden")}>
    <div className="section-head"><div><span className="eyebrow">طلب جديد</span><h2>اشرح لنا ما تحتاجه</h2></div></div>
    <div className="account-card request-card">{isCustomer?<form onSubmit={createRequest}><label>نوع الخدمة<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">اختر التصنيف</option>{categories.map(c=><option key={c.id} value={c.id}>{c.nameAr}</option>)}</select></label><label>عنوان الطلب<input required minLength={4} maxLength={120} value={requestTitle} onChange={e=>setRequestTitle(e.target.value)} placeholder="مثلاً: إصلاح تسرب ماء"/></label><label>التفاصيل<textarea required minLength={10} maxLength={3000} value={requestDescription} onChange={e=>setRequestDescription(e.target.value)}/></label><label>البلدية<input required minLength={2} value={requestCommune} onChange={e=>setRequestCommune(e.target.value)} placeholder="بلدية التدخل"/></label><button type="submit" className="primary" disabled={busy||!categoryId}>إرسال الطلب</button></form>:<p>سجّل الدخول بحساب زبون لتتمكن من إرسال طلب خدمة ومتابعته.</p>}</div>
-  </section>}
+  </section>
 
-  {view==="notifications"&&<section className="section">
+  <section className={"section "+(view==="notifications"?"":"app-view-hidden")}>
    <div className="section-head"><div><span className="eyebrow">التنبيهات</span><h2>إشعاراتك ({notifications.filter(n=>!n.read_at).length} غير مقروءة)</h2></div><button type="button" className="ghost" onClick={()=>void loadNotifications()}>تحديث</button></div>
    {!session?<p className="muted">سجّل الدخول لعرض إشعاراتك.</p>:<div className="notification-list" aria-live="polite">{notifications.map(n=><article className={n.read_at?"notification-item":"notification-item unread"} key={n.id}><div><b>{n.title}</b><p>{n.body}</p><small>{new Date(n.created_at).toLocaleString("ar-DZ")}</small></div>{!n.read_at&&<button type="button" className="ghost" onClick={()=>void markNotificationRead(n.id)}>تعليم كمقروء</button>}</article>)}{!notifications.length&&<p className="muted">لا توجد إشعارات حالياً.</p>}</div>}
-  </section>}
+  </section>
 
-  {view==="messages"&&<section className="section">
+  <section className={"section "+(view==="messages"?"":"app-view-hidden")}>
    <div className="section-head"><div><span className="eyebrow">تواصل مباشر</span><h2>محادثاتك مع الحرفيين</h2></div><div><button type="button" className="ghost" onClick={()=>void toggleHiddenConversationView()}>{showHiddenConversations?"عرض المحادثات":"المحادثات المخفية"}</button><button type="button" className="ghost" onClick={()=>void (showHiddenConversations?loadHiddenConversations():loadConversations())}>تحديث</button></div></div>
    {!session?<p className="muted">سجّل الدخول لعرض المحادثات.</p>:<>
     <div className="conversation-list">{(showHiddenConversations?hiddenConversations:conversations).map(c=><div className="conversation-item" key={c.id}><button type="button" className={activeConversation===c.id?"conversation-item active":"conversation-item"} onClick={()=>void openConversation(c.id)}>{c.request_id?`طلب #${c.request_id.slice(-8)}`:`محادثة مع ${c.artisan_name??"الحرفي"}`}</button>{showHiddenConversations?<button type="button" className="ghost" disabled={busy} onClick={()=>void restoreConversation(c.id)}>استعادة</button>:<button type="button" className="ghost" disabled={busy} onClick={()=>void hideConversation(c.id)}>إخفاء</button>}</div>)}</div>
     {activeConversation&&<div className="chat-panel"><div className="chat-messages">{messages.map(m=><article className={m.sender_id===session.user.id?"chat-message mine":"chat-message"} key={m.id}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleString("ar-DZ")}</small></article>)}</div><form className="chat-compose" onSubmit={sendMessage}><input aria-label="رسالتك" maxLength={4000} value={messageBody} onChange={e=>{messageDraftVersionRef.current+=1;setMessageBody(e.target.value);}} placeholder="اكتب رسالتك…"/><button type="submit" className="primary" disabled={busy||!messageBody.trim()}>إرسال</button></form></div>}
    </>}
-  </section>}
+  </section>
 
-  {view==="account"&&<section className="account-section">
+  <section className={"account-section "+(view==="account"?"":"app-view-hidden")}>
    <div><span className="eyebrow">مساحة الزبون</span><h2>حسابك، وخدماتك في مكان واحد.</h2><p>تسجيل الدخول وإنشاء الحساب يتمان حصرياً من أمال Core.</p></div>
    <div className="account-card">{session?<><h3>مرحباً، {session.user.displayName}</h3><p>{session.user.phone}</p><button type="button" className="primary" onClick={()=>void signOut()}>تسجيل الخروج</button><div className="address-manager"><h3>تفضيلات حسابك</h3><form onSubmit={saveCustomerProfile}><label>لغة الواجهة<select value={preferredLanguage} onChange={e=>setPreferredLanguage(e.target.value as "ar"|"fr")}><option value="ar">العربية</option><option value="fr">Français</option></select></label><label>نبذة عنك<textarea maxLength={500} value={customerBio} onChange={e=>setCustomerBio(e.target.value)} placeholder="معلومات تساعد الحرفيين على فهم طلباتك"/></label><button type="submit" className="primary" disabled={busy}>حفظ التفضيلات</button></form><h3>عناوين الخدمة المحفوظة</h3>{addresses.map(address=><article className="address-row" key={address.id}><div><b>{address.label} · {address.commune}</b><p>{address.addressLine}</p>{address.isDefault&&<small>العنوان الافتراضي</small>}</div><div>{!address.isDefault&&<button type="button" className="ghost" disabled={busy} onClick={()=>void setDefaultAddress(address.id)}>تعيين افتراضي</button>}<button type="button" className="danger" disabled={busy} onClick={()=>void deleteAddress(address.id)}>حذف</button></div></article>)}<form onSubmit={createAddress}><label>تسمية العنوان<input required minLength={2} maxLength={40} value={addressLabel} onChange={e=>setAddressLabel(e.target.value)}/></label><label>البلدية<input required minLength={2} maxLength={100} value={addressCommune} onChange={e=>setAddressCommune(e.target.value)}/></label><label>العنوان التفصيلي<input required minLength={5} maxLength={250} value={addressLine} onChange={e=>setAddressLine(e.target.value)}/></label><button type="submit" className="primary" disabled={busy}>إضافة عنوان</button></form></div></>:<a className="primary" href={`${coreAppUrl}?returnTo=${encodeURIComponent(window.location.href)}`}>المتابعة إلى تسجيل الدخول في Core</a>}</div>
-  </section>}
+  </section>
 
   {session&&<SupportCenter request={api} />}
 
