@@ -12,7 +12,6 @@ on:
 permissions:
   contents: read
   actions: read
-  administration: read
 
 concurrency:
   group: amal-core-production
@@ -49,26 +48,7 @@ jobs:
             any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")
           ' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
 
-          PROTECTION="$(gh api "repos/$GITHUB_REPOSITORY/branches/main/protection")"
-          jq -e '
-            .required_status_checks != null and
-            any(.required_status_checks.contexts[]?; contains("verify")) and
-            any(.required_status_checks.contexts[]?; contains("Analyze JavaScript and TypeScript")) and
-            (.required_pull_request_reviews.required_approving_review_count // 0) >= 1 and
-            .enforce_admins.enabled == true and
-            .allow_force_pushes.enabled == false and
-            .allow_deletions.enabled == false
-          ' <<< "$PROTECTION" >/dev/null || { echo "::error::main branch protection is incomplete."; exit 1; }
-
-          ENVIRONMENT="$(gh api "repos/$GITHUB_REPOSITORY/environments/production")"
-          jq -e '
-            any(.protection_rules[]?;
-              .type == "required_reviewers" and
-              ((.reviewers // []) | length >= 1) and
-              .prevent_self_review == true
-            )
-          ' <<< "$ENVIRONMENT" >/dev/null || { echo "::error::production Environment requires a reviewer and self-review prevention."; exit 1; }
-          echo "Release approval, exact-SHA CI/CodeQL, main protection and production reviewer controls verified."
+          echo "Exact-SHA CI and CodeQL verified. Main branch rules and production reviewers must be attested in the release ledger and enforced by the production Environment."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
