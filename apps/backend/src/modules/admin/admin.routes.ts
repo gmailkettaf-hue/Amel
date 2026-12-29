@@ -47,6 +47,10 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const rows=await c.env.DB.prepare("SELECT id,admin_id,action,target_type,target_id,reason,created_at FROM admin_actions_log ORDER BY created_at DESC LIMIT 200").all();
   return c.json({items:rows.results});
  });
+ app.get("/api/v1/admin/audit-events",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
+  const rows=await c.env.DB.prepare("SELECT id,actor_user_id,action,target_type,target_id,request_id,metadata_json,created_at FROM audit_events ORDER BY created_at DESC LIMIT 200").all();
+  return c.json({items:rows.results});
+ });
  app.get("/api/v1/admin/outbox/summary",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{
   const [counts,pending,deadLetters]=await Promise.all([
    c.env.DB.prepare("SELECT status,COUNT(*) AS total FROM _outbox GROUP BY status").all<{status:string;total:number}>(),
