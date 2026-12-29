@@ -69,6 +69,13 @@ describe("MVP workflow routes", () => {
     const requestId = (await created.json() as { id: string }).id;
     expect((await get("/api/v1/requests/me", customerToken)).status).toBe(200);
 
+    const missingRequest = await get("/api/v1/requests/" + ulid(), customerToken);
+    expect(missingRequest.status).toBe(404);
+    expect(missingRequest.headers.get("Content-Type")).toContain("application/problem+json");
+    const missingRequestBody = await missingRequest.json() as Record<string, unknown>;
+    expect(missingRequestBody).toMatchObject({ status: 404, code: "NOT_FOUND" });
+    expect(missingRequestBody.requestId).toBe(missingRequest.headers.get("X-Request-Id"));
+
     // Requests.Created carries customerId for domain context, not as an instruction
     // to create a self-notification for the event producer.
     await consumeOutboxNotifications(env.DB, 50);
@@ -119,6 +126,10 @@ describe("MVP workflow routes", () => {
     expect(serviceAudit.results).toHaveLength(2);
     expect(serviceAudit.results.map(row => row.actor_user_id).sort()).toEqual([customerId, artisanId].sort());
     expect(serviceAudit.results.every(row => row.request_id.length > 0)).toBe(true);
+
+    const missingServiceReview = await send("/api/v1/reviews", "POST", { serviceId: ulid(), rating: 5, comment: "Unknown service" }, customerToken);
+    expect(missingServiceReview.status).toBe(404);
+    expect(missingServiceReview.headers.get("Content-Type")).toContain("application/problem+json");
 
     const review = await send("/api/v1/reviews", "POST", { serviceId: service!.id, rating: 5, comment: "Excellent work" }, customerToken);
     expect(review.status).toBe(201);
