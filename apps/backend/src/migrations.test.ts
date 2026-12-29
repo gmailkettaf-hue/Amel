@@ -18,10 +18,18 @@ describe("foundation D1 migrations", () => {
 
   it("creates all Accounts-owned tables", async () => {
     const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?) ORDER BY name",
-    ).bind("users", "user_credentials", "sessions", "user_roles", "verification_tokens", "login_attempts", "user_blocks").all<{ name: string }>();
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
+    ).bind(
+      "users", "user_credentials", "sessions", "user_roles", "verification_tokens",
+      "login_attempts", "user_blocks", "owner_bootstrap_lock", "owner_bootstrap_audit",
+      "firebase_auth_attempts", "auth_handoff_codes",
+    ).all<{ name: string }>();
     expect(result.results.map(row => row.name)).toEqual([
+      "auth_handoff_codes",
+      "firebase_auth_attempts",
       "login_attempts",
+      "owner_bootstrap_audit",
+      "owner_bootstrap_lock",
       "sessions",
       "user_blocks",
       "user_credentials",
@@ -79,6 +87,80 @@ describe("foundation D1 migrations", () => {
   });
 
 
+  it("creates organization tenancy, membership, OIDC metadata and immutable audit schema", async () => {
+    const tables = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events","organization_oidc_transactions","organization_work_orders","organization_work_order_comments","organization_invoices","organization_invoice_lines").all<{name:string}>();
+    expect(tables.results.map(row=>row.name).sort()).toEqual([
+      "external_identities","organization_audit_events","organization_audit_heads",
+      "organization_invoice_lines","organization_invoices","organization_memberships",
+      "organization_oidc_providers","organization_oidc_transactions",
+      "organization_work_order_comments","organization_work_orders","organizations",
+    ]);
+    const triggers = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      "trg_organizations_create_audit_head",
+      "trg_org_audit_events_no_update",
+      "trg_org_audit_events_no_delete",
+      "trg_org_audit_events_validate_insert",
+      "trg_org_audit_events_advance_head",
+      "trg_org_audit_heads_validate_update",
+      "trg_org_audit_heads_no_delete",
+      "trg_org_oidc_transactions_protect_pending",
+      "trg_org_oidc_transactions_no_reuse",
+      "trg_org_invoice_issued_at_immutable",
+      "trg_org_invoice_issued_immutable",
+      "trg_org_invoice_lines_issued_immutable",
+      "trg_org_invoice_no_delete_final",
+      "trg_org_invoice_lines_no_update_issued",
+      "trg_org_invoice_lines_no_delete_issued",
+      "trg_org_invoice_status_transition",
+      "trg_org_work_order_assignee_validate_insert",
+      "trg_org_work_order_assignee_validate_update",
+      "trg_org_membership_removal_unassign_work",
+      "trg_org_membership_suspension_unassign_work",
+    ).all<{name:string}>();
+    expect(triggers.results.map(row=>row.name).sort()).toEqual([
+      "trg_org_audit_events_advance_head","trg_org_audit_events_no_delete","trg_org_audit_events_no_update",
+      "trg_org_audit_events_validate_insert","trg_org_audit_heads_no_delete","trg_org_audit_heads_validate_update",
+      "trg_org_invoice_issued_at_immutable","trg_org_invoice_issued_immutable",
+      "trg_org_invoice_lines_issued_immutable","trg_org_invoice_lines_no_delete_issued",
+      "trg_org_invoice_lines_no_update_issued","trg_org_invoice_no_delete_final",
+      "trg_org_invoice_status_transition","trg_org_membership_removal_unassign_work",
+      "trg_org_membership_suspension_unassign_work","trg_org_oidc_transactions_no_reuse",
+      "trg_org_oidc_transactions_protect_pending",
+      "trg_org_work_order_assignee_validate_insert","trg_org_work_order_assignee_validate_update",
+      "trg_organizations_create_audit_head",
+    ]);
+  });
+
+  it("enforces a single active organization owner at the database boundary", async () => {
+    const index = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_org_single_active_owner'",
+    ).first<{name:string}>();
+    expect(index?.name).toBe("idx_org_single_active_owner");
+
+    const suffix = Date.now().toString(36);
+    const firstOwner = `owner-a-${suffix}`;
+    const secondOwner = `owner-b-${suffix}`;
+    const organizationId = `organization-${suffix}`;
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,email,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,?,'active',?,?)")
+        .bind(firstOwner,`legacy:${firstOwner}`,`${firstOwner}@example.invalid`,"First owner",now,now),
+      env.DB.prepare("INSERT INTO users(id,phone_legacy,phone,email,display_name,status,created_at,updated_at) VALUES(?,?,NULL,?,?,'active',?,?)")
+        .bind(secondOwner,`legacy:${secondOwner}`,`${secondOwner}@example.invalid`,"Second owner",now,now),
+      env.DB.prepare("INSERT INTO organizations(id,slug,name,status,created_by,created_at,updated_at) VALUES(?,?,?,'active',?,?,?)")
+        .bind(organizationId,`single-owner-${suffix}`,"Single owner invariant",firstOwner,now,now),
+      env.DB.prepare("INSERT INTO organization_memberships(organization_id,user_id,role,status,created_at,updated_at) VALUES(?,?,'owner','active',?,?)")
+        .bind(organizationId,firstOwner,now,now),
+    ]);
+    await expect(env.DB.prepare(
+      "INSERT INTO organization_memberships(organization_id,user_id,role,status,created_at,updated_at) VALUES(?,?,'owner','active',?,?)",
+    ).bind(organizationId,secondOwner,now,now).run()).rejects.toThrow(/unique/i);
+  });
+
   it("creates an append-only audit ledger with actor, target and request ID", async () => {
     const table = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='audit_events'")
       .first<{ name: string }>();
@@ -94,6 +176,7 @@ describe("foundation D1 migrations", () => {
       .bind(id).first<{ action: string; request_id: string }>();
     expect(stored).toEqual({ action: "account.roles.updated", request_id: "migration-test-request" });
   });
+
 
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
