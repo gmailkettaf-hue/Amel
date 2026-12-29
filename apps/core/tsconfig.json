@@ -40,6 +40,7 @@
     "../admin/src/useAdminDashboard.ts",
     "../admin/src/useAdminCatalog.ts",
     "../admin/src/useAdminModeration.ts",
+    "../admin/src/useAdminArtisanManagement.ts",
     "../admin/src/screens/AdminDashboardView.tsx",
     "../admin/src/screens/AdminPlatformSections.tsx",
     "../admin/src/screens/AdminModerationSections.tsx",
