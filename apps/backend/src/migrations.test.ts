@@ -17,7 +17,7 @@ describe("foundation D1 migrations", () => {
 
   it("creates all Accounts-owned tables", async () => {
     const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?) ORDER BY name",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
     ).bind("users", "user_credentials", "sessions", "user_roles", "verification_tokens", "login_attempts", "user_blocks").all<{ name: string }>();
     expect(result.results.map(row => row.name)).toEqual([
       "login_attempts",
@@ -88,11 +88,11 @@ describe("foundation D1 migrations", () => {
     ]);
     const triggers = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?)",
-    ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete","trg_org_audit_events_validate_insert","trg_org_audit_events_advance_head","trg_org_audit_heads_validate_update","trg_org_audit_heads_no_delete").all<{name:string}>();
+    ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete","trg_org_audit_events_validate_insert","trg_org_audit_events_advance_head","trg_org_audit_heads_validate_update","trg_org_audit_heads_no_delete","trg_org_oidc_transactions_protect_pending").all<{name:string}>();
     expect(triggers.results.map(row=>row.name).sort()).toEqual([
       "trg_org_audit_events_advance_head","trg_org_audit_events_no_delete","trg_org_audit_events_no_update",
       "trg_org_audit_events_validate_insert","trg_org_audit_heads_no_delete","trg_org_audit_heads_validate_update",
-      "trg_organizations_create_audit_head",
+      "trg_organizations_create_audit_head","trg_org_oidc_transactions_protect_pending",
     ]);
   });
 
