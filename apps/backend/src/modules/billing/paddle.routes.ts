@@ -245,7 +245,9 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
 
   const recentCheckout = await c.env.DB.prepare(`
     SELECT id FROM paddle_checkout_requests
-    WHERE artisan_id=? AND status IN ('pending','created') AND created_at>?
+    WHERE artisan_id=? AND (
+      status='pending' OR (status='created' AND created_at>?)
+    )
     LIMIT 1
   `).bind(artisanId,now-CHECKOUT_COOLDOWN_MS).first<{id:string}>();
   if (recentCheckout) {
@@ -263,7 +265,11 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
       (SELECT COUNT(*) FROM paddle_checkout_requests WHERE request_ip_hash=? AND created_at>?) < ?
       AND NOT EXISTS (
         SELECT 1 FROM paddle_checkout_requests
-        WHERE artisan_id=? AND status IN ('pending','created') AND created_at>?
+        WHERE artisan_id=? AND status='pending'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM paddle_checkout_requests
+        WHERE artisan_id=? AND status='created' AND created_at>?
       )
     ON CONFLICT(artisan_id,idempotency_key_hash) DO NOTHING
   `).bind(
@@ -271,7 +277,7 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
     now,now,now+CHECKOUT_IDEMPOTENCY_RETENTION_MS,
     artisanId,now-CHECKOUT_RATE_WINDOW_MS,CHECKOUT_ARTISAN_LIMIT,
     requestIpHash,now-CHECKOUT_RATE_WINDOW_MS,CHECKOUT_IP_LIMIT,
-    artisanId,now-CHECKOUT_COOLDOWN_MS,
+    artisanId,artisanId,now-CHECKOUT_COOLDOWN_MS,
   ).run();
 
   if ((reservation.meta?.changes ?? 0) !== 1) {
@@ -287,7 +293,9 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
     }
     const recentAfterRace = await c.env.DB.prepare(`
       SELECT id FROM paddle_checkout_requests
-      WHERE artisan_id=? AND status IN ('pending','created') AND created_at>?
+      WHERE artisan_id=? AND (
+        status='pending' OR (status='created' AND created_at>?)
+      )
       LIMIT 1
     `).bind(artisanId,now-CHECKOUT_COOLDOWN_MS).first<{id:string}>();
     if (recentAfterRace) {
