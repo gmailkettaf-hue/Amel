@@ -58,13 +58,22 @@ export function OrganizationInvoicesPanel({workspace}:{workspace:Workspace}) {
   const money = formatOrganizationMoney;
   return (
     <section className="org-panel">
-                  <div className="org-panel-heading"><div><span className="org-section-label">الإدارة المالية</span><h3>الفواتير</h3></div><span>{invoices.length} فاتورة</span></div>
-                  {(selected.role==="owner"||selected.role==="admin")?(
-                    <form className="org-inline-form invoice-form" onSubmit={createInvoice}>
-                      <label>بيان الفاتورة<input required maxLength={240} value={invoiceDescription} onChange={e=>setInvoiceDescription(e.target.value)} placeholder="وصف الخدمة أو الأعمال" /></label>
-                      <label>المبلغ<input required type="number" min="0.01" step="0.01" value={invoiceAmount} onChange={e=>setInvoiceAmount(e.target.value)} placeholder="0.00" dir="ltr" /></label>
-                      <label>العملة<select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value as "DZD"|"EUR"|"USD")}><option value="DZD">DZD</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
-                      <button className="org-primary" type="submit" disabled={busy}>إنشاء مسودة</button>
-                    </form>
+      <div className="org-panel-heading"><div><span className="org-section-label">الإدارة المالية</span><h3>الفواتير</h3></div><span>{invoices.length} فاتورة</span></div>
+      {(selected.role==="owner"||selected.role==="admin")?(
+        <form className="org-inline-form invoice-form" onSubmit={createInvoice}>
+          <label>بيان الفاتورة<input required maxLength={240} value={invoiceDescription} onChange={e=>setInvoiceDescription(e.target.value)} placeholder="وصف الخدمة أو الأعمال" /></label>
+          <label>المبلغ<input required type="number" min="0.01" step="0.01" value={invoiceAmount} onChange={e=>setInvoiceAmount(e.target.value)} placeholder="0.00" dir="ltr" /></label>
+          <label>العملة<select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value as "DZD"|"EUR"|"USD")}><option value="DZD">DZD</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+          <button className="org-primary" type="submit" disabled={busy}>إنشاء مسودة</button>
+        </form>
+      ):null}
+      <div className="org-record-list">{invoices.map(invoice=><article className="org-record" key={invoice.id}>
+        <div><div className="org-record-meta"><span dir="ltr">{invoice.invoice_number}</span><span className="org-pill">{statusLabels[invoice.status]??invoice.status}</span></div><h4>{money(invoice.total_minor,invoice.currency)}</h4><p>المجموع قبل الضريبة: {money(invoice.subtotal_minor,invoice.currency)}</p></div>
+        <div className="org-record-actions">
+          {invoice.status==="draft"&&(selected.role==="owner"||selected.role==="admin")?<button type="button" disabled={busy} onClick={()=>void updateInvoiceStatus(invoice,"issued")}>إصدار</button>:null}
+          {invoice.status==="issued"&&(selected.role==="owner"||selected.role==="admin")?<button type="button" className="org-danger" disabled={busy} onClick={()=>void updateInvoiceStatus(invoice,"void")}>إلغاء</button>:null}
+        </div>
+      </article>)}</div>
+    </section>
   );
 }
