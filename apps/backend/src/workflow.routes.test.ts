@@ -85,6 +85,9 @@ describe("MVP workflow routes", () => {
     expect(listed.status).toBe(200);
     expect((await listed.json() as { quotes: unknown[] }).quotes).toHaveLength(1);
 
+    const unrelatedCustomerToken = await token(outsiderId, ["customer"]);
+    const unauthorizedDecision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, unrelatedCustomerToken, ulid());
+    expect(unauthorizedDecision.status).toBe(404);
     const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
     expect(decision.status, await decision.clone().text()).toBe(204);
     const quoteAudit = await env.DB.prepare("SELECT actor_user_id,request_id,metadata_json FROM audit_events WHERE action='quote.decision.recorded' AND target_id=?")
@@ -101,6 +104,8 @@ describe("MVP workflow routes", () => {
     expect((await customerServices.json() as { services: unknown[] }).services).toHaveLength(1);
     const service = await env.DB.prepare("SELECT id FROM service_orders WHERE quote_id=?").bind(quoteId).first<{ id: string }>();
     expect(service).not.toBeNull();
+    const unauthorizedServiceUpdate = await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, unrelatedCustomerToken, ulid());
+    expect(unauthorizedServiceUpdate.status).toBe(404);
     expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "in_progress" }, artisanToken, ulid())).status).toBe(204);
     expect((await send("/api/v1/services/" + service!.id + "/status", "PATCH", { status: "completed" }, customerToken, ulid())).status).toBe(204);
     await consumeOutboxNotifications(env.DB, 300);
