@@ -81,3 +81,18 @@ export async function unblockUser(
 export async function runAccountsMaintenance(db: D1Database, now?: number): Promise<void> {
   return new AccountsRepository(db).runMaintenance(now);
 }
+
+export async function findActiveAccountByEmail(db: D1Database, email: string) {
+  return new AccountsRepository(db).findActiveUserByEmail(email);
+}
+
+export async function listAccountSummaries(db: D1Database, userIds: string[]) {
+  return new AccountsRepository(db).listAccountSummaries(userIds);
+}
+
+export async function createAuthHandoffCode(
+  db: D1Database,
+  input: { id:string; userId:string; codeHash:string; targetOrigin:string; expiresAt:number; createdAt:number },
+) {
+  return new AccountsRepository(db).createAuthHandoffCode(input);
+}
