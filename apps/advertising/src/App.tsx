@@ -205,6 +205,7 @@ export default function App() {
         onAddCreative={addCreative}
         onLoadCreatives={id => void loadCreatives(id)}
         onSelectCampaign={updateSelectedId}
+        onOpenCampaign={id => { void loadCreatives(id); setSection("creatives"); }}
         onSubmitCampaign={id => void submitCampaign(id)}
         onReviewCampaign={(id, decision) => void reviewCampaign(id, decision)}
       />
