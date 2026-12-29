@@ -158,5 +158,63 @@ export function registerOrganizationOidcRoutes(app: Hono<AppEnv>, base: string):
       provider,code,nonce:transaction.nonce,
       verifier:await decryptOidcSecret(transaction.code_verifier_ciphertext,c.env.OIDC_ENCRYPTION_KEY),
       clientSecret:await decryptOidcSecret(provider.client_secret_ciphertext,c.env.OIDC_ENCRYPTION_KEY),
-    });  });
+    });
+    const returnUrl = new URL(c.env.OIDC_RETURN_URL);
+    const allowedOrigins = (c.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value=>value.trim()).filter(Boolean);
+    if (returnUrl.protocol!=="https:" || !allowedOrigins.includes(returnUrl.origin) || returnUrl.username || returnUrl.password) {
+      throw new BadRequestError("OIDC return URL must use an approved Amal origin");
+    }
+    if (transaction.intent === "link") {
+      const userId = transaction.initiated_by_user_id;
+      if (!userId) throw new UnauthorizedError("OIDC link transaction is invalid");
+      const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships
+        WHERE organization_id=? AND user_id=? AND status='active'`)
+        .bind(transaction.organization_id,userId).first();
+      const linkedAccount = await getAccountById(c.env.DB,userId);
+      if (!membership || linkedAccount?.user.status !== "active") {
+        throw new ForbiddenError("Organization membership is no longer active");
+      }
+      const existing = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
+        .bind(claims.issuer,claims.subject).first<{user_id:string}>();
+      if (existing && existing.user_id!==userId) throw new ConflictError("This external identity is already linked to another Amal account");
+      await runOrganizationMutationWithAudit(c.env.DB,()=>existing
+        ? [c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
+            .bind(now,claims.issuer,claims.subject,userId)]
+        : [c.env.DB.prepare(`INSERT INTO external_identities
+            (issuer,subject,user_id,email,email_verified,linked_at,last_authenticated_at)
+            VALUES(?,?,?,?,?,?,?)`)
+            .bind(claims.issuer,claims.subject,userId,claims.email,claims.emailVerified?1:0,now,now)],
+      {organizationId:transaction.organization_id,actorUserId:userId,action:existing
+          ? "organization.identity.reauthenticated" : "organization.identity.linked",
+        targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
+        payload:{issuer:claims.issuer,emailVerified:claims.emailVerified}});
+      returnUrl.search = ""; returnUrl.hash = ""; returnUrl.searchParams.set("oidc","linked");
+      return c.redirect(returnUrl.toString(),302);
+    }
+    const identity = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
+      .bind(claims.issuer,claims.subject).first<{user_id:string}>();
+    if (!identity) throw new UnauthorizedError("This enterprise identity has not been linked to an Amal account");
+    const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships
+      WHERE organization_id=? AND user_id=? AND status='active'`)
+      .bind(transaction.organization_id,identity.user_id).first();
+    if (!membership) throw new ForbiddenError("This account is not an active member of the organization");
+    const account = await getAccountById(c.env.DB,identity.user_id);
+    if (!account || account.user.status!=="active") throw new UnauthorizedError("Amal account is unavailable");
+    if (!account.roles.length) throw new ForbiddenError("Amal account has no assigned system role");
+    const handoffCode = createOpaqueToken();
+    const handoffCodeId=ulid();
+    const handoffCodeHash=await hashOpaqueToken(handoffCode);
+    await runOrganizationMutationWithAudit(c.env.DB,()=>[
+      c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
+        .bind(now,claims.issuer,claims.subject,account.user.id),
+      prepareAuthHandoffCode(c.env.DB,{
+        id:handoffCodeId,userId:account.user.id,codeHash:handoffCodeHash,
+        targetOrigin:returnUrl.origin,expiresAt:now+60_000,createdAt:now,
+      }),
+    ],{organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
+      targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
+      payload:{issuer:claims.issuer}});
+    returnUrl.searchParams.set("code",handoffCode);
+    return c.redirect(returnUrl.toString(),302);
+  });
 }
