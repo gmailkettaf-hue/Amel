@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "@amal/errors";
 import type { AppEnv } from "./types";
+import { logger } from "@amal/logging";
 import { BadRequestError, ServiceUnavailableError, TooManyRequestsError, ValidationError } from "@amal/errors";
 import type { ZodTypeAny } from "zod";
 
@@ -84,6 +85,7 @@ export function installErrorHandler(app: import("hono").Hono<AppEnv>): void {
     const requestId = c.get("requestId") ?? crypto.randomUUID();
     const safeMessage = appError?.message ?? "An unexpected error occurred";
     c.header("X-Request-Id", requestId);
+    logger.error("http.request.failed", { requestId, method: c.req.method, path: c.req.path, status, code: appError?.code ?? "INTERNAL_ERROR" });
     c.header("Content-Type", "application/problem+json; charset=utf-8");
     return c.json({
       type: `https://amal.dz/errors/${appError?.code.toLowerCase() ?? "internal_error"}`,
