@@ -124,7 +124,10 @@ export class FirebaseAuthService {
   }
 
   async createAmalSession(idToken: string, meta: { ip: string; userAgent: string | null }) {
-    const projectId = this.env.FIREBASE_PROJECT_ID?.trim() || "amal-production-518812";
+    const projectId = this.env.FIREBASE_PROJECT_ID?.trim();
+    if (!projectId) {
+      throw new ServiceUnavailableError("FIREBASE_PROJECT_ID is not configured");
+    }
     if (!this.env.FIREBASE_WEB_API_KEY?.trim()) {
       throw new ServiceUnavailableError("FIREBASE_WEB_API_KEY is not configured");
     }
