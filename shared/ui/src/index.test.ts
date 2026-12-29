@@ -23,7 +23,7 @@ afterEach(() => {
 describe("shared API client", () => {
   it("sends request IDs and retries an absolute Community API URL once after session refresh", async () => {
     const storage = {
-      getItem: vi.fn(() => "old-refresh-token"),
+      getItem: vi.fn((key: string) => key === "amal.refresh.v1" ? "old-refresh-token" : "1"),
       setItem: vi.fn(),
       removeItem: vi.fn(),
     };
@@ -66,7 +66,7 @@ describe("shared API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed"))
-      .rejects.toThrow("انتهت الجلسة");
+      .rejects.toThrow("تغيرت الجلسة");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(storage.removeItem).toHaveBeenCalledWith("amal.refresh.v1");
   });
