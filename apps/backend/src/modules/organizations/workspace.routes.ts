@@ -6,6 +6,7 @@ import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { appendOrganizationAuditEvent } from "./services/organization-audit.service";
+import { insertOrganizationInvoice } from "./services/invoices.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
 
 const listSchema = z.object({
@@ -188,16 +189,11 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       if(!Number.isSafeInteger(subtotal)||!Number.isSafeInteger(tax)||!Number.isSafeInteger(total)||total>100000000000000){
         throw new BadRequestError("Invoice total exceeds the supported limit");
       }
-      const statements=[
-        c.env.DB.prepare(`INSERT INTO organization_invoices
-          (id,organization_id,invoice_number,status,currency,subtotal_minor,tax_basis_points,tax_minor,total_minor,due_at,issued_at,created_by,created_at,updated_at)
-          VALUES(?,?,?,'draft',?,?,?,?,?,?,NULL,?,?,?)`)
-          .bind(id,organizationId,invoiceNumber,input.currency,subtotal,input.taxBasisPoints,tax,total,input.dueAt??null,actor,now,now),
-        ...lines.map(line=>c.env.DB.prepare(`INSERT INTO organization_invoice_lines
-          (id,organization_id,invoice_id,description,quantity_milli,unit_price_minor,line_total_minor)
-          VALUES(?,?,?,?,?,?,?)`).bind(line.id,organizationId,id,line.description,line.quantityMilli,line.unitPriceMinor,line.lineTotal)),
-      ];
-      await c.env.DB.batch(statements);
+      await insertOrganizationInvoice(c.env.DB, {
+        id, organizationId, invoiceNumber, currency:input.currency, subtotal,
+        taxBasisPoints:input.taxBasisPoints, tax, total, dueAt:input.dueAt??null,
+        createdBy:actor, now, lines,
+      });
       try{
         await appendOrganizationAuditEvent(c.env.DB,{organizationId,actorUserId:actor,action:"organization.invoice.created",
           targetType:"invoice",targetId:id,requestId:c.req.header("CF-Ray")??null,
