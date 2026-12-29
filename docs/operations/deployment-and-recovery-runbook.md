@@ -107,3 +107,8 @@ For a separately authorized production change, use this order: verify the exact 
 - Run [51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923) passed with one virtual user and one iteration, completing a customer-to-artisan lifecycle with 19/19 checks.
 - Summary recorded HTTP request p95 610 ms and full-flow duration 5.265 seconds. This is a single-iteration functional smoke, not a concurrency/load test, and must not be presented as a production latency SLO.
 - The earlier run 51439330818 failed the previous 5-second transaction threshold at 7.459 seconds; the later passing run used a 10-second threshold. This demonstrates threshold adjustment, not a measured performance improvement.
+
+
+## Staging failure notification
+
+The `.github/workflows/staging-failure-alert.yml` workflow listens for failures from the Staging deploy, read-only catalog load test and disposable-D1 restore drill. It opens one deduplicated GitHub issue per failing workflow and appends subsequent failure run links as comments. This is a free repository-level notification path, not a substitute for an owned on-call rotation, delivery acknowledgement, paging, or measured SLOs. Keep the Production release gate closed on any Staging failure.
