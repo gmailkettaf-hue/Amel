@@ -75,7 +75,7 @@ async function createSession(role: "customer" | "artisan" = "customer") {
       INSERT INTO sessions
         (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(ulid(), userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "route-test"),
+    `).bind(sessionId, userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "route-test"),
   ]);
   const access = await signAccessToken(userId, [role], secret, now, sessionId);
   return { accessToken: access.token, refreshToken, sessionId, user: { id: userId } };
