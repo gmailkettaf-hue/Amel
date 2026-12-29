@@ -14,6 +14,12 @@ This is a staging-only verification of the enterprise workspace foundation and c
 
 Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e38aa2a80` (runs 52497482771 and 52497482794). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
 
+## Authentication configuration review
+
+- Core Pages preview and production both expose the same Google OAuth client ID. Production Worker has the matching `GOOGLE_CLIENT_ID`; Staging Worker did not. PR #140 adds that same public client ID to `apps/backend/wrangler.toml` for Staging. It is not live until the main-based Staging deployment succeeds, and a real Google account journey is still required.
+- Firebase Email/Password preflight passed, but no real account lifecycle test has been run.
+- Meta Developer inspection found apps `Amel` and `Amal Consumer Test`; both are in development mode, `public_profile` and `email` are rejected, and contact emails are not verified. The Core Pages project has no `VITE_FACEBOOK_APP_ID`; Production Worker has `FACEBOOK_APP_SECRET` but no matching app ID, while Staging has neither. Facebook sign-in remains blocked; no mismatched app secret was reused.
+
 ## D1 staging
 
 - Staging database: `amal-staging`.
