@@ -39,6 +39,6 @@
 4. Run staging and production disposable restore drills, a rollback rehearsal, representative load tests, define SLOs, enable approved logs/traces/alerts and assign on-call ownership.
 5. Obtain independent penetration testing and qualified Algerian legal/privacy/e-commerce review; record the reports and remediation closure.
 6. Use a dedicated Firebase test account to verify sign-in, email verification, password reset and session revocation on the real staging domain.
-7. Enable GitHub main branch rules and production Environment reviewers/self-review prevention in repository Settings, then verify them through the production workflow preflight.
+7. Enable GitHub main branch rules and production Environment reviewers/self-review prevention in repository Settings, then record a checkable evidence reference in the release ledger. The connected GitHub API returns 403 for branch-protection inspection, so this cannot be verified from this session.
 
 This is an implementation/evidence register, not a certification or legal opinion.
