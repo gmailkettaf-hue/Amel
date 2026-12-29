@@ -125,6 +125,38 @@ describe("Organization OIDC routes",()=>{
     expect(session.accessToken).toBeTruthy();
     expect(session.refreshToken).toBeTruthy();
   },30_000);
+  it("atomically caps concurrent OIDC authorization starts at twenty per IP window",async()=>{
+    const owner=await createOwner();
+    const created=await api("/api/v1/organizations","POST",owner.token,{
+      name:"OIDC rate limit organization",slug:`oidc-rate-${owner.id.toLowerCase()}`,
+    });
+    expect(created.status).toBe(201);
+    const organization=await created.json() as {id:string};
+    vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>{
+      const url=String(input);
+      if(url.endsWith("/.well-known/openid-configuration"))return new Response(JSON.stringify({
+        issuer:"https://idp.example.com",
+        authorization_endpoint:"https://idp.example.com/authorize",
+        token_endpoint:"https://idp.example.com/token",
+        jwks_uri:"https://idp.example.com/keys",
+      }),{status:200});
+      return new Response("not found",{status:404});
+    }));
+    const providerResponse=await api(`/api/v1/organizations/${organization.id}/oidc/providers`,"POST",owner.token,{
+      issuer:"https://idp.example.com",clientId:"oidc-rate-client",clientSecret:"oidc-rate-secret",
+    });
+    expect(providerResponse.status).toBe(201);
+    const provider=await providerResponse.json() as {id:string};
+    const enabled=await api(`/api/v1/organizations/${organization.id}/oidc/providers/${provider.id}`,"PATCH",owner.token,{enabled:true});
+    expect(enabled.status).toBe(200);
+
+    const responses=await Promise.all(Array.from({length:25},()=>api(
+      `/api/v1/organizations/oidc/start/${organization.id}/${provider.id}`,"GET",
+    )));
+    expect(responses.filter(response=>response.status===302)).toHaveLength(20);
+    expect(responses.filter(response=>response.status===429)).toHaveLength(5);
+  },20_000);
+
   it("keeps OIDC providers isolated between organizations",async()=>{
     const owner=await createOwner();
     const createOrganization=async(name:string,slug:string)=>{
