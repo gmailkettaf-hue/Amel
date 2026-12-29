@@ -3,7 +3,7 @@ import { ulid } from "ulid";
 import { env } from "cloudflare:workers";
 import { app } from "./index";
 import type { Env } from "./types";
-import { signAccessToken } from "./modules/accounts/services/crypto";
+import { signAccessToken } from "./modules/accounts";
 import { consumeOutboxNotifications } from "./modules/notifications";
 
 const workerEnv: Env = { DB: env.DB, APP_ENV: "test", JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum", AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum" };
