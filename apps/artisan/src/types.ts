@@ -1,9 +1,0 @@
-export type Profile={userId:string;displayName:string;bio:string|null;commune:string;yearsExperience:number;isAvailable:boolean;approvalStatus:"pending"|"approved"|"rejected";approvalReason:string|null};
-export type Offering={id:string;title:string;description:string|null;priceMin:number|null;priceMax:number|null;priceType:string;isActive:boolean};
-export type Category={id:string;nameAr:string};
-export type RequestRow={id:string;category_id:string;title:string;description:string;commune:string;created_at:number;status:string};
-export type Service={id:string;request_id:string;customer_id:string;artisan_id:string;status:string;created_at:number;updated_at:number};
-export type Conversation={id:string;request_id:string|null;customer_id:string;artisan_id:string;last_message_at:number|null};
-export type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:number};
-export type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
-export type PortfolioItem={id:string;media_type:"image"|"video";media_url:string;position:number;status:"active"|"hidden";like_count:number;comment_count:number};
