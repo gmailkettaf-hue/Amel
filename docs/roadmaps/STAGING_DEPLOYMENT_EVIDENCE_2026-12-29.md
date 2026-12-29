@@ -12,7 +12,7 @@ This is a staging-only verification of the enterprise workspace foundation and c
 - PR #127 merged: staging-only CORS allowlist entry for the Core preview alias.
 - Main contains the organization audit export endpoint, chain verification, nested work-order comment isolation tests and fail-closed production release checks.
 
-Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e68b` (runs 52496417972 and 52496417947). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
+Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e38aa2a80` (runs 52497482771 and 52497482794). Playwright E2E includes mocked authentication and organization-workspace flows; it does not replace real-account acceptance testing.
 
 ## D1 staging
 
