@@ -11,6 +11,6 @@ export function crossModuleInternalImport(fromFile: string, specifier: string, m
   const fromModule = fromRelative.split(sep)[0];
   const targetModule = parts[0];
   if (!fromModule || targetModule === fromModule) return null;
-  const publicEntry = parts.length === 1 || (parts.length === 2 && /^index(?:\\.(?:ts|tsx|js|mjs))?$/.test(parts[1] ?? ""));
+  const publicEntry = parts.length === 1 || (parts.length === 2 && /^index(?:\.(?:ts|tsx|js|mjs))?$/.test(parts[1] ?? ""));
   return publicEntry ? null : targetModule;
 }
