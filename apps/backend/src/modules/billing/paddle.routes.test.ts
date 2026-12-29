@@ -87,7 +87,7 @@ describe("Paddle billing routes", () => {
     artisanId = ulid();
     const now = Date.now();
     await env.DB.batch([
-      env.DB.prepare("DELETE FROM paddle_checkout_requests WHERE artisan_id = ?").bind(artisanId),
+      env.DB.prepare("DELETE FROM paddle_checkout_requests"),
       env.DB.prepare("DELETE FROM paddle_webhook_quarantine"),
       env.DB.prepare("DELETE FROM artisan_subscriptions WHERE artisan_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(artisanId),
