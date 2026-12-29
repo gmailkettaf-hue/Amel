@@ -92,10 +92,47 @@ jobs:
           fi
 
           BASE_URL="https://amal-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 30 --retry-delay 2 --retry-max-time 300 --retry-all-errors "$BASE_URL/health" --output "$RUNNER_TEMP/amal-health.json"
-          node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-backend")process.exit(1)' "$RUNNER_TEMP/amal-health.json"
+          BASE_HOST="${BASE_URL#https://}"
+          get_version_url() {
+            local worker_name="$1"
+            local version_id
+            version_id="$(curl --silent --show-error --fail-with-body --connect-timeout 10 --max-time 20 \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker_name/versions?per_page=1" \
+              | jq -er '.result.items[0].id')"
+            printf 'https://%s-%s\n' "${version_id:0:8}" "$BASE_HOST"
+          }
+          smoke_health() {
+            local label="$1" url="$2" expected_service="$3"
+            local body="$RUNNER_TEMP/${label}-health.json"
+            local headers="$RUNNER_TEMP/${label}-health.headers"
+            if ! curl --silent --show-error --fail-with-body --connect-timeout 10 --max-time 20 \
+              --retry 30 --retry-delay 2 --retry-max-time 300 --retry-all-errors \
+              --dump-header "$headers" "$url/health" --output "$body"; then
+              echo "::error::${label} health request failed: $url/health"
+              sed -n '1,80p' "$headers" || true
+              cat "$body" || true
+              return 1
+            fi
+            if ! node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!==process.argv[2])process.exit(1)' "$body" "$expected_service"; then
+              echo "::error::${label} health payload was unexpected."
+              cat "$body"
+              return 1
+            fi
+          }
 
-          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 10 --retry-delay 2 --retry-max-time 90 --retry-all-errors "$BASE_URL/api/v1" --output "$RUNNER_TEMP/amal-api-root.json"
+          MAIN_VERSION_URL="$(get_version_url amal-backend-staging)"
+          smoke_health main-version "$MAIN_VERSION_URL" amal-backend
+          smoke_health main-public "$BASE_URL" amal-backend
+
+          if ! curl --silent --show-error --fail-with-body --connect-timeout 10 --max-time 20 \
+            --retry 10 --retry-delay 2 --retry-max-time 90 --retry-all-errors \
+            --dump-header "$RUNNER_TEMP/amal-api-root.headers" "$BASE_URL/api/v1" --output "$RUNNER_TEMP/amal-api-root.json"; then
+            echo "::error::Staging API root failed."
+            sed -n '1,80p' "$RUNNER_TEMP/amal-api-root.headers" || true
+            cat "$RUNNER_TEMP/amal-api-root.json" || true
+            exit 1
+          fi
           node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.name!=="AMAL API"||x.version!=="v1")process.exit(1)' "$RUNNER_TEMP/amal-api-root.json"
 
           ME_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-me.json" -w '%{http_code}' "$BASE_URL/api/v1/accounts/me")"
@@ -132,8 +169,14 @@ jobs:
           pnpm --filter @amal/community-backend exec wrangler deploy --env staging
 
           COMMUNITY_URL="https://amal-community-backend-staging.wissal-algeria.workers.dev"
-          curl --fail --silent --show-error --connect-timeout 10 --max-time 20 --retry 30 --retry-delay 2 --retry-max-time 300 --retry-all-errors "$COMMUNITY_URL/health" --output "$RUNNER_TEMP/amal-community-health.json"
-          node -e 'const fs=require("node:fs");const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(x.ok!==true||x.service!=="amal-community-backend")process.exit(1)' "$RUNNER_TEMP/amal-community-health.json"
+          COMMUNITY_HOST="${COMMUNITY_URL#https://}"
+          COMMUNITY_VERSION_ID="$(curl --silent --show-error --fail-with-body --connect-timeout 10 --max-time 20 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/amal-community-backend-staging/versions?per_page=1" \
+            | jq -er '.result.items[0].id')"
+          COMMUNITY_VERSION_URL="https://${COMMUNITY_VERSION_ID:0:8}-${COMMUNITY_HOST}"
+          smoke_health community-version "$COMMUNITY_VERSION_URL" amal-community-backend
+          smoke_health community-public "$COMMUNITY_URL" amal-community-backend
 
           COMMUNITY_AUTH_STATUS="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-community-auth.json" -w '%{http_code}' -H 'Authorization: Bearer invalid-staging-token' "$COMMUNITY_URL/api/v1/community/feed")"
           if [ "$COMMUNITY_AUTH_STATUS" != "401" ]; then
