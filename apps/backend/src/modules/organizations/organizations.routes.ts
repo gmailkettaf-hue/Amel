@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "../accounts/services/crypto";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from "@amal/errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
@@ -177,14 +177,18 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (!provider) throw new NotFoundError("Enabled OIDC provider not found");
       const authorization = await createOidcAuthorization(provider);
       const now = Date.now();
-      await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=? OR consumed_at IS NOT NULL")
-        .bind(now).run();
+      const requestIp = c.req.header("CF-Connecting-IP")?.trim() || "unknown";
+      const attempts = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM organization_oidc_transactions WHERE request_ip=? AND created_at>?")
+        .bind(requestIp,now-15*60_000).first<{total:number}>();
+      if ((attempts?.total ?? 0) >= 20) throw new TooManyRequestsError("Too many OIDC attempts; try again later");
+      await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=?")
+        .bind(now-15*60_000).run();
       await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
-        (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at)
-        VALUES(?,?,?,?,'link',?,?,?,?,?,?)`)
+        (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at,request_ip)
+        VALUES(?,?,?,?,'link',?,?,?,?,?,?,?)`)
         .bind(ulid(),await hashOpaqueToken(authorization.state),organizationId,providerId,c.get("auth").userId,
           authorization.nonce,await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),
-          provider.redirect_uri,now+5*60_000,now).run();
+          provider.redirect_uri,now+5*60_000,now,requestIp).run();
       return c.redirect(authorization.authorizationUrl,302);
     });
 
@@ -198,13 +202,17 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     if (!provider) throw new NotFoundError("Enabled OIDC provider not found");
     const authorization = await createOidcAuthorization(provider);
     const now = Date.now();
-    await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=? OR consumed_at IS NOT NULL")
-      .bind(now).run();
+    const requestIp = c.req.header("CF-Connecting-IP")?.trim() || "unknown";
+    const attempts = await c.env.DB.prepare("SELECT COUNT(*) AS total FROM organization_oidc_transactions WHERE request_ip=? AND created_at>?")
+      .bind(requestIp,now-15*60_000).first<{total:number}>();
+    if ((attempts?.total ?? 0) >= 20) throw new TooManyRequestsError("Too many OIDC attempts; try again later");
+    await c.env.DB.prepare("DELETE FROM organization_oidc_transactions WHERE expires_at<=?")
+      .bind(now-15*60_000).run();
     await c.env.DB.prepare(`INSERT INTO organization_oidc_transactions
-      (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at)
-      VALUES(?,?,?,?,'login',NULL,?,?,?,?,?)`)
+      (id,state_hash,organization_id,provider_id,intent,initiated_by_user_id,nonce,code_verifier_ciphertext,redirect_uri,expires_at,created_at,request_ip)
+      VALUES(?,?,?,?,'login',NULL,?,?,?,?,?,?)`)
       .bind(ulid(),await hashOpaqueToken(authorization.state),organizationId,providerId,authorization.nonce,
-        await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),provider.redirect_uri,now+5*60_000,now).run();
+        await encryptOidcSecret(authorization.verifier,c.env.OIDC_ENCRYPTION_KEY),provider.redirect_uri,now+5*60_000,now,requestIp).run();
     return c.redirect(authorization.authorizationUrl,302);
   });
 
