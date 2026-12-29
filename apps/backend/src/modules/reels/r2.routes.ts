@@ -123,6 +123,22 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     return c.json({ mediaAssetId: row.id, status: row.status, sizeBytes: row.size_bytes, error: row.error_message });
   });
 
+  app.delete("/api/v1/reels/uploads/:id", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
+    const account = await activePublisher(c), id = requireUlidParam(c, "id");
+    const row = await c.env.DB.prepare(
+      "SELECT object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status IN ('ready','errored')",
+    ).bind(id, account.user.id).first<{object_key:string}>();
+    if (!row) throw new NotFoundError("Media upload not found");
+    const linked = await c.env.DB.prepare(
+      "SELECT 1 AS found FROM reels WHERE media_asset_id=? AND publication_state!='deleted' LIMIT 1",
+    ).bind(id).first<{found:number}>();
+    if (linked) throw new ConflictError("Media is still attached to a Reel");
+    await requireBucket(c).delete(row.object_key);
+    await c.env.DB.prepare("UPDATE r2_media_assets SET status='deleted',updated_at=? WHERE id=? AND owner_id=?")
+      .bind(Date.now(), id, account.user.id).run();
+    return c.body(null, 204);
+  });
+
   app.get("/api/v1/reels/media/:id", async c => {
     const id = requireUlidParam(c, "id");
     const row = await c.env.DB.prepare(`
