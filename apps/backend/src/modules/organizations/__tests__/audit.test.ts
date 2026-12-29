@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
-import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "../audit";
+import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "../services/organization-audit.service";
 
 async function seedOrganization() {
   const userId = ulid();
