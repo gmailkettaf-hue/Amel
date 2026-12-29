@@ -93,3 +93,17 @@ For a separately authorized production change, use this order: verify the exact 
 - The Cloudflare issue `HttpServerError · HTTP 500` on `amal-backend-loadtest` has a first-observed timestamp of 2026-12-22 03:39:52 UTC and last-observed timestamp of 2026-12-22 03:43:31 UTC (20,775 grouped occurrences). Its occurrence endpoint currently returns no individual records. It is historical, not evidence of an active 2026-12-29 failure; leave it unresolved until a new sample or a verified reproduction clarifies its cause.
 - The same observability settings are committed in `apps/backend/wrangler.toml` for Staging/loadtest and `apps/community-backend/wrangler.toml` for Community Staging, so later Staging deployments preserve them. Production configuration is intentionally not changed.
 - Remaining: capture real staging traffic, establish p95/p99 and error-rate baselines, define SLOs, configure a cost-approved alert destination, and assign an on-call owner. Do not enable paid export destinations without approval.
+
+
+## Restore-drill evidence — 2026-12-23
+
+- Staging restore run [51447051974](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974) completed successfully. It created a fresh encrypted backup, decrypted it, checked local SQLite integrity and foreign keys, restored into a disposable EU D1 database and verified the restore.
+- Production restore run [51447324955](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955) completed the same disposable-D1 restore process successfully. Its `deploy-production` job was explicitly skipped; this was not a Production deployment or migration.
+- The Staging drill predates the current 0046 migration state. Repeat it against the latest Staging backup and source before declaring current Staging recovery verified. The Production drill is from 2026-12-23 and should be refreshed against a current production backup before the next Production release.
+- Neither run proves a Worker rollback rehearsal. A separate rollback test is still required.
+
+## Isolated transaction functional smoke — 2026-12-23
+
+- Run [51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923) passed with one virtual user and one iteration, completing a customer-to-artisan lifecycle with 19/19 checks.
+- Summary recorded HTTP request p95 610 ms and full-flow duration 5.265 seconds. This is a single-iteration functional smoke, not a concurrency/load test, and must not be presented as a production latency SLO.
+- The earlier run 51439330818 failed the previous 5-second transaction threshold at 7.459 seconds; the later passing run used a 10-second threshold. This demonstrates threshold adjustment, not a measured performance improvement.
