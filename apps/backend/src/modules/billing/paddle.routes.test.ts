@@ -10,6 +10,9 @@ const workerEnv: Env = {
   APP_ENV: "test",
   JWT_SECRET: "workers-vitest-test-secret-32-characters-minimum",
   AUTH_PEPPER: "workers-vitest-test-pepper-32-characters-minimum",
+  PADDLE_API_BASE_URL: "https://api.paddle.com",
+  PADDLE_PROFESSIONAL_PRICE_ID: "pri_01manwv7g62mzgxgsq1rrz0cbs",
+  PADDLE_PREMIUM_PRICE_ID: "pri_01manwv83dv8fskam012zym5s1",
 };
 const webhookSecret = "paddle-test-webhook-secret-with-sufficient-length";
 const professionalPriceId = "pri_01manwv7g62mzgxgsq1rrz0cbs";
@@ -84,6 +87,7 @@ describe("Paddle billing routes", () => {
     artisanId = ulid();
     const now = Date.now();
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM paddle_checkout_requests WHERE artisan_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM artisan_subscriptions WHERE artisan_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(artisanId),
@@ -205,7 +209,11 @@ describe("Paddle billing routes", () => {
 
     const response = await app.request("/api/v1/billing/checkout", {
       method: "POST",
-      headers: { Authorization: "Bearer " + artisanToken, "Content-Type": "application/json" },
+      headers: {
+        Authorization: "Bearer " + artisanToken,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "checkout-test-key-000000000001",
+      },
       body: JSON.stringify({ plan: "premium" }),
     }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
 
@@ -220,8 +228,44 @@ describe("Paddle billing routes", () => {
       items: Array<{ price_id: string; quantity: number }>;
       custom_data: { user_id: string; purpose: string };
     };
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("https://api.paddle.com/transactions");
     expect(payload.items).toEqual([{ price_id: premiumPriceId, quantity: 1 }]);
     expect(payload.custom_data).toMatchObject({ user_id: artisanId, purpose: "artisan_subscription" });
+  });
+
+  it("requires an idempotency key and replays the same checkout without creating another transaction", async () => {
+    const missingKey = await app.request("/api/v1/billing/checkout", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + artisanToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ plan: "professional" }),
+    }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
+    expect(missingKey.status).toBe(400);
+
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: { id: "txn_idempotent_123", checkout: { url: "https://pay.paddle.com/checkout/idempotent" } },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const headers = {
+      Authorization: "Bearer " + artisanToken,
+      "Content-Type": "application/json",
+      "Idempotency-Key": "checkout-replay-test-key-00001",
+    };
+    const first = await app.request("/api/v1/billing/checkout", {
+      method: "POST", headers, body: JSON.stringify({ plan: "professional" }),
+    }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
+    const replay = await app.request("/api/v1/billing/checkout", {
+      method: "POST", headers, body: JSON.stringify({ plan: "professional" }),
+    }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
+    expect(first.status).toBe(201);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(await first.clone().json());
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    const changedPlan = await app.request("/api/v1/billing/checkout", {
+      method: "POST", headers, body: JSON.stringify({ plan: "premium" }),
+    }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
+    expect(changedPlan.status).toBe(409);
   });
 
   it("blocks a second checkout while the artisan has a current subscription", async () => {
@@ -232,7 +276,11 @@ describe("Paddle billing routes", () => {
 
     const response = await app.request("/api/v1/billing/checkout", {
       method: "POST",
-      headers: { Authorization: "Bearer " + artisanToken, "Content-Type": "application/json" },
+      headers: {
+        Authorization: "Bearer " + artisanToken,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "checkout-existing-subscription-0001",
+      },
       body: JSON.stringify({ plan: "premium" }),
     }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
 
