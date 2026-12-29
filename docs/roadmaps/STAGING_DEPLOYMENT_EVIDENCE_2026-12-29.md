@@ -52,14 +52,14 @@ Main CI and CodeQL passed on exact commit `6808614f46dfbe9d80f4557338b6b1d7fff6e
 - Production Workers were not modified by the Staging workflow.
 - Core Pages `production_deployments_enabled` remains false; the latest main-branch Pages push was skipped with `production_deployments_disabled`.
 - The production release ledger remains `BLOCKED`; no production deployment was triggered.
-- R2 has not been enabled in the Cloudflare account, and no paid media or observability services were activated.
+- R2 has not been enabled. No paid media or observability service was activated. Free-plan observability is enabled only for the two Staging Workers and isolated loadtest Worker at 5% sampling; see `docs/operations/OBSERVABILITY-BASELINE-2026-12-29.md`.
 
 ## Remaining enterprise blockers
 
 1. End-to-end tenant isolation is not complete for existing marketplace profiles, requests, quotes, messages, notifications, search, exports, caches, media, outbox consumers and scheduled jobs.
 2. No live enterprise OIDC provider has been configured or tested; OIDC remains disabled by default.
 3. The D1 audit chain is not an independently immutable archive; separately controlled export and retention remain outstanding.
-4. SLOs, alerts, on-call ownership, incident runbooks and restore/rollback drills need operational evidence.
+4. SLOs, alert routing, on-call ownership, incident runbooks and restore/rollback drills need operational evidence. Free-tier Staging/loadtest telemetry is now enabled at 5% sampling, but no traffic baseline has yet been captured.
 5. Independent penetration/security review, real-device UAT, load/p95/p99 testing and qualified Algerian legal review remain outstanding.
 6. A dedicated real Firebase test account is still required to verify sign-in, email verification, password reset and session lifecycle.
 7. Main branch protection and mandatory production Environment approvals must be configured and verified in GitHub Settings.
