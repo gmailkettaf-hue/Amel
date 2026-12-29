@@ -20,7 +20,7 @@
 | API contracts and errors | Partial | ValidateInput and shared error foundations exist; full cross-module contract coverage and uniform error envelope require verification |
 | Idempotency | Partial | Foundation exists; prove coverage for every critical mutation and retry path |
 | Operational observability | Partial | Free-tier Cloudflare Workers observability is enabled on Staging and loadtest at 5% sampling with query-string redaction. The 10:00–10:15 UTC sampled query returned no events, so there is no measured traffic baseline; SLOs, alert routing, on-call ownership and Production telemetry remain outstanding |
-| Restore / rollback | Partial | Disposable-D1 restore drills for Staging and Production both passed on 2026-12-23 (runs 51447051974 and 51447324955; the Production deploy job was skipped). Staging has since advanced to migration 0046, so restore must be repeated against the current snapshot; rollback rehearsal remains unverified |
+| Restore / rollback | Partial | Disposable-D1 restore drills for Staging and Production both passed on 2026-12-23 (runs 51447051974 and 51447324955; the Production deploy job was skipped). current-migration Staging restore passed on 2026-12-29 (run 52502602220); Worker rollback rehearsal remains unverified |
 | Performance | Partial | CI enforces per-app gzip JavaScript budgets. Isolated transaction workflow 51446802923 passed one 1-VU/1-iteration lifecycle (19/19 checks, HTTP request p95 610 ms, full-flow 5.265 s); this is a functional smoke, not a load test. Concurrent load, real-device, constrained-network and p95/p99 baselines remain missing |
 | Seven-app quality | Partial | Seven Pages previews and CI app checks passed; complete app-by-app UAT evidence is still required |
 | Main branch protection | Blocked | GitHub reports `protected: false`; connected GitHub integration cannot administer branch protection settings |
@@ -56,3 +56,17 @@
 - **Partial:** implementation or selected tests exist, but coverage/evidence is incomplete.
 - **Blocked:** an external permission, credential, qualified reviewer or owner decision is required.
 - **Not started:** no implementation evidence has been found.
+
+
+## Current Staging evidence update — 2026-12-29
+
+Current main commit: `90ae076188abd79a41e54e2ef0299c7b24b31ff4`.
+
+- AMAL CI [52502072129](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072129) — pass.
+- CodeQL [52502072217](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072217) — pass.
+- Staging Workers [52502396141](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502396141) — pass.
+- Seven-app Pages preview [52502602365](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602365) — pass.
+- 100-VU catalog/D1 load [52502602236](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602236) — pass: 23,234 HTTP requests, p95 280.39 ms, 0.03% HTTP failures, 99.96% checks.
+- Current-snapshot disposable-D1 restore [52502602220](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602220) — pass, including integrity/foreign-key checks.
+
+The current Staging load and restore evidence is now present. Performance remains Partial because only the read-only 100-VU Staging catalog profile has been exercised; 500/5,000-VU capacity, real-device, constrained-network and mobile field results remain outstanding. Recovery remains Partial because Worker rollback rehearsal and Production recovery evidence for the current Production schema have not been freshly exercised. Real Firebase user journeys, full app UAT, tenant isolation, OIDC, governance and independent legal/security reviews remain open.

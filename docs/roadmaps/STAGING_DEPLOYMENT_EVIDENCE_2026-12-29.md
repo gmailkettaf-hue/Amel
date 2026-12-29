@@ -40,7 +40,7 @@ Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e
 
 - Staging disposable-D1 restore drill run [51447051974](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974) passed on 2026-12-23. Its workflow created a fresh encrypted backup, decrypted and checked SQLite integrity/foreign keys, restored into disposable EU D1 and verified it.
 - Production disposable-D1 restore drill run [51447324955](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955) passed on 2026-12-23. The restore job succeeded; the dependent `deploy-production` job was skipped. No Production deployment occurred.
-- These restore runs predate the current Staging migration 0046 state. Repeat Staging restore against the current snapshot before treating recovery readiness as current. The Production schema remains at migration 0040, but its latest restore evidence is still the 2026-12-23 snapshot.
+- The 2026-12-23 runs were superseded for Staging by the current-snapshot restore drill documented in the 2026-12-29 verification addendum below. Production remains at migration 0040; its latest disposable restore evidence is still the 2026-12-23 snapshot.
 - Isolated transaction workflow [51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923) passed one 1-VU/1-iteration customer-to-artisan lifecycle with 19/19 checks. Recorded HTTP request p95 was 610 ms and end-to-end flow duration was 5.265 seconds. This is a functional smoke, not a concurrent load test or production SLO measurement.
 
 ## Seven-app Pages preview
@@ -78,3 +78,16 @@ Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e
 7. Main branch protection and mandatory production Environment approvals must be configured and verified in GitHub Settings.
 
 **Decision: Enterprise production readiness remains BLOCKED.** Staging is prepared for controlled acceptance testing; Production release is not approved.
+
+
+## Superseding current Staging verification — 2026-12-29 10:37–10:45 UTC
+
+The following results supersede the earlier statements above that called the current-migration Staging restore and 100-VU catalog test outstanding. All three workflows ran against the same main commit `90ae076188abd79a41e54e2ef0299c7b24b31ff4`:
+
+- [Staging deploy](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502396141) — **success**. Both `amal-backend-staging` and `amal-community-backend-staging` deployed; health/API/auth smoke checks passed.
+- [Seven-app Pages preview](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602365) — **success**. All seven preview apps built, deployed and passed URL and cross-origin checks. Firebase public configuration was embedded in Core only. Preview URLs are listed above.
+- [100-VU read-only catalog/D1 load](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602236) — **success**. 23,234 HTTP requests; max VUs 100; overall HTTP p95 280.39 ms; search p95 282.19 ms; HTTP failures 7/23,234 (0.03%); checks 23,226/23,233 (99.96%). The workflow's configured thresholds passed: p95 <1.5 s, HTTP failure rate <1%, checks >99%. The seven transient endpoint-check failures (search 2, items 3, categories 2) are retained in the artifact and do not invalidate the aggregate thresholds, but should be monitored in subsequent runs.
+- [Current-snapshot disposable-D1 restore drill](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602220) — **success**. Created and encrypted a fresh Staging backup, verified/decrypted it, checked SQLite integrity and foreign keys, restored into disposable EU D1 and verified the restored database. Artifact: `amal-staging-restore-drill-backup-52502602220`.
+- Exact-SHA [AMAL CI](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072129) and [CodeQL](https://github.com/gmailkettaf-hue/Amel/actions/runs/52502072217) — **success**.
+
+These results close the current Staging deployment, seven-app preview, 100-VU read-only catalog load and current-snapshot disposable restore evidence tasks. They do not constitute Production release approval, real-user authentication acceptance, a rollback rehearsal, 500/5,000-VU capacity certification, or mobile/low-bandwidth field testing.
