@@ -26,7 +26,7 @@ export default function App(){
    if(!active||!restored)return;
    if(restored.user.roles.includes("customer")){setSession(restored);void loadRequests();}
    else await logout();
-  }).catch(()=>{}).finally(()=>{
+  }).catch(cause=>{if(active&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر استعادة الجلسة. أعد المحاولة.");}).finally(()=>{
    if(!active)return;
    void api<{categories:Category[]}>("/api/v1/catalog/categories")
     .then(result=>{if(active)setCategories(result.categories??[]);})
