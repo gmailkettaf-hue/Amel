@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import type { Campaign, Creative, Report, ReviewCampaign, Section } from "./types";
+import type { Campaign, Creative, Report, ReviewCampaign, Section } from "../types";
 
 const statusLabels: Record<string, string> = {
   draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة بانتظار التفعيل",
