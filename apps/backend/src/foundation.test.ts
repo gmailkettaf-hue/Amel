@@ -7,6 +7,7 @@ import type { Env } from "./types";
 import { app } from "./index";
 import { runMaintenance } from "./maintenance";
 import { installErrorHandler, requestIdMiddleware, requireUlidParam } from "./http";
+import { prepareAuditEvent } from "./audit";
 
 const env: Env = { APP_ENV: "dev", DB: {} as D1Database, JWT_SECRET: "foundation-test-secret-32-bytes-minimum", AUTH_PEPPER: "foundation-test-auth-pepper-32-bytes-minimum" };
 
