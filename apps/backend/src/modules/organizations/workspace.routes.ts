@@ -139,7 +139,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
   });
 
   app.post(base+"/work-orders/:workOrderId/comments",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
-    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(commentSchema),async c=>{
+    accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,requireOrganizationRole("owner","admin","manager","member"),validateInput(commentSchema),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
     const input=c.get("validatedInput") as z.infer<typeof commentSchema>,actor=c.get("auth").userId;
     const exists=await c.env.DB.prepare("SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?")
