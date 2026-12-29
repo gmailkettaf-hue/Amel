@@ -23,6 +23,7 @@ for (const app of apps) {
     continue;
   }
   const files = walk(assets).filter(path => path.endsWith(".js"));
+  if (files.length === 0) { console.error("::error::No JavaScript assets found for " + app); failed = true; continue; }
   const bytes = files.reduce((sum, path) => sum + gzipSync(readFileSync(path)).byteLength, 0);
   const kb = (bytes / 1024).toFixed(1);
   console.log(app + ": " + kb + " KiB gzip JavaScript across " + files.length + " chunks (budget " + (budgetBytes / 1024) + " KiB)");
@@ -46,6 +47,7 @@ for (const [name, directory] of workers) {
     continue;
   }
   const files = walk(output).filter(path => path.endsWith(".js"));
+  if (files.length === 0) { console.error("::error::No JavaScript bundle found for " + name); failed = true; continue; }
   const bytes = files.reduce((sum, path) => sum + gzipSync(readFileSync(path)).byteLength, 0);
   const kb = (bytes / 1024).toFixed(1);
   console.log(name + ": " + kb + " KiB gzip JavaScript across " + files.length + " chunks (budget " + (workerBudgetBytes / 1024) + " KiB)");
