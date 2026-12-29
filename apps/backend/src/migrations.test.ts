@@ -17,7 +17,7 @@ describe("foundation D1 migrations", () => {
 
   it("creates all Accounts-owned tables", async () => {
     const result = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ORDER BY name",
     ).bind("users", "user_credentials", "sessions", "user_roles", "verification_tokens", "login_attempts", "user_blocks").all<{ name: string }>();
     expect(result.results.map(row => row.name)).toEqual([
       "login_attempts",
@@ -80,19 +80,22 @@ describe("foundation D1 migrations", () => {
 
   it("creates organization tenancy, membership, OIDC metadata and immutable audit schema", async () => {
     const tables = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?, ?)",
-    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events","organization_oidc_transactions").all<{name:string}>();
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind("organizations","organization_memberships","organization_oidc_providers","external_identities","organization_audit_heads","organization_audit_events","organization_oidc_transactions","organization_work_orders","organization_work_order_comments","organization_invoices","organization_invoice_lines").all<{name:string}>();
     expect(tables.results.map(row=>row.name).sort()).toEqual([
       "external_identities","organization_audit_events","organization_audit_heads",
-      "organization_memberships","organization_oidc_providers","organization_oidc_transactions","organizations",
+      "organization_memberships","organization_oidc_providers","organization_invoice_lines","organization_invoices","organization_memberships","organization_oidc_providers",
+      "organization_oidc_transactions","organization_work_order_comments","organization_work_orders","organizations",
     ]);
     const triggers = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete","trg_org_audit_events_validate_insert","trg_org_audit_events_advance_head","trg_org_audit_heads_validate_update","trg_org_audit_heads_no_delete","trg_org_oidc_transactions_protect_pending").all<{name:string}>();
+    ).bind("trg_organizations_create_audit_head","trg_org_audit_events_no_update","trg_org_audit_events_no_delete","trg_org_audit_events_validate_insert","trg_org_audit_events_advance_head","trg_org_audit_heads_validate_update","trg_org_audit_heads_no_delete","trg_org_oidc_transactions_protect_pending","trg_org_invoice_issued_immutable","trg_org_invoice_lines_issued_immutable","trg_org_invoice_lines_no_update_issued","trg_org_invoice_lines_no_delete_issued","trg_org_invoice_status_transition").all<{name:string}>();
     expect(triggers.results.map(row=>row.name).sort()).toEqual([
       "trg_org_audit_events_advance_head","trg_org_audit_events_no_delete","trg_org_audit_events_no_update",
       "trg_org_audit_events_validate_insert","trg_org_audit_heads_no_delete","trg_org_audit_heads_validate_update",
-      "trg_organizations_create_audit_head","trg_org_oidc_transactions_protect_pending",
+      "trg_org_invoice_issued_immutable","trg_org_invoice_lines_issued_immutable",
+      "trg_org_invoice_lines_no_delete_issued","trg_org_invoice_lines_no_update_issued",
+      "trg_org_invoice_status_transition","trg_organizations_create_audit_head","trg_org_oidc_transactions_protect_pending",
     ]);
   });
 
