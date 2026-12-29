@@ -29,7 +29,7 @@ This ADR supersedes ADR-010 only where ADR-010 limited public registration to Go
 - New Firebase identities receive only the `customer` role; existing active Amal roles are preserved during identity linking.
 - Rate limiting, account revocation checks and suspended/pending account rejection are implemented.
 - The staging Core preview host configuration was corrected so the auth component recognizes the staging Core origin rather than redirecting to production.
-- Mocked E2E tests cover sign-in and error recovery. Registration/verification and password-reset E2E coverage is being added.
+- Mocked Playwright E2E tests cover sign-in, network error recovery, public registration, verification-email dispatch, unverified-account rejection and password-reset email dispatch.
 - Live sign-in with a dedicated staging test account remains a release gate. A mocked test or Firebase provider preflight is not proof of a real user journey.
 
 ## Acceptance evidence required
