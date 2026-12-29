@@ -183,11 +183,7 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     decide,
     go,
     vc,
-    formElement,
-    form,
     visible,
-    term,
-    textMatch,
     pendingCount,
     reviewingCount,
     resolvedCount
