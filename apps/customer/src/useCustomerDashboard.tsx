@@ -11,6 +11,7 @@ import { useCustomerConversations } from "./useCustomerConversations";
 /** Owns customer data, navigation state, and customer actions. */
 export function useCustomerDashboard() {
 
+ const requestsLoadRef=useRef(0);
  const [session,setSession]=useState<AmalSession|null>(null);
  const [view,setView]=useState<View>("home");
  const go=(next:View)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
@@ -18,10 +19,11 @@ export function useCustomerDashboard() {
  const {notifications,unreadNotificationCount,setNotifications,setUnreadNotificationCount,loadNotifications,markNotificationRead,clearNotifications}=useCustomerNotifications(setError);
  const {conversations,hiddenConversations,showHiddenConversations,messages,activeConversation,messageBody,setConversations,setHiddenConversations,setShowHiddenConversations,setMessages,setActiveConversation,setMessageBody,messageDraftVersionRef,loadConversations,loadHiddenConversations,hideConversation,restoreConversation,toggleHiddenConversationView,startConversation,openConversation,sendMessage,invalidateConversationRequests,clearConversationState}=useCustomerConversations({onError:setError,setBusy,setView});
  const profile=useCustomerProfile({setBusy,setError,setNotice});
- const [categories,setCategories]=useState<Category[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
+ const [categories,setCategories]=useState<Category[]>([]),[categoryId,setCategoryId]=useState(""),[requests,setRequests]=useState<RequestRow[]>([]),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
+ const [requestTitle,setRequestTitle]=useState(""),[requestDescription,setRequestDescription]=useState(""),[requestCommune,setRequestCommune]=useState(""),[requestDraftOwner,setRequestDraftOwner]=useState(""),[busy,setBusy]=useState(false),[requestsLoading,setRequestsLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const searchState=useCustomerSearch({setBusy,setError});
  const favorites=useCustomerFavorites({setBusy,setError});
- const serviceActions=useCustomerServiceActions({categoryId:searchState.searchCategoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setRequests,setBusy,setError,setNotice,setView,loadRequests});
+ const serviceActions=useCustomerServiceActions({categoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setRequests,setBusy,setError,setNotice,setView,loadRequests});
  useEffect(()=>{
   let active=true;
   void restoreSession().then(async restored=>{
