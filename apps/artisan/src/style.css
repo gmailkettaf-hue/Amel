@@ -216,3 +216,9 @@ html,body,.dashboard{background:#F5F0F2;color:#29232D}.dashboard .topbar{backgro
 .professional-state{background:#F0E5E8;border-color:#E2CFD7;color:#59416A}.professional-service{background:#FBF7FA;border-color:#E8DFE8}.professional-service h3,.professional-service strong{color:#59416A}.professional-service .service-mark{background:#F0E5E8;color:#59416A}
 .dashboard .artisan-mobile-nav{background:rgba(48,32,61,.98);border-color:#59416A;box-shadow:0 12px 34px rgba(48,32,61,.24)}.dashboard .artisan-mobile-nav a{color:#E8DFEA}.dashboard .artisan-mobile-nav a:active,.dashboard .artisan-mobile-nav a:focus-visible{background:#59416A;color:#fff}.dashboard input,.dashboard select,.dashboard textarea{background:#fff;border-color:#DCCEDC!important;color:#29232D}
 @media(max-width:760px){.dashboard .topbar{background:#30203D}.professional-cover{border-radius:18px}}
+
+/* App shell: views stay mounted, switched by class */
+.app-view-hidden{display:none!important}
+.dash-hero,.professional-cover,.panel{animation:appViewIn .26s ease both}
+@keyframes appViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.dash-hero,.professional-cover,.panel{animation:none}}
