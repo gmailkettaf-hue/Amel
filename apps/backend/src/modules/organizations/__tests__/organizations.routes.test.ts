@@ -120,6 +120,14 @@ describe("Organization tenancy routes", () => {
     const invoice = await invoiceResponse.json() as {id:string;subtotalMinor:number;taxMinor:number;totalMinor:number};
     expect(invoice).toMatchObject({subtotalMinor:3000,taxMinor:300,totalMinor:3300});
 
+    const precisionInvoiceResponse = await request(`/api/v1/organizations/${first.id}/invoices`,"POST",actor.token,{
+      currency:"DZD",taxBasisPoints:0,
+      lines:[{description:"Precision boundary",quantityMilli:9007200,unitPriceMinor:999999999}],
+    });
+    expect(precisionInvoiceResponse.status).toBe(201);
+    const precisionInvoice = await precisionInvoiceResponse.json() as {subtotalMinor:number};
+    expect(precisionInvoice.subtotalMinor).toBe(9007199990993);
+
     const crossTenantInvoice = await request(`/api/v1/organizations/${second.id}/invoices/${invoice.id}`,"GET",actor.token);
     expect(crossTenantInvoice.status).toBe(404);
     const secondTenantInvoices = await request(`/api/v1/organizations/${second.id}/invoices`,"GET",actor.token);
