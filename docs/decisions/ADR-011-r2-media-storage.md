@@ -22,7 +22,7 @@
 
 - The Mux API credentials and Mux Player CDN are no longer required by the Reel upload/playback path.
 - MP4 playback is direct from the Worker-controlled R2 endpoint; client support depends on the uploaded MP4 codec being supported by the browser.
-- R2 usage is bounded in application logic, but the 8 GiB cap is not a billing alert or a Cloudflare billing hard-stop. Cloudflare usage and charges must still be monitored.
+- R2 object storage is reserved up to 7 GiB in production and 1 GiB across non-production. This application-level reservation is not a billing alert or a Cloudflare billing hard-stop; Class A/B operation usage is not hard-capped in D1, so Cloudflare usage and charges must still be monitored.
 - Portfolio image upload (15 images per artisan), image processing/scanning, retention, orphan cleanup, and admin media review are not implemented by the Reel-video replacement and must not be represented as complete.
 
 ## Rollout
