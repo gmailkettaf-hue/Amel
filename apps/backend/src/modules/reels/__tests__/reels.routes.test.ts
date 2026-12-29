@@ -182,7 +182,7 @@ describe("Reels HTTP routes", () => {
         const bytes = stored.get(key);
         if (!bytes) return null;
         return {
-          body: new Blob([bytes]).stream(),
+          body: new Response(bytes.buffer as ArrayBuffer).body!,
           size: bytes.byteLength,
           range: undefined,
           httpEtag: '"r2-test-etag"',
@@ -196,7 +196,7 @@ describe("Reels HTTP routes", () => {
     const uploaded = await app.request("/api/v1/reels/uploads", {
       method: "POST",
       headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
-      body: bytes,
+      body: bytes.buffer as ArrayBuffer,
     }, r2Env);
     expect(uploaded.status).toBe(201);
     const asset = await uploaded.json() as { mediaAssetId: string; status: string };
