@@ -24,3 +24,16 @@ CREATE INDEX IF NOT EXISTS idx_paddle_checkout_ip_window
 
 CREATE INDEX IF NOT EXISTS idx_paddle_checkout_expiry
   ON paddle_checkout_requests(expires_at);
+
+-- Signed but unprocessable provider events are quarantined and acknowledged so
+-- Paddle does not retry permanent data/configuration mismatches indefinitely.
+CREATE TABLE IF NOT EXISTS paddle_webhook_quarantine (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  received_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_paddle_webhook_quarantine_received
+  ON paddle_webhook_quarantine(received_at);
