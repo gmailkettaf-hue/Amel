@@ -6,7 +6,7 @@ import { ulid } from "ulid";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
 
-const MAX_REEL_BYTES = 100 * 1024 * 1024;
+const MAX_REEL_BYTES = 90 * 1024 * 1024;
 const MP4_CONTENT_TYPE = "video/mp4";
 
 async function activePublisher(c: Context<AppEnv>) {
@@ -77,7 +77,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     if (contentType !== MP4_CONTENT_TYPE) throw new BadRequestError("Upload must use video/mp4");
     const size = Number(c.req.header("Content-Length"));
     if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_REEL_BYTES) {
-      throw new BadRequestError("Video size must be between 1 byte and 100 MB");
+      throw new BadRequestError("Video size must be between 1 byte and 90 MiB");
     }
     if (!c.req.raw.body) throw new BadRequestError("Video body is required");
 
@@ -169,7 +169,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     object.writeHttpMetadata(headers);
     headers.set("Accept-Ranges", "bytes");
     headers.set("ETag", object.httpEtag);
-    headers.set("Cache-Control", "public, max-age=3600");
+    headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
     headers.set("X-Content-Type-Options", "nosniff");
     const range = object.range;
     if (range && "offset" in range && typeof range.offset === "number" &&
