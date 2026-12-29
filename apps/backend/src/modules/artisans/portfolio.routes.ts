@@ -5,7 +5,7 @@ import { emptyInputSchema } from "@amal/schemas";
 import { ArtisanPortfolioService } from "./services/portfolio.service";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth, getAccountById } from "../accounts";
+import { accountsAuth, getAccountById, listAccountSummaries } from "../accounts";
 
 const commentSchema = z.object({ body: z.string().trim().min(1).max(1000) }).strict();
 const moderationSchema = z.object({
@@ -113,10 +113,12 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
       WHERE c.item_id=? AND c.status='visible'
       ORDER BY c.created_at DESC LIMIT 50
     `).bind(item.id).all<{ id: string; user_id: string; body: string; created_at: number }>();
-    const comments = await Promise.all(result.results.map(async comment => {
-      const account = await getAccountById(c.env.DB, comment.user_id);
-      return account?.user.status === "active" ? { ...comment, display_name: account.user.display_name } : null;
-    }));
+    const accounts = await listAccountSummaries(c.env.DB, result.results.map(comment => comment.user_id));
+    const accountsById = new Map(accounts.map(account => [account.id, account]));
+    const comments = result.results.map(comment => {
+      const account = accountsById.get(comment.user_id);
+      return account?.status === "active" ? { ...comment, display_name: account.display_name } : null;
+    });
     return c.json({ comments: comments.filter(Boolean) });
   });
 
@@ -171,10 +173,12 @@ export function registerArtisanPortfolioRoutes(app: Hono<AppEnv>) {
       WHERE c.status IN ('visible','hidden')
       ORDER BY c.created_at DESC LIMIT 100
     `).all<{ id: string; item_id: string; user_id: string; body: string; status: "visible" | "hidden"; created_at: number; artisan_id: string; artisan_name: string }>();
-    const items = await Promise.all(result.results.map(async comment => {
-      const account = await getAccountById(c.env.DB, comment.user_id);
-      return account ? { ...comment, display_name: account.user.display_name } : { ...comment, display_name: "حساب غير متاح" };
-    }));
+    const accounts = await listAccountSummaries(c.env.DB, result.results.map(comment => comment.user_id));
+    const accountsById = new Map(accounts.map(account => [account.id, account]));
+    const items = result.results.map(comment => {
+      const account = accountsById.get(comment.user_id);
+      return { ...comment, display_name: account?.display_name ?? "حساب غير متاح" };
+    });
     return c.json({ items });
   });
 
