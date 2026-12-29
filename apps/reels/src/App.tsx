@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-const MuxPlayer = "mux-player" as unknown as React.ComponentType<{ "playback-id": string; "aria-label"?: string; title?: string; controls?: boolean; playsinline?: boolean; onPlay?: () => void }>;
-import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession  } from "@amal/ui";
+import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
+import ReelFeed from "./components/ReelFeed";
+import ReelLibrary from "./components/ReelLibrary";
+import type { Reel, ReelComment, LibraryReel } from "./types";
+
 
 const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
-
-type Reel = {
-  reel_id: string;
-  publisher_id: string;
-  publisher_type: string;
-  media_asset_id: string;
-  caption: string | null;
-  published_at: number;
-  like_count: number;
-  view_count: number;
-  comment_count: number;
-  playback_id?: string | null;
-};
-type Comment = { id: string; user_id: string; body: string; created_at: number };
-type LibraryReel = { id: string; caption: string | null; publication_state: string; distribution_state: string; created_at: number; is_free: number };
 
 export default function App() {
   const [session, setSession] = useState<AmalSession | null>(null);
@@ -30,7 +18,7 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const paginationCursorRef = useRef<string | null>(null);
   const viewedReels = useRef(new Set<string>());
-  const [comments, setComments] = useState<Comment[]>([]);
+  const [comments, setComments] = useState<ReelComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentsLoadFailed, setCommentsLoadFailed] = useState(false);
   const commentsRequestRef = useRef(0);
@@ -140,7 +128,7 @@ export default function App() {
     setCommentsLoadFailed(false);
     setComments([]);
     try {
-      const result = await api<{ comments: Comment[] }>(`/api/v1/reels/${id}/comments`);
+      const result = await api<{ comments: ReelComment[] }>(`/api/v1/reels/${id}/comments`);
       if (requestId === commentsRequestRef.current) setComments(result.comments);
     } catch (cause) { if (isStaleSessionRequest(cause)) return;
       if (requestId === commentsRequestRef.current) {
@@ -262,6 +250,28 @@ export default function App() {
     }
   }
 
+  function recordReelView(reelId: string): void {
+    if (!session || viewedReels.current.has(reelId)) return;
+    viewedReels.current.add(reelId);
+    void api<{ recorded: boolean }>(`/api/v1/reels/${reelId}/view`, { method: "POST" }).then(result => {
+      if (result.recorded) setFeed(items => items.map(item => item.reel_id === reelId ? { ...item, view_count: item.view_count + 1 } : item));
+    }).catch(() => viewedReels.current.delete(reelId));
+  }
+
+  async function loadMoreFeed(): Promise<void> {
+    if (!nextCursor || paginationCursorRef.current === nextCursor) return;
+    const cursor = nextCursor;
+    paginationCursorRef.current = cursor;
+    setLoadingMore(true);
+    try { await loadFeed(cursor); }
+    finally {
+      if (paginationCursorRef.current === cursor) {
+        paginationCursorRef.current = null;
+        setLoadingMore(false);
+      }
+    }
+  }
+
   const canPublish = Boolean(session?.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role)));
 
   async function uploadVideo(event: React.FormEvent) {
@@ -355,57 +365,45 @@ export default function App() {
       {error && <p className="error-banner" role="alert">{error}</p>}
 
       {tab === "feed" ? (
-        <section className="feed" aria-label="مقاطع أمال">
-          {feed.map((reel, index) => (
-            <article className="reel-card" key={reel.reel_id}>
-              <div className="reel-media">
-                <>{reel.playback_id ? <MuxPlayer playback-id={reel.playback_id} title={reel.caption?.trim() || "مقطع من مجتمع أمال"} aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"} controls playsinline onPlay={() => {
-                  if (session && !viewedReels.current.has(reel.reel_id)) {
-                    viewedReels.current.add(reel.reel_id);
-                    void api<{ recorded: boolean }>(`/api/v1/reels/${reel.reel_id}/view`, { method: "POST" }).then(result => {
-                      if (result.recorded) setFeed(items => items.map(item => item.reel_id === reel.reel_id ? { ...item, view_count: item.view_count + 1 } : item));
-                    }).catch(() => viewedReels.current.delete(reel.reel_id));
-                  }
-                }} /> : <><div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div><div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div></>}</>
-                <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
-              </div>
-              <div className="reel-info">
-                <div className="publisher"><span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span><div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div><button type="button" className="follow-button" aria-label={followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء متابعة الناشر" : "متابعة الناشر"} onClick={() => void toggleFollow(reel.publisher_type, reel.publisher_id)}>{followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}</button></div>
-                {reel.caption && <p className="caption">{reel.caption}</p>}
-                <div className="reel-actions">
-                  <button type="button" onClick={() => void like(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
-                  <button type="button" onClick={() => void openComments(reel.reel_id)} aria-expanded={active === reel.reel_id} aria-label={`التعليقات، ${reel.comment_count}`}>التعليقات <span>{reel.comment_count}</span></button>
-                  <span className="views">{reel.view_count} مشاهدة</span>
-                </div>
-                {active === reel.reel_id && (
-                  <div className="comments">
-                    {commentsLoading ? <p className="no-comments" role="status" aria-live="polite">جارٍ تحميل التعليقات…</p> :
-                      commentsLoadFailed ? <div role="alert"><p className="no-comments">تعذر تحميل التعليقات.</p><button type="button" onClick={() => void loadComments(reel.reel_id)}>إعادة المحاولة</button></div> :
-                      comments.length ? comments.map((item) => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
-                    <form onSubmit={comment}><input aria-label="اكتب تعليقاً" value={body} onChange={(event) => setBody(event.target.value)} placeholder={session ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} /><button type="submit" disabled={!body.trim() || commentsLoading || commentsLoadFailed}>نشر</button></form>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
-          {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
-          {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button type="button" onClick={() => void loadFeed()}>إعادة المحاولة</button></div>}
-          {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
-          {nextCursor && <div className="feed-more"><button type="button" disabled={loadingMore} onClick={async () => { if (paginationCursorRef.current === nextCursor) return; const cursor = nextCursor; paginationCursorRef.current = cursor; setLoadingMore(true); try { await loadFeed(cursor); } finally { if (paginationCursorRef.current === cursor) { paginationCursorRef.current = null; setLoadingMore(false); } } }}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
-        </section>
+        <ReelFeed
+          feed={feed}
+          feedLoading={feedLoading}
+          feedLoadFailed={feedLoadFailed}
+          nextCursor={nextCursor}
+          loadingMore={loadingMore}
+          active={active}
+          comments={comments}
+          commentsLoading={commentsLoading}
+          commentsLoadFailed={commentsLoadFailed}
+          likedReels={likedReels}
+          followedPublishers={followedPublishers}
+          isAuthenticated={Boolean(session)}
+          body={body}
+          onView={recordReelView}
+          onLike={id => void like(id)}
+          onToggleFollow={(type, publisherId) => void toggleFollow(type, publisherId)}
+          onOpenComments={id => void openComments(id)}
+          onRetryComments={id => void loadComments(id)}
+          onComment={comment}
+          onBodyChange={setBody}
+          onRetryFeed={() => void loadFeed()}
+          onLoadMore={() => { void loadMoreFeed(); }}
+        />
       ) : (
-        <section className="library">
-          {session && canPublish && <form className="upload-panel" onSubmit={uploadVideo}>
-            <h3>رفع فيديو جديد إلى Reels</h3>
-            <label>ملف الفيديو<input type="file" accept="video/*" required disabled={uploadBusy} onChange={event => setSelectedVideo(event.target.files?.[0] ?? null)} /></label>
-            <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => setUploadCaption(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
-            <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع والمعالجة…" : "رفع الفيديو وحفظه كمسودة"}</button>
-            {uploadStatus && <p role="status">{uploadStatus}</p>}
-          </form>}
-          {!session ? <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button type="button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">تسجيل الدخول</button></div> :
-            canPublish ? library.length ? library.map((item, index) => <article className="library-item" key={item.id ?? index}><div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div><span>{item.is_free ? "مجاني" : "مدفوع"}</span>{(item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => void submitReel(item.id)}>إرسال للمراجعة</button>}</article>) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
-              <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
-        </section>
+        <ReelLibrary
+          isAuthenticated={Boolean(session)}
+          canPublish={canPublish}
+          library={library}
+          uploadBusy={uploadBusy}
+          selectedVideo={selectedVideo}
+          uploadCaption={uploadCaption}
+          uploadStatus={uploadStatus}
+          onLogin={() => setShowLogin(true)}
+          onUpload={uploadVideo}
+          onVideoChange={setSelectedVideo}
+          onCaptionChange={setUploadCaption}
+          onSubmitReel={id => void submitReel(id)}
+        />
       )}
 
       <footer><a href={coreAppUrl}>أمال CORE</a><span>مساحة الفيديو لاكتشاف المهارات والأعمال داخل أمال</span><b>AMAL · REELS</b></footer>
