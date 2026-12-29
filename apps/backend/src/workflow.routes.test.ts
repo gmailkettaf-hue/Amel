@@ -87,6 +87,11 @@ describe("MVP workflow routes", () => {
 
     const decision = await send("/api/v1/quotes/" + quoteId + "/decision", "PATCH", { decision: "accepted" }, customerToken, ulid());
     expect(decision.status, await decision.clone().text()).toBe(204);
+    const quoteAudit = await env.DB.prepare("SELECT actor_user_id,request_id,metadata_json FROM audit_events WHERE action='quote.decision.recorded' AND target_id=?")
+      .bind(quoteId).first<{ actor_user_id: string; request_id: string; metadata_json: string }>();
+    expect(quoteAudit?.actor_user_id).toBe(customerId);
+    expect(quoteAudit?.request_id).toBeTruthy();
+    expect(JSON.parse(quoteAudit?.metadata_json ?? "{}")).toMatchObject({ decision: "accepted" });
     await consumeOutboxNotifications(env.DB, 200);
     const decisionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Quotes.Decided'").bind(artisanId).first<{ id: string }>();
     const serviceNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.Created'").bind(artisanId).first<{ id: string }>();
@@ -103,6 +108,11 @@ describe("MVP workflow routes", () => {
     const completionNotice = await env.DB.prepare("SELECT id FROM notifications WHERE user_id=? AND type='Services.StatusChanged'").bind(artisanId).first<{ id: string }>();
     expect(progressNotice).not.toBeNull();
     expect(completionNotice).not.toBeNull();
+    const serviceAudit = await env.DB.prepare("SELECT actor_user_id,request_id FROM audit_events WHERE action='service.status.changed' AND target_id=? ORDER BY created_at")
+      .bind(service!.id).all<{ actor_user_id: string; request_id: string }>();
+    expect(serviceAudit.results).toHaveLength(2);
+    expect(serviceAudit.results.map(row => row.actor_user_id).sort()).toEqual([customerId, artisanId].sort());
+    expect(serviceAudit.results.every(row => row.request_id.length > 0)).toBe(true);
 
     const review = await send("/api/v1/reviews", "POST", { serviceId: service!.id, rating: 5, comment: "Excellent work" }, customerToken);
     expect(review.status).toBe(201);
