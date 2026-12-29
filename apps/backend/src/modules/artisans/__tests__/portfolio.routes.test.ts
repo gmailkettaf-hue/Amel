@@ -120,7 +120,8 @@ describe("Artisan portfolio routes", () => {
     ]));
     const hidden = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "hide", reason: "محتوى مخالف" });
     expect(hidden.status).toBe(200);
-    expect((await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: unknown[] }).comments).toHaveLength(0);
+    const remainingAfterHide = (await (await send("/api/v1/artisans/portfolio/" + itemId + "/comments", "GET")).json() as { comments: Array<{ id: string }> }).comments;
+    expect(remainingAfterHide.map(comment => comment.id)).toEqual([secondCommentId]);
     const restored = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "restore" });
     expect(restored.status).toBe(200);
     const deleted = await send("/api/v1/admin/artisan-portfolio/comments/" + commentId, "PATCH", adminToken, { action: "delete" });
