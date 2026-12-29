@@ -35,6 +35,7 @@ export default function OrganizationWorkspace() {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [showCreateForm,setShowCreateForm]=useState(false);
 
   const [organizationName,setOrganizationName]=useState("");
   const [organizationSlug,setOrganizationSlug]=useState("");
@@ -103,7 +104,7 @@ export default function OrganizationWorkspace() {
     await perform(async()=>{
       const result=await api<{id:string}>("/api/v1/organizations",{method:"POST",body:JSON.stringify({name:organizationName.trim(),slug:organizationSlug.trim().toLowerCase()})});
       await refreshOrganizations(result.id);
-      setOrganizationName("");setOrganizationSlug("");
+      setOrganizationName("");setOrganizationSlug("");setShowCreateForm(false);
     },"تم إنشاء المؤسسة.");
   }
 
@@ -171,7 +172,7 @@ export default function OrganizationWorkspace() {
 
       {loading&&!organizations.length? <div className="org-loading" role="status">جارٍ تحميل المؤسسات…</div> : null}
 
-      {!loading&&!organizations.length?(
+      {!loading&&(!organizations.length||showCreateForm)?(
         <section className="org-empty">
           <span className="org-section-label">مساحة عمل جديدة</span>
           <h2>ابدأ بإنشاء مؤسستك</h2>
@@ -179,7 +180,7 @@ export default function OrganizationWorkspace() {
           <form className="org-form org-create-form" onSubmit={createOrganization}>
             <label>اسم المؤسسة<input required minLength={2} maxLength={120} value={organizationName} onChange={e=>setOrganizationName(e.target.value)} placeholder="مثال: مؤسسة البناء الحديث" /></label>
             <label>المعرّف المختصر<input required minLength={3} maxLength={50} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={organizationSlug} onChange={e=>setOrganizationSlug(e.target.value.toLowerCase())} placeholder="modern-builders" dir="ltr" /></label>
-            <button className="org-primary" type="submit" disabled={busy}>{busy?"جارٍ الإنشاء…":"إنشاء المؤسسة"}</button>
+            <div className="org-create-actions"><button className="org-primary" type="submit" disabled={busy}>{busy?"جارٍ الإنشاء…":"إنشاء المؤسسة"}</button>{organizations.length>0?<button className="org-secondary" type="button" onClick={()=>setShowCreateForm(false)}>إلغاء</button>:null}</div>
           </form>
         </section>
       ):null}
@@ -192,6 +193,7 @@ export default function OrganizationWorkspace() {
               {organizations.map(item=><option value={item.id} key={item.id}>{item.name} · {roleLabels[item.role]??item.role}</option>)}
             </select>
             <span className="org-status"><i /> {selected?statusLabels[selected.status]??selected.status:""}</span>
+            <button className="org-secondary org-add-organization" type="button" onClick={()=>setShowCreateForm(value=>!value)}>{showCreateForm?"إخفاء النموذج":"إنشاء مؤسسة"}</button>
           </section>
 
           {selected?(
