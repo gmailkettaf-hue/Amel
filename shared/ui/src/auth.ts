@@ -1,6 +1,6 @@
 import React from "react";
 import { API_BASE, api, authenticate, setSession, type AmalSession } from "./session";
-import { CORE_APP_URL, FACEBOOK_WEB_APP_ID, GOOGLE_WEB_CLIENT_ID, isCoreAuthHost, redirectToCoreAuth, socialEnv } from "./config";
+import { FACEBOOK_WEB_APP_ID, GOOGLE_WEB_CLIENT_ID, isCoreAuthHost, redirectToCoreAuth, socialEnv } from "./config";
 
 export class AppErrorBoundary extends React.Component<React.PropsWithChildren, { hasError: boolean }> {
   state = { hasError: false };
