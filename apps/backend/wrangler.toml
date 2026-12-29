@@ -65,29 +65,3 @@ migrations_dir = "migrations"
 
 [env.loadtest.triggers]
 crons = []
-
-# Authentication abuse controls. Each remote environment has an isolated namespace.
-# The binding is part of Workers Rate Limiting; it does not create a separate paid product.
-[[env.staging.ratelimits]]
-name = "AUTH_RATE_LIMITER"
-namespace_id = "942026122901"
-
-[env.staging.ratelimits.simple]
-limit = 25
-period = 60
-
-[[env.production.ratelimits]]
-name = "AUTH_RATE_LIMITER"
-namespace_id = "942026122902"
-
-[env.production.ratelimits.simple]
-limit = 25
-period = 60
-
-[[env.loadtest.ratelimits]]
-name = "AUTH_RATE_LIMITER"
-namespace_id = "942026122903"
-
-[env.loadtest.ratelimits.simple]
-limit = 25
-period = 60
