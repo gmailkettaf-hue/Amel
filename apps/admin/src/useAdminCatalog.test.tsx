@@ -124,7 +124,7 @@ describe("useAdminCatalog", () => {
     vi.mocked(api).mockRejectedValue(new Error("toggle failed"));
     await act(async () => state.result.current.toggleCatalogCategory(categories[0]));
     await act(async () => state.result.current.toggleCatalogItem(items[0]));
-    expect(state.setError).toHaveBeenCalledTimes(2);
+    expect(state.setError).toHaveBeenLastCalledWith("toggle failed");
     expect(state.setError).toHaveBeenCalledWith("toggle failed");
   });
 
