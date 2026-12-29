@@ -84,6 +84,14 @@ describe("Firebase Authentication bridge", () => {
     });
   }
 
+  it("fails closed when FIREBASE_PROJECT_ID is missing", async () => {
+    const { FIREBASE_PROJECT_ID: _ignored, ...rest } = workerEnv;
+    await expect(new FirebaseAuthService(env.DB, { ...rest, FIREBASE_PROJECT_ID: "  " }).createAmalSession("not-a-token", meta))
+      .rejects.toThrow("FIREBASE_PROJECT_ID is not configured");
+    await expect(new FirebaseAuthService(env.DB, rest).createAmalSession("not-a-token", meta))
+      .rejects.toThrow("FIREBASE_PROJECT_ID is not configured");
+  });
+
   it("creates a customer-only Amal account and a D1 session for a verified Firebase identity", async () => {
     const { token, claims } = await createSignedToken(pair);
     const fetchMock = mockFirebaseAccount({
@@ -93,6 +101,11 @@ describe("Firebase Authentication bridge", () => {
       const session = await new FirebaseAuthService(env.DB, workerEnv).createAmalSession(token, meta);
       expect(session.accessToken).toBeTruthy();
       expect(session.user.roles).toEqual(["customer"]);
+      const payload = session.accessToken.split(".")[1];
+      const padded = payload.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - payload.length % 4) % 4);
+      const sid = JSON.parse(atob(padded)).sid as string;
+      const stored = await env.DB.prepare("SELECT id FROM sessions WHERE user_id = ?").bind(session.user.id).first<{ id: string }>();
+      expect(stored?.id).toBe(sid);
       const user = await env.DB.prepare(
         "SELECT firebase_uid, email, status FROM users WHERE id = ?",
       ).bind(session.user.id).first<{ firebase_uid: string; email: string; status: string }>();
