@@ -120,6 +120,27 @@ describe("Organization tenancy routes", () => {
     expect(invalidTransition.status).toBe(409);
   }, 20_000);
 
+  it("validates and audits organization member removal", async () => {
+    const owner = await createActor("Removal owner");
+    const member = await createActor("Removal member");
+    const created = await request("/api/v1/organizations","POST",owner.token,{
+      name:"Member removal organization",slug:`remove-${owner.id.toLowerCase()}`,
+    });
+    expect(created.status).toBe(201);
+    const organization = await created.json() as {id:string};
+    const added = await request(`/api/v1/organizations/${organization.id}/members`,"POST",owner.token,{
+      email:`${member.id}@example.invalid`,role:"member",
+    });
+    expect(added.status).toBe(201);
+    const removed = await request(`/api/v1/organizations/${organization.id}/members/${member.id}`,"DELETE",owner.token);
+    expect(removed.status).toBe(204);
+    const denied = await request(`/api/v1/organizations/${organization.id}/context`,"GET",member.token);
+    expect(denied.status).toBe(404);
+    const audit = await request(`/api/v1/organizations/${organization.id}/audit/verify`,"GET",owner.token);
+    expect(audit.status).toBe(200);
+    expect(await audit.json()).toMatchObject({valid:true,checked:3,reason:null});
+  }, 20_000);
+
   it("does not let a regular member assign organization administrator privileges", async () => {
     const owner = await createActor("Permission owner");
     const member = await createActor("Permission member");
