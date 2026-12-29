@@ -10,6 +10,7 @@ import { accountsAuth, getAccountById, getAccountMetrics, listAccountsForAdmin, 
 import { getAdvertisingMetrics } from "../advertising";
 import { getReelsMetrics } from "../reels";
 import type { AppEnv } from "../../types";
+import { prepareAuditEvent } from "../../audit";
 
 const accountRolesSchema = z.object({
  roles: z.array(z.enum(["customer","artisan","admin"])).min(1).max(3).refine(values => new Set(values).size === values.length, "Duplicate roles are not allowed"),
@@ -68,6 +69,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
    prepareOutboxReplay(c.env.DB,event,now),
    c.env.DB.prepare("DELETE FROM _outbox_dlq WHERE id=? AND changes()=1").bind(id),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'outbox.replayed','outbox_event',?,NULL,? WHERE changes()=1").bind(ulid(),adminId,id,now),
+   prepareAuditEvent(c.env.DB,{actorUserId:adminId,action:"admin.outbox.replayed",targetType:"outbox_event",targetId:id,requestId:c.get("requestId"),metadata:{},createdAt:now,onlyIfPreviousChanged:true}),
   ]);
   if(results[0]?.meta.changes!==1)throw new ConflictError("Dead-letter event cannot be replayed or has already changed");
   return c.json({id,status:"pending"});
@@ -89,6 +91,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const statements=[
    ...prepareAdminRoleChange(c.env.DB,{userId:id,roles:input.roles,adminId,now}),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'account.roles.updated','user',?,?,? WHERE changes()=1").bind(ulid(),adminId,id,input.reason??null,now),
+   prepareAuditEvent(c.env.DB,{actorUserId:adminId,action:"account.roles.updated",targetType:"user",targetId:id,requestId:c.get("requestId"),metadata:{previousRoles:current,nextRoles:input.roles,reason:input.reason??null},createdAt:now,onlyIfPreviousChanged:true}),
   ];
   const results=await executeAdminBatch(c.env.DB,statements);
   if(results[0]?.meta.changes!==1)throw new ConflictError("Account roles changed concurrently; reload and try again");
@@ -107,12 +110,13 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   const results=await executeAdminBatch(c.env.DB,[
    ...prepareAdminStatusChange(c.env.DB,{userId:id,expectedStatus:account.user.status as "active"|"suspended",nextStatus:input.status,adminId,now}),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,?, 'user',?,?,? WHERE changes()=1").bind(ulid(),adminId,"account.status."+input.status,id,input.reason??null,now),
+   prepareAuditEvent(c.env.DB,{actorUserId:adminId,action:"account.status.changed",targetType:"user",targetId:id,requestId:c.get("requestId"),metadata:{previousStatus:account.user.status,nextStatus:input.status,reason:input.reason??null},createdAt:now,onlyIfPreviousChanged:true}),
   ]);
   if(results[0]?.meta.changes!==1)throw new ConflictError("Account status changed concurrently; reload and try again");
   return c.json({id,status:input.status,changed:true});
  });
 
- app.post(base,auth,role,permission,validateInput(moderationCreateSchema),async c=>{const v=c.get("validatedInput") as ModerationCreate,id=ulid(),now=Date.now(),userId=c.get("auth").userId;await executeAdminBatch(c.env.DB,[c.env.DB.prepare("INSERT INTO moderation_queue(id,target_type,target_id,reporter_id,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,v.targetType,v.targetId,userId,v.reason,now,now),c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,?,?,?,?)").bind(ulid(),userId,"moderation.report",v.targetType,v.targetId,v.reason,now),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"ModerationCase",eventType:"Admin.ModerationReported",schemaVersion:1,partitionKey:id,payload:{caseId:id,reporterId:userId},createdAt:now})]);return c.json({id,status:"pending"},201);});
+ app.post(base,auth,role,permission,validateInput(moderationCreateSchema),async c=>{const v=c.get("validatedInput") as ModerationCreate,id=ulid(),now=Date.now(),userId=c.get("auth").userId;await executeAdminBatch(c.env.DB,[c.env.DB.prepare("INSERT INTO moderation_queue(id,target_type,target_id,reporter_id,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,v.targetType,v.targetId,userId,v.reason,now,now),c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,?,?,?,?)").bind(ulid(),userId,"moderation.report",v.targetType,v.targetId,v.reason,now),prepareAuditEvent(c.env.DB,{actorUserId:userId,action:"moderation.reported",targetType:v.targetType,targetId:v.targetId,requestId:c.get("requestId"),metadata:{caseId:id,reason:v.reason},createdAt:now,onlyIfPreviousChanged:true}),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"ModerationCase",eventType:"Admin.ModerationReported",schemaVersion:1,partitionKey:id,payload:{caseId:id,reporterId:userId},createdAt:now})]);return c.json({id,status:"pending"},201);});
  app.get(base,auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{const x=await c.env.DB.prepare("SELECT * FROM moderation_queue ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,created_at DESC LIMIT 100").all();return c.json({cases:x.results});});
  app.patch(base+"/:id",auth,role,permission,validateInput(moderationDecisionSchema),async c=>{
   const id=requireUlidParam(c, "id");
@@ -127,6 +131,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
       .bind(v.status,userId,now,id,current.status),
     c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,?,?,?,?,? WHERE changes()=1")
       .bind(ulid(),userId,"moderation."+v.status,current.target_type,current.target_id,v.reason??null,now),
+    prepareAuditEvent(c.env.DB,{actorUserId:userId,action:"moderation.status.changed",targetType:current.target_type,targetId:current.target_id,requestId:c.get("requestId"),metadata:{caseId:id,previousStatus:current.status,nextStatus:v.status,reason:v.reason??null},createdAt:now,onlyIfPreviousChanged:true}),
     ...publishOutboxIfChanged(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"ModerationCase",eventType:"Admin.ModerationUpdated",schemaVersion:1,partitionKey:id,payload:{caseId:id,status:v.status,adminId:userId},createdAt:now}),
   ]);
   if(results[0]?.meta.changes!==1)throw new ConflictError("Moderation case changed concurrently; reload and try again");
