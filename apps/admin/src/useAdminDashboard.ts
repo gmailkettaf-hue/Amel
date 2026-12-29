@@ -58,7 +58,7 @@ async function signOut(){
  await logout();
  setSession(null);setCases([]);setNotifications([]);setArtisanReviewQueue([]);setPendingReels([]);setReelReports([]);setPortfolioComments([]);
  setPublicationAudit([]);setPendingCampaigns([]);setManagedCampaigns([]);setUsers([]);setDeadLetters([]);setOutboxSummary(null);
- catalog.clearCatalogState();setAuditLog([]);setMetrics(null);setQuery("");setCategoryNameAr("");setCategoryNameFr("");setCategorySlug("");setItemCategoryId("");setItemNameAr("");setItemNameFr("");setItemSlug("");setError("");setNotice("");
+ catalog.clearCatalogState();setAuditLog([]);setMetrics(null);setQuery("");setError("");setNotice("");
 }
 async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
 async function createAdminArtisan(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await api("/api/v1/admin/artisans",{method:"POST",body:JSON.stringify({displayName:newArtisanName,bio:newArtisanBio||null,commune:newArtisanCommune,addressText:newArtisanAddress.trim()||null,yearsExperience:Number(newArtisanYears),...(newArtisanCategory&&newArtisanService.trim()?{initialOffering:{categoryId:newArtisanCategory,title:newArtisanService,description:newArtisanDescription||null,priceType:"quote"}}:{})})});setNewArtisanName("");setNewArtisanBio("");setNewArtisanCommune("");setNewArtisanAddress("");setNewArtisanYears("0");setNewArtisanService("");setNewArtisanDescription("");setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");await load();}catch(e){if(isStaleSessionRequest(e))return;setError(e instanceof Error?e.message:"تعذرت إضافة الحرفي");}finally{setBusy(false);}}
@@ -124,8 +124,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     users,
     deadLetters,
     outboxSummary,
-    catalogCategories,
-    catalogItems,
     auditLog,
     metrics,
     newArtisanName,
@@ -136,13 +134,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     newArtisanCategory,
     newArtisanService,
     newArtisanDescription,
-    categoryNameAr,
-    categoryNameFr,
-    categorySlug,
-    itemCategoryId,
-    itemNameAr,
-    itemNameFr,
-    itemSlug,
     filter,
     query,
     error,
@@ -158,13 +149,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     setNewArtisanCategory,
     setNewArtisanService,
     setNewArtisanDescription,
-    setCategoryNameAr,
-    setCategoryNameFr,
-    setCategorySlug,
-    setItemCategoryId,
-    setItemNameAr,
-    setItemNameFr,
-    setItemSlug,
     setFilter,
     setQuery,
     loadRequestRef,
@@ -185,10 +169,6 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     setUserStatus,
     setUserRoles,
     replayDeadLetter,
-    createCategory,
-    toggleCatalogCategory,
-    toggleCatalogItem,
-    createCatalogItem,
     decide,
     go,
     vc,
