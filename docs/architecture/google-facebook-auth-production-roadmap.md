@@ -3,6 +3,9 @@
 **Implementation status:** The Google/Facebook authentication implementation from PR #40 is merged into `main`. PR #41 was merged with the follow-up fixes for nullable phone, non-destructive social identity migration, and verified owner linking.
 
 ## Product contract
+- Firebase Email/Password is also approved for public registration and sign-in; email verification is mandatory before an Amal session, and password recovery uses Firebase email. See [ADR-013](../decisions/ADR-013-firebase-email-password-auth.md).
+- Google sign-in remains available. Facebook is not operational until Meta credentials and a live journey are validated.
+
 - Google and Facebook are the public registration methods.
 - Email/password sign-in is available only to active accounts with an already provisioned password credential; no public password-registration or reset flow is introduced.
 - Phone is optional; social signup does not require phone OTP or SMS.
