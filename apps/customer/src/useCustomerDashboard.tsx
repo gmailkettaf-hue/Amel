@@ -23,7 +23,7 @@ export function useCustomerDashboard() {
  const profile=useCustomerProfile({setBusy,setError,setNotice});
  const searchState=useCustomerSearch({setBusy,setError});
  const favorites=useCustomerFavorites({setBusy,setError});
- const serviceActions=useCustomerServiceActions({categoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setRequests,setBusy,setError,setNotice,setView,loadRequests});
+ const serviceActions=useCustomerServiceActions({categoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setBusy,setError,setNotice,setView,loadRequests});
  useEffect(()=>{
   let active=true;
   void restoreSession().then(async restored=>{
