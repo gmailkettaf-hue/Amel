@@ -88,6 +88,17 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     });
 
 
+  app.get(base+"/:organizationId/oidc/providers", accountsAuth.requireAuth(),
+    accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
+    accountsAuth.requirePermission("organizations:access"),
+    validateInput(z.object({}).strict(),"none"), requireOrganizationMembership, async c => {
+      const organizationId = requireUlidParam(c,"organizationId");
+      const rows = await c.env.DB.prepare(`SELECT id,issuer,client_id,scopes,enabled,created_at,updated_at
+        FROM organization_oidc_providers WHERE organization_id=? ORDER BY created_at`)
+        .bind(organizationId).all();
+      return c.json({items:rows.results});
+    });
+
   app.post(base+"/:organizationId/oidc/providers", accountsAuth.requireAuth(),
     accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
     accountsAuth.requirePermission("organizations:access"),
@@ -109,11 +120,16 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         (id,organization_id,issuer,client_id,redirect_uri,scopes,enabled,created_by,created_at,updated_at,client_secret_ciphertext)
         VALUES(?,?,?,?,?,'openid email profile',0,?,?,?,?)`)
         .bind(id,organizationId,issuer,input.clientId,callback.toString(),c.get("auth").userId,now,now,encryptedSecret).run();
-      await appendOrganizationAuditEvent(c.env.DB,{
-        organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.created",
-        targetType:"oidc_provider",targetId:id,requestId:c.req.header("CF-Ray") ?? null,
-        payload:{issuer,clientId:input.clientId,enabled:false},
-      });
+      try {
+        await appendOrganizationAuditEvent(c.env.DB,{
+          organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.created",
+          targetType:"oidc_provider",targetId:id,requestId:c.req.header("CF-Ray") ?? null,
+          payload:{issuer,clientId:input.clientId,enabled:false},
+        });
+      } catch (error) {
+        await c.env.DB.prepare("DELETE FROM organization_oidc_providers WHERE id=?").bind(id).run();
+        throw error;
+      }
       return c.json({id,issuer,clientId:input.clientId,enabled:false},201);
     });
 
@@ -134,11 +150,17 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       }
       await c.env.DB.prepare("UPDATE organization_oidc_providers SET enabled=?,updated_at=? WHERE id=? AND organization_id=?")
         .bind(enabled?1:0,Date.now(),providerId,organizationId).run();
-      await appendOrganizationAuditEvent(c.env.DB,{
-        organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.status_changed",
-        targetType:"oidc_provider",targetId:providerId,requestId:c.req.header("CF-Ray") ?? null,
-        payload:{before:provider.enabled===1,after:enabled},
-      });
+      try {
+        await appendOrganizationAuditEvent(c.env.DB,{
+          organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.status_changed",
+          targetType:"oidc_provider",targetId:providerId,requestId:c.req.header("CF-Ray") ?? null,
+          payload:{before:provider.enabled===1,after:enabled},
+        });
+      } catch (error) {
+        await c.env.DB.prepare("UPDATE organization_oidc_providers SET enabled=?,updated_at=? WHERE id=? AND organization_id=?")
+          .bind(provider.enabled,Date.now(),providerId,organizationId).run();
+        throw error;
+      }
       return c.json({id:providerId,enabled});
     });
 
