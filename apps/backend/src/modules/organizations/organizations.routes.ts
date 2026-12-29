@@ -32,11 +32,17 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         }
         throw error;
       }
-      await appendOrganizationAuditEvent(c.env.DB, {
-        organizationId:id, actorUserId:actor, action:"organization.created",
-        targetType:"organization", targetId:id, requestId:c.req.header("CF-Ray") ?? null,
-        payload:{ name:input.name, slug:input.slug },
-      });
+      try {
+        await appendOrganizationAuditEvent(c.env.DB, {
+          organizationId:id, actorUserId:actor, action:"organization.created",
+          targetType:"organization", targetId:id, requestId:c.req.header("CF-Ray") ?? null,
+          payload:{ name:input.name, slug:input.slug },
+        });
+      } catch (error) {
+        // Do not leave a newly-created tenant without its mandatory creation audit event.
+        await c.env.DB.prepare("DELETE FROM organizations WHERE id=?").bind(id).run();
+        throw error;
+      }
       return c.json({ id, name:input.name, slug:input.slug, role:"owner" },201);
     });
 
