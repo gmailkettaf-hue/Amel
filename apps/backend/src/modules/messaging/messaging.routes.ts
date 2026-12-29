@@ -1,4 +1,5 @@
 import { executeMessagingBatch } from "./services/transaction.service";
+import { findIdempotencyReplay, idempotencyInsertIfChanged, readIdempotencyKey } from "../../idempotency";
 import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
@@ -109,12 +110,17 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const peer = conversation.customer_id === userId ? conversation.artisan_id : conversation.customer_id;
     const body = (c.get("validatedInput") as MessageCreate).body ?? "";
+    const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
+    const payload = { conversationId: id, body };
+    const replay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "messaging.send:" + id, payload });
+    if (replay) return c.json(JSON.parse(replay.response), replay.statusCode as 201);
     const messageId = ulid();
     const now = Date.now();
     const results = await executeMessagingBatch(c.env.DB,[
       c.env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user_blocks WHERE (blocker_user_id=? AND blocked_user_id=?) OR (blocker_user_id=? AND blocked_user_id=?))").bind(messageId, id, userId, body, now, userId, peer, peer, userId),
       c.env.DB.prepare("UPDATE conversations SET last_message_at=? WHERE id=? AND changes()=1").bind(now, id),
       ...publishOutboxIfChanged(c.env.DB, { id: ulid(), aggregateId: id, aggregateType: "Conversation", eventType: "Messaging.MessageSent", schemaVersion: 1, partitionKey: peer, payload: { messageId, conversationId: id, senderId: userId, recipientId: peer }, createdAt: now }),
+      idempotencyInsertIfChanged(c.env.DB, { key, userId, module: "messaging.send:" + id, payload, response: { id: messageId }, statusCode: 201, now }),
     ]);
     if (results[0].meta.changes !== 1) return c.json({ status: 403, title: "Messaging unavailable" }, 403);
     return c.json({ id: messageId }, 201);
