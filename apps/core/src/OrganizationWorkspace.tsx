@@ -1,162 +1,20 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { api } from "@amal/ui";
-
-type Organization = { id:string; name:string; slug:string; status:string; role:string };
-type Member = { user_id:string; display_name:string; role:string; status:string; created_at:number };
-type WorkOrder = { id:string; reference:string; title:string; description:string; status:string; priority:string; due_at:number|null; created_at:number };
-type Invoice = { id:string; invoice_number:string; status:string; currency:"DZD"|"EUR"|"USD"; subtotal_minor:number; tax_minor:number; total_minor:number; due_at:number|null; issued_at:number|null; created_at:number };
-
-type Tab = "overview" | "members" | "work-orders" | "invoices";
+import { useOrganizationWorkspace, formatOrganizationMoney } from "./useOrganizationWorkspace";
 
 const roleLabels:Record<string,string>={owner:"مالك المؤسسة",admin:"مدير",manager:"مسير",member:"عضو",auditor:"مدقق"};
 const statusLabels:Record<string,string>={active:"نشط",suspended:"موقوف",open:"مفتوح",in_progress:"قيد التنفيذ",completed:"مكتمل",cancelled:"ملغى",draft:"مسودة",issued:"صادرة",void:"ملغاة"};
 const priorityLabels:Record<string,string>={low:"منخفضة",normal:"عادية",high:"مرتفعة",urgent:"عاجلة"};
 
-function errorMessage(error:unknown):string {
-  return error instanceof Error ? error.message : "تعذر إتمام العملية. حاول مجدداً.";
-}
-
-function money(amountMinor:number,currency:string):string {
-  try {
-    return new Intl.NumberFormat("ar-DZ",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(amountMinor/100);
-  } catch {
-    return `${(amountMinor/100).toFixed(2)} ${currency}`;
-  }
-}
-
 export default function OrganizationWorkspace() {
-  const [organizations,setOrganizations]=useState<Organization[]>([]);
-  const [selectedId,setSelectedId]=useState("");
-  const [members,setMembers]=useState<Member[]>([]);
-  const [workOrders,setWorkOrders]=useState<WorkOrder[]>([]);
-  const [invoices,setInvoices]=useState<Invoice[]>([]);
-  const [tab,setTab]=useState<Tab>("overview");
-  const [loading,setLoading]=useState(true);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const [notice,setNotice]=useState("");
-  const [showCreateForm,setShowCreateForm]=useState(false);
+  const {
+    organizations,selectedId,setSelectedId,members,workOrders,invoices,tab,setTab,loading,busy,error,notice,
+    showCreateForm,setShowCreateForm,organizationName,setOrganizationName,organizationSlug,setOrganizationSlug,
+    memberEmail,setMemberEmail,memberRole,setMemberRole,workTitle,setWorkTitle,workDescription,setWorkDescription,
+    workPriority,setWorkPriority,invoiceDescription,setInvoiceDescription,invoiceAmount,setInvoiceAmount,
+    invoiceCurrency,setInvoiceCurrency,selected,createOrganization,addMember,createWorkOrder,createInvoice,
+    updateWorkOrderStatus,updateInvoiceStatus,
+  } = useOrganizationWorkspace();
+  const money = formatOrganizationMoney;
 
-  const [organizationName,setOrganizationName]=useState("");
-  const [organizationSlug,setOrganizationSlug]=useState("");
-  const [memberEmail,setMemberEmail]=useState("");
-  const [memberRole,setMemberRole]=useState("member");
-  const [workTitle,setWorkTitle]=useState("");
-  const [workDescription,setWorkDescription]=useState("");
-  const [workPriority,setWorkPriority]=useState("normal");
-  const [invoiceDescription,setInvoiceDescription]=useState("");
-  const [invoiceAmount,setInvoiceAmount]=useState("");
-  const [invoiceCurrency,setInvoiceCurrency]=useState<"DZD"|"EUR"|"USD">("DZD");
-
-  const selected=useMemo(()=>organizations.find(item=>item.id===selectedId)??null,[organizations,selectedId]);
-
-  const refreshOrganizations=useCallback(async (preferredId?:string) => {
-    const result=await api<{items:Organization[]}>("/api/v1/organizations");
-    const items=result.items??[];
-    setOrganizations(items);
-    setSelectedId(current=>{
-      if(preferredId&&items.some(item=>item.id===preferredId))return preferredId;
-      if(current&&items.some(item=>item.id===current))return current;
-      return items[0]?.id??"";
-    });
-    return items;
-  },[]);
-
-  const refreshWorkspace=useCallback(async (organizationId:string) => {
-    const base=`/api/v1/organizations/${encodeURIComponent(organizationId)}`;
-    const [memberResult,workResult,invoiceResult]=await Promise.all([
-      api<{items:Member[]}>(`${base}/members`),
-      api<{items:WorkOrder[]}>(`${base}/work-orders`),
-      api<{items:Invoice[]}>(`${base}/invoices`),
-    ]);
-    setMembers(memberResult.items??[]);
-    setWorkOrders(workResult.items??[]);
-    setInvoices(invoiceResult.items??[]);
-  },[]);
-
-  useEffect(()=>{
-    let active=true;
-    setLoading(true);
-    void refreshOrganizations().catch(cause=>{if(active)setError(errorMessage(cause));})
-      .finally(()=>{if(active)setLoading(false);});
-    return()=>{active=false;};
-  },[refreshOrganizations]);
-
-  useEffect(()=>{
-    if(!selectedId){setMembers([]);setWorkOrders([]);setInvoices([]);return;}
-    let active=true;
-    setLoading(true);
-    setError("");
-    void refreshWorkspace(selectedId).catch(cause=>{if(active)setError(errorMessage(cause));})
-      .finally(()=>{if(active)setLoading(false);});
-    return()=>{active=false;};
-  },[selectedId,refreshWorkspace]);
-
-  async function perform(action:()=>Promise<void>,successMessage:string) {
-    setBusy(true);setError("");setNotice("");
-    try { await action();setNotice(successMessage); }
-    catch(cause) { setError(errorMessage(cause)); }
-    finally { setBusy(false); }
-  }
-
-  async function createOrganization(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await perform(async()=>{
-      const result=await api<{id:string}>("/api/v1/organizations",{method:"POST",body:JSON.stringify({name:organizationName.trim(),slug:organizationSlug.trim().toLowerCase()})});
-      await refreshOrganizations(result.id);
-      setOrganizationName("");setOrganizationSlug("");setShowCreateForm(false);
-    },"تم إنشاء المؤسسة.");
-  }
-
-  async function addMember(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if(!selected)return;
-    await perform(async()=>{
-      await api(`/api/v1/organizations/${selected.id}/members`,{method:"POST",body:JSON.stringify({email:memberEmail.trim(),role:memberRole})});
-      await refreshWorkspace(selected.id);setMemberEmail("");setMemberRole("member");
-    },"تمت إضافة العضو.");
-  }
-
-  async function createWorkOrder(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if(!selected)return;
-    await perform(async()=>{
-      await api(`/api/v1/organizations/${selected.id}/work-orders`,{method:"POST",body:JSON.stringify({title:workTitle.trim(),description:workDescription.trim(),priority:workPriority})});
-      await refreshWorkspace(selected.id);setWorkTitle("");setWorkDescription("");setWorkPriority("normal");
-    },"تم إنشاء أمر العمل.");
-  }
-
-  async function createInvoice(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if(!selected)return;
-    const amount=Number(invoiceAmount);
-    if(!Number.isFinite(amount)||amount<=0){setError("أدخل مبلغاً صحيحاً أكبر من صفر.");return;}
-    await perform(async()=>{
-      await api(`/api/v1/organizations/${selected.id}/invoices`,{method:"POST",body:JSON.stringify({
-        currency:invoiceCurrency,taxBasisPoints:0,
-        lines:[{description:invoiceDescription.trim(),quantityMilli:1000,unitPriceMinor:Math.round(amount*100)}],
-      })});
-      await refreshWorkspace(selected.id);setInvoiceDescription("");setInvoiceAmount("");
-    },"تم إنشاء مسودة الفاتورة.");
-  }
-
-  async function updateWorkOrderStatus(order:WorkOrder,status:string) {
-    if(!selected)return;
-    await perform(async()=>{
-      await api(`/api/v1/organizations/${selected.id}/work-orders/${order.id}`,{method:"PATCH",body:JSON.stringify({status})});
-      await refreshWorkspace(selected.id);
-    },"تم تحديث حالة أمر العمل.");
-  }
-
-  async function updateInvoiceStatus(invoice:Invoice,status:"issued"|"void") {
-    if(!selected)return;
-    await perform(async()=>{
-      await api(`/api/v1/organizations/${selected.id}/invoices/${invoice.id}/status`,{method:"PATCH",body:JSON.stringify({status})});
-      await refreshWorkspace(selected.id);
-    },status==="issued"?"تم إصدار الفاتورة.":"تم إلغاء الفاتورة.");
-  }
-
-  return (
     <main className="org-workspace" dir="rtl">
       <header className="org-header">
         <div>
