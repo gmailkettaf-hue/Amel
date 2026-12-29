@@ -46,7 +46,7 @@ async function jsonRequest(path: string, body: unknown, token?: string, idempote
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      ...(idempotencyKey || path === "/api/v1/requests" ? { "Idempotency-Key": idempotencyKey ?? ulid() } : {}),
     },
     body: JSON.stringify(body),
   }, workerEnv);
@@ -208,6 +208,55 @@ describe("Quote decision transaction", () => {
       "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Services.StatusChanged'",
     ).bind(serviceId).first<{ total: number }>();
     expect(completedEvents?.total).toBe(2);
+  }, 30_000);
+
+  it("replays concurrent request creation with the same idempotency key exactly once", async () => {
+    const customer = await createSocialSession("customer");
+    const payload = {
+      categoryId: "01ARZ3NDEKTSV4RRFFQ69G5F01",
+      itemId: "01ARZ3NDEKTSV4RRFFQ69G5G01",
+      title: "Concurrent request idempotency test",
+      description: "Two identical submissions must create one service request.",
+      commune: "El Eulma",
+    };
+    const key = ulid();
+    const submissions = await Promise.all([
+      jsonRequest("/api/v1/requests", payload, customer.accessToken, key),
+      jsonRequest("/api/v1/requests", payload, customer.accessToken, key),
+    ]);
+    expect(submissions.map(response => response.status)).toEqual([201, 201]);
+    const bodies = await Promise.all(submissions.map(response => response.json() as Promise<{ id: string; status: string }>));
+    expect(bodies[0]).toEqual(bodies[1]);
+    expect(bodies[0].status).toBe("open");
+
+    const persisted = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM service_requests WHERE customer_id=? AND title=?",
+    ).bind(customer.user.id, payload.title).first<{ total: number }>();
+    expect(persisted?.total).toBe(1);
+    const idempotency = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _idempotency WHERE key=?",
+    ).bind(customer.user.id + ":" + key).first<{ total: number }>();
+    expect(idempotency?.total).toBe(1);
+    const events = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM _outbox WHERE aggregate_id=? AND event_type='Requests.Created'",
+    ).bind(bodies[0].id).first<{ total: number }>();
+    expect(events?.total).toBe(1);
+
+    const mismatchedReplay = await jsonRequest("/api/v1/requests", {
+      ...payload,
+      title: "Different payload",
+    }, customer.accessToken, key);
+    expect(mismatchedReplay.status).toBe(409);
+
+    const missingKey = await app.request("/api/v1/requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${customer.accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    }, workerEnv);
+    expect(missingKey.status).toBe(409);
   }, 30_000);
 
   it("replays concurrent quote submissions with the same idempotency key exactly once", async () => {
