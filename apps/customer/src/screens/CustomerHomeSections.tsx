@@ -3,7 +3,7 @@ import type { CustomerDashboardState } from "../useCustomerDashboard";
 type Props = { dashboard: CustomerDashboardState; coreAppUrl: string };
 
 export default function CustomerHomeSections({ dashboard, coreAppUrl }: Props) {
-  const { session, view, requests, quotes, services, reviews, reviewRatings, reviewComments, commune, busy, requestsLoading, notice, setReviewRatings, setReviewComments, loadRequests, startConversation, completeService, submitReview, decide, go, isCustomer } = dashboard;
+  const { session, view, requests, quotes, services, reviews, reviewRatings, reviewComments, busy, requestsLoading, setReviewRatings, setReviewComments, loadRequests, startConversation, completeService, submitReview, decide, go, isCustomer } = dashboard;
   return (
   <div className={view==="home"?"app-view":"app-view-hidden"}><>
    <section className="customer-hero" aria-labelledby="customer-hero-title">

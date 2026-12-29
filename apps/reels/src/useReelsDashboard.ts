@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
 import type { Reel, ReelComment, LibraryReel } from "./types";
 
 /** Owns Reels feed, engagement, comments, upload and library state. */
