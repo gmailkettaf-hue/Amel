@@ -55,6 +55,24 @@ describe("organization audit chain", () => {
       .bind(ulid(),organizationId,userId,Date.now()).run()).rejects.toThrow(/sequence conflict/i);
   });
 
+
+  it("serializes concurrent appends without gaps or duplicate sequence numbers", async () => {
+    const { userId, organizationId } = await seedOrganization();
+    const events = await Promise.all(Array.from({ length: 12 }, (_, index) =>
+      appendOrganizationAuditEvent(env.DB, {
+        organizationId, actorUserId:userId, action:"concurrency.test",
+        targetType:"test", targetId:String(index), payload:{ index },
+      }),
+    ));
+    expect(new Set(events.map(event => event.sequence)).size).toBe(12);
+    expect(events.map(event => event.sequence).sort((a,b)=>a-b)).toEqual(
+      Array.from({length:12},(_,index)=>index+1),
+    );
+    expect(await verifyOrganizationAuditChain(env.DB,organizationId)).toEqual({
+      valid:true, checked:12, reason:null,
+    });
+  });
+
   it("keeps organization memberships isolated by organization id", async () => {
     const first = await seedOrganization();
     const second = await seedOrganization();
