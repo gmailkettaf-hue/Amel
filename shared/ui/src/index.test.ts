@@ -27,6 +27,7 @@ function mockStorage() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   clearSession();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -62,6 +63,40 @@ describe("shared API client", () => {
     expect(snapshots[2]?.headers.get("X-Request-Id")).toBe(snapshots[0]?.headers.get("X-Request-Id"));
     expect(snapshots[0]?.headers.get("Authorization")).toBe("Bearer old-access-token");
     expect(snapshots[2]?.headers.get("Authorization")).toBe("Bearer new-access-token");
+  });
+
+  it("times out a stalled API request with clear retry guidance", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("localStorage", mockStorage());
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories");
+    const assertion = expect(pending).rejects.toThrow("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
+    await vi.advanceTimersByTimeAsync(20_000);
+    await assertion;
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("preserves an explicit caller abort signal", async () => {
+    const storage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    vi.stubGlobal("localStorage", storage);
+    const controller = new AbortController();
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories", { signal: controller.signal });
+    const assertion = expect(pending).rejects.toThrow("Aborted");
+    controller.abort();
+    await assertion;
   });
 
   it("gives explicit retry guidance for a rate-limited API response", async () => {

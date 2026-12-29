@@ -17,6 +17,54 @@ const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
 const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
 const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
 const API_BASE = configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
+
+const API_REQUEST_TIMEOUT_MS = 20_000;
+
+class ApiRequestTimeoutError extends Error {
+  constructor() {
+    super("API request timed out");
+    this.name = "ApiRequestTimeoutError";
+  }
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const callerSignal = init.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, API_REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) throw new ApiRequestTimeoutError();
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetchWithTimeout(input, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    if (error instanceof ApiRequestTimeoutError) {
+      throw new Error("انتهت مهلة الاتصال بالخادم. احتفظ بمدخلاتك وأعد المحاولة.");
+    }
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    throw new Error(offline
+      ? "الاتصال بالإنترنت غير متاح. تحقق من الشبكة ثم أعد المحاولة."
+      : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
+  }
+}
 export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
 export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
 export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared")); }
@@ -33,7 +81,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
       const returnHash = fragment.get("returnHash") ?? "";
       const query = params.toString();
       window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${returnHash}`);
-      const response = await fetch(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
+      const response = await fetchApiResponse(`${API_BASE}/api/v1/accounts/handoff/exchange`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() },
         body: JSON.stringify({ code: handoffCode }),
@@ -58,9 +106,12 @@ export async function restoreSession(): Promise<AmalSession | null> {
   if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
-    const request = fetch(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
-      .catch(() => {
-        throw new Error("تعذر الاتصال بخدمة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة.");
+    const request = fetchApiResponse(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
+      .catch(error => {
+        const timedOut = error instanceof Error && error.message.includes("انتهت مهلة الاتصال بالخادم");
+        throw new Error(timedOut
+          ? "انتهت مهلة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة."
+          : "تعذر الاتصال بخدمة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة.");
       })
       .then(async response => {
         if (!response.ok) {
@@ -116,21 +167,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  let response: Response;
-  try {
-    response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
-  } catch {
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    throw new Error(offline
-      ? "الاتصال بالإنترنت غير متاح. تحقق من الشبكة ثم أعد المحاولة."
-      : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
-  }
+  let response: Response = await fetchApiResponse(
+    /^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`,
+    { ...init, headers },
+  );
   if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
     const session = await restoreSession();
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
+        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
       }
   }
   if (sessionVersion !== expectedSessionVersion) {
@@ -167,7 +213,7 @@ export async function logout(): Promise<void> {
   clearSession();
   if (token) {
     try {
-      await fetch(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) });
+      await fetchApiResponse(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) });
     } catch {
       // Local credentials are already cleared; a network failure must not block local sign-out.
     }
