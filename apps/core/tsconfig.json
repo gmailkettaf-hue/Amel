@@ -44,6 +44,7 @@
     "../admin/src/useAdminAccounts.ts",
     "../admin/src/useAdminContentModeration.ts",
     "../admin/src/useAdminAdvertising.ts",
+    "../admin/src/useAdminNotifications.ts",
     "../admin/src/screens/AdminDashboardView.tsx",
     "../admin/src/screens/AdminPlatformSections.tsx",
     "../admin/src/screens/AdminModerationSections.tsx",

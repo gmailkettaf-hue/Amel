@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 import type { Notification, Case, AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
+import { useAdminNotifications } from "./useAdminNotifications";
 import { useAdminCatalog } from "./useAdminCatalog";
 import { useAdminModeration } from "./useAdminModeration";
 import { useAdminArtisanManagement } from "./useAdminArtisanManagement";
@@ -13,7 +14,7 @@ export function useAdminDashboard() {
 
 const [view,setView]=useState<"overview"|"moderation"|"people"|"catalog"|"ops">("overview");
 const go=(next:typeof view)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
-const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [notifications,setNotifications]=useState<Notification[]>([]),[session,setSession]=useState<AmalSession|null>(null),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+const vc=(v:typeof view)=>view===v?"":" app-view-hidden";const loadRequestRef=useRef(0);const [session,setSession]=useState<AmalSession|null>(null),[error,setError]=useState(""),[partialErrors,setPartialErrors]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
 const catalog=useAdminCatalog({setBusy,setError,setNotice,reload:load});
 const moderation=useAdminModeration({setBusy,setError,setNotice,reload:load});
 const artisans=useAdminArtisanManagement({setBusy,setError,setNotice,reload:load});
@@ -21,6 +22,7 @@ const contentModeration=useAdminContentModeration({setBusy,setError,setNotice,re
 const accounts=useAdminAccounts({setBusy,setError,setNotice,reload:load});
 const { setUsers, setDeadLetters, setOutboxSummary, setAuditLog, setMetrics } = accounts;
 const advertising=useAdminAdvertising({setBusy,setError,setNotice,reload:load});
+const adminNotifications=useAdminNotifications({setError});
 useEffect(()=>{void restoreSession().then(async s=>{if(!s)return;if(s.user.roles.some(r=>r==="admin"||r==="super_admin")){setSession(s);void load();}else{await logout();}}).catch(()=>{});},[]);
 async function load(){
  const requestId=++loadRequestRef.current;
@@ -32,7 +34,7 @@ async function load(){
    api<{notifications:Notification[]}>("/api/v1/notifications")
   ]);
   if(!isCurrent())return;
-  moderation.setCases(moderationResult.cases??[]);setNotifications(notificationResult.notifications??[]);
+  moderation.setCases(moderationResult.cases??[]);adminNotifications.setNotifications(notificationResult.notifications??[]);
   await artisans.loadAdminArtisans(isCurrent,label=>setPartialErrors(current=>[...current,label]));
   if(!await contentModeration.loadContentModeration(isCurrent,label=>setPartialErrors(current=>[...current,label])))return;
   if(!await advertising.loadAdminCampaigns(isCurrent,label=>setPartialErrors(current=>[...current,label])))return;
@@ -59,11 +61,11 @@ async function load(){
 async function signOut(){
  loadRequestRef.current+=1;
  await logout();
- setSession(null);moderation.clearModerationState();setNotifications([]);artisans.clearArtisanState();contentModeration.clearContentModerationState();
+ setSession(null);moderation.clearModerationState();adminNotifications.clearNotifications();artisans.clearArtisanState();contentModeration.clearContentModerationState();
  advertising.clearAdvertisingState();accounts.clearAccountState();
  catalog.clearCatalogState();setError("");setNotice("");
 }
-async function markNotificationRead(id:string){try{await api(`/api/v1/notifications/${id}/read`,{method:"PATCH"});setNotifications(rows=>rows.map(n=>n.id===id?{...n,read_at:Date.now()}:n));}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر تحديث الإشعار");}}
+
 
 
 
@@ -80,7 +82,7 @@ async function markNotificationRead(id:string){try{await api(`/api/v1/notificati
     ...accounts,
     ...advertising,
     view,
-    notifications,
+    notifications: adminNotifications.notifications,
     session,
 
 
@@ -91,7 +93,7 @@ async function markNotificationRead(id:string){try{await api(`/api/v1/notificati
     loadRequestRef,
     load,
     signOut,
-    markNotificationRead,
+    markNotificationRead: adminNotifications.markNotificationRead,
 
 
     go,
