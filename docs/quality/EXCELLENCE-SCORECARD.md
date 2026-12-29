@@ -14,8 +14,8 @@
 | Cross-tenant security | Partial | Main contains negative tests for selected nested resources and audit export; not every tenant-owned path is covered |
 | OIDC | Partial / not live-accepted | Flow foundation exists; provider is disabled by default and a real IdP journey is not evidenced |
 | Firebase Email/Password | Partial / live acceptance blocked | ADR-013 and mocked E2E coverage are in main; dedicated real staging-account journey remains unverified |
-| Google sign-in | Partial / live acceptance required | Previously configured; re-run real staging sign-in acceptance on current Core preview |
-| Facebook sign-in | Blocked | Meta credentials and live journey are incomplete; do not label operational |
+| Google sign-in | Partial / live acceptance required | Production and Core Pages share the configured client ID; Staging Worker was missing `GOOGLE_CLIENT_ID`. This PR adds the same public client ID to Staging Wrangler; deploy and real Google-account acceptance remain pending |
+| Facebook sign-in | Blocked | Meta apps `Amel` and `Amal Consumer Test` remain in development mode; `public_profile` and `email` are rejected, `openid` is live, contact emails are unverified, and the Core Pages app config has no Facebook app ID. Production Worker has an unpaired `FACEBOOK_APP_SECRET`; Staging has neither ID nor secret. No live journey is possible until the correct app ID/secret and Meta review/configuration are supplied |
 | Audit trail | Partial | Append-only D1 foundation, organization chain and paginated export exist; complete event coverage and independently controlled immutable archive are not proven |
 | API contracts and errors | Partial | ValidateInput and shared error foundations exist; full cross-module contract coverage and uniform error envelope require verification |
 | Idempotency | Partial | Foundation exists; prove coverage for every critical mutation and retry path |
