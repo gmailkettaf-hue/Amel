@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
-import { createOpaqueToken, hashOpaqueToken } from "../accounts/services/crypto";
+
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth } from "../accounts";
+import { accountsAuth, createAuthHandoffCode, createOpaqueToken, findActiveAccountByEmail, getAccountById, hashOpaqueToken, listAccountSummaries } from "../accounts";
 import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "./services/organization-audit.service";
 import { createOrganizationWithOwner, transferOrganizationOwnership } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
@@ -80,11 +80,16 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     accountsAuth.requirePermission("organizations:access"),
     validateInput(z.object({}).strict(), "none"), requireOrganizationMembership, async c => {
       const organizationId = requireUlidParam(c,"organizationId");
-      const rows = await c.env.DB.prepare(`SELECT m.user_id,m.role,m.status,m.created_at,u.display_name
-        FROM organization_memberships m JOIN users u ON u.id=m.user_id
-        WHERE m.organization_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,u.display_name`)
-        .bind(organizationId).all();
-      return c.json({ items:rows.results });
+      const rows = await c.env.DB.prepare(`SELECT user_id,role,status,created_at
+        FROM organization_memberships
+        WHERE organization_id=? ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,created_at`)
+        .bind(organizationId).all<{user_id:string;role:string;status:string;created_at:number}>();
+      const accounts = await listAccountSummaries(c.env.DB,rows.results.map(row=>row.user_id));
+      const accountById = new Map(accounts.map(account=>[account.id,account]));
+      return c.json({ items:rows.results.map(row=>({
+        user_id:row.user_id,role:row.role,status:row.status,created_at:row.created_at,
+        display_name:accountById.get(row.user_id)?.display_name ?? "Unknown account",
+      })) });
     });
 
 
@@ -253,10 +258,13 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     if (transaction.intent === "link") {
       const userId = transaction.initiated_by_user_id;
       if (!userId) throw new UnauthorizedError("OIDC link transaction is invalid");
-      const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships m JOIN users u ON u.id=m.user_id
-        WHERE m.organization_id=? AND m.user_id=? AND m.status='active' AND u.status='active'`)
+      const membership = await c.env.DB.prepare(`SELECT 1 FROM organization_memberships
+        WHERE organization_id=? AND user_id=? AND status='active'`)
         .bind(transaction.organization_id,userId).first();
-      if (!membership) throw new ForbiddenError("Organization membership is no longer active");
+      const linkedAccount = await getAccountById(c.env.DB,userId);
+      if (!membership || linkedAccount?.user.status !== "active") {
+        throw new ForbiddenError("Organization membership is no longer active");
+      }
       const existing = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
         .bind(claims.issuer,claims.subject).first<{user_id:string}>();
       if (existing && existing.user_id!==userId) throw new ConflictError("This external identity is already linked to another Amal account");
@@ -292,23 +300,21 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       WHERE organization_id=? AND user_id=? AND status='active'`)
       .bind(transaction.organization_id,identity.user_id).first();
     if (!membership) throw new ForbiddenError("This account is not an active member of the organization");
-    const user = await c.env.DB.prepare("SELECT id,status FROM users WHERE id=?")
-      .bind(identity.user_id).first<{id:string;status:string}>();
-    if (!user || user.status!=="active") throw new UnauthorizedError("Amal account is unavailable");
-    const roles = await c.env.DB.prepare("SELECT role FROM user_roles WHERE user_id=? ORDER BY role")
-      .bind(user.id).all<{role:string}>();
-    if (!roles.results.length) throw new ForbiddenError("Amal account has no assigned system role");
+    const account = await getAccountById(c.env.DB,identity.user_id);
+    if (!account || account.user.status!=="active") throw new UnauthorizedError("Amal account is unavailable");
+    if (!account.roles.length) throw new ForbiddenError("Amal account has no assigned system role");
     await appendOrganizationAuditEvent(c.env.DB,{
-      organizationId:transaction.organization_id,actorUserId:user.id,action:"organization.identity.authenticated",
+      organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
       targetType:"external_identity",targetId:claims.subject,requestId:c.req.header("CF-Ray") ?? null,
       payload:{issuer:claims.issuer},
     });
     await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
-      .bind(now,claims.issuer,claims.subject,user.id).run();
+      .bind(now,claims.issuer,claims.subject,account.user.id).run();
     const handoffCode = createOpaqueToken();
-    await c.env.DB.prepare(`INSERT INTO auth_handoff_codes
-      (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES(?,?,?,?,?,?)`)
-      .bind(ulid(),user.id,await hashOpaqueToken(handoffCode),returnUrl.origin,now+60_000,now).run();
+    await createAuthHandoffCode(c.env.DB,{
+      id:ulid(),userId:account.user.id,codeHash:await hashOpaqueToken(handoffCode),
+      targetOrigin:returnUrl.origin,expiresAt:now+60_000,createdAt:now,
+    });
     returnUrl.searchParams.set("code",handoffCode);
     return c.redirect(returnUrl.toString(),302);
   });
@@ -325,10 +331,8 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (input.role === "admin" && actorRole !== "owner") {
         throw new ForbiddenError("Only an organization owner can assign the admin role");
       }
-      const user = await c.env.DB.prepare(
-        "SELECT id,status FROM users WHERE lower(email)=? LIMIT 1",
-      ).bind(input.email).first<{id:string;status:string}>();
-      if (!user || user.status !== "active") throw new NotFoundError("Active user account not found");
+      const user = await findActiveAccountByEmail(c.env.DB,input.email);
+      if (!user) throw new NotFoundError("Active user account not found");
       const now = Date.now();
       try {
         await c.env.DB.prepare(`INSERT INTO organization_memberships
@@ -398,7 +402,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
   app.delete(base+"/:organizationId/members/:userId", accountsAuth.requireAuth(),
     accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
     accountsAuth.requirePermission("organizations:access"),
-    requireOrganizationMembership, requireOrganizationRole("owner","admin"), async c => {
+    validateInput(z.object({}).strict(),"none"), requireOrganizationMembership, requireOrganizationRole("owner","admin"), async c => {
       const organizationId = requireUlidParam(c,"organizationId");
       const targetUserId = requireUlidParam(c,"userId");
       const actor = c.get("auth").userId;
