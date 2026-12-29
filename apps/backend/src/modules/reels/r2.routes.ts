@@ -1,0 +1,156 @@
+import { Hono, type Context } from "hono";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
+import { emptyInputSchema } from "@amal/schemas";
+import { requireUlidParam, validateInput } from "../../http";
+import { ulid } from "ulid";
+import type { AppEnv } from "../../types";
+import { accountsAuth, getAccountById } from "../accounts";
+
+const MAX_REEL_BYTES = 100 * 1024 * 1024;
+const MAX_BUCKET_BYTES = 8 * 1024 * 1024 * 1024;
+const MP4_CONTENT_TYPE = "video/mp4";
+
+async function activePublisher(c: Context<AppEnv>) {
+  const account = await getAccountById(c.env.DB, c.get("auth").userId);
+  if (!account || account.user.status !== "active") throw new ForbiddenError("Active account required");
+  if (!account.roles.some(role => ["artisan", "admin", "super_admin"].includes(role))) {
+    throw new ForbiddenError("Reels publishing role required");
+  }
+  return account;
+}
+
+function requireBucket(c: Context<AppEnv>): R2Bucket {
+  if (!c.env.MEDIA_BUCKET) throw new ServiceUnavailableError("R2 media storage is not configured for this environment");
+  return c.env.MEDIA_BUCKET;
+}
+
+async function inspectMp4Stream(body: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  while (length < 12) {
+    const part = await reader.read();
+    if (part.done) break;
+    chunks.push(part.value);
+    length += part.value.byteLength;
+  }
+  const prefix = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { prefix.set(chunk, offset); offset += chunk.byteLength; }
+  if (length < 12 || String.fromCharCode(...prefix.slice(4, 8)) !== "ftyp") {
+    await reader.cancel();
+    throw new BadRequestError("Only valid MP4 video files are accepted");
+  }
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(prefix);
+      const pump = async () => {
+        try {
+          while (true) {
+            const part = await reader.read();
+            if (part.done) { controller.close(); break; }
+            controller.enqueue(part.value);
+          }
+        } catch (error) { controller.error(error); }
+      };
+      void pump();
+    },
+    cancel(reason) { return reader.cancel(reason); },
+  });
+}
+
+export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
+  const auth = accountsAuth.requireAuth();
+  const publisher = accountsAuth.requireRole(["artisan", "admin", "super_admin"]);
+  const publish = accountsAuth.requirePermission("reels:publish");
+
+  app.post("/api/v1/reels/uploads", auth, publisher, publish, async c => {
+    const account = await activePublisher(c);
+    const bucket = requireBucket(c);
+    const origin = c.req.header("Origin");
+    const allowedOrigins = new Set((c.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean));
+    if (c.env.APP_ENV === "dev") {
+      for (const localOrigin of ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"]) allowedOrigins.add(localOrigin);
+    }
+    if (origin && !allowedOrigins.has(origin)) throw new ForbiddenError("Upload origin is not allowed");
+
+    const contentType = (c.req.header("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
+    if (contentType !== MP4_CONTENT_TYPE) throw new BadRequestError("Upload must use video/mp4");
+    const size = Number(c.req.header("Content-Length"));
+    if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_REEL_BYTES) {
+      throw new BadRequestError("Video size must be between 1 byte and 100 MB");
+    }
+    if (!c.req.raw.body) throw new BadRequestError("Video body is required");
+
+    const id = ulid(), now = Date.now();
+    const environment = c.env.APP_ENV === "production" ? "production" : c.env.APP_ENV;
+    const key = `${environment}/reels/${account.user.id}/${id}.mp4`;
+    const reservation = await c.env.DB.prepare(`
+      INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at)
+      SELECT ?,?,'reel_video',?,?,?,'uploading',?,?
+      WHERE
+        (SELECT COALESCE(SUM(size_bytes),0) FROM r2_media_assets WHERE status IN ('uploading','ready')) + ? <= ?
+        AND (SELECT COUNT(*) FROM r2_media_assets WHERE owner_id=? AND media_type='reel_video' AND status IN ('uploading','ready')) < 1
+    `).bind(id, account.user.id, key, MP4_CONTENT_TYPE, size, now, now, size, MAX_BUCKET_BYTES, account.user.id).run();
+    if (reservation.meta.changes !== 1) {
+      throw new ConflictError("Media quota reached: only one active Reel per account and an 8 GB application storage ceiling are allowed");
+    }
+
+    try {
+      const stream = await inspectMp4Stream(c.req.raw.body);
+      await bucket.put(key, stream, {
+        httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=3600" },
+        customMetadata: { mediaAssetId: id, ownerId: account.user.id, environment },
+      });
+      await c.env.DB.prepare("UPDATE r2_media_assets SET status='ready',updated_at=? WHERE id=? AND owner_id=? AND status='uploading'")
+        .bind(Date.now(), id, account.user.id).run();
+      return c.json({ mediaAssetId: id, status: "ready", sizeBytes: size }, 201);
+    } catch (error) {
+      await bucket.delete(key).catch(() => undefined);
+      await c.env.DB.prepare("DELETE FROM r2_media_assets WHERE id=? AND owner_id=? AND status='uploading'")
+        .bind(id, account.user.id).run();
+      if (error instanceof BadRequestError) throw error;
+      throw new ServiceUnavailableError("Unable to store the video in R2");
+    }
+  });
+
+  app.get("/api/v1/reels/uploads/:id/status", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
+    const account = await activePublisher(c), id = requireUlidParam(c, "id");
+    const row = await c.env.DB.prepare(
+      "SELECT id,status,size_bytes,error_message FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video'",
+    ).bind(id, account.user.id).first<{id:string;status:string;size_bytes:number;error_message:string|null}>();
+    if (!row) throw new NotFoundError("Media upload not found");
+    return c.json({ mediaAssetId: row.id, status: row.status, sizeBytes: row.size_bytes, error: row.error_message });
+  });
+
+  app.get("/api/v1/reels/media/:id", async c => {
+    const id = requireUlidParam(c, "id");
+    const row = await c.env.DB.prepare(`
+      SELECT m.object_key,m.content_type,m.size_bytes
+      FROM r2_media_assets m
+      JOIN reels r ON r.media_asset_id=m.id
+      WHERE m.id=? AND m.status='ready' AND r.publication_state='published'
+        AND r.distribution_state='active' AND r.is_active=1
+        AND (r.distribution_ends_at IS NULL OR r.distribution_ends_at>?)
+      LIMIT 1
+    `).bind(id, Date.now()).first<{object_key:string;content_type:string;size_bytes:number}>();
+    if (!row) throw new NotFoundError("Media not found");
+    const object = await requireBucket(c).get(row.object_key, { range: c.req.raw.headers });
+    if (!object) throw new NotFoundError("Media object not found");
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set("Accept-Ranges", "bytes");
+    headers.set("ETag", object.httpEtag);
+    headers.set("Cache-Control", "public, max-age=3600");
+    headers.set("X-Content-Type-Options", "nosniff");
+    if (object.range) {
+      const start = object.range.offset;
+      const end = start + object.range.length - 1;
+      headers.set("Content-Range", `bytes ${start}-${end}/${object.size}`);
+      headers.set("Content-Length", String(object.range.length));
+      return new Response(object.body, { status: 206, headers });
+    }
+    headers.set("Content-Length", String(object.size));
+    return new Response(object.body, { status: 200, headers });
+  });
+}
