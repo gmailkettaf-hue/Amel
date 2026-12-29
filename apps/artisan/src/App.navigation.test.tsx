@@ -73,4 +73,23 @@ describe("artisan workspace navigation", () => {
       await waitFor(() => expect(document.getElementById(id)?.className).not.toContain("app-view-hidden"));
     }
   });
+
+  it("covers the home shortcuts and the legacy bottom navigation", async () => {
+    render(<App />);
+    await screen.findByText("مرحباً، حرفي");
+
+    fireEvent.click(screen.getByRole("link", { name: "أمال." }));
+    fireEvent.click(screen.getByRole("link", { name: "معرض أعمالي" }));
+    await waitFor(() => expect(document.getElementById("portfolio")?.className).not.toContain("app-view-hidden"));
+    fireEvent.click(screen.getByRole("link", { name: /الرسائل الخاصة/ }));
+    fireEvent.click(screen.getByRole("link", { name: /الإشعارات/ }));
+    fireEvent.click(screen.getByRole("link", { name: "اكتشف فرص العمل" }));
+    fireEvent.click(screen.getByRole("link", { name: "تحديث ملفك وخدماتك" }));
+
+    const legacy = screen.getByRole("navigation", { name: "التنقل الرئيسي" });
+    for (const label of ["الرئيسية", "الطلبات", "الخدمات", "الرسائل", "ملفي"]) {
+      fireEvent.click(within(legacy).getByRole("link", { name: new RegExp(label) }));
+    }
+    await waitFor(() => expect(document.querySelector(".dash-grid")?.className).not.toContain("app-view-hidden"));
+  });
 });
