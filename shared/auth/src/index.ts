@@ -1,6 +1,7 @@
 export interface AuthContext {
   userId: string;
   roles: string[];
+  sessionId?: string;
 }
 export interface Middleware {
   (context: unknown, next: () => Promise<void>): Promise<void>;
