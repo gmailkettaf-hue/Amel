@@ -26,8 +26,9 @@ CREATE TABLE IF NOT EXISTS organization_memberships (
 CREATE INDEX IF NOT EXISTS idx_org_memberships_user_status
   ON organization_memberships(user_id, status, organization_id);
 
--- Provider secrets must never be stored in this table. They belong in encrypted secret
--- storage controlled by the deployment operator. Provider is disabled by default.
+-- Plaintext provider secrets must never be stored in this table. Only authenticated
+-- ciphertext is added by a later migration; the encryption key remains a deployment secret.
+-- Provider is disabled by default.
 CREATE TABLE IF NOT EXISTS organization_oidc_providers (
   id TEXT PRIMARY KEY,
   organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
