@@ -449,7 +449,6 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
         .first<{role:string;status:string}>();
       if (!target || target.status !== "active") throw new NotFoundError("Active organization member not found");
       if (target.role === "owner") throw new ConflictError("Target user is already an owner");
-      const now = Date.now();
       await transferOrganizationOwnership(c.env.DB, {
         organizationId,
         previousOwnerId: actor,
