@@ -7,6 +7,7 @@ import UnifiedWorkspace, { type WorkspaceAppId } from "./UnifiedWorkspace";
 const appSymbols: Record<string, string> = {
   customer: "⌂",
   artisan: "✳",
+  organization: "▦",
   reels: "▶",
   community: "▤",
   advertising: "◈",
@@ -15,7 +16,7 @@ const appSymbols: Record<string, string> = {
 
 type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string; impressionToken: string; clickToken: string };
 
-const WORKSPACE_IDS: WorkspaceAppId[] = ["customer", "artisan", "admin", "reels", "advertising", "community"];
+const WORKSPACE_IDS: WorkspaceAppId[] = ["customer", "artisan", "admin", "organization", "reels", "advertising", "community"];
 
 function workspaceAppFromPath(pathname: string): WorkspaceAppId | null {
   const segment = pathname.split("/").filter(Boolean)[0];
@@ -229,7 +230,7 @@ export default function App() {
         <section className="discover-apps" aria-labelledby="apps-heading">
           <div className="section-topline">
             <span className="section-kicker">مساحات أمال</span>
-            <span className="section-count">01 — 06</span>
+            <span className="section-count">01 — 07</span>
           </div>
           {authError ? <p className="error" role="alert">{authError}</p> : null}
           <div className="apps-intro">
