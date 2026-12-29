@@ -18,7 +18,7 @@ const tabs: Array<{ view: View; label: string; icon: string }> = [
 type CustomerDashboardViewProps = { dashboard: CustomerDashboardState; coreAppUrl: string };
 
 export default function CustomerDashboardView({ dashboard, coreAppUrl }: CustomerDashboardViewProps) {
-  const { view, go, unreadNotificationCount, error, notice, session, signOut } = dashboard;
+  const { view, go, unreadNotificationCount, error, notice, session } = dashboard;
 
 
   return <main className="amal app-shell" dir="rtl">
