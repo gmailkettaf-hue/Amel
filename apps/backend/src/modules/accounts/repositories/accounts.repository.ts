@@ -352,6 +352,29 @@ export class AccountsRepository {
     await retrySqliteBusy(() => this.db.prepare("DELETE FROM sessions WHERE refresh_token_hash = ?").bind(hash).run());
   }
 
+  async findActiveUserByEmail(email: string): Promise<AccountRow | null> {
+    return this.db.prepare(
+      "SELECT id, phone, display_name, status, phone_verified_at, created_at, updated_at FROM users WHERE lower(email) = lower(?) AND status = 'active' LIMIT 1",
+    ).bind(email.trim().toLowerCase()).first<AccountRow>();
+  }
+
+  async listAccountSummaries(userIds: string[]): Promise<Array<{id:string;display_name:string;status:string}>> {
+    if (userIds.length === 0) return [];
+    const placeholders = userIds.map(() => "?").join(",");
+    const result = await this.db.prepare(
+      `SELECT id,display_name,status FROM users WHERE id IN (${placeholders})`,
+    ).bind(...userIds).all<{id:string;display_name:string;status:string}>();
+    return result.results;
+  }
+
+  async createAuthHandoffCode(input: {
+    id:string; userId:string; codeHash:string; targetOrigin:string; expiresAt:number; createdAt:number;
+  }): Promise<void> {
+    await this.db.prepare(
+      "INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)",
+    ).bind(input.id,input.userId,input.codeHash,input.targetOrigin,input.expiresAt,input.createdAt).run();
+  }
+
   async getAccount(userId: string): Promise<{ user: AccountRow; roles: string[] } | null> {
     const user = await this.getUserById(userId);
     if (!user) return null;
