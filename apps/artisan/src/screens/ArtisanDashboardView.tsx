@@ -9,7 +9,6 @@ type ArtisanDashboardViewProps = { dashboard: ArtisanDashboardState; coreAppUrl:
 /** Renders the artisan workspace from its dashboard state. */
 export default function ArtisanDashboardView({ dashboard, coreAppUrl }: ArtisanDashboardViewProps) {
   const {
-    view,
     session,
     notifications,
     unreadNotificationCount,
