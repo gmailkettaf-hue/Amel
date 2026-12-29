@@ -96,7 +96,8 @@ describe("foundation D1 migrations", () => {
       "trg_org_audit_events_validate_insert","trg_org_audit_heads_no_delete","trg_org_audit_heads_validate_update",
       "trg_org_invoice_issued_immutable","trg_org_invoice_lines_issued_immutable",
       "trg_org_invoice_lines_no_delete_issued","trg_org_invoice_lines_no_update_issued",
-      "trg_org_invoice_status_transition","trg_organizations_create_audit_head","trg_org_oidc_transactions_protect_pending",
+      "trg_org_invoice_status_transition","trg_org_oidc_transactions_protect_pending",
+      "trg_organizations_create_audit_head",
     ]);
   });
 
