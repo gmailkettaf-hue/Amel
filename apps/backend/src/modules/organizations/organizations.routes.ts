@@ -5,8 +5,8 @@ import { ulid } from "ulid";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
-import { accountsAuth, createAuthHandoffCode, createOpaqueToken, findActiveAccountByEmail, getAccountById, hashOpaqueToken, listAccountSummaries } from "../accounts";
-import { appendOrganizationAuditEvent, verifyOrganizationAuditChain } from "./services/organization-audit.service";
+import { accountsAuth, createOpaqueToken, findActiveAccountByEmail, getAccountById, hashOpaqueToken, listAccountSummaries } from "../accounts";
+import { runOrganizationMutationWithAudit, verifyOrganizationAuditChain } from "./services/organization-audit.service";
 import { createOrganizationWithOwner, transferOrganizationOwnership } from "./services/organizations.service";
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
 import { createOidcAuthorization, decryptOidcSecret, encryptOidcSecret, exchangeAndVerifyOidcCode, validateOidcIssuer, type OidcProviderRecord } from "./services/oidc.service";
@@ -127,20 +127,14 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       const id = ulid(), now = Date.now(), issuer = input.issuer;
       await validateOidcIssuer(issuer);
       const encryptedSecret = await encryptOidcSecret(input.clientSecret,c.env.OIDC_ENCRYPTION_KEY);
-      await c.env.DB.prepare(`INSERT INTO organization_oidc_providers
-        (id,organization_id,issuer,client_id,redirect_uri,scopes,enabled,created_by,created_at,updated_at,client_secret_ciphertext)
-        VALUES(?,?,?,?,?,'openid email profile',0,?,?,?,?)`)
-        .bind(id,organizationId,issuer,input.clientId,callback.toString(),c.get("auth").userId,now,now,encryptedSecret).run();
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.created",
-          targetType:"oidc_provider",targetId:id,requestId:c.get("requestId"),
-          payload:{issuer,clientId:input.clientId,enabled:false},
-        });
-      } catch (error) {
-        await c.env.DB.prepare("DELETE FROM organization_oidc_providers WHERE id=?").bind(id).run();
-        throw error;
-      }
+      await runOrganizationMutationWithAudit(c.env.DB,()=>[
+        c.env.DB.prepare(`INSERT INTO organization_oidc_providers
+          (id,organization_id,issuer,client_id,redirect_uri,scopes,enabled,created_by,created_at,updated_at,client_secret_ciphertext)
+          VALUES(?,?,?,?,?,'openid email profile',0,?,?,?,?)`)
+          .bind(id,organizationId,issuer,input.clientId,callback.toString(),c.get("auth").userId,now,now,encryptedSecret),
+      ],{organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.created",
+        targetType:"oidc_provider",targetId:id,requestId:c.get("requestId"),occurredAt:now,
+        payload:{issuer,clientId:input.clientId,enabled:false}});
       return c.json({id,issuer,clientId:input.clientId,enabled:false},201);
     });
 
@@ -159,19 +153,13 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (enabled && (!provider.client_secret_ciphertext || !c.env.OIDC_ENCRYPTION_KEY || !c.env.OIDC_CALLBACK_URL)) {
         throw new BadRequestError("OIDC provider configuration is incomplete");
       }
-      await c.env.DB.prepare("UPDATE organization_oidc_providers SET enabled=?,updated_at=? WHERE id=? AND organization_id=?")
-        .bind(enabled?1:0,Date.now(),providerId,organizationId).run();
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.status_changed",
-          targetType:"oidc_provider",targetId:providerId,requestId:c.get("requestId"),
-          payload:{before:provider.enabled===1,after:enabled},
-        });
-      } catch (error) {
-        await c.env.DB.prepare("UPDATE organization_oidc_providers SET enabled=?,updated_at=? WHERE id=? AND organization_id=?")
-          .bind(provider.enabled,Date.now(),providerId,organizationId).run();
-        throw error;
-      }
+      const updatedAt=Date.now();
+      await runOrganizationMutationWithAudit(c.env.DB,()=>[
+        c.env.DB.prepare("UPDATE organization_oidc_providers SET enabled=?,updated_at=? WHERE id=? AND organization_id=?")
+          .bind(enabled?1:0,updatedAt,providerId,organizationId),
+      ],{organizationId,actorUserId:c.get("auth").userId,action:"organization.oidc_provider.status_changed",
+        targetType:"oidc_provider",targetId:providerId,requestId:c.get("requestId"),occurredAt:updatedAt,
+        payload:{before:provider.enabled===1,after:enabled}});
       return c.json({id:providerId,enabled});
     });
 
@@ -276,28 +264,17 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       const existing = await c.env.DB.prepare("SELECT user_id FROM external_identities WHERE issuer=? AND subject=?")
         .bind(claims.issuer,claims.subject).first<{user_id:string}>();
       if (existing && existing.user_id!==userId) throw new ConflictError("This external identity is already linked to another Amal account");
-      if (!existing) {
-        await c.env.DB.prepare(`INSERT INTO external_identities
-          (issuer,subject,user_id,email,email_verified,linked_at,last_authenticated_at)
-          VALUES(?,?,?,?,?,?,?)`)
-          .bind(claims.issuer,claims.subject,userId,claims.email,claims.emailVerified?1:0,now,now).run();
-      }
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId:transaction.organization_id,actorUserId:userId,action:existing
-            ? "organization.identity.reauthenticated" : "organization.identity.linked",
-          targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),
-          payload:{issuer:claims.issuer,emailVerified:claims.emailVerified},
-        });
-      } catch (error) {
-        if (!existing) {
-          await c.env.DB.prepare("DELETE FROM external_identities WHERE issuer=? AND subject=? AND user_id=?")
-            .bind(claims.issuer,claims.subject,userId).run();
-        }
-        throw error;
-      }
-      await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
-        .bind(now,claims.issuer,claims.subject,userId).run();
+      await runOrganizationMutationWithAudit(c.env.DB,()=>existing
+        ? [c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
+            .bind(now,claims.issuer,claims.subject,userId)]
+        : [c.env.DB.prepare(`INSERT INTO external_identities
+            (issuer,subject,user_id,email,email_verified,linked_at,last_authenticated_at)
+            VALUES(?,?,?,?,?,?,?)`)
+            .bind(claims.issuer,claims.subject,userId,claims.email,claims.emailVerified?1:0,now,now)],
+      {organizationId:transaction.organization_id,actorUserId:userId,action:existing
+          ? "organization.identity.reauthenticated" : "organization.identity.linked",
+        targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
+        payload:{issuer:claims.issuer,emailVerified:claims.emailVerified}});
       returnUrl.search = ""; returnUrl.hash = ""; returnUrl.searchParams.set("oidc","linked");
       return c.redirect(returnUrl.toString(),302);
     }
@@ -311,18 +288,16 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     const account = await getAccountById(c.env.DB,identity.user_id);
     if (!account || account.user.status!=="active") throw new UnauthorizedError("Amal account is unavailable");
     if (!account.roles.length) throw new ForbiddenError("Amal account has no assigned system role");
-    await appendOrganizationAuditEvent(c.env.DB,{
-      organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
-      targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),
-      payload:{issuer:claims.issuer},
-    });
-    await c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
-      .bind(now,claims.issuer,claims.subject,account.user.id).run();
     const handoffCode = createOpaqueToken();
-    await createAuthHandoffCode(c.env.DB,{
-      id:ulid(),userId:account.user.id,codeHash:await hashOpaqueToken(handoffCode),
-      targetOrigin:returnUrl.origin,expiresAt:now+60_000,createdAt:now,
-    });
+    const handoffCodeId=ulid();
+    await runOrganizationMutationWithAudit(c.env.DB,()=>[
+      c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
+        .bind(now,claims.issuer,claims.subject,account.user.id),
+      c.env.DB.prepare("INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)")
+        .bind(handoffCodeId,account.user.id,await hashOpaqueToken(handoffCode),returnUrl.origin,now+60_000,now),
+    ],{organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
+      targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
+      payload:{issuer:claims.issuer}});
     returnUrl.searchParams.set("code",handoffCode);
     return c.redirect(returnUrl.toString(),302);
   });
@@ -343,25 +318,18 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (!user) throw new NotFoundError("Active user account not found");
       const now = Date.now();
       try {
-        await c.env.DB.prepare(`INSERT INTO organization_memberships
-          (organization_id,user_id,role,status,invited_by,created_at,updated_at)
-          VALUES(?,?,?,'active',?,?,?)`)
-          .bind(organizationId,user.id,input.role,actor,now,now).run();
+        await runOrganizationMutationWithAudit(c.env.DB,()=>[
+          c.env.DB.prepare(`INSERT INTO organization_memberships
+            (organization_id,user_id,role,status,invited_by,created_at,updated_at)
+            VALUES(?,?,?,'active',?,?,?)`)
+            .bind(organizationId,user.id,input.role,actor,now,now),
+        ],{organizationId,actorUserId:actor,action:"organization.member.added",
+          targetType:"membership",targetId:user.id,requestId:c.get("requestId"),occurredAt:now,
+          payload:{role:input.role}});
       } catch (error) {
         if (/UNIQUE constraint failed/i.test(error instanceof Error ? error.message : String(error))) {
           throw new ConflictError("User is already a member of this organization");
         }
-        throw error;
-      }
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId, actorUserId:actor, action:"organization.member.added",
-          targetType:"membership", targetId:user.id, requestId:c.get("requestId"),
-          payload:{ role:input.role },
-        });
-      } catch (error) {
-        await c.env.DB.prepare("DELETE FROM organization_memberships WHERE organization_id=? AND user_id=?")
-          .bind(organizationId,user.id).run();
         throw error;
       }
       return c.json({ userId:user.id, email:input.email, role:input.role, status:"active" },201);
@@ -390,20 +358,14 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       }
       const nextRole = input.role ?? current.role;
       const nextStatus = input.status ?? current.status;
-      await c.env.DB.prepare(`UPDATE organization_memberships SET role=?,status=?,updated_at=?
-        WHERE organization_id=? AND user_id=?`)
-        .bind(nextRole,nextStatus,Date.now(),organizationId,targetUserId).run();
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId, actorUserId:actor, action:"organization.member.updated",
-          targetType:"membership", targetId:targetUserId, requestId:c.get("requestId"),
-          payload:{ before:{role:current.role,status:current.status}, after:{role:nextRole,status:nextStatus} },
-        });
-      } catch (error) {
-        await c.env.DB.prepare("UPDATE organization_memberships SET role=?,status=? WHERE organization_id=? AND user_id=?")
-          .bind(current.role,current.status,organizationId,targetUserId).run();
-        throw error;
-      }
+      const updatedAt=Date.now();
+      await runOrganizationMutationWithAudit(c.env.DB,()=>[
+        c.env.DB.prepare(`UPDATE organization_memberships SET role=?,status=?,updated_at=?
+          WHERE organization_id=? AND user_id=?`)
+          .bind(nextRole,nextStatus,updatedAt,organizationId,targetUserId),
+      ],{organizationId,actorUserId:actor,action:"organization.member.updated",
+        targetType:"membership",targetId:targetUserId,requestId:c.get("requestId"),occurredAt:updatedAt,
+        payload:{before:{role:current.role,status:current.status},after:{role:nextRole,status:nextStatus}}});
       return c.json({ userId:targetUserId, role:nextRole, status:nextStatus });
     });
 
@@ -423,20 +385,12 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
       if (actorRole === "admin" && current.role === "admin") {
         throw new ForbiddenError("Organization admins cannot remove another admin");
       }
-      await c.env.DB.prepare("DELETE FROM organization_memberships WHERE organization_id=? AND user_id=?")
-        .bind(organizationId,targetUserId).run();
-      try {
-        await appendOrganizationAuditEvent(c.env.DB,{
-          organizationId, actorUserId:actor, action:"organization.member.removed",
-          targetType:"membership", targetId:targetUserId, requestId:c.get("requestId"),
-          payload:{ role:current.role, status:current.status },
-        });
-      } catch (error) {
-        await c.env.DB.prepare(`INSERT INTO organization_memberships
-          (organization_id,user_id,role,status,created_at,updated_at) VALUES(?,?,?,?,?,?)`)
-          .bind(organizationId,targetUserId,current.role,current.status,Date.now(),Date.now()).run();
-        throw error;
-      }
+      await runOrganizationMutationWithAudit(c.env.DB,()=>[
+        c.env.DB.prepare("DELETE FROM organization_memberships WHERE organization_id=? AND user_id=?")
+          .bind(organizationId,targetUserId),
+      ],{organizationId,actorUserId:actor,action:"organization.member.removed",
+        targetType:"membership",targetId:targetUserId,requestId:c.get("requestId"),occurredAt:Date.now(),
+        payload:{role:current.role,status:current.status}});
       return c.body(null,204);
     });
 
