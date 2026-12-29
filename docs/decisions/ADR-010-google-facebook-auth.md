@@ -1,5 +1,8 @@
 # ADR-010: Google and Facebook Authentication
 
+**Supersession notice (2026-12-26):** ADR-013 now authorizes Firebase Email/Password public registration, email verification and email password reset. Google sign-in remains available; Facebook remains incomplete. ADR-013 supersedes only the conflicting public-registration/password restrictions below; the server-side identity and role-security requirements in this ADR remain active.
+
+
 - **Status:** Accepted product decision; source implementation merged; live provider validation pending
 - **Date:** 2026-12-25
 - **Scope:** Public account registration and sign-in for Amal
