@@ -111,7 +111,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   let response: Response;
   try {
-    response = await fetch(/^https?:\\/\\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
+    response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
   } catch {
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     throw new Error(offline
@@ -124,7 +124,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetch(/^https?:\\/\\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
+        response = await fetch(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers });
       }
     } catch { /* the original 401 is returned below */ }
   }
