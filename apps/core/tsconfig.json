@@ -79,6 +79,8 @@
     "../reels/src/useReelsLibrary.ts",
     "../community/src/communityApi.ts",
     "../community/src/useCommunityDashboard.ts",
-    "../advertising/src/useAdvertisingWorkspace.ts"
+    "../advertising/src/useAdvertisingWorkspace.ts",
+    "../artisan/src/screens/ArtisanHomeSection.tsx",
+    "../artisan/src/screens/ArtisanMessagesSection.tsx"
   ]
 }
