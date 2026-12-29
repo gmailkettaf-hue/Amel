@@ -2,7 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { AppError } from "@amal/errors";
 import type { AppEnv } from "./types";
-import { BadRequestError, ValidationError } from "@amal/errors";
+import { BadRequestError, ServiceUnavailableError, TooManyRequestsError, ValidationError } from "@amal/errors";
 import type { ZodTypeAny } from "zod";
 
 const DEV_ORIGINS = new Set([
@@ -12,6 +12,31 @@ const DEV_ORIGINS = new Set([
 ]);
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+
+export function authRateLimitMiddleware(): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (c.env.APP_ENV === "dev" || c.env.APP_ENV === "test") {
+      await next();
+      return;
+    }
+    const limiter = c.env.AUTH_RATE_LIMITER;
+    const clientIp = c.req.header("CF-Connecting-IP")?.trim();
+    if (!limiter || !clientIp) {
+      throw new ServiceUnavailableError("Authentication protection is unavailable");
+    }
+    try {
+      const result = await limiter.limit({ key: `${c.req.path}:${clientIp}` });
+      if (!result.success) {
+        c.header("Retry-After", "60");
+        throw new TooManyRequestsError("Too many authentication attempts. Try again in one minute.");
+      }
+    } catch (error) {
+      if (error instanceof TooManyRequestsError) throw error;
+      throw new ServiceUnavailableError("Authentication protection is unavailable");
+    }
+    await next();
+  };
+}
 
 export const requestIdMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   const supplied = c.req.header("X-Request-Id")?.trim() ?? "";
