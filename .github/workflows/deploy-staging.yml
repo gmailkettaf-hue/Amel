@@ -100,7 +100,7 @@ jobs:
               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$worker_name/versions?per_page=1" \
               | jq -er '.result.items[0].id')"
-            printf 'https://%s-%s\n' "${version_id:0:8}" "${BASE_HOST#amal-backend-staging.}"
+            printf 'https://%s-%s\n' "${version_id:0:8}" "$BASE_HOST"
           }
           smoke_health() {
             local label="$1" url="$2" expected_service="$3"
