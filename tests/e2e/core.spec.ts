@@ -262,6 +262,39 @@ test("unified SPA preserves customer artisan deep links and browser history", as
   await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
 });
 
+test("organization workspace loads inside the unified Core shell and creates a work order", async ({ page }) => {
+  await mockUnifiedCustomerSession(page);
+  const organizations = [{ id:"01J00000000000000000000010",name:"مؤسسة الاختبار",slug:"test-company",status:"active",role:"owner" }];
+  const members = [{ user_id:"01J00000000000000000000000",display_name:"مدير الاختبار",role:"owner",status:"active",created_at:1 }];
+  const workOrders: Array<Record<string,unknown>> = [];
+  await page.route("**/api/v1/organizations**", async route => {
+    const request=route.request();
+    const url=new URL(request.url());
+    if(request.method()==="OPTIONS"){await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"GET, POST, PATCH, DELETE, OPTIONS"}});return;}
+    let body:unknown={items:[]},status=200;
+    if(url.pathname==="/api/v1/organizations"&&request.method()==="GET")body={items:organizations};
+    else if(url.pathname.endsWith("/members"))body={items:members};
+    else if(url.pathname.endsWith("/work-orders")&&request.method()==="GET")body={items:workOrders};
+    else if(url.pathname.endsWith("/work-orders")&&request.method()==="POST"){
+      const input=request.postDataJSON() as {title:string;description:string;priority:string};
+      const created={id:"01J00000000000000000000011",reference:"WO-00000011",title:input.title,description:input.description,status:"open",priority:input.priority,created_at:2};
+      workOrders.unshift(created);body=created;status=201;
+    } else if(url.pathname.endsWith("/invoices"))body={items:[]};
+    await route.fulfill({status,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:JSON.stringify(body)});
+  });
+
+  await page.goto("/organization/");
+  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace","organization");
+  await expect(page.getByRole("heading",{name:"مساحة المؤسسات"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"مؤسسة الاختبار"})).toBeVisible();
+  await page.getByRole("button",{name:"أوامر العمل"}).click();
+  await page.getByLabel("عنوان المهمة").fill("تجهيز موقع المؤسسة");
+  await page.getByLabel("الوصف").fill("تجهيز الموقع قبل بدء التنفيذ.");
+  await page.getByRole("button",{name:"إنشاء أمر عمل"}).click();
+  await expect(page.getByRole("heading",{name:"تجهيز موقع المؤسسة"})).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("تم إنشاء أمر العمل");
+});
+
 test("unified SPA rejects direct links to workspaces without the required role", async ({ page }) => {
   await mockUnifiedCustomerSession(page, ["customer"]);
   await page.goto("/admin");
