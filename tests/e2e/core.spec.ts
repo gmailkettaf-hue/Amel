@@ -273,6 +273,7 @@ test("unified SPA rejects direct links to workspaces without the required role",
 test("customer service request draft survives reload and is scoped to the signed-in account", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
   await page.goto("/customer/");
+  await page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "طلب خدمة" }).click();
 
   const requestForm = page.locator(".request-card form");
   await expect(requestForm).toBeVisible();
@@ -287,6 +288,7 @@ test("customer service request draft survives reload and is scoped to the signed
   )).toContain("إصلاح تسرب في المطبخ");
 
   await page.reload();
+  await page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "طلب خدمة" }).click();
   const restoredForm = page.locator(".request-card form");
   await expect(restoredForm.getByLabel("نوع الخدمة")).toHaveValue("cat-1");
   await expect(restoredForm.getByLabel("عنوان الطلب")).toHaveValue("إصلاح تسرب في المطبخ");

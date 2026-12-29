@@ -4,10 +4,14 @@ test("customer application boots in Arabic RTL", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/أمال/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { name: /خدمتك تبدأ من/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /المهارة المحلية/ })).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "التنقل الرئيسي" });
+  await navigation.getByRole("button", { name: "اكتشف" }).click();
   await expect(page.getByRole("heading", { name: "ابحث عن حرفي" })).toBeVisible();
+  await navigation.getByRole("button", { name: "طلب خدمة" }).click();
   await expect(page.getByRole("heading", { name: "اشرح لنا ما تحتاجه" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "طلباتي والعروض" })).toBeVisible();
+  await navigation.getByRole("button", { name: "حسابي" }).click();
+  await expect(page.getByRole("heading", { name: "حسابك، وخدماتك في مكان واحد." })).toBeVisible();
 });
 
 test("customer can search and see artisan results by category and commune", async ({ page }) => {
@@ -27,6 +31,7 @@ test("customer can search and see artisan results by category and commune", asyn
     }] }) });
   });
   await page.goto("/");
+  await page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("button", { name: "اكتشف" }).click();
   await page.getByLabel("الخدمة أو اسم الحرفي").fill("كهرباء");
   await page.getByLabel("البلدية").fill("العلمة");
   await page.locator("form.searchbar").getByLabel("التخصص").selectOption("cat-1");
@@ -41,7 +46,7 @@ test("customer sign-in is redirected to the Core gateway", async ({ page }) => {
   await expect(page.getByLabel("رقم الهاتف")).toHaveCount(0);
   await expect(page.getByLabel("كلمة المرور")).toHaveCount(0);
   await expect(page.getByLabel("رمز التحقق")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toHaveAttribute("href", /returnTo=/);
+  await expect(page.getByRole("link", { name: "المتابعة إلى تسجيل الدخول" })).toHaveAttribute("href", /returnTo=/);
   await expect(page.locator("section.social-auth")).toHaveCount(0);
   await expect(page.getByText(/Facebook/i)).toHaveCount(0);
 });
