@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import * as ts from "typescript";
 
 const root = process.cwd();
+const failures: string[] = [];
 const backend = join(root, "apps/backend/src");
 const shared = join(root, "shared");
 const modulesRoot = join(backend, "modules");
@@ -30,7 +31,6 @@ for (const table of Object.keys(tenantClassification)) {
 }
 
 const tableAccessExceptions = JSON.parse(readFileSync(join(root, "scripts/table-access-exceptions.json"), "utf8")) as Record<string, Record<string, string>>;
-const failures: string[] = [];
 
 for (const [file, tables] of Object.entries(tableAccessExceptions)) {
   const absolutePath = join(backend, file);
