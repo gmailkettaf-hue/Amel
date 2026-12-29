@@ -1,5 +1,5 @@
 export type AppEntry = {
-  id: "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
+  id: "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
   title: string;
   description: string;
   href: string | null;
@@ -28,6 +28,14 @@ export const appEntries: AppEntry[] = [
     href: appUrl("/artisan/"),
     mark: "ح",
     tone: "gold",
+  },
+  {
+    id: "organization",
+    title: "المؤسسات",
+    description: "أدر فرق العمل والمهام والفواتير ضمن مساحة مؤسستك.",
+    href: appUrl("/organization/"),
+    mark: "▦",
+    tone: "rose",
   },
   {
     id: "reels",
