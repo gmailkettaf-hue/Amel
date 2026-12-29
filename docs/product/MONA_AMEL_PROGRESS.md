@@ -1,7 +1,7 @@
 # Mona → Amel Implementation Progress
 
 **Target:** `gmailkettaf-hue/Amel`
-**Source of truth:** `MONA_SPEC_INTEGRATION.md`, the approved authentication ADR-010, and `MONA_AMEL_REQUIREMENTS_MATRIX.md`.
+**Source of truth:** `MONA_SPEC_INTEGRATION.md`, authentication ADR-010 as amended by ADR-013, and `MONA_AMEL_REQUIREMENTS_MATRIX.md`.
 **Execution rule:** implement one feature at a time in specification order; preserve existing Amel capabilities and explicit release gates.
 
 ## Global rules
