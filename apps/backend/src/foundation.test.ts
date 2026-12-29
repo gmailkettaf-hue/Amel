@@ -21,6 +21,31 @@ describe("foundation HTTP", () => {
   });
 
 
+
+  it("returns 429 with Retry-After when the Cloudflare auth limiter rejects a request", async () => {
+    const limiter = { limit: vi.fn().mockResolvedValue({ success: false }) };
+    const response = await app.request("/api/v1/accounts/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.10" },
+      body: JSON.stringify({}),
+    }, { ...env, APP_ENV: "staging", AUTH_RATE_LIMITER: limiter });
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+    expect(response.headers.get("X-Request-Id")).toBeTruthy();
+    expect(limiter.limit).toHaveBeenCalledWith({ key: "/api/v1/accounts/login:203.0.113.10" });
+  });
+
+  it("fails closed when remote auth rate limiting is not configured", async () => {
+    const response = await app.request("/api/v1/accounts/social/nonce", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.11" },
+      body: JSON.stringify({ provider: "google" }),
+    }, { ...env, APP_ENV: "production" });
+    expect(response.status).toBe(503);
+    const body = await response.json() as { code: string };
+    expect(body.code).toBe("SERVICE_UNAVAILABLE");
+  });
+
   it("accepts a safe request ID and echoes it in the response", async () => {
     const response = await app.request("/health", {
       headers: { "X-Request-Id": "client-request-123" },
