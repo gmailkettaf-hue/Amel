@@ -59,5 +59,9 @@
   "external_identities": "organizations",
   "organization_audit_heads": "organizations",
   "organization_audit_events": "organizations",
-  "organization_oidc_transactions": "organizations"
+  "organization_oidc_transactions": "organizations",
+  "organization_work_orders": "organizations",
+  "organization_work_order_comments": "organizations",
+  "organization_invoices": "organizations",
+  "organization_invoice_lines": "organizations"
 }
