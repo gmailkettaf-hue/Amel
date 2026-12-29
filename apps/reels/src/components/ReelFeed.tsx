@@ -46,19 +46,20 @@ export default function ReelFeed({
       {feed.map((reel, index) => (
         <article className="reel-card" key={reel.reel_id}>
           <div className="reel-media">
-            {reel.playback_id ? (
-              <MuxPlayer
-                playback-id={reel.playback_id}
+            {reel.media_url ? (
+              <video
+                src={reel.media_url}
                 title={reel.caption?.trim() || "مقطع من مجتمع أمال"}
                 aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"}
                 controls
-                playsinline
+                playsInline
+                preload="metadata"
                 onPlay={() => onView(reel.reel_id)}
               />
             ) : (
               <>
                 <div className="media-decoration" aria-hidden="true"><span>أ</span><i /><b /></div>
-                <div className="media-status"><span className="status-icon">▶</span><strong>الفيديو قيد التجهيز</strong><small>سيظهر بعد اكتمال معالجة الوسائط.</small></div>
+                <div className="media-status"><span className="status-icon">▶</span><strong>الفيديو غير متاح</strong><small>قد يكون الملف غير متاح حالياً.</small></div>
               </>
             )}
             <span className="media-index">REEL · {String(index + 1).padStart(2, "0")}</span>
