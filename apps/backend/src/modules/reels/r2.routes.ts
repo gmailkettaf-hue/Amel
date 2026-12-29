@@ -98,12 +98,13 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
 
     try {
       const stream = await inspectMp4Stream(c.req.raw.body);
-      await bucket.put(key, stream, {
-        httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=3600" },
+      const stored = await bucket.put(key, stream, {
+        httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=60, s-maxage=60" },
         customMetadata: { mediaAssetId: id, ownerId: account.user.id, environment },
       });
-      await c.env.DB.prepare("UPDATE r2_media_assets SET status='ready',updated_at=? WHERE id=? AND owner_id=? AND status='uploading'")
-        .bind(Date.now(), id, account.user.id).run();
+      if (!stored || stored.size !== size) throw new BadRequestError("Uploaded byte count does not match the declared file size");
+      await c.env.DB.prepare("UPDATE r2_media_assets SET status='ready',size_bytes=?,updated_at=? WHERE id=? AND owner_id=? AND status='uploading'")
+        .bind(stored.size, Date.now(), id, account.user.id).run();
       return c.json({ mediaAssetId: id, status: "ready", sizeBytes: size }, 201);
     } catch (error) {
       await bucket.delete(key).catch(() => undefined);
