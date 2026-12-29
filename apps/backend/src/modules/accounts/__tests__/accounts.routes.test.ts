@@ -380,6 +380,20 @@ describe("Accounts HTTP routes", () => {
     }
   }, 20_000);
 
+  it("rejects access tokens without a session ID outside the test environment", async () => {
+    const session = await createSession("customer");
+    const legacyToken = await signAccessToken(
+      session.user.id,
+      ["customer"],
+      secret,
+      Date.now(),
+    );
+    const response = await app.request("/api/v1/accounts/me", {
+      headers: { Authorization: `Bearer ${legacyToken.token}` },
+    }, { ...workerEnv, APP_ENV: "production" });
+    expect(response.status).toBe(401);
+  });
+
   it("supports current account, refresh and logout for social sessions", async () => {
     const session = await createSession();
     const me = await app.request("/api/v1/accounts/me", {
