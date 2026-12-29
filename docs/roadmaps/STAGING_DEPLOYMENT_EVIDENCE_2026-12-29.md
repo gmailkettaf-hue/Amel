@@ -40,7 +40,7 @@ Main CI and CodeQL passed on exact main commit `104c1cc67c2ed0cd9bb764502db7453e
 
 - Staging disposable-D1 restore drill run [51447051974](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974) passed on 2026-12-23. Its workflow created a fresh encrypted backup, decrypted and checked SQLite integrity/foreign keys, restored into disposable EU D1 and verified it.
 - Production disposable-D1 restore drill run [51447324955](https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955) passed on 2026-12-23. The restore job succeeded; the dependent `deploy-production` job was skipped. No Production deployment occurred.
-- These restore runs predate the current Staging migration 0046 state. Repeat Staging restore against the current snapshot before treating recovery readiness as current. The Production schema remains at migration 0040, but its latest restore evidence is still the 2026-12-23 snapshot.
+- The 2026-12-23 runs were superseded for Staging by the current-snapshot restore drill documented in the 2026-12-29 verification addendum below. Production remains at migration 0040; its latest disposable restore evidence is still the 2026-12-23 snapshot.
 - Isolated transaction workflow [51446802923](https://github.com/gmailkettaf-hue/Amel/actions/runs/51446802923) passed one 1-VU/1-iteration customer-to-artisan lifecycle with 19/19 checks. Recorded HTTP request p95 was 610 ms and end-to-end flow duration was 5.265 seconds. This is a functional smoke, not a concurrent load test or production SLO measurement.
 
 ## Seven-app Pages preview
