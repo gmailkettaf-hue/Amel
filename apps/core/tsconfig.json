@@ -31,6 +31,8 @@
     "../customer/src/screens/CustomerDashboardView.tsx",
     "../customer/src/ArtisanProfilePage.tsx",
     "../artisan/src/App.tsx",
+    "../artisan/src/useArtisanDashboard.ts",
+    "../artisan/src/screens/ArtisanDashboardView.tsx",
     "../admin/src/App.tsx",
     "../admin/src/useAdminDashboard.ts",
     "../admin/src/screens/AdminDashboardView.tsx",
