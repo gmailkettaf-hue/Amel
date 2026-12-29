@@ -141,9 +141,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       ? "انتهت الجلسة. سجّل الدخول مجدداً ثم أعد المحاولة."
       : response.status === 403
         ? "لا تملك الصلاحية اللازمة لتنفيذ هذا الإجراء."
-        : response.status >= 500
-          ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
-          : `تعذر إكمال الطلب (${response.status})`;
+        : response.status === 429
+          ? "تجاوزت الخدمة الحد المؤقت للطلبات. انتظر قليلاً ثم أعد المحاولة."
+          : response.status >= 500
+            ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
+            : `تعذر إكمال الطلب (${response.status})`;
     if (response.status !== 401 && response.status !== 403 && response.status < 500) {
       try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
     }
