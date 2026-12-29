@@ -90,13 +90,17 @@ describe("Paddle billing routes", () => {
       env.DB.prepare("DELETE FROM paddle_checkout_requests"),
       env.DB.prepare("DELETE FROM paddle_webhook_quarantine"),
       env.DB.prepare("DELETE FROM artisan_subscriptions WHERE artisan_id = ?").bind(artisanId),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(artisanId),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(artisanId),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,?,'active',?,?)")
         .bind(artisanId, "+21355" + artisanId.slice(-8), "Paddle Artisan", now, now),
       env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'artisan',?)").bind(artisanId, now),
     ]);
-    artisanToken = (await signAccessToken(artisanId, ["artisan"], workerEnv.JWT_SECRET)).token;
+    const sessionId=ulid();
+    await env.DB.prepare(`INSERT INTO sessions(id,user_id,refresh_token_hash,expires_at,created_at,updated_at)
+      VALUES(?,?,?,?,?,?)`).bind(sessionId,artisanId,`test-refresh-${sessionId}`,now+15*60_000,now,now).run();
+    artisanToken = (await signAccessToken(artisanId, ["artisan"], workerEnv.JWT_SECRET, now, sessionId)).token;
   });
 
   afterEach(() => vi.unstubAllGlobals());
