@@ -1,9 +1,9 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-28; main baseline `72f13a495606a4b90497b0e1e108ed585493ab7f` (CI run `52411283849` and CodeQL run `52411283795` passed); Staging deployment verified in runs `52410330526` and `52410502521`  
+**Last reconciled:** 2026-12-29; main baseline `a504fa930bde642aea80e8631dfe6d1d72f903c7`; temporary hardening PR #175 is open on `fix/production-hardening-2026-12`; CI results for that PR are not yet confirmed  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
-**Authority:** live source and environment evidence first; Constitution v6.16 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
+**Authority:** live source and environment evidence first; Constitution v6.17 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
 
 ## 1. Product and architecture decisions
 
@@ -13,21 +13,22 @@
 - Customer and Artisan are separate frontend/product experiences, with shared account/auth contracts. Do not revive the stale "one role-adaptive frontend" note from the 2026-12-22 snapshot.
 - Core's approved home is one vertically scrollable page, initially 60% advertising display and 40% application entry points. It does not own business logic.
 - Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
-- Reels is an independent product/application. Reels public viewing does not require login. Media storage/transcoding provider and paid services remain deferred pending a separate decision and explicit cost approval.
+- Reels is an independent product/application. Reels public viewing does not require login. Media storage/transcoding provider remains deferred pending a separate decision and explicit cost approval.
+- Paddle is approved only for artisan platform subscriptions (Professional USD 10/month and Premium USD 20/month); it must not collect customer-to-artisan service payments (ADR-014).
 - Commercial Advertising and Jobs & Recruitment are distinct product domains. Backend Jobs & Recruitment is planned, not implemented in the current module inventory.
 - No AMAL BRAIN or MCP transport/endpoints are part of the AMAL v1 product runtime (Decision D-015); internal modules use public TypeScript APIs and Outbox only for asynchronous work. This does **not** prohibit external developer/admin tooling such as GitHub MCP or Cloudflare MCP; those tools operate outside the product runtime and must not be mistaken for an in-product service or deployed AMAL component.
 - No production deployment, destructive migration, paid provisioning, secret rotation or production D1 write without the applicable explicit approval and release gates. Never touch the unrelated Worker named `amel`.
 
-## 2. Verified repository inventory (source-tree inspection, 2026-12-23)
+## 2. Verified repository inventory (source-tree inspection, 2026-12-29)
 
-- **GitHub branch protection:** live API reports all 39 branch refs with `protected: false`; repository rulesets are empty; `main` has protection disabled and required status checks enforcement off. This is a release-governance blocker. The connected GitHub interface available in this session is read-only for protection settings, so no protection rule was changed.
+- **GitHub branch protection:** the live branch listing reports `main` with `protected: false`; repository Rulesets returned an empty list. The branch-protection read endpoint is not accessible to the connected GitHub integration, so no claim is made about individual required checks. This remains a release-governance blocker. The available GitHub integration does not expose branch-protection write operations.
 
 ### Git branches
 
-- GitHub reports 39 branch refs at the current reconciliation point.
-- Protected/core refs: `main`, `dev`, `staging`, `automation/pnpm-lockfile`.
-- The other 35 refs are retained by name as **Legacy / Empty**; their HEAD points to the verified empty-tree commit `1cb576051416ecf7472a9750a755c87cc6672b91`. Their prior Git history remains in the repository.
-- No branch names were deleted or created in this cleanup. Do not alter the branch list or move the four protected refs without explicit owner direction.
+- The last live branch listing before this temporary task showed `main` as the only branch, at `a504fa930bde642aea80e8631dfe6d1d72f903c7`.
+- This task created one temporary branch, `fix/production-hardening-2026-12`, for draft PR #175. It is not a permanent environment branch.
+- The previous four-branch policy (`main`, `dev`, `staging`, `automation/pnpm-lockfile`) and the 51-name inventory in `qqqqe.md` are historical and must not be treated as current.
+- `main` remains unprotected. Required PR checks, no force-push/deletion, and review rules are target settings documented in Constitution v6.17, not yet activated in GitHub.
 
 ### Frontend packages
 
