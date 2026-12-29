@@ -26,7 +26,7 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
           requestId:c.req.header("CF-Ray") ?? null,
         });
       } catch (error) {
-        if (/UNIQUE constraint failed: organizations\\.slug/i.test(error instanceof Error ? error.message : String(error))) {
+        if (/UNIQUE constraint failed: organizations\.slug/i.test(error instanceof Error ? error.message : String(error))) {
           throw new ConflictError("Organization slug is already in use");
         }
         throw error;
