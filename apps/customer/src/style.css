@@ -316,9 +316,6 @@ html,body{background:#F5F0F2;color:#29232D}.amal{color:#29232D}.topbar{backgroun
 .icon-button{position:relative;width:42px;height:42px;display:grid;place-items:center;border:1px solid #e8e6dc;border-radius:50%;background:#fffefa;color:#21483c;font-size:18px;cursor:pointer}
 .icon-button .notification-count{position:absolute;top:-4px;inset-inline-end:-4px;display:inline-flex;min-width:18px;height:18px;align-items:center;justify-content:center;padding:0 5px;border-radius:999px;background:#b42318;color:#fff;font-size:10px;font-weight:700}
 .app-banner{margin:14px 4% 0}
-.app-shell .section{animation:appViewIn .28s ease both}
-.app-shell .customer-hero{animation:appViewIn .28s ease both}
-@keyframes appViewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .empty-state{margin:24px 4% 0;padding:26px;border:1px solid #e8e6dc;border-radius:18px;background:#fffefa;text-align:center}
 .empty-state h2{margin:0 0 8px;color:#21483c;font-size:20px}
 .customer-mobile-nav button{background:none;border:0;font:inherit;cursor:pointer;color:#69766d}
