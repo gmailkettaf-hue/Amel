@@ -41,10 +41,10 @@ CREATE TABLE IF NOT EXISTS organization_invoices (
   invoice_number TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','issued','void')),
   currency TEXT NOT NULL DEFAULT 'DZD' CHECK (currency IN ('DZD','EUR','USD')),
-  subtotal_minor INTEGER NOT NULL CHECK (subtotal_minor >= 0),
+  subtotal_minor INTEGER NOT NULL CHECK (subtotal_minor BETWEEN 0 AND 100000000000000),
   tax_basis_points INTEGER NOT NULL DEFAULT 0 CHECK (tax_basis_points BETWEEN 0 AND 10000),
-  tax_minor INTEGER NOT NULL CHECK (tax_minor >= 0),
-  total_minor INTEGER NOT NULL CHECK (total_minor >= 0),
+  tax_minor INTEGER NOT NULL CHECK (tax_minor BETWEEN 0 AND 100000000000000),
+  total_minor INTEGER NOT NULL CHECK (total_minor BETWEEN 0 AND 100000000000000),
   due_at INTEGER,
   issued_at INTEGER,
   created_by TEXT NOT NULL REFERENCES users(id),
@@ -61,9 +61,9 @@ CREATE TABLE IF NOT EXISTS organization_invoice_lines (
   organization_id TEXT NOT NULL,
   invoice_id TEXT NOT NULL,
   description TEXT NOT NULL CHECK (length(description) BETWEEN 1 AND 240),
-  quantity_milli INTEGER NOT NULL CHECK (quantity_milli BETWEEN 1 AND 100000000),
-  unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor BETWEEN 0 AND 100000000000),
-  line_total_minor INTEGER NOT NULL CHECK (line_total_minor BETWEEN 0 AND 10000000000000000),
+  quantity_milli INTEGER NOT NULL CHECK (quantity_milli BETWEEN 1 AND 10000000),
+  unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor BETWEEN 0 AND 1000000000),
+  line_total_minor INTEGER NOT NULL CHECK (line_total_minor BETWEEN 0 AND 10000000000000),
   FOREIGN KEY (organization_id,invoice_id)
     REFERENCES organization_invoices(organization_id,id) ON DELETE CASCADE
 );
@@ -100,4 +100,15 @@ WHEN EXISTS (SELECT 1 FROM organization_invoices i
   WHERE i.organization_id=OLD.organization_id AND i.id=OLD.invoice_id AND i.status='issued')
 BEGIN
   SELECT RAISE(ABORT, 'issued invoice lines are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_org_invoice_status_transition
+BEFORE UPDATE ON organization_invoices
+WHEN NOT (
+  OLD.status = NEW.status OR
+  (OLD.status = 'draft' AND NEW.status IN ('issued','void')) OR
+  (OLD.status = 'issued' AND NEW.status = 'void')
+)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid organization invoice status transition');
 END;
