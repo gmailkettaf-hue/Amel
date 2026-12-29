@@ -1,3 +1,6 @@
+import { useCustomerSearch } from "./useCustomerSearch";
+import { useCustomerFavorites } from "./useCustomerFavorites";
+import { useCustomerServiceActions } from "./useCustomerServiceActions";
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 import type { View, Category, Artisan, RequestRow, Quote, Service, Review } from "./types";
@@ -8,17 +11,17 @@ import { useCustomerConversations } from "./useCustomerConversations";
 /** Owns customer data, navigation state, and customer actions. */
 export function useCustomerDashboard() {
 
- const searchRequestRef=useRef(0),requestsLoadRef=useRef(0),quotesLoadRef=useRef<Record<string,number>>({});
  const [session,setSession]=useState<AmalSession|null>(null);
  const [view,setView]=useState<View>("home");
  const go=(next:View)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
  const categoryPhotoPosition=(name:string,index:number)=>{const n=name.toLowerCase();if(/نجار|نجارة|خشب|منجور/.test(n))return "50% 0%";if(/كهرب|كهرباء/.test(n))return "0% 0%";if(/لحام|حداد|حدادة|معادن/.test(n))return "100% 0%";if(/سباك|سباكة|ماء|صحي/.test(n))return "0% 100%";if(/تبريد|تكييف|تدفئة/.test(n))return "50% 100%";if(/ميكانيك|سيارات|ميكانيكي/.test(n))return "100% 100%";return ["0% 0%","50% 0%","100% 0%","0% 100%","50% 100%","100% 100%"][index%6];};
- const [categories,setCategories]=useState<Category[]>([]),[categoryId,setCategoryId]=useState(""),[items,setItems]=useState<Artisan[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[quotes,setQuotes]=useState<Record<string,Quote[]>>({}),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
- const [favoriteArtisanIds,setFavoriteArtisanIds]=useState<string[]>([]);
- const [query,setQuery]=useState(""),[commune,setCommune]=useState(""),[searchCategoryId,setSearchCategoryId]=useState(""),[directoryCategoryId,setDirectoryCategoryId]=useState(""),[hasSearched,setHasSearched]=useState(false),[requestTitle,setRequestTitle]=useState(""),[requestDescription,setRequestDescription]=useState(""),[requestCommune,setRequestCommune]=useState(""),[requestDraftOwner,setRequestDraftOwner]=useState(""),[busy,setBusy]=useState(false),[requestsLoading,setRequestsLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const {notifications,unreadNotificationCount,setNotifications,setUnreadNotificationCount,loadNotifications,markNotificationRead,clearNotifications}=useCustomerNotifications(setError);
  const {conversations,hiddenConversations,showHiddenConversations,messages,activeConversation,messageBody,setConversations,setHiddenConversations,setShowHiddenConversations,setMessages,setActiveConversation,setMessageBody,messageDraftVersionRef,loadConversations,loadHiddenConversations,hideConversation,restoreConversation,toggleHiddenConversationView,startConversation,openConversation,sendMessage,invalidateConversationRequests,clearConversationState}=useCustomerConversations({onError:setError,setBusy,setView});
  const profile=useCustomerProfile({setBusy,setError,setNotice});
+ const [categories,setCategories]=useState<Category[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
+ const searchState=useCustomerSearch({setBusy,setError});
+ const favorites=useCustomerFavorites({setBusy,setError});
+ const serviceActions=useCustomerServiceActions({categoryId:searchState.searchCategoryId,requestTitle,requestDescription,requestCommune,reviewRatings,reviewComments,setCategoryId,setRequestTitle,setRequestDescription,setRequestCommune,setRequests,setBusy,setError,setNotice,setView,loadRequests});
  useEffect(()=>{
   let active=true;
   void restoreSession().then(async restored=>{
@@ -57,17 +60,8 @@ export function useCustomerDashboard() {
     else localStorage.removeItem(`amal.customer.request-draft.v1:${userId}`);
    }catch{/* Local draft storage is optional; request submission remains available. */}
   },[session?.user.id,requestDraftOwner,categoryId,requestTitle,requestDescription,requestCommune]);
- async function loadRequests(){const requestId=++requestsLoadRef.current;setRequestsLoading(true);try{const [r,v,w]=await Promise.all([api<{requests:RequestRow[]}>("/api/v1/requests/me"),api<{services:Service[]}>("/api/v1/services/me"),api<{reviews:Review[]}>("/api/v1/reviews/me")]);if(requestId!==requestsLoadRef.current)return;setRequests(r.requests??[]);setServices(v.services??[]);setReviews(w.reviews??[]);void loadConversations();void loadNotifications();void profile.loadAddresses();void profile.loadProfile();void loadFavorites();for(const row of r.requests??[]){void loadQuotes(row.id);}}catch (e) { if (isStaleSessionRequest(e)) return;if(requestId===requestsLoadRef.current)setError(e instanceof Error?e.message:"تعذر تحميل طلباتك");}finally{if(requestId===requestsLoadRef.current)setRequestsLoading(false);}}
- async function loadFavorites(){try{const r=await api<{favorites:Array<{artisan_id:string}>}>("/api/v1/customers/me/favorites");setFavoriteArtisanIds((r.favorites??[]).map(x=>x.artisan_id));}catch(e){if(!isStaleSessionRequest(e))setError(e instanceof Error?e.message:"تعذر تحميل المفضّلة");}}
- async function toggleFavorite(artisanId:string){setBusy(true);setError("");try{const method=favoriteArtisanIds.includes(artisanId)?"DELETE":"POST";await api("/api/v1/customers/me/favorites/"+artisanId,{method,body:method==="POST"?"{}":undefined});await loadFavorites();}catch(e){if(!isStaleSessionRequest(e))setError(e instanceof Error?e.message:"تعذر تحديث المفضّلة");}finally{setBusy(false);}}
- async function loadQuotes(id:string){const requestId=(quotesLoadRef.current[id]??0)+1;quotesLoadRef.current[id]=requestId;try{const r=await api<{quotes:Quote[]}>(`/api/v1/quotes/request/${id}`);if(quotesLoadRef.current[id]===requestId)setQuotes(v=>({...v,[id]:r.quotes??[]}));}catch (e) { if (isStaleSessionRequest(e)) return;if(quotesLoadRef.current[id]===requestId)setError(e instanceof Error?e.message:"تعذر تحميل العروض");}}
- async function completeService(id:string){setBusy(true);setError("");try{await api(`/api/v1/services/${id}/status`,{method:"PATCH",body:JSON.stringify({status:"completed"})});setNotice("تم تأكيد إتمام الخدمة.");await loadRequests();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر إتمام الخدمة");}finally{setBusy(false);}}
- async function submitReview(e:React.FormEvent,id:string){e.preventDefault();setBusy(true);setError("");try{await api("/api/v1/reviews",{method:"POST",body:JSON.stringify({serviceId:id,rating:Number(reviewRatings[id]),comment:reviewComments[id]||undefined})});setNotice("شكراً لك، تم إرسال تقييمك.");await loadRequests();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر إرسال التقييم");}finally{setBusy(false);}}
- async function decide(id:string,decision:"accepted"|"rejected"){setBusy(true);setError("");try{await api(`/api/v1/quotes/${id}/decision`,{method:"PATCH",body:JSON.stringify({decision})});setNotice(decision==="accepted"?"تم قبول العرض وإنشاء طلب الخدمة.":"تم رفض العرض.");await loadRequests();}catch (e) { if (isStaleSessionRequest(e)) return;setError(e instanceof Error?e.message:"تعذر اتخاذ القرار");}finally{setBusy(false);}}
- async function search(e?:React.FormEvent){e?.preventDefault();const requestId=++searchRequestRef.current;setBusy(true);setError("");try{const p=new URLSearchParams();if(query.trim().length>=2)p.set("q",query.trim());if(commune.trim())p.set("commune",commune.trim());if(searchCategoryId)p.set("categoryId",searchCategoryId);p.set("limit","30");const r=await api<{artisans:Artisan[]}>(`/api/v1/artisans?${p}`);if(requestId===searchRequestRef.current){setItems(r.artisans);setHasSearched(true);}}catch (x) { if (isStaleSessionRequest(x)) return;if(requestId===searchRequestRef.current)setError(x instanceof Error?x.message:"تعذر البحث");}finally{if(requestId===searchRequestRef.current)setBusy(false);}}
- async function searchByCategory(id:string){setSearchCategoryId(id);const requestId=++searchRequestRef.current;setBusy(true);setError("");try{const p=new URLSearchParams();if(query.trim().length>=2)p.set("q",query.trim());if(commune.trim())p.set("commune",commune.trim());if(id)p.set("categoryId",id);p.set("limit","30");const r=await api<{artisans:Artisan[]}>(`/api/v1/artisans?${p}`);if(requestId===searchRequestRef.current){setItems(r.artisans);setHasSearched(true);}}catch (x) { if (isStaleSessionRequest(x)) return;if(requestId===searchRequestRef.current)setError(x instanceof Error?x.message:"تعذر تحميل التخصص");}finally{if(requestId===searchRequestRef.current)setBusy(false);}}
- async function createRequest(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await api<{id:string}>("/api/v1/requests",{method:"POST",body:JSON.stringify({categoryId,title:requestTitle,description:requestDescription,commune:requestCommune})});setNotice(`تم إرسال طلبك بنجاح: ${r.id}`);setCategoryId("");setRequestTitle("");setRequestDescription("");setRequestCommune("");await loadRequests();setView("home");}catch (x) { if (isStaleSessionRequest(x)) return;setError(x instanceof Error?x.message:"تعذر إرسال الطلب");}finally{setBusy(false);}}
- async function signOut(){requestsLoadRef.current+=1;setRequestsLoading(false);profile.invalidateRequests();invalidateConversationRequests();searchRequestRef.current+=1;quotesLoadRef.current={};await logout();setSession(null);setRequests([]);setQuotes({});profile.reset();clearNotifications();clearConversationState();setServices([]);setReviews([]);setNotice("تم تسجيل الخروج.");setView("home");}
+ async function loadRequests(){const requestId=++requestsLoadRef.current;setRequestsLoading(true);try{const [r,v,w]=await Promise.all([api<{requests:RequestRow[]}>("/api/v1/requests/me"),api<{services:Service[]}>("/api/v1/services/me"),api<{reviews:Review[]}>("/api/v1/reviews/me")]);if(requestId!==requestsLoadRef.current)return;setRequests(r.requests??[]);setServices(v.services??[]);setReviews(w.reviews??[]);void loadConversations();void loadNotifications();void profile.loadAddresses();void profile.loadProfile();void favorites.loadFavorites();for(const row of r.requests??[]){void serviceActions.loadQuotes(row.id);}}catch (e) { if (isStaleSessionRequest(e)) return;if(requestId===requestsLoadRef.current)setError(e instanceof Error?e.message:"تعذر تحميل طلباتك");}finally{if(requestId===requestsLoadRef.current)setRequestsLoading(false);}}
+ async function signOut(){requestsLoadRef.current+=1;setRequestsLoading(false);profile.invalidateRequests();invalidateConversationRequests();searchState.invalidateSearch();serviceActions.resetQuotes();await logout();setSession(null);setRequests([]);profile.reset();favorites.clearFavorites();clearNotifications();clearConversationState();setServices([]);setReviews([]);setNotice("تم تسجيل الخروج.");setView("home");}
 
  const isCustomer=!!session?.user.roles.includes("customer");
 
@@ -77,9 +71,9 @@ export function useCustomerDashboard() {
     view,
     categories,
     categoryId,
-    items,
+    items:searchState.items,
     requests,
-    quotes,
+    quotes:serviceActions.quotes,
     services,
     reviews,
     reviewRatings,
@@ -95,15 +89,15 @@ export function useCustomerDashboard() {
     conversations,
     hiddenConversations,
     showHiddenConversations,
-    favoriteArtisanIds,
+    favoriteArtisanIds:favorites.favoriteArtisanIds,
     messages,
     activeConversation,
     messageBody,
-    query,
-    commune,
-    searchCategoryId,
-    directoryCategoryId,
-    hasSearched,
+    query:searchState.query,
+    commune:searchState.commune,
+    searchCategoryId:searchState.searchCategoryId,
+    directoryCategoryId:searchState.directoryCategoryId,
+    hasSearched:searchState.hasSearched,
     requestTitle,
     requestDescription,
     requestCommune,
@@ -116,9 +110,9 @@ export function useCustomerDashboard() {
     setView,
     setCategories,
     setCategoryId,
-    setItems,
+    setItems:searchState.setItems,
     setRequests,
-    setQuotes,
+    setQuotes:serviceActions.setQuotes,
     setServices,
     setReviews,
     setReviewRatings,
@@ -134,15 +128,15 @@ export function useCustomerDashboard() {
     setConversations,
     setHiddenConversations,
     setShowHiddenConversations,
-    setFavoriteArtisanIds,
+    setFavoriteArtisanIds:favorites.setFavoriteArtisanIds,
     setMessages,
     setActiveConversation,
     setMessageBody,
-    setQuery,
-    setCommune,
-    setSearchCategoryId,
-    setDirectoryCategoryId,
-    setHasSearched,
+    setQuery:searchState.setQuery,
+    setCommune:searchState.setCommune,
+    setSearchCategoryId:searchState.setSearchCategoryId,
+    setDirectoryCategoryId:searchState.setDirectoryCategoryId,
+    setHasSearched:searchState.setHasSearched,
     setRequestTitle,
     setRequestDescription,
     setRequestCommune,
@@ -162,8 +156,8 @@ export function useCustomerDashboard() {
     deleteAddress:profile.deleteAddress,
     markNotificationRead,
     loadConversations,
-    loadFavorites,
-    toggleFavorite,
+    loadFavorites:favorites.loadFavorites,
+    toggleFavorite:favorites.toggleFavorite,
     loadHiddenConversations,
     hideConversation,
     restoreConversation,
@@ -171,13 +165,13 @@ export function useCustomerDashboard() {
     startConversation,
     openConversation,
     sendMessage,
-    loadQuotes,
-    completeService,
-    submitReview,
-    decide,
-    search,
-    searchByCategory,
-    createRequest,
+    loadQuotes:serviceActions.loadQuotes,
+    completeService:serviceActions.completeService,
+    submitReview:serviceActions.submitReview,
+    decide:serviceActions.decide,
+    search:searchState.search,
+    searchByCategory:searchState.searchByCategory,
+    createRequest:serviceActions.createRequest,
     signOut,
     go,
     categoryPhotoPosition,
