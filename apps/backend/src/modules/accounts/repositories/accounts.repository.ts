@@ -359,12 +359,19 @@ export class AccountsRepository {
   }
 
   async listAccountSummaries(userIds: string[]): Promise<Array<{id:string;display_name:string;status:string}>> {
-    if (userIds.length === 0) return [];
-    const placeholders = userIds.map(() => "?").join(",");
-    const result = await this.db.prepare(
-      `SELECT id,display_name,status FROM users WHERE id IN (${placeholders})`,
-    ).bind(...userIds).all<{id:string;display_name:string;status:string}>();
-    return result.results;
+    const uniqueIds = [...new Set(userIds)];
+    if (uniqueIds.length === 0) return [];
+    const summaries: Array<{id:string;display_name:string;status:string}> = [];
+    // D1 permits at most 100 bound parameters per statement.
+    for (let offset = 0; offset < uniqueIds.length; offset += 100) {
+      const chunk = uniqueIds.slice(offset, offset + 100);
+      const placeholders = chunk.map(() => "?").join(",");
+      const result = await this.db.prepare(
+        `SELECT id,display_name,status FROM users WHERE id IN (${placeholders})`,
+      ).bind(...chunk).all<{id:string;display_name:string;status:string}>();
+      summaries.push(...result.results);
+    }
+    return summaries;
   }
 
   async createAuthHandoffCode(input: {
