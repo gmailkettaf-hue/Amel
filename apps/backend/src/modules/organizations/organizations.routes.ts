@@ -290,11 +290,12 @@ export function registerOrganizationRoutes(app: Hono<AppEnv>) {
     if (!account.roles.length) throw new ForbiddenError("Amal account has no assigned system role");
     const handoffCode = createOpaqueToken();
     const handoffCodeId=ulid();
+    const handoffCodeHash=await hashOpaqueToken(handoffCode);
     await runOrganizationMutationWithAudit(c.env.DB,()=>[
       c.env.DB.prepare("UPDATE external_identities SET last_authenticated_at=? WHERE issuer=? AND subject=? AND user_id=?")
         .bind(now,claims.issuer,claims.subject,account.user.id),
       c.env.DB.prepare("INSERT INTO auth_handoff_codes (id,user_id,code_hash,target_origin,expires_at,created_at) VALUES (?,?,?,?,?,?)")
-        .bind(handoffCodeId,account.user.id,await hashOpaqueToken(handoffCode),returnUrl.origin,now+60_000,now),
+        .bind(handoffCodeId,account.user.id,handoffCodeHash,returnUrl.origin,now+60_000,now),
     ],{organizationId:transaction.organization_id,actorUserId:account.user.id,action:"organization.identity.authenticated",
       targetType:"external_identity",targetId:claims.subject,requestId:c.get("requestId"),occurredAt:now,
       payload:{issuer:claims.issuer}});
