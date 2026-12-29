@@ -134,6 +134,13 @@ describe("foundation D1 migrations", () => {
     ]);
   });
 
+  it("enforces a single active organization owner at the database boundary", async () => {
+    const index = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_org_single_active_owner'",
+    ).first<{name:string}>();
+    expect(index?.name).toBe("idx_org_single_active_owner");
+  });
+
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
       table: string;
