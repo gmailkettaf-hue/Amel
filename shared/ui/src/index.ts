@@ -106,6 +106,12 @@ export async function restoreSession(): Promise<AmalSession | null> {
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
     const request = fetchApiResponse(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
+      .catch(error => {
+        const timedOut = error instanceof Error && error.message.includes("انتهت مهلة الاتصال بالخادم");
+        throw new Error(timedOut
+          ? "انتهت مهلة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة."
+          : "تعذر الاتصال بخدمة تجديد الجلسة. تحقق من الاتصال ثم أعد المحاولة.");
+      })
       .then(async response => {
         if (!response.ok) {
           if ((response.status === 401 || response.status === 403) &&
