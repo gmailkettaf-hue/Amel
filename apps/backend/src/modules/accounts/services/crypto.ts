@@ -101,8 +101,11 @@ export async function signAccessToken(
   roles: string[],
   secret: string,
   now = Date.now(),
-  sessionId?: string,
+  sessionId: string,
 ): Promise<AccessTokenResult> {
+  if (typeof sessionId !== "string" || !sessionId.trim()) {
+    throw new Error("sessionId is required");
+  }
   const issuedAt = Math.floor(now / 1000);
   const header = encodeBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const payload = encodeBase64Url(encoder.encode(JSON.stringify({
@@ -111,7 +114,7 @@ export async function signAccessToken(
     iat: issuedAt,
     exp: issuedAt + ACCESS_TOKEN_TTL_SECONDS,
     jti: ulid(),
-    ...(sessionId ? { sid: sessionId } : {}),
+    sid: sessionId,
   })));
   const signingInput = `${header}.${payload}`;
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), {
@@ -163,12 +166,12 @@ export async function verifyAccessToken(
         typeof claims.exp !== "number" || claims.exp <= nowSeconds ||
         typeof claims.iat !== "number" || claims.iat > nowSeconds + 60 ||
         typeof claims.jti !== "string" ||
-        (claims.sid !== undefined && (typeof claims.sid !== "string" || !claims.sid))) return null;
+        typeof claims.sid !== "string" || !claims.sid.trim()) return null;
 
     return {
       userId: claims.sub,
       roles: claims.roles as string[],
-      ...(typeof claims.sid === "string" ? { sessionId: claims.sid } : {}),
+      sessionId: claims.sid,
     };
   } catch {
     return null;

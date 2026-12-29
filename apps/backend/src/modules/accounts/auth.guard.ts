@@ -27,7 +27,9 @@ export const accountsAuth: AuthGuard = {
       }
 
       const tokenAuth = await verifyAccessToken(token, context.env.JWT_SECRET);
-      if (!tokenAuth?.userId) throw new UnauthorizedError("Access token is invalid or expired");
+      if (!tokenAuth?.userId || !tokenAuth.sessionId) {
+        throw new UnauthorizedError("Access token is invalid or expired");
+      }
 
       // JWT claims may outlive an account suspension or a role change. Resolve both
       // from the database on every authenticated request so revocation is immediate.
@@ -37,12 +39,12 @@ export const accountsAuth: AuthGuard = {
          LEFT JOIN sessions s
            ON s.id = ? AND s.user_id = u.id AND s.expires_at > ? AND s.revoked_at IS NULL
          WHERE u.id = ? LIMIT 1`,
-      ).bind(tokenAuth.sessionId ?? null, Date.now(), tokenAuth.userId)
+      ).bind(tokenAuth.sessionId, Date.now(), tokenAuth.userId)
         .first<{ status: string; active_session_id: string | null }>();
       if (!account || account.status !== "active") {
         throw new UnauthorizedError("Account is unavailable");
       }
-      if (tokenAuth.sessionId && account.active_session_id !== tokenAuth.sessionId) {
+      if (account.active_session_id !== tokenAuth.sessionId) {
         throw new UnauthorizedError("Session has been revoked or expired");
       }
 

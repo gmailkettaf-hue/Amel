@@ -63,6 +63,30 @@ describe("Accounts cryptography", () => {
     expect(await verifyAccessToken(parts.join("."), "unit-test-jwt-secret-with-at-least-32-characters", now)).toBeNull();
   });
 
+  it("rejects access tokens that are not bound to a session", async () => {
+    const now = 1_800_000_000_000;
+    const secret = "unit-test-jwt-secret-with-at-least-32-characters";
+    await expect(signAccessToken("01ARZ3NDEKTSV4RRFFQ69G5FAV", ["customer"], secret, now, "")).rejects.toThrow("sessionId is required");
+    await expect(signAccessToken("01ARZ3NDEKTSV4RRFFQ69G5FAV", ["customer"], secret, now, "   ")).rejects.toThrow("sessionId is required");
+
+    const issuedAt = Math.floor(now / 1000);
+    const encode = (value: string) => btoa(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = encode(JSON.stringify({
+      sub: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      roles: ["customer"],
+      iat: issuedAt,
+      exp: issuedAt + 900,
+      jti: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    }));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${header}.${payload}`)));
+    let binary = "";
+    for (const byte of signature) binary += String.fromCharCode(byte);
+    const token = `${header}.${payload}.${encode(binary)}`;
+    expect(await verifyAccessToken(token, secret, now)).toBeNull();
+  });
+
   it("compares byte arrays without early length-based equality", () => {
     expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(true);
     expect(constantTimeEqual(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4]))).toBe(false);

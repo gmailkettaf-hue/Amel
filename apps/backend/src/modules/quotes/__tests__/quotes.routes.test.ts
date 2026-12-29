@@ -54,6 +54,7 @@ async function jsonRequest(path: string, body: unknown, token?: string, idempote
 
 async function createSocialSession(role: "customer" | "artisan", approveArtisan = true) {
   const userId = ulid();
+  const sessionId = ulid();
   const now = Date.now();
   const refreshToken = createOpaqueToken();
   const statements = [
@@ -62,7 +63,7 @@ async function createSocialSession(role: "customer" | "artisan", approveArtisan 
     env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)")
       .bind(userId, role, now),
     env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(ulid(), userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "quotes-test"),
+      .bind(sessionId, userId, await hashOpaqueToken(refreshToken), now + 30 * 24 * 60 * 60 * 1000, now, now, "127.0.0.1", "quotes-test"),
   ];
   if (role === "customer") {
     statements.push(env.DB.prepare("INSERT INTO customer_profiles (user_id, created_at, updated_at) VALUES (?, ?, ?)")
@@ -72,7 +73,7 @@ async function createSocialSession(role: "customer" | "artisan", approveArtisan 
   if (role === "artisan" && approveArtisan) {
     await env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved' WHERE user_id=?").bind(userId).run();
   }
-  const access = await signAccessToken(userId, [role], workerEnv.JWT_SECRET, now);
+  const access = await signAccessToken(userId, [role], workerEnv.JWT_SECRET, now, sessionId);
   return { accessToken: access.token, user: { id: userId } };
 }
 

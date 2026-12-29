@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { ulid } from "ulid";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts";
@@ -38,6 +39,7 @@ describe("Catalog HTTP routes", () => {
     await clearDynamicCatalogRows();
     await env.DB.batch([
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id IN (?, ?)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"),
       env.DB.prepare("DELETE FROM users WHERE id IN (?, ?)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW"),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,created_at,updated_at) VALUES (?,?,'Catalog Customer','active',1,1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAV", "+213550000041"),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,created_at,updated_at) VALUES (?,?,'Catalog Admin','active',1,1)").bind("01ARZ3NDEKTSV4RRFFQ69G5FAW", "+213550000042"),
@@ -82,10 +84,21 @@ describe("Catalog HTTP routes", () => {
     const unauthorized = await jsonRequest("/api/v1/catalog/categories", "POST", body);
     expect(unauthorized.status).toBe(401);
 
+    const now = Date.now();
+    const customerSession = ulid();
+    const adminSession = ulid();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(customerSession, "01ARZ3NDEKTSV4RRFFQ69G5FAV", "test-" + customerSession, now + 86_400_000, now, now, "127.0.0.1", "catalog-test"),
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(adminSession, "01ARZ3NDEKTSV4RRFFQ69G5FAW", "test-" + adminSession, now + 86_400_000, now, now, "127.0.0.1", "catalog-test"),
+    ]);
     const customer = await signAccessToken(
       "01ARZ3NDEKTSV4RRFFQ69G5FAV",
       ["customer"],
       secret,
+      now,
+      customerSession,
     );
     const forbidden = await jsonRequest("/api/v1/catalog/categories", "POST", body, customer.token);
     expect(forbidden.status).toBe(403);
@@ -94,6 +107,8 @@ describe("Catalog HTTP routes", () => {
       "01ARZ3NDEKTSV4RRFFQ69G5FAW",
       ["admin"],
       secret,
+      now,
+      adminSession,
     );
     const invalid = await jsonRequest("/api/v1/catalog/categories", "POST", {
       ...body,

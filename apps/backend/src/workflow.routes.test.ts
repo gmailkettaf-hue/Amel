@@ -14,7 +14,11 @@ const outsiderId = "01ARZ3NDEKTSV4RRFFQ69G5FC7";
 const categoryId = "01ARZ3NDEKTSV4RRFFQ69G5F01";
 
 async function token(userId: string, roles: string[]) {
-  return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET)).token;
+  const sessionId = ulid();
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(sessionId, userId, "test-" + sessionId, now + 86_400_000, now, now, "127.0.0.1", "workflow-test").run();
+  return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET, now, sessionId)).token;
 }
 function send(path: string, method: string, body: unknown, bearer: string, idempotencyKey?: string) {
   return app.request(path, { method, headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json", ...(idempotencyKey || (method.toUpperCase() === "POST" && path === "/api/v1/requests") ? { "Idempotency-Key": idempotencyKey ?? ulid() } : {}) }, body: JSON.stringify(body) }, workerEnv);
@@ -45,6 +49,7 @@ describe("MVP workflow routes", () => {
       env.DB.prepare("DELETE FROM _outbox"),
       env.DB.prepare("DELETE FROM _idempotency WHERE key LIKE ? OR key LIKE ?").bind(customerId + ":%", artisanId + ":%"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?,?,?,?)").bind(customerId, artisanId, adminId, outsiderId),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Customer','active',1,1)").bind(customerId, "+213550000001"),
       env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,?,'Artisan','active',1,1)").bind(artisanId, "+213550000002"),

@@ -15,7 +15,11 @@ let customerId = "", artisanId = "", secondCustomerId = "", adminId = "", itemId
 let customerToken = "", artisanToken = "", secondCustomerToken = "", adminToken = "";
 
 async function makeToken(id: string, roles: string[]) {
-  return (await signAccessToken(id, roles, workerEnv.JWT_SECRET)).token;
+  const sessionId = ulid();
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(sessionId, id, "test-" + sessionId, now + 86_400_000, now, now, "127.0.0.1", "portfolio-test").run();
+  return (await signAccessToken(id, roles, workerEnv.JWT_SECRET, now, sessionId)).token;
 }
 function headers(token?: string): Record<string, string> {
   return token ? { Authorization: "Bearer " + token } : {};

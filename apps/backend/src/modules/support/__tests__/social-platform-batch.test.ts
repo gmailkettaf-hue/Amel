@@ -14,12 +14,15 @@ const workerEnv: Env = {
 
 async function createUser(role: "customer" | "artisan" | "admin") {
   const id = ulid(), now = Date.now();
+  const sessionId = ulid();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO users(id,phone,display_name,status,created_at,updated_at) VALUES(?,NULL,?,'active',?,?)")
       .bind(id, role + " batch test", now, now),
     env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,?,?)").bind(id, role, now),
+    env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(sessionId, id, "test-" + sessionId, now + 86_400_000, now, now, "127.0.0.1", "batch-test"),
   ]);
-  return { id, token: (await signAccessToken(id, [role], workerEnv.JWT_SECRET)).token };
+  return { id, token: (await signAccessToken(id, [role], workerEnv.JWT_SECRET, now, sessionId)).token };
 }
 
 function request(path: string, method: string, token: string, body?: unknown) {

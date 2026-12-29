@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { ulid } from "ulid";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts";
@@ -17,6 +18,7 @@ describe("Artisans routes", () => {
       env.DB.prepare("DELETE FROM artisan_service_offerings WHERE artisan_id = ?").bind(userId),
       env.DB.prepare("DELETE FROM artisan_profiles WHERE user_id = ?").bind(userId),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?)").bind(userId, adminId),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id IN (?, ?)").bind(userId, adminId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?, ?)").bind(userId, adminId),
       env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Artisan Test', 'active', 1, 1)").bind(userId, "+213551234568"),
       env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Admin Test', 'active', 1, 1)").bind(adminId, "+213551234569"),
@@ -24,8 +26,17 @@ describe("Artisans routes", () => {
       env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'admin', 1)").bind(adminId),
       env.DB.prepare("UPDATE artisan_profiles SET commune = 'El Eulma' WHERE user_id = ?").bind(userId),
     ]);
-    token = (await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET)).token;
-    adminToken = (await signAccessToken(adminId, ["admin"], workerEnv.JWT_SECRET)).token;
+    const now = Date.now();
+    const artisanSession = ulid();
+    const adminSession = ulid();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(artisanSession, userId, "test-" + artisanSession, now + 86_400_000, now, now, "127.0.0.1", "artisan-test"),
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(adminSession, adminId, "test-" + adminSession, now + 86_400_000, now, now, "127.0.0.1", "artisan-test"),
+    ]);
+    token = (await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET, now, artisanSession)).token;
+    adminToken = (await signAccessToken(adminId, ["admin"], workerEnv.JWT_SECRET, now, adminSession)).token;
   });
   it("accepts directory-backed IDs when resolving public artisan profiles", async () => {
     const response = await app.request("/api/v1/artisans/directory-310-001/profile", {}, workerEnv);
@@ -97,7 +108,11 @@ describe("Artisans routes", () => {
   it("enforces artisan role and validates offerings", async () => {
     await env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId).run();
     await env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', 1)").bind(userId).run();
-    const customer = (await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET)).token;
+    const customerSession = ulid();
+    const customerNow = Date.now();
+    await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(customerSession, userId, "test-" + customerSession, customerNow + 86_400_000, customerNow, customerNow, "127.0.0.1", "artisan-test").run();
+    const customer = (await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET, customerNow, customerSession)).token;
     const denied = await app.request("/api/v1/artisans/me", { headers: { Authorization: "Bearer " + customer } }, workerEnv);
     expect(denied.status).toBe(403);
     await env.DB.prepare("UPDATE user_roles SET role = 'artisan' WHERE user_id = ?").bind(userId).run();

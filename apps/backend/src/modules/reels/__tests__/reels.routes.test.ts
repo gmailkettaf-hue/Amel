@@ -18,7 +18,11 @@ let publishedMediaId = "", secondMediaId = "", draftMediaId = "", waitingMediaId
 let customerToken = "", artisanToken = "", adminToken = "";
 
 async function token(userId: string, roles: string[]) {
-  return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET)).token;
+  const sessionId = ulid();
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(sessionId, userId, "test-" + sessionId, now + 86_400_000, now, now, "127.0.0.1", "reels-test").run();
+  return (await signAccessToken(userId, roles, workerEnv.JWT_SECRET, now, sessionId)).token;
 }
 
 function headers(accessToken?: string): Record<string, string> {

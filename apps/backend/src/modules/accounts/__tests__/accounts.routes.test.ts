@@ -428,10 +428,18 @@ describe("Accounts HTTP routes", () => {
 
     await env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, NULL, 'No Role', 'active', 1, 1)")
       .bind("01ARZ3NDEKTSV4RRFFQ69G5FAV").run();
+    const noRoleSession = ulid();
+    const now = Date.now();
+    await env.DB.prepare(`
+      INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(noRoleSession, "01ARZ3NDEKTSV4RRFFQ69G5FAV", "test-" + noRoleSession, now + 86_400_000, now, now, "127.0.0.1", "route-test").run();
     const invalidRole = await signAccessToken(
       "01ARZ3NDEKTSV4RRFFQ69G5FAV",
       ["unknown"],
       secret,
+      now,
+      noRoleSession,
     );
     const forbidden = await app.request("/api/v1/accounts/me", {
       headers: { Authorization: `Bearer ${invalidRole.token}` },
@@ -442,6 +450,8 @@ describe("Accounts HTTP routes", () => {
       "01ARZ3NDEKTSV4RRFFQ69G5FAW",
       ["customer"],
       secret,
+      Date.now(),
+      ulid(),
     );
     const notFound = await app.request("/api/v1/accounts/me", {
       headers: { Authorization: `Bearer ${unknownUser.token}` },
@@ -468,7 +478,7 @@ describe("Accounts HTTP routes", () => {
   }, 20_000);
   it("derives administrator authorization from D1 roles, not token role claims", async () => {
     const customer = await createSession("customer");
-    const forgedAdminToken = await signAccessToken(customer.user.id, ["super_admin"], secret);
+    const forgedAdminToken = await signAccessToken(customer.user.id, ["super_admin"], secret, Date.now(), customer.sessionId);
     const response = await app.request("/api/v1/admin/users", {
       headers: { Authorization: `Bearer ${forgedAdminToken.token}` },
     }, workerEnv);

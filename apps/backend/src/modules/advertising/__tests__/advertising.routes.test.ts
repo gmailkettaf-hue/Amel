@@ -32,6 +32,8 @@ describe("Advertising HTTP routes", () => {
   let ownerToken = "";
   let otherToken = "";
   let adminToken = "";
+  let forbiddenSession = "";
+  let forbiddenNow = 0;
   let campaignId = "";
   let creativeId = "";
 
@@ -48,6 +50,7 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("DELETE FROM advertising_creatives"),
       env.DB.prepare("DELETE FROM advertising_campaigns"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Owner test','active',1,1,1)").bind(ownerId, "+21355" + ownerId.slice(-8)),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Other test','active',1,1,1)").bind(otherId, "+21355" + otherId.slice(-8)),
@@ -57,9 +60,26 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(otherId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'admin',1)").bind(adminId),
     ]);
-    ownerToken = (await signAccessToken(ownerId, ["customer"], workerEnv.JWT_SECRET)).token;
-    otherToken = (await signAccessToken(otherId, ["customer"], workerEnv.JWT_SECRET)).token;
-    adminToken = (await signAccessToken(adminId, ["super_admin"], workerEnv.JWT_SECRET)).token;
+    const now = Date.now();
+    const ownerSession = ulid();
+    const otherSession = ulid();
+    const adminSession = ulid();
+    const noRoleSession = ulid();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(ownerSession, ownerId, "test-" + ownerSession, now + 86_400_000, now, now, "127.0.0.1", "ads-test"),
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(otherSession, otherId, "test-" + otherSession, now + 86_400_000, now, now, "127.0.0.1", "ads-test"),
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(adminSession, adminId, "test-" + adminSession, now + 86_400_000, now, now, "127.0.0.1", "ads-test"),
+      env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(noRoleSession, noRoleId, "test-" + noRoleSession, now + 86_400_000, now, now, "127.0.0.1", "ads-test"),
+    ]);
+    ownerToken = (await signAccessToken(ownerId, ["customer"], workerEnv.JWT_SECRET, now, ownerSession)).token;
+    otherToken = (await signAccessToken(otherId, ["customer"], workerEnv.JWT_SECRET, now, otherSession)).token;
+    adminToken = (await signAccessToken(adminId, ["super_admin"], workerEnv.JWT_SECRET, now, adminSession)).token;
+    forbiddenSession = noRoleSession;
+    forbiddenNow = now;
   });
 
   async function createCampaign(owner = ownerId, status = "draft") {
@@ -80,7 +100,7 @@ describe("Advertising HTTP routes", () => {
 
   it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
-    const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET)).token;
+    const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET, forbiddenNow, forbiddenSession)).token;
     expect((await jsonRequest("/api/v1/advertising/campaigns", "POST", {}, forbiddenToken)).status).toBe(403);
 
     const invalid = await jsonRequest("/api/v1/advertising/campaigns", "POST", {

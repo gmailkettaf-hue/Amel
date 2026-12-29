@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { ulid } from "ulid";
 import { app } from "../../../index";
 import type { Env } from "../../../types";
 import { signAccessToken } from "../../accounts";
@@ -16,11 +17,16 @@ async function setupCustomer(userId: string) {
     env.DB.prepare("DELETE FROM customer_addresses WHERE customer_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM customer_profiles WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
     env.DB.prepare("INSERT INTO users (id, phone, display_name, status, created_at, updated_at) VALUES (?, ?, 'Customer Test', 'active', 1, 1)").bind(userId, "+213551234567"),
     env.DB.prepare("INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', 1)").bind(userId),
   ]);
-  const token = await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET);
+  const sessionId = ulid();
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(sessionId, userId, "test-" + sessionId, now + 86_400_000, now, now, "127.0.0.1", "customer-test").run();
+  const token = await signAccessToken(userId, ["customer"], workerEnv.JWT_SECRET, now, sessionId);
   return token.token;
 }
 
@@ -108,7 +114,11 @@ describe("Customers routes", () => {
     expect(invalid.status).toBe(422);
 
     await env.DB.prepare("UPDATE user_roles SET role = 'artisan' WHERE user_id = ?").bind(userId).run();
-    const artisan = await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET);
+    const artisanSession = ulid();
+    const artisanNow = Date.now();
+    await env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(artisanSession, userId, "test-" + artisanSession, artisanNow + 86_400_000, artisanNow, artisanNow, "127.0.0.1", "customer-test").run();
+    const artisan = await signAccessToken(userId, ["artisan"], workerEnv.JWT_SECRET, artisanNow, artisanSession);
     const forbidden = await app.request("/api/v1/customers/me", {
       headers: { Authorization: "Bearer " + artisan.token },
     }, workerEnv);

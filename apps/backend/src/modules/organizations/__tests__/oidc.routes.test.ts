@@ -37,12 +37,15 @@ const workerEnv:Env={
 
 async function createOwner(){
   const id=ulid(),now=Date.now();
+  const sessionId=ulid();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO users(id,phone,email,display_name,status,created_at,updated_at) VALUES(?,NULL,?,?, 'active',?,?)")
       .bind(id,`${id}@example.invalid`,"OIDC test owner",now,now),
     env.DB.prepare("INSERT INTO user_roles(user_id,role,assigned_at) VALUES(?,'customer',?)").bind(id,now),
+    env.DB.prepare("INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(sessionId,id,"test-"+sessionId,now+86_400_000,now,now,"127.0.0.1","oidc-test"),
   ]);
-  const access=await signAccessToken(id,["customer"],workerEnv.JWT_SECRET,now);
+  const access=await signAccessToken(id,["customer"],workerEnv.JWT_SECRET,now,sessionId);
   return {id,token:access.token};
 }
 function api(path:string,method:string,token?:string,body?:unknown,headers:Record<string,string>={}) {
