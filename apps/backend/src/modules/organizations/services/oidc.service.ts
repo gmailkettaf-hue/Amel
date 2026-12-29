@@ -39,7 +39,7 @@ function httpsUrl(value: string, label: string): URL {
 
 async function encryptionKey(encoded: string): Promise<CryptoKey> {
   let bytes: Uint8Array;
-  try { bytes = decodeBase64Url(encoded); } catch { throw new ServiceUnavailableError("OIDC_ENCRYPTION_KEY must be base64url-encoded 32-byte key material"); }
+  try { bytes = decodeBase64Url(encoded); } catch { throw new ServiceUnavailableError("OIDC_ENCRYPTION_KEY must be base64url-encoded material containing 32 bytes"); }
   if (bytes.length !== 32) throw new ServiceUnavailableError("OIDC_ENCRYPTION_KEY must decode to exactly 32 bytes");
   return crypto.subtle.importKey("raw", toArrayBuffer(bytes), "AES-GCM", false, ["encrypt","decrypt"]);
 }
