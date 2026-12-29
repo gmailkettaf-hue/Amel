@@ -3,6 +3,12 @@ import { ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.length);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
@@ -35,13 +41,13 @@ async function encryptionKey(encoded: string): Promise<CryptoKey> {
   let bytes: Uint8Array;
   try { bytes = decodeBase64Url(encoded); } catch { throw new ServiceUnavailableError("OIDC_ENCRYPTION_KEY must be base64url-encoded 32-byte key material"); }
   if (bytes.length !== 32) throw new ServiceUnavailableError("OIDC_ENCRYPTION_KEY must decode to exactly 32 bytes");
-  return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt","decrypt"]);
+  return crypto.subtle.importKey("raw", toArrayBuffer(bytes), "AES-GCM", false, ["encrypt","decrypt"]);
 }
 
 export async function encryptOidcSecret(value: string, encodedKey: string): Promise<string> {
   const key = await encryptionKey(encodedKey);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt({name:"AES-GCM",iv},key,encoder.encode(value));
+  const ciphertext = await crypto.subtle.encrypt({name:"AES-GCM",iv:toArrayBuffer(iv)},key,toArrayBuffer(encoder.encode(value)));
   return `${encodeBase64Url(iv)}.${encodeBase64Url(new Uint8Array(ciphertext))}`;
 }
 
@@ -51,7 +57,7 @@ export async function decryptOidcSecret(value: string, encodedKey: string): Prom
     if (!ivText || !cipherText || extra !== undefined) throw new Error("Invalid encrypted value");
     const key = await encryptionKey(encodedKey);
     const plaintext = await crypto.subtle.decrypt(
-      {name:"AES-GCM",iv:decodeBase64Url(ivText)},key,decodeBase64Url(cipherText),
+      {name:"AES-GCM",iv:toArrayBuffer(decodeBase64Url(ivText))},key,toArrayBuffer(decodeBase64Url(cipherText)),
     );
     return decoder.decode(plaintext);
   } catch {
@@ -192,7 +198,7 @@ export async function exchangeAndVerifyOidcCode(input: {
   const signature = decodeBase64Url(parts[2]);
   const signingInput = encoder.encode(`${parts[0]}.${parts[1]}`);
   const signatureValid = header.alg === "RS256"
-    ? await crypto.subtle.verify({name:"RSASSA-PKCS1-v1_5"},key,signature,signingInput)
+    ? await crypto.subtle.verify({name:"RSASSA-PKCS1-v1_5"},key,toArrayBuffer(signature),toArrayBuffer(signingInput))
     : await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signature,signingInput);
   const now = Math.floor(Date.now()/1000);
   const audiences = typeof claims.aud === "string" ? [claims.aud] :
