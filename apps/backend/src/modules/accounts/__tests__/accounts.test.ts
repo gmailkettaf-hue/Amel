@@ -164,7 +164,7 @@ describe("Accounts service", () => {
     expect(hashParts?.[1]).toBe("100000");
   }, 20_000);
 
-  it("limits OTP requests and locks a challenge after five invalid codes", async () => {
+  it("increments wrong-code attempts and locks the challenge after five failures", async () => {
     const accounts = service();
     const challenge = await accounts.register({
       phone: "0551234567",
@@ -173,17 +173,118 @@ describe("Accounts service", () => {
       roles: ["customer"],
     }, meta);
 
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      await expect(accounts.verifyOtp({ challengeId: challenge.challengeId, code: "111111" }, meta))
+        .rejects.toBeInstanceOf(UnauthorizedError);
+      const row = await env.DB.prepare(
+        "SELECT attempts, locked_until FROM verification_tokens WHERE id = ?",
+      ).bind(challenge.challengeId).first<{ attempts: number; locked_until: number | null }>();
+      expect(row?.attempts).toBe(attempt);
+      if (attempt === 5) expect(row?.locked_until).toBeGreaterThan(Date.now());
+    }
+
     await accounts.requestOtp({ phone: "0551234567" }, meta);
     await accounts.requestOtp({ phone: "0551234567" }, meta);
     await expect(accounts.requestOtp({ phone: "0551234567" }, meta))
       .rejects.toBeInstanceOf(TooManyRequestsError);
+  });
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      await expect(accounts.verifyOtp({ challengeId: challenge.challengeId, code: "111111" }, meta))
-        .rejects.toBeInstanceOf(UnauthorizedError);
+  it("uses independent random six-digit codes for staging bypass challenges", async () => {
+    const staging = new AccountsService(env.DB, {
+      ...workerEnv,
+      APP_ENV: "staging",
+      STAGING_OTP_BYPASS: "true",
+    });
+    const first = await staging.register({
+      phone: "0551234501",
+      password,
+      displayName: "Staging One",
+      roles: ["customer"],
+    }, meta);
+    const second = await staging.register({
+      phone: "0551234502",
+      password,
+      displayName: "Staging Two",
+      roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.26" });
+
+    expect(first.debugCode).toMatch(/^\d{6}$/);
+    expect(second.debugCode).toMatch(/^\d{6}$/);
+    expect(first.debugCode).not.toBe("000000");
+    expect(second.debugCode).not.toBe("000000");
+    expect(first.debugCode).not.toBe(second.debugCode);
+
+    const hashes = await env.DB.prepare(
+      "SELECT token_hash FROM verification_tokens WHERE id IN (?, ?) ORDER BY id",
+    ).bind(first.challengeId, second.challengeId).all<{ token_hash: string }>();
+    expect(hashes.results).toHaveLength(2);
+    expect(hashes.results[0].token_hash).not.toBe(hashes.results[1].token_hash);
+    await expect(staging.verifyOtp({ challengeId: first.challengeId, code: first.debugCode! }, meta))
+      .resolves.toMatchObject({ tokenType: "Bearer" });
+    await expect(staging.verifyOtp({ challengeId: second.challengeId, code: second.debugCode! }, {
+      ...meta, ip: "198.51.100.26",
+    })).resolves.toMatchObject({ tokenType: "Bearer" });
+  });
+
+  it("enforces the OTP IP ceiling across distinct phone numbers", async () => {
+    const repository = new AccountsRepository(env.DB);
+    const { hashOpaqueToken } = await import("../services/crypto");
+    for (let index = 0; index < 11; index += 1) {
+      const phone = `+2135500000${String(index).padStart(2, "0")}`;
+      await repository.createAccount({
+        id: `otp-ip-user-${index}`,
+        phone,
+        displayName: `IP limit ${index}`,
+        passwordHash: "not-used-by-this-test",
+        roles: ["customer"],
+        verification: {
+          id: `otp-ip-challenge-${index}`,
+          tokenHash: await hashOpaqueToken("seed"),
+          expiresAt: Date.now() + 600_000,
+        },
+        now: Date.now(),
+      });
     }
-    await expect(accounts.verifyOtp({ challengeId: challenge.challengeId, code: "000000" }, meta))
-      .rejects.toBeInstanceOf(TooManyRequestsError);
+
+    const accounts = service();
+    for (let index = 0; index < 10; index += 1) {
+      await expect(accounts.requestOtp({
+        phone: `+2135500000${String(index).padStart(2, "0")}`,
+      }, { ...meta, ip: "198.51.100.77" })).resolves.toHaveProperty("challengeId");
+    }
+    await expect(accounts.requestOtp({ phone: "+213550000010" }, {
+      ...meta, ip: "198.51.100.77",
+    })).rejects.toBeInstanceOf(TooManyRequestsError);
+  });
+
+  it("rejects expired, consumed and locked OTP challenges", async () => {
+    const accounts = service();
+    const expired = await accounts.register({
+      phone: "0551234601", password, displayName: "Expired", roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.31" });
+    await env.DB.prepare("UPDATE verification_tokens SET expires_at = ? WHERE id = ?")
+      .bind(Date.now() - 1, expired.challengeId).run();
+    await expect(accounts.verifyOtp({ challengeId: expired.challengeId, code: "000000" }, {
+      ...meta, ip: "198.51.100.31",
+    })).rejects.toBeInstanceOf(UnauthorizedError);
+
+    const consumed = await accounts.register({
+      phone: "0551234602", password, displayName: "Consumed", roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.32" });
+    await env.DB.prepare("UPDATE verification_tokens SET consumed_at = ? WHERE id = ?")
+      .bind(Date.now(), consumed.challengeId).run();
+    await expect(accounts.verifyOtp({ challengeId: consumed.challengeId, code: "000000" }, {
+      ...meta, ip: "198.51.100.32",
+    })).rejects.toBeInstanceOf(UnauthorizedError);
+
+    const locked = await accounts.register({
+      phone: "0551234603", password, displayName: "Locked", roles: ["customer"],
+    }, { ...meta, ip: "198.51.100.33" });
+    await env.DB.prepare("UPDATE verification_tokens SET locked_until = ? WHERE id = ?")
+      .bind(Date.now() + 60 * 60 * 1000, locked.challengeId).run();
+    await expect(accounts.verifyOtp({ challengeId: locked.challengeId, code: "000000" }, {
+      ...meta, ip: "198.51.100.33",
+    })).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
   it("locks an account after five failed logins and enforces the IP ceiling", async () => {
@@ -257,6 +358,21 @@ describe("Accounts service", () => {
       ...workerEnv,
       APP_ENV: "staging",
     });
+    const production = new AccountsService(env.DB, {
+      ...workerEnv,
+      APP_ENV: "production",
+    });
+    await expectOtpUnavailable(production.register({
+      phone: "0551234567",
+      password,
+      displayName: "Production",
+      roles: ["customer"],
+    }, meta));
+    await expectOtpUnavailable(production.requestOtp({ phone: "0553333333" }, meta));
+    await expectOtpUnavailable(production.verifyOtp({
+      challengeId: "nonexistent-production-challenge",
+      code: "000000",
+    }, meta));
     await expectOtpUnavailable(staging.register({
       phone: "0551234567",
       password,
