@@ -20,8 +20,8 @@
 | API contracts and errors | Partial | ValidateInput and shared error foundations exist; full cross-module contract coverage and uniform error envelope require verification |
 | Idempotency | Partial | Foundation exists; prove coverage for every critical mutation and retry path |
 | Operational observability | Partial | Free-tier Cloudflare Workers observability is enabled on Staging and loadtest at 5% sampling with query-string redaction. The 10:00–10:15 UTC sampled query returned no events, so there is no measured traffic baseline; SLOs, alert routing, on-call ownership and Production telemetry remain outstanding |
-| Restore / rollback | Partial | Encrypted Staging pre-deploy backups and health/auth smoke checks passed; successful restore and rollback rehearsals are not evidenced |
-| Performance | Partial | CI enforces per-app gzip JavaScript budgets; real-device cold-load, slow-network, p95/p99 and before/after measurements are missing |
+| Restore / rollback | Partial | Disposable-D1 restore drills for Staging and Production both passed on 2026-12-23 (runs 51447051974 and 51447324955; the Production deploy job was skipped). Staging has since advanced to migration 0046, so restore must be repeated against the current snapshot; rollback rehearsal remains unverified |
+| Performance | Partial | CI enforces per-app gzip JavaScript budgets. Isolated transaction workflow 51446802923 passed one 1-VU/1-iteration lifecycle (19/19 checks, HTTP request p95 610 ms, full-flow 5.265 s); this is a functional smoke, not a load test. Concurrent load, real-device, constrained-network and p95/p99 baselines remain missing |
 | Seven-app quality | Partial | Seven Pages previews and CI app checks passed; complete app-by-app UAT evidence is still required |
 | Main branch protection | Blocked | GitHub reports `protected: false`; connected GitHub integration cannot administer branch protection settings |
 | Production environment reviewers | Unverified | Verify repository Environment protection and required reviewers in GitHub settings |
