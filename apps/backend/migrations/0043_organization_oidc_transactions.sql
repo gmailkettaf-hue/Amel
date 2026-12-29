@@ -33,8 +33,9 @@ WHEN NOT (
 BEGIN
   SELECT RAISE(ABORT, 'OIDC transaction is immutable except for one-time consumption');
 END;
-CREATE TRIGGER IF NOT EXISTS trg_org_oidc_transactions_no_delete
+CREATE TRIGGER IF NOT EXISTS trg_org_oidc_transactions_protect_pending
 BEFORE DELETE ON organization_oidc_transactions
+WHEN OLD.consumed_at IS NULL AND OLD.expires_at > (unixepoch() * 1000)
 BEGIN
-  SELECT RAISE(ABORT, 'OIDC transactions cannot be deleted');
+  SELECT RAISE(ABORT, 'active OIDC transactions cannot be deleted');
 END;
