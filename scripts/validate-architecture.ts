@@ -11,6 +11,28 @@ const ownership = JSON.parse(readFileSync(join(root, "scripts/table-ownership.js
 const tableAccessExceptions = JSON.parse(readFileSync(join(root, "scripts/table-access-exceptions.json"), "utf8")) as Record<string, Record<string, string>>;
 const failures: string[] = [];
 
+const tenantClassification = JSON.parse(readFileSync(join(root, "scripts/tenant-data-classification.json"), "utf8")) as Record<string, string>;
+const allowedTenantClasses = new Set([
+  "tenant-owned",
+  "account-global",
+  "platform-global",
+  "shared-infrastructure",
+  "marketplace-not-tenant-isolated",
+]);
+for (const table of Object.keys(ownership)) {
+  if (!tenantClassification[table]) failures.push(`table ${table} is missing tenant-data classification`);
+}
+for (const table of Object.keys(tenantClassification)) {
+  if (!ownership[table]) failures.push(`tenant-data classification references unknown table ${table}`);
+  if (!allowedTenantClasses.has(tenantClassification[table])) {
+    failures.push(`table ${table} has invalid tenant-data classification ${tenantClassification[table]}`);
+  }
+  if (tenantClassification[table] === "tenant-owned" &&
+      (ownership[table] !== "organizations" || (table !== "organizations" && !table.startsWith("organization_")))) {
+    failures.push(`tenant-owned table ${table} must be owned by the organizations module and use the organization_ namespace`);
+  }
+}
+
 for (const [file, tables] of Object.entries(tableAccessExceptions)) {
   const absolutePath = join(backend, file);
   if (!existsSync(absolutePath)) failures.push(`table-access exception references missing file ${file}`);
