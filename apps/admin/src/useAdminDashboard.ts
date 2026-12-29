@@ -207,3 +207,5 @@ const visible=cases.filter(c=>{const statusMatch=filter==="all"||(filter==="open
     resolvedCount
   };
 }
+
+export type AdminDashboardState = ReturnType<typeof useAdminDashboard>;
