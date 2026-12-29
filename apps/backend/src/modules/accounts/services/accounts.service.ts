@@ -154,8 +154,8 @@ export class AccountsService {
   }
 
   private async recordOtpRequestAttempts(phone: string, meta: RequestMeta, now: number): Promise<void> {
-    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
     await this.recordAttempt(phone, meta, "otp_request", "ip", 10, FIFTEEN_MINUTES, now);
+    await this.recordAttempt(phone, meta, "otp_request", "phone", 3, FIFTEEN_MINUTES, now);
   }
 
   private async issueOtp(
