@@ -1,0 +1,12 @@
+export type View="home"|"explore"|"request"|"messages"|"notifications"|"account";
+export type Category={id:string;nameAr:string;nameFr:string};
+export type Artisan={user_id:string;display_name:string;bio:string|null;commune:string;years_experience:number;is_available:number;is_showcase:number;offering_id:string;title:string;description:string|null;price_min:number|null;price_max:number|null};
+export type RequestRow={id:string;title:string;description:string;commune:string;status:string;created_at:number};
+export type Quote={id:string;artisan_id:string;artisan_name:string|null;artisan_commune:string|null;amount:number;currency:string;description:string|null;estimated_days:number|null;status:string;created_at:number};
+export type Service={id:string;request_id:string;status:string;created_at:number;updated_at:number};
+export type Review={id:string;service_id:string;rating:number;comment:string|null;created_at:number};
+export type Conversation={id:string;request_id:string|null;customer_id:string;artisan_id:string;artisan_name?:string;last_message_at:number|null};
+export type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:number};
+export type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
+export type Address={id:string;label:string;commune:string;addressLine:string;latitude:number|null;longitude:number|null;isDefault:boolean};
+export type CustomerProfile={userId:string;preferredLanguage:"ar"|"fr";bio:string|null};
