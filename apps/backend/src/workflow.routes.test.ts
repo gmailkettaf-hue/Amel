@@ -131,8 +131,18 @@ describe("MVP workflow routes", () => {
     expect((await get("/api/v1/conversations", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations/" + conversationId + "/messages", customerToken)).status).toBe(200);
     expect((await get("/api/v1/conversations", artisanToken)).status).toBe(200);
-    const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken);
+    const messageKey = ulid();
+    const sent = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
     expect(sent.status).toBe(201);
+    const sentBody = await sent.json() as { id: string };
+    const replayedMessage = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Bonjour" }, customerToken, messageKey);
+    expect(replayedMessage.status).toBe(201);
+    expect(await replayedMessage.json()).toEqual(sentBody);
+    const duplicatePayload = await send("/api/v1/conversations/" + conversationId + "/messages", "POST", { body: "Different payload" }, customerToken, messageKey);
+    expect(duplicatePayload.status).toBe(409);
+    const persistedMessageCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE conversation_id=? AND sender_id=? AND body='Bonjour'")
+      .bind(conversationId, customerId).first<{ total: number }>();
+    expect(persistedMessageCount?.total).toBe(1);
     const artisanMessages = await get("/api/v1/conversations/" + conversationId + "/messages", artisanToken);
     expect((await artisanMessages.json() as { messages: Array<{ sender_id: string; body: string }> }).messages)
       .toEqual(expect.arrayContaining([expect.objectContaining({ sender_id: customerId, body: "Bonjour" })]));
