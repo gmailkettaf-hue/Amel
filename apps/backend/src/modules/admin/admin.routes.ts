@@ -120,7 +120,51 @@ export function registerAdminRoutes(app: Hono<AppEnv>) {
   return c.json({id,status:input.status,changed:true});
  });
 
- app.post(base,auth,role,permission,validateInput(moderationCreateSchema),async c=>{const v=c.get("validatedInput") as ModerationCreate,id=ulid(),now=Date.now(),userId=c.get("auth").userId;await executeAdminBatch(c.env.DB,[c.env.DB.prepare("INSERT INTO moderation_queue(id,target_type,target_id,reporter_id,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,v.targetType,v.targetId,userId,v.reason,now,now),c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,?,?,?,?)").bind(ulid(),userId,"moderation.report",v.targetType,v.targetId,v.reason,now),prepareAuditEvent(c.env.DB,{actorUserId:userId,action:"moderation.reported",targetType:v.targetType,targetId:v.targetId,requestId:c.get("requestId"),metadata:{caseId:id},createdAt:now,onlyIfPreviousChanged:true}),...publishOutbox(c.env.DB,{id:ulid(),aggregateId:id,aggregateType:"ModerationCase",eventType:"Admin.ModerationReported",schemaVersion:1,partitionKey:id,payload:{caseId:id,reporterId:userId},metadata:{requestId:c.get("requestId")},createdAt:now})]);return c.json({id,status:"pending"},201);});
+ app.post(
+  base,
+  auth,
+  role,
+  permission,
+  validateInput(moderationCreateSchema),
+  async c => {
+   const v = c.get("validatedInput") as ModerationCreate;
+   const id = ulid();
+   const now = Date.now();
+   const userId = c.get("auth").userId;
+
+   await executeAdminBatch(c.env.DB, [
+    c.env.DB.prepare(
+     "INSERT INTO moderation_queue(id,target_type,target_id,reporter_id,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+    ).bind(id, v.targetType, v.targetId, userId, v.reason, now, now),
+    c.env.DB.prepare(
+     "INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) VALUES(?,?,?,?,?,?,?)",
+    ).bind(ulid(), userId, "moderation.report", v.targetType, v.targetId, v.reason, now),
+    prepareAuditEvent(c.env.DB, {
+     actorUserId: userId,
+     action: "moderation.reported",
+     targetType: v.targetType,
+     targetId: v.targetId,
+     requestId: c.get("requestId"),
+     metadata: { caseId: id },
+     createdAt: now,
+     onlyIfPreviousChanged: true,
+    }),
+    ...publishOutbox(c.env.DB, {
+     id: ulid(),
+     aggregateId: id,
+     aggregateType: "ModerationCase",
+     eventType: "Admin.ModerationReported",
+     schemaVersion: 1,
+     partitionKey: id,
+     payload: { caseId: id, reporterId: userId },
+     metadata: { requestId: c.get("requestId") },
+     createdAt: now,
+    }),
+   ]);
+
+   return c.json({ id, status: "pending" }, 201);
+  },
+ );
  app.get(base,auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{const x=await c.env.DB.prepare("SELECT * FROM moderation_queue ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,created_at DESC LIMIT 100").all();return c.json({cases:x.results});});
  app.patch(base+"/:id",auth,role,permission,validateInput(moderationDecisionSchema),async c=>{
   const id=requireUlidParam(c, "id");
