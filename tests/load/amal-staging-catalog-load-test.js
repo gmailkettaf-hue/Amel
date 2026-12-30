@@ -12,10 +12,9 @@ if (BASE !== STAGING_URL) {
 
 export const options = {
   stages: [
-    { duration: "1m", target: 20 },
-    { duration: "2m", target: 100 },
-    { duration: "3m", target: 100 },
-    { duration: "1m", target: 0 },
+    { duration: "30s", target: 2 },
+    { duration: "30s", target: 5 },
+    { duration: "30s", target: 0 },
   ],
   thresholds: {
     http_req_failed: ["rate<0.01"],

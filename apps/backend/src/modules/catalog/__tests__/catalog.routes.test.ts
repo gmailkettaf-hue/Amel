@@ -113,6 +113,10 @@ describe("Catalog HTTP routes", () => {
     }, admin.token);
     expect(update.status).toBe(204);
 
+    const cachedCategories = await app.request("/api/v1/catalog/categories", undefined, workerEnv);
+    const updatedCategories = (await cachedCategories.json() as { categories: Array<{ id: string; nameAr: string }> }).categories;
+    expect(updatedCategories.find(row => row.id === category.id)?.nameAr).toBe("قسم محدث");
+
     const item = await jsonRequest("/api/v1/catalog/items", "POST", {
       categoryId: category.id,
       nameAr: "خدمة تجريبية",
