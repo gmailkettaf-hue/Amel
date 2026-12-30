@@ -42,7 +42,7 @@ describe("community comments", () => {
         return new Promise(resolve => { resolveFirst = resolve; });
       }
       return Promise.resolve({ items: [comment("post-2-comment")] });
-    }) as typeof communityRequest);
+    }) as unknown as typeof communityRequest);
 
     const { result } = renderHook(() => useCommunityComments({
       session,
@@ -67,7 +67,7 @@ describe("community comments", () => {
   it("clears comments and invalidates an in-flight request when the panel closes", async () => {
     let resolveRequest!: (value: { items: ReturnType<typeof comment>[] }) => void;
     vi.mocked(communityRequest).mockImplementation((() =>
-      new Promise(resolve => { resolveRequest = resolve; })) as typeof communityRequest);
+      new Promise(resolve => { resolveRequest = resolve; })) as unknown as typeof communityRequest);
 
     const { result } = renderHook(() => useCommunityComments({
       session,
