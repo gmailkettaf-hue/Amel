@@ -10,6 +10,7 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const pendingReadsRef = useRef(new Set<string>());
+  const lifecycleVersionRef = useRef(0);
 
   async function markNotificationRead(id: string) {
     const notification = notifications.find((item) => item.id === id);
@@ -18,8 +19,10 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
     }
 
     pendingReadsRef.current.add(id);
+    const lifecycleVersion = lifecycleVersionRef.current;
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
+      if (lifecycleVersion !== lifecycleVersionRef.current) return;
       setNotifications((rows) =>
         rows.map((item) =>
           item.id === id && !item.read_at
@@ -37,6 +40,7 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
   }
 
   function reset() {
+    lifecycleVersionRef.current += 1;
     pendingReadsRef.current.clear();
     setNotifications([]);
     setUnreadNotificationCount(0);
