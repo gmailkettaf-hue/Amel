@@ -9,7 +9,6 @@ export type WorkspaceBundle = {
 };
 
 type CssModule = { default: string };
-type CssModule = { default: string };
 
 export async function loadWorkspace(appId: WorkspaceAppId): Promise<WorkspaceBundle> {
   switch (appId) {
