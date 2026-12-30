@@ -713,3 +713,16 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Deployed all seven Pages previews under the `staging.*.pages.dev` aliases. API endpoint embedding, Firebase configuration placement, Firebase Email/Password provider preflight, cross-origin CORS and HTTP availability checks passed.
 - No production resource, production database, secret, DNS record or paid service was changed.
 - Remaining: real owner-account authentication/email verification acceptance, human/device UAT, demo capture, legal sign-off, full media lifecycle and optional Jobs & Recruitment.
+## Maintainability audit — 2026-12-30
+
+- Audit baseline on `main`: `b7f9d52119aa495666ab2b1fb5baaea8d9629bd3` (before this audit's CI-only change).
+- Repository inventory at baseline: 639 tracked files, including 350 TypeScript/TSX/CSS source files and 25 GitHub Actions workflow files.
+- Workspace inventory: nine app packages (`admin`, `advertising`, `artisan`, `backend`, `community-backend`, `community`, `core`, `customer`, `reels`) and six shared packages (`auth`, `errors`, `events`, `logging`, `schemas`, `ui`).
+- Confirmed maintainability candidates for further inspection: repeated frontend package-manifest dependency declarations; several large frontend CSS files; a large set of workflows with overlapping deployment-era naming. These are candidates only: dependency use, stylesheet ownership and workflow triggers must be mapped before removing or consolidating anything.
+- Compared the inspected Core and Customer numbered CSS files; none were byte-equivalent after whitespace normalization. No CSS file was deleted or merged.
+- The Backend entrypoint registers domain modules through their public module entrypoints. This is explicit wiring, not by itself evidence of duplicated business logic; retain the module boundaries.
+- Confirmed `.github/workflows/ci.yml` previously triggered on `main`, `dev` and `staging`, contrary to the current instruction that CI should run on `main` only. Updated both push and pull-request branch filters to `main` only.
+- CI workflow change committed directly to `main`: `595b2dbd3dde944a669689711ccf321a202def8b`.
+- No CI, tests, typecheck, lint, architecture validation or build was run. No deployment, database migration, secret change, paid-service activation or production operation occurred.
+- Next maintainability pass: map frontend imports and shared-component duplication; inspect the largest production source files (excluding tests); verify dependency usage across every workspace; classify workflow triggers and responsibilities. Only then remove demonstrably unused dependencies or consolidate truly duplicated code.
+- Status: initial inventory and one instruction-alignment fix complete; broad code cleanup remains pending evidence-based, low-risk changes.
