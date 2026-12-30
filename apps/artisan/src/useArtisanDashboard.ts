@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
-import type { Profile, Offering, Category, RequestRow, Service, PortfolioItem } from "./types";
+import type { Profile, Offering, Category, RequestRow, Service, PortfolioItem, Conversation, Notification } from "./types";
 import { useArtisanMutations } from "./useArtisanMutations";
 import { useArtisanMessaging } from "./useArtisanMessaging";
 import { useArtisanNotifications } from "./useArtisanNotifications";
@@ -32,6 +32,8 @@ export function useArtisanDashboard() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const loadRequestRef = useRef(0);
+  const messaging = useArtisanMessaging({ load, setBusy, setError });
+  const notifications = useArtisanNotifications({ setError });
 
   const go = (next: typeof view) => {
     setView(next);
@@ -60,8 +62,8 @@ export function useArtisanDashboard() {
         api<{ categories: Category[] }>("/api/v1/catalog/categories"),
         api<{ requests: RequestRow[] }>("/api/v1/requests/open"),
         api<{ services: Service[] }>("/api/v1/services/me"),
-        api<{ conversations: import("./types").Conversation[] }>("/api/v1/conversations"),
-        api<{ notifications: import("./types").Notification[] }>("/api/v1/notifications"),
+        api<{ conversations: Conversation[] }>("/api/v1/conversations"),
+        api<{ notifications: Notification[] }>("/api/v1/notifications"),
         api<{ count: number }>("/api/v1/notifications/unread-count"),
         api<{ items: PortfolioItem[] }>("/api/v1/artisans/me/portfolio"),
       ]);
@@ -90,9 +92,6 @@ export function useArtisanDashboard() {
       if (requestId === loadRequestRef.current) setBusy(false);
     }
   }
-
-  const messaging = useArtisanMessaging({ load, setBusy, setError });
-  const notifications = useArtisanNotifications({ setError });
 
   useEffect(() => {
     let active = true;
