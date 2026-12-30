@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { ServiceUnavailableError, BadRequestError } from "@amal/errors";
+import { ServiceUnavailableError } from "@amal/errors";
 import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 import { createOtpSender, generateOtpCode, OTP_TTL_MS } from "./otp";
