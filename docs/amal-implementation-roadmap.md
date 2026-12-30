@@ -726,3 +726,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - No CI, tests, typecheck, lint, architecture validation or build was run. No deployment, database migration, secret change, paid-service activation or production operation occurred.
 - Next maintainability pass: map frontend imports and shared-component duplication; inspect the largest production source files (excluding tests); verify dependency usage across every workspace; classify workflow triggers and responsibilities. Only then remove demonstrably unused dependencies or consolidate truly duplicated code.
 - Status: initial inventory and one instruction-alignment fix complete; broad code cleanup remains pending evidence-based, low-risk changes.
+
+### Maintainability implementation batch — 2026-12-30
+
+- Reformatted `apps/admin/src/screens/AdminModerationSections.tsx` into readable JSX blocks, expanded event handlers and conditional sections, and grouped the dashboard state destructuring. All six exported moderation sections and their existing props, labels, IDs, conditions, and action calls were preserved; this was a readability-only change.
+- Removed presentation-only inline styles from the Core sign-in panel in `apps/core/src/App.tsx` and moved them into named `.auth-panel` rules in `apps/core/src/styles/03.css`. The panel retains the same width cap, spacing, border, background, heading, and paragraph presentation.
+- Reviewed the largest inspected files and workspace manifests. No dependency was removed: the inspected React Router dependency is used by Core's workspace router, and the sampled Admin/Advertising dependencies are retained until repository-wide usage is proven. No CSS files or workflows were deleted or merged.
+- Kept app/module boundaries and all runtime behavior unchanged. No new abstraction, library, shared coupling, or business logic was introduced.
+- Commits for this batch: `be289349ba60ce60f819791c6736bace5c4d4164` (Admin readability), `88924bfb92645ad99786831a8a3bf7aaab76fccc` (Core auth panel markup), `cdecf4e6d0028fcba816a804cdbe632d2ffe05fa` (Core auth panel styles).
+- Validation was intentionally not run: no CI, tests, typecheck, lint, architecture validation, or build. No deployment, database migration, secret change, paid-service activation, or production operation.
+- Remaining evidence-based work: inspect and split large components only where responsibilities are genuinely independent; map imports before dependency cleanup; classify all workflow triggers before consolidation; compare stylesheet ownership and selectors before CSS changes. Avoid cosmetic splitting that adds files without reducing responsibility or complexity.
+- Status: one safe source-readability refactor and one UI-style separation are committed on `main`; deeper structural cleanup remains open pending dependency and responsibility tracing.
