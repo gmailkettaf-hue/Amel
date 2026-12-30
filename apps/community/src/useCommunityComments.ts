@@ -72,9 +72,11 @@ export function useCommunityComments({
           body: JSON.stringify({ body, ...(replyTo ? { replyToId: replyTo.id } : {}) }),
         },
       );
-      setCommentBody("");
-      setReplyTo(null);
-      if (activePostId.current === postId) await loadComments(postId);
+      if (activePostId.current === postId) {
+        setCommentBody("");
+        setReplyTo(null);
+        await loadComments(postId);
+      }
       await reloadFeed();
       await refreshNotifications();
     } catch (cause) {
