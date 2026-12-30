@@ -23,15 +23,22 @@ function requireBucket(c: Context<AppEnv>): R2Bucket {
   return c.env.MEDIA_BUCKET;
 }
 
-async function inspectMp4Stream(body: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
+async function inspectMp4Stream(
+  body: ReadableStream<Uint8Array>,
+  expectedSize: number,
+): Promise<ReadableStream<Uint8Array>> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
   while (length < 12) {
     const part = await reader.read();
     if (part.done) break;
-    chunks.push(part.value);
     length += part.value.byteLength;
+    if (length > expectedSize || length > MAX_REEL_BYTES) {
+      await reader.cancel();
+      throw new BadRequestError("Uploaded video exceeds its declared size limit");
+    }
+    chunks.push(part.value);
   }
   const prefix = new Uint8Array(length);
   let offset = 0;
@@ -40,19 +47,36 @@ async function inspectMp4Stream(body: ReadableStream<Uint8Array>): Promise<Reada
     await reader.cancel();
     throw new BadRequestError("Only valid MP4 video files are accepted");
   }
+
+  let totalBytes = length;
+  let prefixPending = true;
   return new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(prefix);
-      const pump = async () => {
-        try {
-          while (true) {
-            const part = await reader.read();
-            if (part.done) { controller.close(); break; }
-            controller.enqueue(part.value);
+    async pull(controller) {
+      if (prefixPending) {
+        prefixPending = false;
+        controller.enqueue(prefix);
+        return;
+      }
+      try {
+        const part = await reader.read();
+        if (part.done) {
+          if (totalBytes !== expectedSize) {
+            controller.error(new BadRequestError("Uploaded byte count does not match Content-Length"));
+            return;
           }
-        } catch (error) { controller.error(error); }
-      };
-      void pump();
+          controller.close();
+          return;
+        }
+        totalBytes += part.value.byteLength;
+        if (totalBytes > expectedSize || totalBytes > MAX_REEL_BYTES) {
+          await reader.cancel();
+          controller.error(new BadRequestError("Uploaded video exceeds its declared size limit"));
+          return;
+        }
+        controller.enqueue(part.value);
+      } catch (error) {
+        controller.error(error);
+      }
     },
     cancel(reason) { return reader.cancel(reason); },
   });
@@ -97,7 +121,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     }
 
     try {
-      const stream = await inspectMp4Stream(c.req.raw.body);
+      const stream = await inspectMp4Stream(c.req.raw.body, size);
       const stored = await bucket.put(key, stream, {
         httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=60, s-maxage=60" },
         customMetadata: { mediaAssetId: id, ownerId: account.user.id, environment },
