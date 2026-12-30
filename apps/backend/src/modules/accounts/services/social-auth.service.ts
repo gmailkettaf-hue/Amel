@@ -1,4 +1,4 @@
-import { ConflictError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
+import { ConflictError, ServiceUnavailableError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
 import { ulid } from "ulid";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import type { Env } from "../../../types";
@@ -36,7 +36,7 @@ function assertAuthConfig(env: Env): void {
   }
 }
 
-import { verifyFacebookCredential, verifyGoogleCredential, type Provider } from "./social-auth.providers";
+import { encodeBase64Url, sha256Hex, verifyFacebookCredential, verifyGoogleCredential, type Provider } from "./social-auth.providers";
 
 export class SocialAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
