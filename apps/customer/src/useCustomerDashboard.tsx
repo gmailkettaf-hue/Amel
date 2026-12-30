@@ -1,3 +1,4 @@
+import { categoryPhotoPosition } from "./categoryPhotoPosition";
 import { useCustomerSearch } from "./useCustomerSearch";
 import { useCustomerFavorites } from "./useCustomerFavorites";
 import { useCustomerServiceActions } from "./useCustomerServiceActions";
@@ -15,7 +16,6 @@ export function useCustomerDashboard() {
  const [session,setSession]=useState<AmalSession|null>(null);
  const [view,setView]=useState<View>("home");
  const go=(next:View)=>{setView(next);window.scrollTo({top:0,behavior:"smooth"});};
- const categoryPhotoPosition=(name:string,index:number)=>{const n=name.toLowerCase();if(/نجار|نجارة|خشب|منجور/.test(n))return "50% 0%";if(/كهرب|كهرباء/.test(n))return "0% 0%";if(/لحام|حداد|حدادة|معادن/.test(n))return "100% 0%";if(/سباك|سباكة|ماء|صحي/.test(n))return "0% 100%";if(/تبريد|تكييف|تدفئة/.test(n))return "50% 100%";if(/ميكانيك|سيارات|ميكانيكي/.test(n))return "100% 100%";return ["0% 0%","50% 0%","100% 0%","0% 100%","50% 100%","100% 100%"][index%6];};
  const [categories,setCategories]=useState<Category[]>([]),[categoryId,setCategoryId]=useState(""),[requests,setRequests]=useState<RequestRow[]>([]),[services,setServices]=useState<Service[]>([]),[reviews,setReviews]=useState<Review[]>([]),[reviewRatings,setReviewRatings]=useState<Record<string,string>>({}),[reviewComments,setReviewComments]=useState<Record<string,string>>({});
  const [requestTitle,setRequestTitle]=useState(""),[requestDescription,setRequestDescription]=useState(""),[requestCommune,setRequestCommune]=useState(""),[requestDraftOwner,setRequestDraftOwner]=useState(""),[busy,setBusy]=useState(false),[requestsLoading,setRequestsLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const {notifications,unreadNotificationCount,setNotifications,setUnreadNotificationCount,loadNotifications,markNotificationRead,clearNotifications}=useCustomerNotifications(setError);
