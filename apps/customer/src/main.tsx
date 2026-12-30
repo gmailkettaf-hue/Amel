@@ -5,6 +5,7 @@ import App from "./App";
 import ArtisanProfilePage from "./ArtisanProfilePage";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppErrorBoundary } from "@amal/ui";
+import "@amal/ui/workspace.css";
 import "./style.css";
 
 const queryClient = new QueryClient();
