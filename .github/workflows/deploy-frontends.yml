@@ -2,8 +2,6 @@ name: AMAL Core Pages Deploy
 
 on:
   workflow_dispatch:
-    inputs:
-
 permissions:
   contents: read
   actions: read
