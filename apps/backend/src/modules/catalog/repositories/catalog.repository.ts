@@ -107,7 +107,7 @@ export class CatalogRepository {
   }
 
   async search(query: string, limit: number): Promise<CatalogSearchRow[]> {
-    const tokens = query.match(/[\\p{L}\\p{N}]+/gu) ?? [];
+    const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
     if (tokens.length > 0) {
       const match = tokens.map(token => `${token}*`).join(" AND ");
       const indexed = await this.db.prepare(
