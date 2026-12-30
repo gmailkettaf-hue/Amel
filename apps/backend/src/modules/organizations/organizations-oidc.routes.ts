@@ -9,6 +9,7 @@ import { runOrganizationMutationWithAudit } from "./services/organization-audit.
 import { requireOrganizationMembership, requireOrganizationRole } from "./access";
 import { encryptOidcSecret, validateOidcIssuer } from "./services/oidc.service";
 import { createOidcProviderSchema, enableOidcProviderSchema } from "./organizations.schemas";
+import { registerOrganizationOidcAuthRoutes } from "./organizations-oidc-auth.routes";
 
 export function registerOrganizationOidcRoutes(app: Hono<AppEnv>, base: string): void {
   app.get(base+"/:organizationId/oidc/providers", accountsAuth.requireAuth(),
