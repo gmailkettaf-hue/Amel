@@ -76,7 +76,11 @@ if ! grep -Fq "${DATABASE}" <<<"${INFO}" || ! grep -Fq "${EXPECTED_DATABASE_ID}"
 fi
 
 echo "Discovering exportable tables without touching the live schema..."
-SCHEMA_JSON="$(wrangler d1 execute "${DATABASE}" --remote --env "${ENVIRONMENT}" --json --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name")"
+if ! SCHEMA_JSON="$(wrangler d1 execute "${DATABASE}" --remote --env "${ENVIRONMENT}" --json --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name" 2>&1)"; then
+  printf '%s\n' "${SCHEMA_JSON}"
+  echo "::error::Unable to inspect remote D1 schema for ${DATABASE}; export stopped before any database changes."
+  exit 1
+fi
 mapfile -t ALL_TABLES < <(jq -r '.[0].results[]?.name // empty' <<<"${SCHEMA_JSON}")
 mapfile -t VIRTUAL_TABLES < <(jq -r '.[0].results[]? | select((.sql // "") | test("^CREATE VIRTUAL TABLE"; "i")) | .name' <<<"${SCHEMA_JSON}")
 
