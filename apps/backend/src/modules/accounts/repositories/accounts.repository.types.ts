@@ -42,18 +42,6 @@ export interface SessionRow {
   revoked_at: number | null;
 }
 
-async function retrySqliteBusy<T>(operation: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await operation();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (!/SQLITE_BUSY|database is locked/i.test(message) || attempt >= 2) throw error;
-      await new Promise(resolve => setTimeout(resolve, 25 * (2 ** attempt)));
-    }
-  }
-}
-
 export async function retrySqliteBusy<T>(operation: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try {
