@@ -91,4 +91,58 @@ describe("artisan communication hooks", () => {
     await waitFor(() => expect(result.current.unreadNotificationCount).toBe(0));
     expect(result.current.notifications[0].read_at).not.toBeNull();
   });
+  it("does not restore a notification after the hook is reset", async () => {
+    let resolveRead!: () => void;
+    vi.mocked(api).mockImplementation(() =>
+      new Promise((resolve) => { resolveRead = () => resolve({} as never); }) as never,
+    );
+    const { result } = renderHook(() =>
+      useArtisanNotifications({ setError: vi.fn() }),
+    );
+    act(() => {
+      result.current.setNotifications([{
+        id: "notification-2",
+        type: "request",
+        title: "طلب",
+        body: "تفاصيل",
+        read_at: null,
+        created_at: 1,
+      }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    act(() => { void result.current.markNotificationRead("notification-2"); });
+    act(() => { result.current.reset(); });
+    await act(async () => { resolveRead(); });
+    expect(result.current.notifications).toEqual([]);
+    expect(result.current.unreadNotificationCount).toBe(0);
+  });
+
+  it("does not refresh a signed-out conversation after a pending send", async () => {
+    let resolveSend!: () => void;
+    vi.mocked(api).mockImplementation((path, init) => {
+      if (String(path).includes("/messages") && init?.method === "POST") {
+        return new Promise((resolve) => { resolveSend = () => resolve({} as never); }) as never;
+      }
+      return Promise.resolve({ messages: [] }) as never;
+    });
+    const load = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useArtisanMessaging({ load, setBusy: vi.fn(), setError: vi.fn() }),
+    );
+    await act(async () => { await result.current.openConversation("conversation-1"); });
+    act(() => { result.current.setMessageBody("رسالة قيد الإرسال"); });
+    let sendPromise!: Promise<void>;
+    act(() => {
+      sendPromise = result.current.sendMessage({ preventDefault: vi.fn() } as never);
+    });
+    act(() => { result.current.reset(); });
+    await act(async () => {
+      resolveSend();
+      await sendPromise;
+    });
+    expect(load).not.toHaveBeenCalled();
+    expect(result.current.activeConversation).toBe("");
+    expect(result.current.messageBody).toBe("");
+  });
+
 });
