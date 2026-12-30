@@ -25,7 +25,9 @@ export function registerAdminAccountRoutes(app: Hono<AppEnv>) {
   if(account.user.status!=="active")throw new ConflictError("Only active accounts can receive role changes");
   const current=account.roles;
   if(current.includes("super_admin"))throw new ForbiddenError("The super administrator role is immutable here");
-  if([...input.roles].sort().join(",")===current.join(","))return c.json({id,roles:current,changed:false});
+  const normalizedCurrent=[...current].sort();
+  const normalizedNext=[...input.roles].sort();
+  if(normalizedNext.join(",")===normalizedCurrent.join(","))return c.json({id,roles:current,changed:false});
   const statements=[
    ...prepareAdminRoleChange(c.env.DB,{userId:id,roles:input.roles,adminId,now}),
    c.env.DB.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'account.roles.updated','user',?,?,? WHERE changes()=1").bind(ulid(),adminId,id,input.reason??null,now),
