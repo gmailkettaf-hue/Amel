@@ -1,6 +1,4 @@
 import { BadRequestError, ConflictError, NotFoundError } from "@amal/errors";
-import type { RequestMeta } from "./accounts.service.types";
-import { accountView } from "./accounts.service.types";
 import { AccountsServiceAuth } from "./accounts.service.auth";
 
 export class AccountsServiceSocial extends AccountsServiceAuth {
