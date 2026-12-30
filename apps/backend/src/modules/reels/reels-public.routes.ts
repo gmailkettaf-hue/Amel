@@ -4,7 +4,7 @@ import { emptyInputSchema, reelsFeedQuerySchema, type ReelsFeedQuery } from "@am
 import { NotFoundError } from "@amal/errors";
 import { accountsAuth } from "../accounts";
 import { validateInput } from "../../http";
-import { service, reelId, validPublisherId, assertFollowTarget } from "./reels.route-helpers";
+import { service, reelId, activeAccount, validPublisherId, assertFollowTarget } from "./reels.route-helpers";
 export function registerPublicReelsRoutes(app:Hono<AppEnv>){
  const auth=accountsAuth.requireAuth(),interactionRoles=accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),interact=accountsAuth.requirePermission("reels:interact");
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
