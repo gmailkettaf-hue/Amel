@@ -9,6 +9,8 @@ type NotificationOptions = {
 export function useArtisanNotifications({ setError }: NotificationOptions) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
   const pendingReadsRef = useRef(new Set<string>());
   const lifecycleVersionRef = useRef(0);
 
@@ -23,6 +25,9 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
       if (lifecycleVersion !== lifecycleVersionRef.current) return;
+      const wasUnread = notificationsRef.current.some(
+        (item) => item.id === id && !item.read_at,
+      );
       setNotifications((rows) =>
         rows.map((item) =>
           item.id === id && !item.read_at
@@ -30,12 +35,16 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
             : item,
         ),
       );
-      setUnreadNotificationCount((count) => Math.max(0, count - 1));
+      if (wasUnread) {
+        setUnreadNotificationCount((count) => Math.max(0, count - 1));
+      }
     } catch (error) {
       if (isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
     } finally {
-      pendingReadsRef.current.delete(id);
+      if (lifecycleVersion === lifecycleVersionRef.current) {
+        pendingReadsRef.current.delete(id);
+      }
     }
   }
 
