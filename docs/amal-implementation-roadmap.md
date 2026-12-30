@@ -756,3 +756,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - No deployment, production resource change, database migration, secret change, or paid-service activation occurred.
 - Remaining work: runtime/type validation after the full modification batch; inspect other large hooks/components for genuine responsibility boundaries; map all source/test imports before any dependency pruning; revisit CSS only with selector-level evidence. Do not split files solely to reduce line counts.
 - Status: the Admin, Core, Advertising, and Customer maintainability refactors above are committed; broad repository cleanup remains an incremental evidence-based task, not a claim that all code is already optimized.
+
+- Follow-up compatibility correction: re-exported `WorkspaceAppId` from `UnifiedWorkspace.tsx` after moving its definition to `workspace-loader.tsx`. This preserves the existing type import used by `core-routing.ts`. Commit: `0df748a1d0362dce1420d65b62548735909aa8a4`.
