@@ -2,8 +2,6 @@ name: AMAL Community and Core Deploy
 
 on:
   workflow_dispatch:
-    inputs:
-
 permissions:
   contents: read
   actions: read
