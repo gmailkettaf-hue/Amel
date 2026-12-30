@@ -107,6 +107,21 @@ export class CatalogRepository {
   }
 
   async search(query: string, limit: number): Promise<CatalogSearchRow[]> {
+    const tokens = query.match(/[\\p{L}\\p{N}]+/gu) ?? [];
+    if (tokens.length > 0) {
+      const match = tokens.map(token => `${token}*`).join(" AND ");
+      const indexed = await this.db.prepare(
+        `SELECT f.entity_type, f.entity_id AS id, f.category_id, f.name_ar, f.name_fr,
+           CASE WHEN f.entity_type = 'category' THEN c.slug ELSE i.slug END AS slug
+         FROM catalog_search_fts f
+         LEFT JOIN service_categories c ON f.entity_type = 'category' AND c.id = f.entity_id
+         LEFT JOIN service_items i ON f.entity_type = 'item' AND i.id = f.entity_id
+         WHERE catalog_search_fts MATCH ? AND (c.is_active = 1 OR i.is_active = 1)
+         LIMIT ?`,
+      ).bind(match, limit).all<CatalogSearchRow>();
+      if (indexed.results.length > 0) return indexed.results;
+    }
+
     const pattern = `%${query.trim()}%`;
     const result = await this.db.prepare(
       `SELECT 'category' AS entity_type, id, id AS category_id, name_ar, name_fr, slug, sort_order
