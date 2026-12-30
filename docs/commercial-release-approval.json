@@ -2,7 +2,17 @@
   "schemaVersion": 1,
   "product": "Amal",
   "decision": "BLOCKED",
-  "updatedAt": "2026-12-29",
+  "marketplaceRelease": {
+    "decision": "BLOCKED",
+    "ownerApproval": {
+      "approved": false,
+      "approvedBy": null,
+      "approvedAt": null,
+      "scope": null
+    },
+    "note": "Marketplace launch is evaluated independently from enterprise readiness. Enterprise-only tenant isolation, live enterprise OIDC and immutable enterprise audit archive are not marketplace launch gates. Marketplace-specific operational, legal/security, Firebase, governance, abuse-control, media/Reels, PWA and user-acceptance gates remain mandatory."
+  },
+  "updatedAt": "2026-12-30",
   "gates": {
     "tenant_isolation": {
       "status": "blocked",
@@ -11,37 +21,31 @@
         "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/architecture/ADR-012-organization-tenant-isolation.md",
         "https://github.com/gmailkettaf-hue/Amel/pull/133"
       ],
-      "note": "Organization workspace resources are scoped and have negative tests. Marketplace profiles, requests, quotes, messages, notifications, search, media, exports, caches and asynchronous paths are not certified as tenant-private."
+      "note": "Organization workspace resources are scoped and have negative tests. Marketplace profiles, requests, quotes, messages, notifications, search, media, exports, caches and asynchronous paths are not certified as tenant-private. This remains an enterprise-sale blocker, not a marketplace MVP gate."
     },
     "enterprise_identity": {
       "status": "blocked",
       "evidence": [
         "https://github.com/gmailkettaf-hue/Amel/pull/123"
       ],
-      "note": "OIDC Authorization Code + PKCE implementation and mocked IdP tests exist. A real provider, client credentials, account linking and deprovisioning exercise have not been verified."
+      "note": "OIDC Authorization Code + PKCE implementation and mocked IdP tests exist. A real provider, client credentials, account linking and deprovisioning exercise have not been verified. This remains an enterprise-sale blocker."
     },
     "audit_export": {
       "status": "blocked",
       "evidence": [
         "https://github.com/gmailkettaf-hue/Amel/pull/133"
       ],
-      "note": "Organization audit hash chain and verified paginated export endpoint exist. A separately controlled immutable archive, independent access boundary, retention and restore evidence are not configured."
+      "note": "Organization audit hash chain and verified paginated export endpoint exist. A separately controlled immutable archive, independent access boundary, retention and restore evidence are not configured. This remains an enterprise-sale blocker."
     },
     "operations": {
       "status": "blocked",
       "evidence": [
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245",
+        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52706255971",
+        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52710144749",
         "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/deployment-and-recovery-runbook.md",
-        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/OBSERVABILITY-BASELINE-2026-12-29.md",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/51447051974",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/51447324955",
-        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/SERVICE-OBJECTIVES-AND-ALERTS.md",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52502396141",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602365",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602236",
-        "https://github.com/gmailkettaf-hue/Amel/actions/runs/52502602220"
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/operations/SERVICE-OBJECTIVES-AND-ALERTS.md"
       ],
-      "note": "Staging deployment and encrypted pre-deploy backup exist. Free-plan Workers logs/traces/issues are enabled only on Staging and isolated loadtest at 5% sampling with query-string redaction (500,000,000-byte daily account allowance; ingestion stops at the Free limit, seven-day retention, no overage billing); a 15-minute query returned no sampled events, so there is no workload baseline. Staging and Production disposable-D1 restore drills passed 2026-12-23 (runs 51447051974 and 51447324955; Production deploy job skipped), but current Staging migration 0046 needs a new restore drill and rollback rehearsal remains unverified. SLOs, alert delivery, Production telemetry and on-call ownership remain unverified. Isolated transaction workflow 51446802923 passed 19/19 functional checks at 1 VU/1 iteration; this is not a load or p95/p99 baseline. Provisional Staging SLOs, load thresholds and alert conditions are documented at docs/operations/SERVICE-OBJECTIVES-AND-ALERTS.md. GitHub issue alerts cover failed Staging deploy/load/restore workflows, but no acknowledged on-call owner, real traffic baseline, rollback rehearsal or Production alerting exists. Current Staging deployment, seven-app preview, 100-VU read-only catalog load and current-migration disposable-D1 restore all passed on commit 90ae076188abd79a41e54e2ef0299c7b24b31ff4 (runs 52502396141, 52502602365, 52502602236 and 52502602220). Load results: 23,234 requests, p95 280.39 ms, 0.03% HTTP failures, 99.96% checks. The current Staging restore passed with SQLite integrity and foreign-key checks. These close the current Staging load and restore evidence tasks; Worker rollback rehearsal, measured production-like traffic baseline, 500/5,000-VU capacity, acknowledged on-call owner, incident drill and Production alerting remain outstanding."
+      "note": "Current Staging deployment and production-backup restore drill have passed, but production telemetry/alerting, rollback rehearsal, acknowledged on-call ownership and incident-response evidence remain outstanding. The restore drill does not authorize or modify production."
     },
     "independent_security_and_legal_review": {
       "status": "blocked",
@@ -49,22 +53,51 @@
         "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md",
         "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/security/INDEPENDENT-ASSESSMENT-SCOPE.md"
       ],
-      "note": "No independent penetration/security test or qualified Algerian legal/privacy/e-commerce sign-off exists. A source-linked counsel preparation checklist has been added at docs/legal/ALGERIA-PRIVACY-ECOMMERCE-REVIEW-CHECKLIST.md, covering Law 18-07 as amended by 25-11, Law 18-05, ANPDP, vendor transfers and required written legal decisions. This preparation is not an independent review and does not close the gate. An independent Staging assessment scope is also prepared at docs/security/INDEPENDENT-ASSESSMENT-SCOPE.md; an assessor, signed report and retest are still required."
+      "note": "No independent penetration/security test or qualified Algerian legal/privacy/e-commerce sign-off exists. Preparation documents are not external review and do not close this gate."
     },
     "firebase_live_auth": {
       "status": "blocked",
       "evidence": [
         "https://github.com/gmailkettaf-hue/Amel/actions/runs/52487014245"
       ],
-      "note": "Invalid Firebase token rejection is verified. A real test-account sign-in, verification, password reset and session lifecycle journey has not been completed."
+      "note": "Invalid Firebase token rejection is verified. A real dedicated test-account journey for registration, email verification, sign-in, password reset and session revocation has not been completed."
     },
     "repository_governance": {
       "status": "blocked",
       "evidence": [
-        "https://github.com/gmailkettaf-hue/Amel/pull/133",
         "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/commercial-launch-gates.md"
       ],
       "note": "GitHub main branch protection/rulesets and required production Environment reviewers/self-review prevention have not been independently verified as active."
+    },
+    "marketplace_abuse_controls": {
+      "status": "blocked",
+      "evidence": [
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/commercial-launch-gates.md",
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/architecture/ADR-013-firebase-authentication.md"
+      ],
+      "note": "Application counters and nonce protections exist, but the complete authentication abuse-control baseline and account-specific Cloudflare Edge rate-limit entitlement have not been verified. No potentially billable rate-limit service may be enabled without owner approval."
+    },
+    "marketplace_media_and_reels": {
+      "status": "blocked",
+      "evidence": [
+        "https://github.com/gmailkettaf-hue/Amel/pull/198",
+        "https://github.com/gmailkettaf-hue/Amel/pull/199"
+      ],
+      "note": "R2 replaces Mux in the backend and is configured in Staging. The complete artisan upload, draft, moderation, publish, feed and playback journey is not yet verified end to end; keep incomplete media actions disabled."
+    },
+    "marketplace_pwa": {
+      "status": "blocked",
+      "evidence": [
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/release-readiness.md"
+      ],
+      "note": "PWA implementation exists across the apps, but safe update/rollback and offline/cache boundaries still require real-device acceptance on supported target devices."
+    },
+    "marketplace_user_acceptance": {
+      "status": "blocked",
+      "evidence": [
+        "https://github.com/gmailkettaf-hue/Amel/blob/main/docs/commercial-launch-gates.md"
+      ],
+      "note": "Complete real-user journeys for Customer, Artisan, Reels, Advertising and Admin, including authorization boundaries and network-failure recovery, have not been recorded."
     }
   },
   "ownerApproval": {
