@@ -10,6 +10,7 @@ type MessagingOptions = {
 
 export function useArtisanMessaging({ load, setBusy, setError }: MessagingOptions) {
   const requestVersionRef = useRef(0);
+  const lifecycleVersionRef = useRef(0);
   const activeConversationRef = useRef("");
   const messageDraftVersionRef = useRef(0);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -51,6 +52,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
     const targetConversationId = activeConversationRef.current;
     const messageToSend = messageBody.trim();
     const draftVersion = messageDraftVersionRef.current;
+    const lifecycleVersion = lifecycleVersionRef.current;
 
     if (!targetConversationId || !messageToSend) return;
 
@@ -61,6 +63,8 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
         method: "POST",
         body: JSON.stringify({ body: messageToSend }),
       });
+
+      if (lifecycleVersion !== lifecycleVersionRef.current) return;
 
       if (activeConversationRef.current === targetConversationId) {
         if (messageDraftVersionRef.current === draftVersion) {
@@ -79,6 +83,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
   }
 
   function reset() {
+    lifecycleVersionRef.current += 1;
     requestVersionRef.current += 1;
     activeConversationRef.current = "";
     messageDraftVersionRef.current += 1;
