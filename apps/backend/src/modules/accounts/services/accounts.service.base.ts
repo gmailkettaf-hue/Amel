@@ -1,10 +1,13 @@
 import { ulid } from "ulid";
-import { ServiceUnavailableError } from "@amal/errors";
+import { BadRequestError, ServiceUnavailableError, TooManyRequestsError } from "@amal/errors";
 import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 import { createOtpSender, generateOtpCode, OTP_TTL_MS } from "./otp";
 import { AccountsRepository, type AccountRow, type SessionInput } from "../repositories/accounts.repository";
 import type { RequestMeta, SessionResponse } from "./accounts.service.types";
+
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 
 export class AccountsServiceBase {
   protected readonly repository: AccountsRepository;
