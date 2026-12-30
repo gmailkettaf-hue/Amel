@@ -722,7 +722,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Compared the inspected Core and Customer numbered CSS files; none were byte-equivalent after whitespace normalization. No CSS file was deleted or merged.
 - The Backend entrypoint registers domain modules through their public module entrypoints. This is explicit wiring, not by itself evidence of duplicated business logic; retain the module boundaries.
 - Confirmed `.github/workflows/ci.yml` previously triggered on `main`, `dev` and `staging`, contrary to the current instruction that CI should run on `main` only. Updated both push and pull-request branch filters to `main` only.
-- CI workflow change committed directly to `main`: `595b2dbd3dde944a669689711ccf321a202def8b`.
+- CI workflow correction committed directly to `main` in two sequential commits (`595b2dbd3dde944a669689711ccf321a202def8b`, then `b18fbe9cffb3c2125f141679217e1eb3698b3ef4`); both push and pull-request filters now target `main` only.
 - No CI, tests, typecheck, lint, architecture validation or build was run. No deployment, database migration, secret change, paid-service activation or production operation occurred.
 - Next maintainability pass: map frontend imports and shared-component duplication; inspect the largest production source files (excluding tests); verify dependency usage across every workspace; classify workflow triggers and responsibilities. Only then remove demonstrably unused dependencies or consolidate truly duplicated code.
 - Status: initial inventory and one instruction-alignment fix complete; broad code cleanup remains pending evidence-based, low-risk changes.
