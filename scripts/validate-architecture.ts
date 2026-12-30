@@ -251,6 +251,28 @@ for (const [path, maxCharacters] of thinEntryPoints) {
     failures.push(`${path}: entry point exceeds ${maxCharacters} characters; move feature logic into cohesive modules`);
   }
 }
+function walkBudgetFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory()
+      ? walkBudgetFiles(path)
+      : /\\.(ts|tsx|css)$/.test(entry.name) &&
+        !/\\.(test|spec)\\.tsx?$/.test(entry.name) &&
+        !entry.name.endsWith(".d.ts")
+        ? [path]
+        : [];
+  });
+}
+
+const sourceFileBudget = 16 * 1024;
+for (const file of [...walkBudgetFiles(join(root, "apps")), ...walkBudgetFiles(shared)]) {
+  const size = readFileSync(file, "utf8").length;
+  if (size > sourceFileBudget) {
+    failures.push(`${posix(relative(root, file))}: production source exceeds 16 KB; split by responsibility before adding more logic`);
+  }
+}
+
 const navigationSource = readFileSync(join(root, "shared/ui/src/navigation.ts"), "utf8");
 if (!navigationSource.includes('"aria-disabled": entry.lockedReason ? true : undefined') ||
     !navigationSource.includes("يتطلب حساب حرفي معتمد") ||
