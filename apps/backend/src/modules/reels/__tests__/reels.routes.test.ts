@@ -193,6 +193,15 @@ describe("Reels HTTP routes", () => {
     } as unknown as R2Bucket;
     const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
     const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+    const oversizedBytes = Uint8Array.from([...bytes, 1]);
+    const oversized = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
+      body: oversizedBytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(oversized.status).toBe(400);
+    expect(bucket.delete).toHaveBeenCalledTimes(1);
+
     const uploaded = await app.request("/api/v1/reels/uploads", {
       method: "POST",
       headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
