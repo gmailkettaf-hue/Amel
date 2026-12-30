@@ -88,7 +88,6 @@ export function useCommunityComments({
     comments,
     replyTo,
     commentBody,
-    setActiveComments,
     setReplyTo,
     setCommentBody,
     showComments,
