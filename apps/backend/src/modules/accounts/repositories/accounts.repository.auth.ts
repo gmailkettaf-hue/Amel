@@ -1,5 +1,4 @@
 import { ulid } from "ulid";
-import { publishOutboxIfChanged } from "@amal/events";
 import type { VerificationRow } from "./accounts.repository.types";
 import { retrySqliteBusy } from "./accounts.repository.types";
 import { AccountsRepositoryCore } from "./accounts.repository.core";
