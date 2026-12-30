@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../types";
 import { ConflictError, ForbiddenError } from "@amal/errors";
-import { reelDraftSchema, type ReelDraftInput, type ReelPublisherType } from "@amal/schemas";
+import { reelDraftSchema, type ReelDraftInput } from "@amal/schemas";
+import type { ReelPublisherType } from "./repositories/reels.repository";
 import { accountsAuth } from "../accounts";
 import { getArtisanProfile } from "../artisans";
 import { service, reelId, activeAccount, ensureOwner } from "./reels.route-helpers";
