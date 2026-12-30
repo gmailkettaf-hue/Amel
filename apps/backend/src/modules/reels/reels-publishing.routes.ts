@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../types";
 import { validateInput } from "../../http";
 import { ConflictError, ForbiddenError } from "@amal/errors";
-import { reelDraftSchema, type ReelDraftInput } from "@amal/schemas";
+import { emptyInputSchema, reelDraftSchema, type ReelDraftInput } from "@amal/schemas";
 import type { ReelPublisherType } from "./repositories/reels.repository";
 import { accountsAuth } from "../accounts";
 import { getArtisanProfile } from "../artisans";
