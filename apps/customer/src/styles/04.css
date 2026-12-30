@@ -1,0 +1,22 @@
+.empty-state{margin:24px 4% 0;padding:26px;border:1px solid #e8e6dc;border-radius:18px;background:#fffefa;text-align:center}
+.empty-state h2{margin:0 0 8px;color:#59416A;font-size:20px}
+.customer-mobile-nav button{background:none;border:0;font:inherit;cursor:pointer;color:#69766d}
+.customer-mobile-nav button.active{color:#21483c}
+.customer-mobile-nav button.active span{color:#21483c}
+.customer-mobile-nav button span{display:block}
+.customer-mobile-nav button small{display:block;font-size:9px;font-weight:700;white-space:nowrap}
+.customer-mobile-nav button.active{background:#eef2ea}
+.customer-mobile-nav button:focus-visible{outline:3px solid var(--amal-accent)}
+@media(min-width:761px){
+ .customer-mobile-nav{display:none!important}
+ .app-shell .topbar .location{display:none}
+}
+@media(max-width:760px){
+ .app-tabs{display:none}
+ .app-shell .topbar{justify-content:space-between}
+ .app-shell .topbar .location{display:none}
+ .icon-button{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){.app-shell .section,.app-shell .customer-hero{animation:none}}
+
+.app-view-hidden{display:none!important}
