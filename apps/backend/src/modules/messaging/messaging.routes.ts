@@ -18,7 +18,6 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   const role = accountsAuth.requireRole(["customer", "artisan"]);
   const permission = accountsAuth.requirePermission("accounts:read:self");
 
-
   app.post(base, auth, role, permission, validateInput(conversationCreateSchema), async c => {
     const userId = c.get("auth").userId ?? "";
     const requestId = (c.get("validatedInput") as { requestId: string }).requestId;
@@ -57,8 +56,6 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     return c.json({ conversations: rows.results });
   });
 
-
-
   app.get(base + "/hidden", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const rows = await c.env.DB.prepare(
@@ -71,7 +68,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
     const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
-      .bind(id).first<{ customer_id: string; artisan_id: string }>();
+      .bind(id).first<{ customer_id: string;
+       artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
       return c.json({ status: 404, title: "Conversation not found" }, 404);
     }
@@ -85,7 +83,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
     const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
-      .bind(id).first<{ customer_id: string; artisan_id: string }>();
+      .bind(id).first<{ customer_id: string;
+       artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
       return c.json({ status: 404, title: "Conversation not found" }, 404);
     }
@@ -97,7 +96,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.get(base + "/:id/messages", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
-    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string; artisan_id: string }>();
+    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string;
+       artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const rows = await c.env.DB.prepare("SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all();
     return c.json({ messages: rows.results.reverse() });
@@ -106,7 +106,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.post(base + "/:id/messages", auth, role, permission, validateInput(messageCreateSchema), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
-    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string; artisan_id: string }>();
+    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string;
+       artisan_id: string }>();
     if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const peer = conversation.customer_id === userId ? conversation.artisan_id : conversation.customer_id;
     const body = (c.get("validatedInput") as MessageCreate).body ?? "";
