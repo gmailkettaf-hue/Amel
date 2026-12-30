@@ -7,7 +7,7 @@
 - `getReelsMetrics(db)` — bounded Admin dashboard aggregate, queried inside Reels.
 
 ## Ownership
-Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `r2_media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` is retained as historical legacy schema; `0024_r2_media_assets.sql` adds R2 object metadata. New uploads and playback use the private R2 bucket binding only.
+Reels owns `reels`, `reels_feed`, `reel_interactions`, `reel_comments`, `reel_follows`, `reel_reports`, `reel_moderation_audit`, `reel_publication_audit`, and `r2_media_assets`. Migrations 0015–0017 establish content lifecycle, feed/engagement, and moderation audit; `0023_reel_publication_audit.sql` adds publication-decision audit; `0021_mux_media_assets.sql` is retained as historical legacy schema; `0047_r2_media_assets.sql` adds R2 object metadata. New uploads and playback use the private R2 bucket binding only.
 
 ## Public API and behavior
 Routes are registered by the backend composition root. The API supports feed and public detail reads, owner draft/library operations, likes, unique views, comments, reports, follows, and admin review. Authenticated mutations require the existing Accounts guard and check current account status and current role membership. Artisan ownership is checked against the authenticated publisher.
