@@ -28,6 +28,10 @@ export function useCommunityDashboard() {
 
   const load = useCallback(async (current: AmalSession, reset = true) => {
     const requestVersion = ++feedRequestVersion.current;
+    if (reset) {
+      cursorRef.current = null;
+      setCursor(null);
+    }
     setError("");
     try {
       const query = new URLSearchParams({
