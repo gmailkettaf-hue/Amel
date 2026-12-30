@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { AppErrorBoundary } from "@amal/ui";
+import "@amal/ui/workspace.css";
 import "./style.css";
 
 const queryClient = new QueryClient();
