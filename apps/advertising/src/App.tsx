@@ -3,7 +3,7 @@ import AdvertisingWorkspaceSections from "./components/AdvertisingWorkspaceSecti
 import type { Section } from "./types";
 import { getCoreAppUrl } from "@amal/ui";
 
-const coreAppUrl = getCoreAppUrl();
+const coreAppUrl = getCoreAppUrl("core");
 
 const sections: { id: Section; label: string; mark: string }[] = [
   { id: "overview", label: "نظرة عامة", mark: "◫" },
