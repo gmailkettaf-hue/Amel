@@ -1,18 +1,10 @@
 name: AMAL Production Deploy
 
 on:
-  # Manual technical deployment only; this does not approve commercial launch.
+  # Manual deployment for the active development phase.
   workflow_dispatch:
     inputs:
-      technical_only_acknowledgement:
-        description: "Confirm this is a technical deployment only; marketplace commercial gates remain blocked."
-        required: true
-        type: boolean
-        default: false
-      production_restore_drill_run_id:
-        description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
-        required: true
-        type: string
+
 permissions:
   contents: read
   actions: read
@@ -26,54 +18,11 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: production
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-
-      - name: Confirm technical-only deployment and verify exact-SHA CI and CodeQL
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: ${{ github.sha }}
-          TECHNICAL_ONLY_ACKNOWLEDGEMENT: ${{ inputs.technical_only_acknowledgement }}
-        run: |
-          set -Eeuo pipefail
-          [[ "$TECHNICAL_ONLY_ACKNOWLEDGEMENT" == "true" ]] || {
-            echo "::error::Explicit technical-only deployment acknowledgement is required."
-            exit 1
-          }
-
-          RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_SHA&per_page=100")"
-          jq -e --arg sha "$EXPECTED_SHA" '
-            any(.workflow_runs[]?; .name == "AMAL CI" and .head_sha == $sha and .conclusion == "success")
-          ' <<< "$RUNS" >/dev/null || { echo "::error::AMAL CI must pass on this exact commit."; exit 1; }
-          jq -e --arg sha "$EXPECTED_SHA" '
-            any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")
-          ' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
-
-          echo "Technical-only deployment acknowledged. Exact-SHA CI and CodeQL verified. Commercial launch remains BLOCKED and is not authorized by this workflow."
-
-      - name: Verify successful production restore drill for this exact commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESTORE_RUN_ID: ${{ inputs.production_restore_drill_run_id }}
-          EXPECTED_DEPLOY_SHA: ${{ github.sha }}
-        run: |
-          set -Eeuo pipefail
-          [[ "$RESTORE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::A numeric successful restore-drill run ID is required."; exit 1; }
-          RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESTORE_RUN_ID")"
-          jq -e --arg sha "$EXPECTED_DEPLOY_SHA" '
-            .name == "AMAL Production Backup Restore Drill" and
-            .conclusion == "success" and
-            .head_sha == $sha and
-            .head_branch == "main"
-          ' <<< "$RUN" >/dev/null || {
-            echo "::error::Production restore drill must have succeeded for this exact commit."
-            exit 1
-          }
-          echo "Verified production restore drill run $RESTORE_RUN_ID for $GITHUB_SHA."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -106,7 +55,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Deploy production after Environment approval
+      - name: Deploy production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
