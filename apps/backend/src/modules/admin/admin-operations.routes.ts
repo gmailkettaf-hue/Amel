@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
-import { publishOutbox, prepareOutboxReplay } from "@amal/events";
+import { prepareOutboxReplay } from "@amal/events";
 import { emptyInputSchema } from "@amal/schemas";
 import { ConflictError } from "@amal/errors";
 import { requireUlidParam, validateInput } from "../../http";
