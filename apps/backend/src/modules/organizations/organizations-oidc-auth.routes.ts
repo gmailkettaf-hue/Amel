@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import type { AppEnv } from "../../types";
 import { ulid } from "ulid";
 import { BadRequestError, ConflictError, ForbiddenError, TooManyRequestsError, UnauthorizedError, NotFoundError } from "@amal/errors";
