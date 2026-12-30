@@ -3,6 +3,7 @@ import { ulid } from "ulid";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
+import { encodeBase64Url, sha256Hex, verifyFacebookCredential, verifyGoogleCredential, type Provider } from "./social-auth.providers";
 
 type PublicRole = "customer" | "artisan";
 
@@ -36,7 +37,6 @@ function assertAuthConfig(env: Env): void {
   }
 }
 
-import { encodeBase64Url, sha256Hex, verifyFacebookCredential, verifyGoogleCredential, type Provider } from "./social-auth.providers";
 
 export class SocialAuthService {
   constructor(private readonly db: D1Database, private readonly env: Env) {}
