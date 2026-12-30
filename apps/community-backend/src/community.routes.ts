@@ -3,12 +3,10 @@ import { z } from "zod";
 import { ulid } from "ulid";
 import type { CommunityEnv, CommunityPostRow, CommentRow } from "./community.types";
 import { notify } from "./community.notifications";
-import { isAdmin } from "./community.auth";
 
 const postSchema = z.object({ body: z.string().trim().min(1).max(5000), kind: z.enum(["post","question","service","advice","showcase"]).default("post"), mediaUrls: z.array(z.string().url().max(2048).refine(value => value.startsWith("https://"))).max(4).default([]) }).strict();
 const reportSchema = z.object({ reason: z.string().trim().min(3).max(300) }).strict();
 export function registerCommunityRoutes(app: Hono<CommunityEnv>) {
-app.use("/api/v1/community/*",auth);
 app.get("/api/v1/community/feed",async c=>{const requestedLimit=Number(c.req.query("limit")||15);
   const limit=Number.isFinite(requestedLimit)?Math.min(30,Math.max(1,requestedLimit)):15;
   const requestedKind=c.req.query("kind");
