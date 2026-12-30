@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import type { ReelRow, CreateReelRecord, ReelPublicationState, ReelDistributionState } from "./reels.repository.types";
+import type { ReelPublisherType, ReelRow, CreateReelRecord, ReelPublicationState, ReelDistributionState } from "./reels.repository.types";
 
 export class ReelsRepositoryCore {
   constructor(protected readonly db: D1Database) {}
