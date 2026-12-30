@@ -1,10 +1,12 @@
 import { ConflictError, ServiceUnavailableError, TooManyRequestsError, UnauthorizedError } from "@amal/errors";
+import { verifyGoogleCredential } from "./google-auth.provider";
+import { verifyFacebookCredential } from "./facebook-auth.provider";
+import type { Provider } from "./social-auth.types";
 import { ulid } from "ulid";
 import { AccountsRepository } from "../repositories/accounts.repository";
 import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 
-type Provider = "google" | "facebook";
 
 function encodeBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -18,12 +20,6 @@ async function sha256Hex(value: string): Promise<string> {
 }
 type PublicRole = "customer" | "artisan";
 
-interface VerifiedIdentity {
-  provider: Provider;
-  subject: string;
-  email: string | null;
-  displayName: string;
-}
 
 interface SocialAuthInput {
   provider: Provider;
@@ -53,123 +49,6 @@ function assertAuthConfig(env: Env): void {
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
     throw new ServiceUnavailableError("JWT_SECRET must contain at least 32 characters");
   }
-}
-
-type GoogleJwk = JsonWebKey & { kid?: string; use?: string };
-let googleJwksCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
-
-function decodeBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
-}
-
-async function getGoogleJwks(): Promise<GoogleJwk[]> {
-  if (googleJwksCache && googleJwksCache.expiresAt > Date.now()) return googleJwksCache.keys;
-  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
-  if (!response.ok) throw new ServiceUnavailableError("Google signing keys are unavailable");
-  const body = await response.json() as { keys?: GoogleJwk[] };
-  if (!Array.isArray(body.keys) || !body.keys.length) {
-    throw new ServiceUnavailableError("Google signing keys response is invalid");
-  }
-  const cacheControl = response.headers.get("Cache-Control") ?? "";
-  const maxAge = Number(cacheControl.match(/max-age=(\d+)/i)?.[1] ?? 300);
-  googleJwksCache = { keys: body.keys, expiresAt: Date.now() + Math.min(Math.max(maxAge, 60), 3600) * 1000 };
-  return body.keys;
-}
-
-async function verifyGoogleCredential(token: string, expectedNonce: string, env: Env): Promise<VerifiedIdentity> {
-  if (!env.GOOGLE_CLIENT_ID) throw new ServiceUnavailableError("Google sign-in is not configured");
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts[0].length > 2048 || parts[1].length > 8192 || parts[2].length > 2048) {
-    throw new UnauthorizedError("Invalid Google credential");
-  }
-  let header: { alg?: string; kid?: string };
-  let claims: {
-    aud?: string | string[]; azp?: string; iss?: string; sub?: string; email?: string;
-    email_verified?: boolean; name?: string; exp?: number; iat?: number; nonce?: string;
-  };
-  try {
-    header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
-    claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
-  } catch {
-    throw new UnauthorizedError("Malformed Google credential");
-  }
-  if (header.alg !== "RS256" || !header.kid) throw new UnauthorizedError("Unsupported Google credential signature");
-  const signatureBytes = decodeBase64Url(parts[2]);
-  const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
-  new Uint8Array(signatureBuffer).set(signatureBytes);
-  const signedBytes = new TextEncoder().encode(parts[0] + "." + parts[1]);
-  const signedBuffer = new ArrayBuffer(signedBytes.byteLength);
-  new Uint8Array(signedBuffer).set(signedBytes);
-  const jwk = (await getGoogleJwks()).find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
-  if (!jwk) {
-    googleJwksCache = null;
-    const refreshed = await getGoogleJwks();
-    const replacement = refreshed.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
-    if (!replacement) throw new UnauthorizedError("Unknown Google signing key");
-    const publicKey = await crypto.subtle.importKey("jwk", replacement, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signatureBuffer, signedBuffer);
-    if (!valid) throw new UnauthorizedError("Invalid Google credential signature");
-  } else {
-    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signatureBuffer, signedBuffer);
-    if (!valid) throw new UnauthorizedError("Invalid Google credential signature");
-  }
-  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  const now = Math.floor(Date.now() / 1000);
-  if (!audiences.includes(env.GOOGLE_CLIENT_ID) ||
-      (audiences.length > 1 && claims.azp !== env.GOOGLE_CLIENT_ID) ||
-      (claims.azp !== undefined && claims.azp !== env.GOOGLE_CLIENT_ID) ||
-      !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss ?? "") ||
-      !claims.sub || !claims.email || claims.email_verified !== true ||
-      !Number.isFinite(claims.exp) || claims.exp! <= now ||
-      !Number.isFinite(claims.iat) || claims.iat! > now + 60 ||
-      claims.iat! < now - 3600 ||
-      !expectedNonce || claims.nonce !== expectedNonce) {
-    throw new UnauthorizedError("Google credential failed verification");
-  }
-  return {
-    provider: "google",
-    subject: claims.sub,
-    email: claims.email.trim().toLowerCase(),
-    displayName: claims.name?.trim() || claims.email.split("@")[0],
-  };
-}
-
-async function verifyFacebookCredential(token: string, env: Env): Promise<VerifiedIdentity> {
-  if (!env.FACEBOOK_APP_ID || !env.FACEBOOK_APP_SECRET) {
-    throw new ServiceUnavailableError("Facebook sign-in is not configured");
-  }
-  const appToken = `${env.FACEBOOK_APP_ID}|${env.FACEBOOK_APP_SECRET}`;
-  const debugUrl = new URL("https://graph.facebook.com/debug_token");
-  debugUrl.searchParams.set("input_token", token);
-  debugUrl.searchParams.set("access_token", appToken);
-  const debugResponse = await fetch(debugUrl);
-  if (!debugResponse.ok) throw new UnauthorizedError("Invalid Facebook credential");
-  const debug = await debugResponse.json() as {
-    data?: { app_id?: string; user_id?: string; is_valid?: boolean; expires_at?: number };
-  };
-  const data = debug.data;
-  if (!data?.is_valid || data.app_id !== env.FACEBOOK_APP_ID || !data.user_id ||
-      (data.expires_at !== undefined && data.expires_at > 0 && data.expires_at * 1000 <= Date.now())) {
-    throw new UnauthorizedError("Facebook credential failed verification");
-  }
-
-  const meUrl = new URL("https://graph.facebook.com/me");
-  meUrl.searchParams.set("fields", "id,name,email");
-  meUrl.searchParams.set("access_token", token);
-  const meResponse = await fetch(meUrl);
-  if (!meResponse.ok) throw new UnauthorizedError("Unable to verify Facebook profile");
-  const profile = await meResponse.json() as { id?: string; name?: string; email?: string };
-  if (!profile.id || profile.id !== data.user_id) throw new UnauthorizedError("Facebook identity mismatch");
-  return {
-    provider: "facebook",
-    subject: profile.id,
-    email: profile.email?.trim().toLowerCase() || null,
-    displayName: profile.name?.trim() || "مستخدم أمال",
-  };
 }
 
 export class SocialAuthService {
