@@ -7,6 +7,14 @@ import { registerPaddleWebhookRoute } from "./paddle-webhook.routes";
 import { accountsAuth, hashOpaqueToken } from "../accounts";
 import type { AppEnv } from "../../types";
 
+const CHECKOUT_RATE_WINDOW_MS = 15 * 60_000;
+const CHECKOUT_ARTISAN_LIMIT = 3;
+const CHECKOUT_IP_LIMIT = 10;
+const CHECKOUT_COOLDOWN_MS = 15 * 60_000;
+const CHECKOUT_IDEMPOTENCY_RETENTION_MS = 30 * 24 * 60 * 60_000;
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,128}$/;
+const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
+
 async function createArtisanCheckout(c: Context<AppEnv>) {
   const apiKey = c.env.PADDLE_API_KEY;
   const apiBaseUrl = c.env.PADDLE_API_BASE_URL?.trim();
