@@ -1,6 +1,6 @@
 import { AccountsSocialRepository } from "./accounts.repository.social";
 
-export {
+export type {
   AccountRow,
   CredentialRow,
   VerificationRow,
