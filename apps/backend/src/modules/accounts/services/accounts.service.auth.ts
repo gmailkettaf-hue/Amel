@@ -4,7 +4,7 @@ import type { LoginInput, RegisterInput, RequestOtpInput, VerifyOtpInput } from 
 import { constantTimeEqual, hashOpaqueToken, hashPassword, passwordNeedsRehash, verifyPassword } from "./crypto";
 import { generateOtpCode, OTP_TTL_MS } from "./otp";
 import type { RequestMeta, SessionResponse } from "./accounts.service.types";
-import { normalizePhone } from "./accounts.service.types";
+import { accountView, normalizePhone } from "./accounts.service.types";
 import { AccountsServiceBase } from "./accounts.service.base";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
