@@ -1,0 +1,31 @@
+/* Amal identity refresh — Deep Plum / mixed light and dark */
+:root{--amal-plum-950:#30203D;--amal-plum-800:#59416A;--amal-mauve:#C4A5A0;--amal-rose-paper:#F5F0F2;--amal-charcoal:#29232D;--amal-ink:#29232D;--amal-muted:#766D78;--amal-line:#E8DFE8;--amal-surface:#FFFCFE;--amal-primary:#59416A;--amal-primary-hover:#30203D;--amal-accent:#C4A5A0;--amal-accent-soft:#F0E5E8}
+::selection{background:#C4A5A0;color:#29232D}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #A985A0;outline-offset:3px}
+
+html,body,.amal-home{background:#F5F0F2;color:#29232D}.site-header{background:#30203D;border-color:#59416A}.wordmark,.wordmark-name{color:#FFFCFE}.wordmark-symbol{background:#C4A5A0;color:#30203D}.header-center,.header-center a,.header-actions a{color:#E9DFEA}.header-orbit{background:#C4A5A0;box-shadow:0 0 0 4px rgba(196,165,160,.2)}
+.apps-intro h1{color:#30203D}.apps-intro h1 span,.section-kicker,.intro-spark{color:#8B6B8F}.intro-spark{background:#F0E5E8}.app-card{background:#FFFCFE;border-color:#E8DFE8;box-shadow:0 6px 22px rgba(48,32,61,.05)}.app-card:hover{border-color:#C4A5A0;box-shadow:0 12px 28px rgba(48,32,61,.09)}.app-card-copy strong{color:#30203D}.app-card-copy small,.apps-footnote,.ad-bottom{color:#766D78}
+.admin-link{background:#59416A;border-color:#59416A;color:#fff}.admin-link:hover{background:#30203D}.ad-canvas{background:linear-gradient(125deg,#30203D,#59416A 62%,#765E7E);box-shadow:0 14px 36px rgba(48,32,61,.17)}.ad-copy h3 em,.ad-overline{color:#E8D8E3}.art-sun{background:linear-gradient(145deg,#E7D5D4,#C4A5A0);box-shadow:0 0 70px rgba(196,165,160,.25)}.art-ring,.art-ring-two{border-color:#E9DCE8}.art-word{color:#F5F0F266}
+.site-footer{border-color:#E8DFE8;color:#766D78}.footer-brand{color:#59416A}.install-button{border-color:#DCCBDD;color:#59416A;background:#F0E5E8}.install-button:hover{background:#E8D9E7}.install-icon,.install-help button{background:#59416A;color:#fff}.install-help{background:#FFFCFE;border-color:#E8DFE8;color:#29232D}.install-help p{color:#766D78}
+.email-password-auth input{border-color:#DCCEDC;background:#fff}.email-password-auth input:focus{border-color:#59416A;box-shadow:0 0 0 4px rgba(89,65,106,.14)}.email-password-auth form .primary{background:#59416A;color:#fff}.email-password-auth form .primary:hover:not(:disabled){background:#30203D}.auth-mode-actions button{color:#59416A}.social-auth{border-color:#E8DFE8}
+
+/* Unified Amal workspace shell */
+.amal-workspace-home{padding:0}
+.amal-unified-header{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px clamp(16px,4vw,42px);background:#30203D;color:#FFFCFE;border-bottom:1px solid #59416A}
+.amal-unified-brand{display:inline-flex;align-items:center;gap:10px;color:#FFFCFE;text-decoration:none;font-size:19px;font-weight:700}
+.amal-unified-mark{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:#59416A;color:#C4A5A0}
+.amal-unified-caption{color:#E8DFEA;font-size:11px}
+.amal-unified-logout{border:1px solid #806A89;border-radius:999px;padding:8px 13px;background:#59416A;color:#FFFCFE;font:inherit;font-size:11px;cursor:pointer}
+.amal-workspace-content{min-height:calc(100vh - 120px);width:100%;isolation:isolate}
+.amal-workspace-content .topbar>.brand,.amal-workspace-content .brand-lockup{display:none!important}
+.amal-workspace-content .amal-global-nav{display:none!important}
+.amal-workspace-loading,.amal-workspace-error{min-height:55vh;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;color:#30203D}
+.amal-workspace-loading p,.amal-workspace-error p{color:#766D78;font-size:13px}
+.amal-workspace-spinner{width:28px;height:28px;border:3px solid #E8DFE8;border-top-color:#59416A;border-radius:50%;animation:amal-workspace-spin .8s linear infinite}
+.amal-workspace-error button{border:0;border-radius:10px;padding:11px 18px;background:#59416A;color:#FFFCFE;font:inherit;cursor:pointer}
+@keyframes amal-workspace-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.amal-workspace-spinner{animation:none;border-top-color:#59416A}}
+@media(max-width:600px){.amal-unified-header{min-height:56px;padding:8px 13px}.amal-unified-caption{display:none}.amal-unified-brand{font-size:17px}.amal-workspace-content{min-height:calc(100vh - 106px)}}
+
+.amal-workspace-content .reels-app .topbar{top:54px}
+.amal-workspace-content .advertising-app .sidebar{top:54px;height:calc(100vh - 54px)}
+@media(max-width:700px){.amal-workspace-content .reels-app .topbar{top:50px}}
