@@ -799,3 +799,20 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes were committed directly to `main`; no branch was created or merged. Implementation commits: `86923f526bdfb545e68a36b04f6f5f891e346515`, `8a974315fed82eecfa545df3636ff9634e613e76`, `b68e194bfd3c00bf45b1e6e5e1fa0a006da8d58d`, `73303c4c5e8f575d9ad6156a114ed131e32cf887`, `922fa750fcabca6ac648aff05c8f5c7b4c95e0cc`, `c9247668a51fff19192f75d71ca0734d8a0a12ad`, `9ee69f3a436e53b4bc738a0d5072e34120ba7edf`, `3aa4b599dbb94ade8b5620b56007d5c5f7b2f3bc`, and `6bb92e0c2cfe9cc1bed3d32f8b8c0e84b54a0f3e`, and `a13869f92311167f968982da6db5c5b96ec37050`.
 - Validation limitation: the new tests were added but not executed; typecheck, lint, architecture checks, and builds were not run. No passing test or runtime claim is made.
 - No staging or production deployment was started. The next validation step should run the Artisan tests and typecheck together once the current modification batch is declared complete, then address any failures before expanding further.
+
+
+### Development-phase deployment gate removal — 2026-12-30
+
+- Removed repository-managed commercial-release approval, technical-only acknowledgement, exact-commit CI/CodeQL success checks, production restore-drill run-ID requirements, and GitHub `production` Environment bindings from the seven active production deployment workflows:
+  - `.github/workflows/deploy-production.yml`
+  - `.github/workflows/deploy-unified.yml`
+  - `.github/workflows/deploy-frontends.yml`
+  - `.github/workflows/deploy-community.yml`
+  - `.github/workflows/deploy-customer-artisan.yml`
+  - `.github/workflows/deploy-advertising-admin.yml`
+  - `.github/workflows/deploy-reels.yml`
+- Deployment workflows remain manually dispatched from `main`; ordinary pushes do not automatically deploy production. This avoids turning every development commit into an unrequested live production release.
+- Kept deployment execution checks that are operational rather than release-approval gates: required Cloudflare credentials, required app build configuration, pre-deploy database backup where configured, migration/deploy commands, and post-deploy health/content checks.
+- No workflow was dispatched and no Staging or Production deployment was performed as part of this change.
+- This repository change removes the workflow-level GitHub Environment approval wait by removing the `environment: production` declarations. It does not alter repository/organization branch protection or rulesets, Cloudflare account permissions, missing secrets/variables, or other external account settings; those cannot be changed through the repository file update.
+- The seven modified workflow files were re-fetched from `main` and verified to contain no `environment: production`, commercial-release checker, exact-SHA CI gate, restore-drill input gate, or explicit approval input. Workflow execution, YAML lint, and deployment were not run.
