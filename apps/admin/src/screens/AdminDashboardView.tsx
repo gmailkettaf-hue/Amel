@@ -3,7 +3,9 @@ import AdminNotificationsScreen from "./AdminNotificationsScreen";
 import AdminUsersScreen from "./AdminUsersScreen";
 import type { AdminDashboardState } from "../useAdminDashboard";
 import { AdminMetricsSection, AdminAuditSection, AdminCatalogSection, AdminOutboxSection } from "./AdminPlatformSections";
-import { AdminPendingReelsSection, AdminPortfolioModerationSection, AdminReelReportsSection, AdminReelAuditSection, AdminArtisanReviewSection, AdminModerationSection } from "./AdminModerationSections";
+import { AdminPendingReelsSection, AdminPortfolioModerationSection, AdminReelReportsSection, AdminReelAuditSection } from "./AdminReelModerationSections";
+import { AdminArtisanReviewSection } from "./AdminArtisanReviewSection";
+import { AdminModerationSection } from "./AdminModerationSection";
 import { AdminAdvertisingSection } from "./AdminAdvertisingSection";
 
 type AdminDashboardViewProps = {
