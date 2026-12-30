@@ -769,3 +769,20 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - GitHub Actions automatically queued AMAL CI run `52831663328` and CodeQL run `52831663398` for exact HEAD `13d5a8095fb617c7a80cbfec5f0e2a19a2a52c24` during the batch. At the time of this check both were queued, with no conclusion available. These runs were not manually started; no result or deployment success is claimed.
 - No production deployment, database migration, remote data write, secret change, DNS change, paid-service activation, or dependency update was performed.
 - Batch disposition: the identified low-risk maintainability work and evidence-based follow-up review are complete. Remaining release/product work in the sections above (authentication acceptance, end-to-end media lifecycle, advertising finance/payment, human UAT, legal sign-off, and other product capabilities) is not part of this maintainability batch and must not be represented as completed by code organization work.
+
+### Community maintainability and request-safety batch — 2026-12-30
+
+- Split the Community dashboard hook into focused hooks while preserving the dashboard's existing public state/action surface:
+  - `useCommunityNotifications.ts`: notification loading, single-read updates, read-all, and unread count.
+  - `useCommunityModeration.ts`: admin report loading and report/post moderation.
+  - `useCommunityComments.ts`: active post comments, replies, comment creation, and refresh coordination.
+  - `useCommunityDashboard.ts`: session restoration, feed pagination, post composition, likes, and top-level hook composition.
+- Corrected unread-count behavior: clicking a notification already marked read is now a no-op and cannot decrement the unread count. Pending read requests are deduplicated per notification.
+- Added request-version guards for comment loading. Switching between posts or closing the comments panel invalidates older requests so a late response cannot replace the comments for the currently selected post or repopulate a closed panel.
+- Added feed request-version guards so an older feed/filter request cannot overwrite a newer result. Refreshing the feed now resets the cursor before loading, and pagination reads the cursor from a ref so cursor updates do not destabilize the feed effect.
+- Added focused Community tests for already-read versus unread notification counts, late comment responses after switching posts, and late comment responses after closing the panel.
+- Kept the Community API contract, route paths, payload shapes, post rendering, and existing `useCommunityDashboard` consumer contract unchanged. No dependency or lockfile change was made.
+- Changes were committed directly to `main`; no branch was created or merged. Latest implementation commit before this roadmap entry: `863f39597890726e6dde75dcc9db5219014290ea`.
+- Validation limitation: tests, typecheck, lint, architecture checks, and builds were not manually run. GitHub Actions automatically queued CI and CodeQL during these sequential main pushes; queued/cancelled/in-progress statuses are not evidence of a successful check. No test pass or runtime success is claimed.
+- No staging or production deployment was manually started; no production resource, database, secret, DNS, or paid service was changed.
+- Next technical focus: inspect Artisan's dashboard state/message lifecycle and the shared session/request layer for similarly provable correctness and responsibility improvements; avoid broad changes to security-sensitive session refresh behavior without tests and full request-flow tracing.
