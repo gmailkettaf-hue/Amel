@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { publishOutbox, publishOutboxIfChanged } from "@amal/events";
-import { moderationCreateSchema, moderationDecisionSchema, type ModerationCreate, type ModerationDecision } from "@amal/schemas";
+import { emptyInputSchema, moderationCreateSchema, moderationDecisionSchema, type ModerationCreate, type ModerationDecision } from "@amal/schemas";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
