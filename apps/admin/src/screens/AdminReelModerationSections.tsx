@@ -1,0 +1,157 @@
+import type { AdminDashboardState } from "../useAdminDashboard";
+
+type DashboardSectionProps = { dashboard: AdminDashboardState };
+
+export function AdminPendingReelsSection({ dashboard }: DashboardSectionProps) {
+  const { pendingReels, busy, reviewReel, vc } = dashboard;
+
+  return (
+    <section id="reels" className={"panel" + vc("moderation")}>
+      <div className="section-head">
+        <div>
+          <h2>مراجعة مقاطع Reels</h2>
+          <p className="muted">لا يظهر المقطع للجمهور قبل اعتماده.</p>
+        </div>
+        <strong className="count">{pendingReels.length}</strong>
+      </div>
+      <div className="notification-list">
+        {pendingReels.map((reel) => (
+          <article className="notification-item" key={reel.id}>
+            <div>
+              <b>{reel.caption || "مقطع دون وصف"}</b>
+              <p>الناشر: {reel.publisher_type} · {reel.publisher_id}</p>
+              <small>
+                المقطع: {reel.id} · {new Date(reel.created_at).toLocaleString("ar-DZ")}
+              </small>
+            </div>
+            <div>
+              <button type="button" className="primary" disabled={busy} onClick={() => void reviewReel(reel.id, "approve")}>
+                اعتماد ونشر
+              </button>{" "}
+              <button type="button" className="danger" disabled={busy} onClick={() => void reviewReel(reel.id, "reject")}>
+                رفض
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!pendingReels.length && <p className="muted">لا توجد مقاطع بانتظار المراجعة.</p>}
+    </section>
+  );
+}
+
+export function AdminPortfolioModerationSection({ dashboard }: DashboardSectionProps) {
+  const { portfolioComments, busy, reviewPortfolioComment, vc } = dashboard;
+
+  return (
+    <section id="portfolio-moderation" className={"panel" + vc("moderation")}>
+      <div className="section-head">
+        <div>
+          <h2>تعليقات معرض أعمال الحرفيين</h2>
+          <p className="muted">مراجعة التعليقات الاجتماعية دون المساس بتقييمات الخدمات.</p>
+        </div>
+        <strong className="count">{portfolioComments.length}</strong>
+      </div>
+      <div className="notification-list">
+        {portfolioComments.map((comment) => (
+          <article className="notification-item" key={comment.id}>
+            <div>
+              <b>{comment.display_name} · {comment.artisan_name}</b>
+              <p>{comment.body}</p>
+              <small>
+                عنصر المعرض: {comment.item_id} · {comment.status === "visible" ? "ظاهر" : "مخفي"} ·{" "}
+                {new Date(comment.created_at).toLocaleString("ar-DZ")}
+              </small>
+            </div>
+            <div className="case-actions">
+              {comment.status === "visible" && (
+                <button type="button" className="ghost" disabled={busy} onClick={() => void reviewPortfolioComment(comment.id, "hide")}>
+                  إخفاء
+                </button>
+              )}
+              {comment.status === "hidden" && (
+                <button type="button" className="primary" disabled={busy} onClick={() => void reviewPortfolioComment(comment.id, "restore")}>
+                  استعادة
+                </button>
+              )}
+              <button type="button" className="danger" disabled={busy} onClick={() => void reviewPortfolioComment(comment.id, "delete")}>
+                حذف مخالف
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!portfolioComments.length && <p className="muted">لا توجد تعليقات ظاهرة أو مخفية بانتظار الإشراف.</p>}
+    </section>
+  );
+}
+
+export function AdminReelReportsSection({ dashboard }: DashboardSectionProps) {
+  const { reelReports, busy, reviewReelReport, vc } = dashboard;
+
+  return (
+    <section id="reel-reports" className={"panel" + vc("moderation")}>
+      <div className="section-head">
+        <div>
+          <h2>بلاغات Reels</h2>
+          <p className="muted">مراجعة بلاغات المقاطع واتخاذ إجراء موثق.</p>
+        </div>
+        <strong className="count">{reelReports.length}</strong>
+      </div>
+      <div className="notification-list">
+        {reelReports.map((report) => (
+          <article className="notification-item" key={report.id}>
+            <div>
+              <b>{report.reason} · {report.caption || "مقطع دون وصف"}</b>
+              <p>المقطع: {report.reel_id} · المبلّغ: {report.reporter_id}</p>
+              {report.details && <p>{report.details}</p>}
+              <small>الناشر: {report.publisher_type} · {report.publisher_id} · {report.status}</small>
+            </div>
+            <div className="case-actions">
+              {report.status === "pending" && (
+                <button type="button" className="ghost" disabled={busy} onClick={() => void reviewReelReport(report.id, "reviewing")}>
+                  بدء المراجعة
+                </button>
+              )}
+              <button type="button" className="primary" disabled={busy} onClick={() => void reviewReelReport(report.id, "resolved")}>
+                حلّ البلاغ
+              </button>
+              <button type="button" className="danger" disabled={busy} onClick={() => void reviewReelReport(report.id, "dismissed")}>
+                رفض البلاغ
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!reelReports.length && <p className="muted">لا توجد بلاغات Reels مفتوحة.</p>}
+    </section>
+  );
+}
+
+export function AdminReelAuditSection({ dashboard }: DashboardSectionProps) {
+  const { publicationAudit, vc } = dashboard;
+
+  return (
+    <section id="reels-audit" className={"panel" + vc("moderation")}>
+      <div className="section-head">
+        <div>
+          <h2>سجل قرارات نشر Reels</h2>
+          <p className="muted">قرارات الاعتماد والرفض مع هوية المشرف.</p>
+        </div>
+        <strong className="count">{publicationAudit.length}</strong>
+      </div>
+      <div className="notification-list">
+        {publicationAudit.map((item) => (
+          <article className="notification-item" key={item.id}>
+            <div>
+              <b>{item.to_status === "published" ? "اعتماد ونشر" : "رفض"}</b>
+              <p>المقطع: {item.reel_id} · المشرف: {item.actor_id}</p>
+              <small>{new Date(item.created_at).toLocaleString("ar-DZ")}</small>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!publicationAudit.length && <p className="muted">لا توجد قرارات مسجلة بعد.</p>}
+    </section>
+  );
+}
