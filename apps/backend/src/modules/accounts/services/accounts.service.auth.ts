@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { BadRequestError, ConflictError, NotFoundError, TooManyRequestsError, UnauthorizedError, ServiceUnavailableError } from "@amal/errors";
+import { ConflictError, NotFoundError, TooManyRequestsError, UnauthorizedError, ServiceUnavailableError } from "@amal/errors";
 import type { LoginInput, RegisterInput, RequestOtpInput, VerifyOtpInput } from "@amal/schemas";
 import { constantTimeEqual, hashOpaqueToken, hashPassword, passwordNeedsRehash, verifyPassword } from "./crypto";
 import { generateOtpCode, OTP_TTL_MS } from "./otp";
