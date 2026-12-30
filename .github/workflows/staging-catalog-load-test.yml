@@ -23,7 +23,7 @@ jobs:
       - name: Checkout the exact Staging deployment commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
