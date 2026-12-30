@@ -1,12 +1,8 @@
 import type { FormEvent } from "react";
 import type { Campaign, Creative, Report, ReviewCampaign, Section } from "../types";
 
-const statusLabels: Record<string, string> = {
-  draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة بانتظار التفعيل",
-  rejected: "مرفوضة", paused: "متوقفة", completed: "مكتملة",
-};
-const money = (minor: number) => new Intl.NumberFormat("ar-DZ", { maximumFractionDigits: 2 }).format(minor / 100) + " دج";
-const date = (value: number) => new Intl.DateTimeFormat("ar-DZ", { dateStyle: "medium" }).format(new Date(value));
+import CampaignTable from "./CampaignTable";
+import { date, money, statusLabels } from "./advertisingFormatters";
 
 type Props = {
   section: Section;
@@ -92,11 +88,4 @@ export default function AdvertisingWorkspaceSections(props: Props) {
       {section === "settings" && <section className="content-panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT</span><h2>بيانات الحساب والصلاحيات</h2></div></div><dl className="account-details"><dt>الاسم</dt><dd>{session.user.displayName || "—"}</dd><dt>الهاتف (اختياري)</dt><dd>{session.user.phone || "غير مضاف"}</dd><dt>معرّف الحساب</dt><dd>{session.user.id}</dd><dt>الأدوار</dt><dd>{session.user.roles.join(" · ") || "—"}</dd><dt>حالة الاتصال بالخادم</dt><dd>{apiReady === true ? "متصل" : "غير متصل"}</dd></dl><p className="muted-copy">إدارة الصلاحيات والتحقق من هوية المالك تتم من الخادم، ولا يمكن تغييرها من هذه الشاشة.</p></section>}
     </>
   );
-}
-
-function CampaignTable({ items, onSelect }: { items: Campaign[]; onSelect: (id: string) => void }) {
-  return <div className="table-wrap"><table><thead><tr><th>الحملة</th><th>الهدف</th><th>الميزانية المخططة</th><th>الحالة</th><th>الفترة</th><th></th></tr></thead><tbody>
-    {items.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.objective}</td><td>{money(item.budget_minor)}</td><td><span className={`status-pill status-${item.status}`}>{statusLabels[item.status] ?? item.status}</span>{item.review_note && <small className="table-subtitle">{item.review_note}</small>}</td><td>{date(item.starts_at)} – {date(item.ends_at)}</td><td><button type="button" className="table-action" onClick={() => onSelect(item.id)}>فتح</button></td></tr>)}
-    {items.length === 0 && <tr><td colSpan={6}>لا توجد حملات بعد. أنشئ أول حملة من قسم الحملات.</td></tr>}
-  </tbody></table></div>;
 }
