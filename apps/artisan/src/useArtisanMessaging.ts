@@ -1,0 +1,105 @@
+import { useRef, useState, type FormEvent } from "react";
+import { api, isStaleSessionRequest } from "@amal/ui";
+import type { Conversation, Message } from "./types";
+
+type MessagingOptions = {
+  load: () => Promise<void>;
+  setBusy: (busy: boolean) => void;
+  setError: (message: string) => void;
+};
+
+export function useArtisanMessaging({ load, setBusy, setError }: MessagingOptions) {
+  const requestVersionRef = useRef(0);
+  const activeConversationRef = useRef("");
+  const messageDraftVersionRef = useRef(0);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [activeConversation, setActiveConversation] = useState("");
+  const [messageBody, setMessageBody] = useState("");
+
+  async function openConversation(id: string) {
+    const requestVersion = ++requestVersionRef.current;
+    if (activeConversationRef.current !== id) {
+      messageDraftVersionRef.current += 1;
+      setMessageBody("");
+    }
+
+    activeConversationRef.current = id;
+    setActiveConversation(id);
+    setMessages([]);
+
+    try {
+      const result = await api<{ messages: Message[] }>(
+        `/api/v1/conversations/${id}/messages`,
+      );
+      if (
+        requestVersion === requestVersionRef.current &&
+        activeConversationRef.current === id
+      ) {
+        setMessages(result.messages);
+      }
+    } catch (error) {
+      if (isStaleSessionRequest(error)) return;
+      if (requestVersion === requestVersionRef.current) {
+        setError(error instanceof Error ? error.message : "تعذر تحميل الرسائل");
+      }
+    }
+  }
+
+  async function sendMessage(event: FormEvent) {
+    event.preventDefault();
+    const targetConversationId = activeConversationRef.current;
+    const messageToSend = messageBody.trim();
+    const draftVersion = messageDraftVersionRef.current;
+
+    if (!targetConversationId || !messageToSend) return;
+
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/v1/conversations/${targetConversationId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ body: messageToSend }),
+      });
+
+      if (activeConversationRef.current === targetConversationId) {
+        if (messageDraftVersionRef.current === draftVersion) {
+          messageDraftVersionRef.current += 1;
+          setMessageBody("");
+        }
+        await openConversation(targetConversationId);
+      }
+      await load();
+    } catch (error) {
+      if (isStaleSessionRequest(error)) return;
+      setError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function reset() {
+    requestVersionRef.current += 1;
+    activeConversationRef.current = "";
+    messageDraftVersionRef.current += 1;
+    setConversations([]);
+    setMessages([]);
+    setActiveConversation("");
+    setMessageBody("");
+  }
+
+  return {
+    conversations,
+    messages,
+    activeConversation,
+    messageBody,
+    setConversations,
+    setMessages,
+    setActiveConversation,
+    setMessageBody,
+    messageDraftVersionRef,
+    openConversation,
+    sendMessage,
+    reset,
+  };
+}
