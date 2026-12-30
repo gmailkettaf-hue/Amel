@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../types";
 import { ulid } from "ulid";
 import { BadRequestError, ConflictError, ForbiddenError, TooManyRequestsError, UnauthorizedError, NotFoundError } from "@amal/errors";
-import { requireUlidParam } from "../../http";
+import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth, createOpaqueToken, getAccountById, hashOpaqueToken, prepareAuthHandoffCode } from "../accounts";
 import { runOrganizationMutationWithAudit } from "./services/organization-audit.service";
 import { requireOrganizationMembership } from "./access";
