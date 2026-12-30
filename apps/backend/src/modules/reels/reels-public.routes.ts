@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../types";
 import { emptyInputSchema, reelsFeedQuerySchema, type ReelsFeedQuery } from "@amal/schemas";
 import { NotFoundError } from "@amal/errors";
+import { accountsAuth } from "../accounts";
 import { service, reelId, validPublisherId, assertFollowTarget } from "./reels.route-helpers";
 export function registerPublicReelsRoutes(app:Hono<AppEnv>){
+ const auth=accountsAuth.requireAuth(),interactionRoles=accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),interact=accountsAuth.requirePermission("reels:interact");
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
   const q=c.get("validatedInput") as ReelsFeedQuery,parts=q.cursor?.split(":");
   const rows=await service(c).getFeed(parts?{publishedAt:Number(parts[0]),id:parts[1]}:undefined,q.limit+1);
