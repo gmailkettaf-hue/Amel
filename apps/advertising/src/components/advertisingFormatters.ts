@@ -1,4 +1,4 @@
-export export const statusLabels: Record<string, string> = {
+export const statusLabels: Record<string, string> = {
   draft: "مسودة", pending_review: "بانتظار المراجعة", approved: "مقبولة بانتظار التفعيل",
   rejected: "مرفوضة", paused: "متوقفة", completed: "مكتملة",
 };
