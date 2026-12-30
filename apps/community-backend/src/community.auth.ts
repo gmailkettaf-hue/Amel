@@ -4,7 +4,7 @@ import type { CommunityEnv } from "./community.types";
 type AccountView = { id: string; displayName: string; status: string; roles: string[] };
 export const isAdmin = (roles: string[]) => roles.some(role => role === "admin" || role === "super_admin");
 export async function auth(c: Context<CommunityEnv>, next: Next) {
- const token = c.req.header("Authorization")?.replace(/^Bearer\\s+/i, "");
+ const token = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "");
  if (!token) return c.json({ message: "تسجيل الدخول مطلوب." }, 401);
  try {
   const response = await fetch(c.env.AMAL_AUTH_ORIGIN + "/api/v1/accounts/me", { headers: { Authorization: "Bearer " + token, Accept: "application/json", "X-Request-Id": c.get("requestId") } });
