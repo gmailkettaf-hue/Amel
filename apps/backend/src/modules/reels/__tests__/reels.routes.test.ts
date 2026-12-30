@@ -210,7 +210,7 @@ describe("Reels HTTP routes", () => {
     expect(uploaded.status).toBe(201);
     const asset = await uploaded.json() as { mediaAssetId: string; status: string };
     expect(asset.status).toBe("ready");
-    expect(bucket.put).toHaveBeenCalledTimes(2);
+    expect(bucket.put).toHaveBeenCalledTimes(1);
 
     const hiddenBeforePublish = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
     expect(hiddenBeforePublish.status).toBe(404);
