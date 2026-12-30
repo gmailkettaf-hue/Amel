@@ -3,7 +3,7 @@ import ReelFeed from "./components/ReelFeed";
 import ReelLibrary from "./components/ReelLibrary";
 import { useReelsDashboard } from "./useReelsDashboard";
 
-const coreAppUrl = getCoreAppUrl();
+const coreAppUrl = getCoreAppUrl("core");
 
 export default function App() {
   const { session, setSession, feed, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();
