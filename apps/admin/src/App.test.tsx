@@ -5,6 +5,7 @@ import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import App from "./App";
 
 vi.mock("@amal/ui", () => ({
+  getCoreAppUrl: vi.fn(() => "https://amal-core.pages.dev/"),
   AmalAppNavigation: () => null,
   api: vi.fn(),
   logout: vi.fn(),
