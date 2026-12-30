@@ -2,7 +2,7 @@ import { ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
 import type { Env } from "../../../types";
 import type { VerifiedIdentity } from "./social-auth.types";
 
-async function verifyFacebookCredential(token: string, env: Env): Promise<VerifiedIdentity> {
+export async function verifyFacebookCredential(token: string, env: Env): Promise<VerifiedIdentity> {
   if (!env.FACEBOOK_APP_ID || !env.FACEBOOK_APP_SECRET) {
     throw new ServiceUnavailableError("Facebook sign-in is not configured");
   }
