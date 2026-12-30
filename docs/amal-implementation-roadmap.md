@@ -778,7 +778,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
   - `useCommunityComments.ts`: active post comments, replies, comment creation, and refresh coordination.
   - `useCommunityDashboard.ts`: session restoration, feed pagination, post composition, likes, and top-level hook composition.
 - Corrected unread-count behavior: clicking a notification already marked read is now a no-op and cannot decrement the unread count. Pending read requests are deduplicated per notification.
-- Added request-version guards for comment loading. Switching between posts or closing the comments panel invalidates older requests so a late response cannot replace the comments for the currently selected post or repopulate a closed panel.
+- Added request-version guards for comment loading. Switching between posts or closing the comments panel invalidates older requests so a late response cannot replace the comments for the currently selected post or repopulate a closed panel. A comment submission that finishes after the user switches posts no longer clears the new post's draft or reply target.
 - Added feed request-version guards so an older feed/filter request cannot overwrite a newer result. Refreshing the feed now resets the cursor before loading, and pagination reads the cursor from a ref so cursor updates do not destabilize the feed effect.
 - Added focused Community tests for already-read versus unread notification counts, late comment responses after switching posts, and late comment responses after closing the panel.
 - Kept the Community API contract, route paths, payload shapes, post rendering, and existing `useCommunityDashboard` consumer contract unchanged. No dependency or lockfile change was made.
