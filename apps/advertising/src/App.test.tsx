@@ -4,6 +4,7 @@ import { api, restoreSession } from "@amal/ui";
 import App from "./App";
 
 vi.mock("@amal/ui", () => ({
+  getCoreAppUrl: vi.fn(() => "https://amal-core.pages.dev/"),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
   logout: vi.fn(),
