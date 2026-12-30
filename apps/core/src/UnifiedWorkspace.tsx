@@ -1,6 +1,8 @@
 import { Component, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { loadWorkspace, type WorkspaceAppId, type WorkspaceBundle } from "./workspace-loader";
 
+export type { WorkspaceAppId } from "./workspace-loader";
+
 class WorkspaceErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
 
