@@ -1,7 +1,7 @@
 import { ulid } from "ulid";
 import { publishOutboxIfChanged } from "@amal/events";
 import { retrySqliteBusy } from "./accounts.repository.types";
-import type { AccountsRepositoryCore } from "./accounts.repository.core";
+import { AccountsRepositoryCore } from "./accounts.repository.core";
 
 export class AccountsAuthRepository extends AccountsRepositoryCore {
   async createVerification(input: {
