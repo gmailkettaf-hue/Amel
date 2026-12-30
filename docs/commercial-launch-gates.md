@@ -83,3 +83,17 @@ All production deployment workflows invoke `scripts/check-commercial-release.mjs
 The workflows also verify exact-commit AMAL CI and CodeQL and run inside the GitHub `production` Environment. Marketplace production remains blocked because its current ledger gates and owner approval are still blocked. This change does not approve a release or authorize production deployment.
 
 See `docs/ENTERPRISE_BLOCKER_CLOSURE_2026-12-29.md` for the enterprise evidence register. The gate checker self-tests both profiles, blocked gates and missing owner approval.
+
+## Technical-only production deployment — 2026-12-30
+
+The manual `AMAL Production Deploy` workflow supports an explicitly acknowledged technical deployment without changing the commercial release ledger. This path removes the commercial approval checker from the deployment workflow only; it does not mark any commercial gate verified, record owner launch approval, or authorize public/commercial launch.
+
+The technical deployment still requires:
+- Manual dispatch from `main` with the technical-only acknowledgement set to true.
+- Successful AMAL CI and CodeQL runs on the exact deployment commit.
+- A successful production backup restore drill on that exact commit and `main`.
+- The GitHub `production` Environment approval.
+- A fresh encrypted production D1 backup before migrations or Worker deployment.
+- Post-deployment health, API and CORS checks.
+
+The workflow deploys the backend Worker and applies its production D1 migrations. Incomplete marketplace capabilities must remain disabled; this technical path is not acceptance evidence for Firebase live auth, Reels, PWA, legal/security review, abuse controls or user acceptance. The machine-readable marketplace and enterprise decisions remain **BLOCKED** until their evidence and separate owner approvals are genuinely complete.

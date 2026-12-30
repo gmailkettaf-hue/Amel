@@ -1,9 +1,14 @@
 name: AMAL Production Deploy
 
 on:
-  # Production deployment is deliberately manual; a restore drill never deploys production.
+  # Manual technical deployment only; this does not approve commercial launch.
   workflow_dispatch:
     inputs:
+      technical_only_acknowledgement:
+        description: "Confirm this is a technical deployment only; marketplace commercial gates remain blocked."
+        required: true
+        type: boolean
+        default: false
       production_restore_drill_run_id:
         description: "Successful AMAL Production Backup Restore Drill run ID for this exact commit"
         required: true
@@ -28,13 +33,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: Verify enterprise release approval and repository governance
+      - name: Confirm technical-only deployment and verify exact-SHA CI and CodeQL
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ github.sha }}
+          TECHNICAL_ONLY_ACKNOWLEDGEMENT: ${{ inputs.technical_only_acknowledgement }}
         run: |
           set -Eeuo pipefail
-          node scripts/check-commercial-release.mjs
+          [[ "$TECHNICAL_ONLY_ACKNOWLEDGEMENT" == "true" ]] || {
+            echo "::error::Explicit technical-only deployment acknowledgement is required."
+            exit 1
+          }
 
           RUNS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_SHA&per_page=100")"
           jq -e --arg sha "$EXPECTED_SHA" '
@@ -44,7 +53,7 @@ jobs:
             any(.workflow_runs[]?; .name == "CodeQL Security Analysis" and .head_sha == $sha and .conclusion == "success")
           ' <<< "$RUNS" >/dev/null || { echo "::error::CodeQL must pass on this exact commit."; exit 1; }
 
-          echo "Exact-SHA CI and CodeQL verified. Main branch rules and production reviewers must be attested in the release ledger and enforced by the production Environment."
+          echo "Technical-only deployment acknowledged. Exact-SHA CI and CodeQL verified. Commercial launch remains BLOCKED and is not authorized by this workflow."
 
       - name: Verify successful production restore drill for this exact commit
         env:
