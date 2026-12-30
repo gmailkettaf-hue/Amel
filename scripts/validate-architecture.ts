@@ -257,8 +257,8 @@ function walkBudgetFiles(dir: string): string[] {
     const path = join(dir, entry.name);
     return entry.isDirectory()
       ? walkBudgetFiles(path)
-      : /\\.(ts|tsx|css)$/.test(entry.name) &&
-        !/\\.(test|spec)\\.tsx?$/.test(entry.name) &&
+      : /\.(ts|tsx|css)$/.test(entry.name) &&
+        !/\.(test|spec)\.tsx?$/.test(entry.name) &&
         !entry.name.endsWith(".d.ts")
         ? [path]
         : [];
