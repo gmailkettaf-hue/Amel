@@ -1,19 +1,19 @@
 import { ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
 import type { Env } from "../../../types";
 
-type Provider = "google" | "facebook";
+export type Provider = "google" | "facebook";
 
-function encodeBase64Url(bytes: Uint8Array): string {
+export function encodeBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-async function sha256Hex(value: string): Promise<string> {
+export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
-interface VerifiedIdentity {
+export interface VerifiedIdentity {
   provider: Provider;
   subject: string;
   email: string | null;
@@ -43,7 +43,7 @@ async function getGoogleJwks(): Promise<GoogleJwk[]> {
   return body.keys;
 }
 
-async function verifyGoogleCredential(token: string, expectedNonce: string, env: Env): Promise<VerifiedIdentity> {
+export async function verifyGoogleCredential(token: string, expectedNonce: string, env: Env): Promise<VerifiedIdentity> {
   if (!env.GOOGLE_CLIENT_ID) throw new ServiceUnavailableError("Google sign-in is not configured");
   const parts = token.split(".");
   if (parts.length !== 3 || parts[0].length > 2048 || parts[1].length > 8192 || parts[2].length > 2048) {
@@ -102,7 +102,7 @@ async function verifyGoogleCredential(token: string, expectedNonce: string, env:
   };
 }
 
-async function verifyFacebookCredential(token: string, env: Env): Promise<VerifiedIdentity> {
+export async function verifyFacebookCredential(token: string, env: Env): Promise<VerifiedIdentity> {
   if (!env.FACEBOOK_APP_ID || !env.FACEBOOK_APP_SECRET) {
     throw new ServiceUnavailableError("Facebook sign-in is not configured");
   }
