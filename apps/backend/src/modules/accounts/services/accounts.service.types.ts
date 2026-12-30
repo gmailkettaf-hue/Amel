@@ -1,3 +1,4 @@
+import { BadRequestError } from "@amal/errors";
 import type { AccountRow } from "../repositories/accounts.repository";
 
 export interface RequestMeta {
@@ -17,7 +18,7 @@ export function normalizePhone(phone: string): string {
   const value = phone.trim();
   if (value.startsWith("+213")) return value;
   if (value.startsWith("0")) return `+213${value.slice(1)}`;
-  throw new Error("Invalid Algerian phone number");
+  throw new BadRequestError("Invalid Algerian phone number");
 }
 
 export function accountView(user: AccountRow, roles: string[]) {
