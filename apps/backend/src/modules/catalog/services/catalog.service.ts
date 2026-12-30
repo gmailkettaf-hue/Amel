@@ -175,6 +175,7 @@ export class CatalogService {
     try {
       const updated = await this.repository.updateCategory(id, input);
       if (!updated) throw new NotFoundError("Catalog category not found");
+      clearCatalogCache();
     } catch (error) {
       translateConstraintError(error);
     }
@@ -202,6 +203,7 @@ export class CatalogService {
     try {
       const updated = await this.repository.updateItem(id, input);
       if (!updated) throw new NotFoundError("Catalog item not found");
+      clearCatalogCache();
     } catch (error) {
       translateConstraintError(error);
     }
