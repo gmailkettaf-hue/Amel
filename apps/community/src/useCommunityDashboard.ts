@@ -16,6 +16,7 @@ export function useCommunityDashboard() {
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
+  const feedRequestVersion = useRef(0);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("محتوى غير مناسب");
   const [filter, setFilter] = useState("all");
@@ -26,6 +27,7 @@ export function useCommunityDashboard() {
   }, []);
 
   const load = useCallback(async (current: AmalSession, reset = true) => {
+    const requestVersion = ++feedRequestVersion.current;
     setError("");
     try {
       const query = new URLSearchParams({
@@ -37,11 +39,12 @@ export function useCommunityDashboard() {
         "/api/v1/community/feed?" + query,
         current.accessToken,
       );
+      if (requestVersion !== feedRequestVersion.current) return;
       setPosts(old => reset ? result.items : [...old, ...result.items]);
       cursorRef.current = result.nextCursor;
       setCursor(result.nextCursor);
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (requestVersion !== feedRequestVersion.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المنشورات");
     }
   }, [filter]);
