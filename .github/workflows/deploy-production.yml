@@ -3,8 +3,6 @@ name: AMAL Production Deploy
 on:
   # Manual deployment for the active development phase.
   workflow_dispatch:
-    inputs:
-
 permissions:
   contents: read
   actions: read
