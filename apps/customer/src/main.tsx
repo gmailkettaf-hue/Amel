@@ -7,6 +7,10 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppErrorBoundary } from "@amal/ui";
 import "@amal/ui/workspace.css";
 import "./style.css";
+import "./styles/01.css";
+import "./styles/02.css";
+import "./styles/03.css";
+import "./styles/04.css";
 
 const queryClient = new QueryClient();
 ReactDOM.createRoot(document.getElementById("root")!).render(

@@ -5,6 +5,8 @@ import App from "./App";
 import { AppErrorBoundary } from "@amal/ui";
 import "@amal/ui/workspace.css";
 import "./style.css";
+import "./styles/01.css";
+import "./styles/02.css";
 
 const queryClient = new QueryClient();
 ReactDOM.createRoot(document.getElementById("root")!).render(
