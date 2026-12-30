@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
 import { CORE_URL, communityRequest as request, type Post } from "./communityApi";
 import { useCommunityComments } from "./useCommunityComments";
@@ -15,21 +15,22 @@ export function useCommunityDashboard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
+  const cursorRef = useRef<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("محتوى غير مناسب");
   const [filter, setFilter] = useState("all");
 
-  const signIn = () => {
+  const signIn = useCallback(() => {
     const target = window.location.href;
     window.location.assign(CORE_URL + "?returnTo=" + encodeURIComponent(target));
-  };
+  }, []);
 
   const load = useCallback(async (current: AmalSession, reset = true) => {
     setError("");
     try {
       const query = new URLSearchParams({
         limit: "15",
-        ...(reset ? {} : cursor ? { cursor } : {}),
+        ...(reset ? {} : cursorRef.current ? { cursor: cursorRef.current } : {}),
         ...(filter !== "all" ? { kind: filter } : {}),
       });
       const result = await request<{ items: Post[]; nextCursor: string | null }>(
@@ -37,18 +38,20 @@ export function useCommunityDashboard() {
         current.accessToken,
       );
       setPosts(old => reset ? result.items : [...old, ...result.items]);
+      cursorRef.current = result.nextCursor;
       setCursor(result.nextCursor);
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المنشورات");
     }
-  }, [cursor, filter]);
+  }, [filter]);
 
   const notifications = useCommunityNotifications({ session, setError });
   const moderation = useCommunityModeration({ session, setError, setPosts });
+  const reloadFeed = useCallback(() => session ? load(session, true) : Promise.resolve(), [session, load]);
   const comments = useCommunityComments({
     session,
-    reloadFeed: () => session ? load(session, true) : Promise.resolve(),
+    reloadFeed,
     refreshNotifications: notifications.loadNotifications,
     setError,
   });
@@ -68,7 +71,7 @@ export function useCommunityDashboard() {
       if (live) setLoading(false);
     });
     return () => { live = false; };
-  }, []);
+  }, [signIn]);
 
   useEffect(() => {
     if (!session) return;
@@ -77,7 +80,7 @@ export function useCommunityDashboard() {
     if (session.user.roles?.some(role => ["admin", "super_admin"].includes(role))) {
       void moderation.loadReports();
     }
-  }, [session, filter]);
+  }, [session, filter, load, notifications.loadNotifications, moderation.loadReports]);
 
   async function publish(event: React.FormEvent) {
     event.preventDefault();
