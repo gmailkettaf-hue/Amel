@@ -5,13 +5,6 @@ import { persistPaddleSubscription } from "./repositories/paddle.repository";
 import type { AppEnv } from "../../types";
 
 const MAX_CLOCK_SKEW_SECONDS = 5;
-const CHECKOUT_RATE_WINDOW_MS = 15 * 60_000;
-const CHECKOUT_ARTISAN_LIMIT = 3;
-const CHECKOUT_IP_LIMIT = 10;
-const CHECKOUT_COOLDOWN_MS = 15 * 60_000;
-const CHECKOUT_IDEMPOTENCY_RETENTION_MS = 30 * 24 * 60 * 60_000;
-const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,128}$/;
-const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
 const SUPPORTED_EVENTS = new Set([
   "subscription.created",
   "subscription.activated",
