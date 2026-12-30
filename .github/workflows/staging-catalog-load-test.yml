@@ -1,11 +1,7 @@
 name: AMAL Staging Catalog D1 Load Test
 
 on:
-  # Read-only catalog load runs after each successful main-branch Staging deployment.
-  workflow_run:
-    workflows: ["AMAL Staging Deploy"]
-    types: [completed]
-    branches: [main]
+  # Manual opt-in only; automatic high-volume tests exhausted the free D1 read quota.
   workflow_dispatch:
 
 permissions:
@@ -17,8 +13,8 @@ concurrency:
 
 jobs:
   catalog-load:
-    name: Staging catalog load (100 VUs, read-only)
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    name: Staging catalog check (5 VUs, read-only)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -49,7 +45,7 @@ jobs:
             });
           '
 
-      - name: Run read-only catalog/D1 load test (100 VUs)
+      - name: Run bounded read-only catalog check (5 VUs)
         uses: grafana/run-k6-action@v1
         with:
           path: tests/load/amal-staging-catalog-load-test.js
