@@ -737,3 +737,22 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Validation was intentionally not run: no CI, tests, typecheck, lint, architecture validation, or build. No deployment, database migration, secret change, paid-service activation, or production operation.
 - Remaining evidence-based work: inspect and split large components only where responsibilities are genuinely independent; map imports before dependency cleanup; classify all workflow triggers before consolidation; compare stylesheet ownership and selectors before CSS changes. Avoid cosmetic splitting that adds files without reducing responsibility or complexity.
 - Status: one safe source-readability refactor and one UI-style separation are committed on `main`; deeper structural cleanup remains open pending dependency and responsibility tracing.
+
+### Large maintainability batch — 2026-12-30
+
+- Admin moderation UI is now separated by responsibility:
+  - `AdminReelModerationSections.tsx`: pending Reel review, portfolio-comment moderation, Reel reports, and publication audit.
+  - `AdminArtisanReviewSection.tsx`: artisan directory review and creation.
+  - `AdminModerationSection.tsx`: general report queue.
+  - `AdminModerationSections.tsx` remains as a small re-export facade for compatibility; `AdminDashboardView.tsx` imports the focused modules directly.
+- Reworked `useAdminDashboard.ts` for readable orchestration: state declarations, focused hook composition, session restoration, sequential/partial data loading, stale-request guards, error handling, and sign-out cleanup are now clearly separated. Existing domain hooks and action flow remain in place.
+- Core's app-bundle loading switch was extracted from `UnifiedWorkspace.tsx` into `workspace-loader.tsx`. The loader still performs the same per-app dynamic imports and returns the same screen/CSS bundle; routing and workspace error handling remain in the host component. This is a code-organization change, not a change to app deployment or ownership.
+- Advertising's reusable campaign table and display formatters were extracted into `CampaignTable.tsx` and `advertisingFormatters.ts`. `AdvertisingWorkspaceSections.tsx` now composes the extracted table and shared formatters.
+- Customer's pure category-image sprite-position selector was extracted from `useCustomerDashboard.tsx` into `categoryPhotoPosition.ts`; the original matching rules and fallback order are unchanged.
+- Inspected all 25 workflow files at the time of this batch. They have distinct purposes (CI, CodeQL, staging deploy/preview, protected/manual production deployment, backups/restore drills, and opt-in load/smoke tests). No workflow was deleted or merged. The existing production workflows remain manual and gated; no deployment was started.
+- Reviewed workspace manifests and dependency search evidence. No dependency or lockfile entry was removed because the available evidence did not prove it unused across all source and test files. No dependency version was changed.
+- Changes were committed directly to `main`; no branch was created or merged. Batch range: `eee219b5b48289a20f8c159e4c3d95c7b69d0efb` → `b4aa023c8f087ccbdc974a45822eafeb5995726b` (20 sequential commits; 13 files changed in the final compare).
+- Validation performed: fetched the changed files again from GitHub and checked component exports/imports, extracted formatter exports, default CampaignTable export, and the workspace loader's CSS module type. CI, tests, typecheck, lint, architecture validation, and builds were not run; no runtime-success claim is made.
+- No deployment, production resource change, database migration, secret change, or paid-service activation occurred.
+- Remaining work: runtime/type validation after the full modification batch; inspect other large hooks/components for genuine responsibility boundaries; map all source/test imports before any dependency pruning; revisit CSS only with selector-level evidence. Do not split files solely to reduce line counts.
+- Status: the Admin, Core, Advertising, and Customer maintainability refactors above are committed; broad repository cleanup remains an incremental evidence-based task, not a claim that all code is already optimized.
