@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
+import { emptyInputSchema } from "@amal/schemas";
 import { ConflictError, ForbiddenError, NotFoundError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import { accountsAuth, getAccountById, listAccountsForAdmin, prepareAdminRoleChange, prepareAdminStatusChange } from "../accounts";
