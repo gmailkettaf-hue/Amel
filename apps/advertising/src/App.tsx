@@ -1,8 +1,9 @@
 import { useAdvertisingWorkspace } from "./useAdvertisingWorkspace";
 import AdvertisingWorkspaceSections from "./components/AdvertisingWorkspaceSections";
 import type { Section } from "./types";
+import { getCoreAppUrl } from "@amal/ui";
 
-const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+const coreAppUrl = getCoreAppUrl("core");
 
 const sections: { id: Section; label: string; mark: string }[] = [
   { id: "overview", label: "نظرة عامة", mark: "◫" },

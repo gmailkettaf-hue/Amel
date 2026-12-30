@@ -1,8 +1,8 @@
 import { useArtisanDashboard } from "./useArtisanDashboard";
 import ArtisanDashboardView from "./screens/ArtisanDashboardView";
+import { getCoreAppUrl } from "@amal/ui";
 
-const coreEnvironment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
-const coreAppUrl = coreEnvironment.VITE_CORE_APP_URL?.trim() || (coreEnvironment.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
+const coreAppUrl = getCoreAppUrl();
 
 export default function App() {
   const dashboard = useArtisanDashboard();

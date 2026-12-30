@@ -1,9 +1,9 @@
-import { logout } from "@amal/ui";
+import { getCoreAppUrl, logout } from "@amal/ui";
 import ReelFeed from "./components/ReelFeed";
 import ReelLibrary from "./components/ReelLibrary";
 import { useReelsDashboard } from "./useReelsDashboard";
 
-const coreAppUrl = ((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+const coreAppUrl = getCoreAppUrl("core");
 
 export default function App() {
   const { session, setSession, feed, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();

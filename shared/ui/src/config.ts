@@ -1,4 +1,12 @@
 export const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
+
+export function getCoreAppUrl(developmentTarget: "current-origin" | "core" = "current-origin"): string {
+  const environment = (import.meta as ImportMeta & { env?: { VITE_CORE_APP_URL?: string; DEV?: boolean } }).env ?? {};
+  if (environment.VITE_CORE_APP_URL?.trim()) return environment.VITE_CORE_APP_URL.trim();
+  if (environment.DEV && developmentTarget === "core") return "http://localhost:5173/";
+  if (environment.DEV && typeof window !== "undefined") return `${window.location.protocol}//${window.location.host}/`;
+  return "https://amal-core.pages.dev/";
+}
 export const CORE_APP_URL = socialEnv.VITE_CORE_APP_URL?.trim() || ((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
 export function isCoreAuthHost(): boolean {
   if (typeof window === "undefined") return false;
