@@ -1,6 +1,7 @@
 import { ulid } from "ulid";
 import { ConflictError } from "@amal/errors";
 import { publishOutbox } from "@amal/events";
+import { retrySqliteBusy } from "./accounts.repository.types";
 import type { AccountRow, CredentialRow } from "./accounts.repository.types";
 
 export class AccountsRepositoryCore {
