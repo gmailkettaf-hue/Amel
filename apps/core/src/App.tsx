@@ -81,10 +81,10 @@ export default function App() {
           </div>
 
           {!session ? (
-            <div className="panel auth-panel" style={{ maxWidth: 520, margin: "0 auto", padding: 24, background: "#fff", border: "1px solid #e5edf6", borderRadius: 18 }}>
+            <div className="panel auth-panel">
               <span className="section-kicker">بوابة الدخول الرئيسية</span>
-              <h2 style={{ margin: "8px 0", color: "#203247" }}>مرحباً بك في أمال</h2>
-              <p style={{ color: "#64788d", lineHeight: 1.8 }}>أنشئ حسابك أو سجّل الدخول بالبريد الإلكتروني، ثم تابع إلى المساحة التي تسمح بها صلاحياتك.</p>
+              <h2>مرحباً بك في أمال</h2>
+              <p>أنشئ حسابك أو سجّل الدخول بالبريد الإلكتروني، ثم تابع إلى المساحة التي تسمح بها صلاحياتك.</p>
               {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
               <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
               <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={onAuthenticated} />
