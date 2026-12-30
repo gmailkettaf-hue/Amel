@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../types";
+import { validateInput } from "../../http";
 import { BadRequestError, ConflictError, NotFoundError } from "@amal/errors";
 import { emptyInputSchema, reelCommentSchema, reelReportSchema, type ReelCommentInput, type ReelReportInput } from "@amal/schemas";
 import type { ReelPublisherType } from "./repositories/reels.repository";
