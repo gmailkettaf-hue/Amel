@@ -3,7 +3,6 @@ import { BadRequestError, ConflictError, NotFoundError, TooManyRequestsError, Un
 import type { LoginInput, RegisterInput, RequestOtpInput, VerifyOtpInput } from "@amal/schemas";
 import { constantTimeEqual, hashOpaqueToken, hashPassword, passwordNeedsRehash, verifyPassword } from "./crypto";
 import { generateOtpCode, OTP_TTL_MS } from "./otp";
-import type { AccountRow } from "../repositories/accounts.repository";
 import type { RequestMeta, SessionResponse } from "./accounts.service.types";
 import { normalizePhone } from "./accounts.service.types";
 import { AccountsServiceBase } from "./accounts.service.base";
