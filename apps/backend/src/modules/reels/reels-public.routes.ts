@@ -3,6 +3,7 @@ import type { AppEnv } from "../../types";
 import { emptyInputSchema, reelsFeedQuerySchema, type ReelsFeedQuery } from "@amal/schemas";
 import { NotFoundError } from "@amal/errors";
 import { accountsAuth } from "../accounts";
+import { validateInput } from "../../http";
 import { service, reelId, validPublisherId, assertFollowTarget } from "./reels.route-helpers";
 export function registerPublicReelsRoutes(app:Hono<AppEnv>){
  const auth=accountsAuth.requireAuth(),interactionRoles=accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),interact=accountsAuth.requirePermission("reels:interact");
