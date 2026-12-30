@@ -107,46 +107,20 @@ export class CatalogRepository {
   }
 
   async search(query: string, limit: number): Promise<CatalogSearchRow[]> {
-    const count = await this.db.prepare(
-      "SELECT (SELECT COUNT(*) FROM service_categories WHERE is_active = 1) + (SELECT COUNT(*) FROM service_items WHERE is_active = 1) AS total",
-    ).first<{ total: number }>();
-
-    if ((count?.total ?? 0) > 5000) {
-      const indexed = await this.db.prepare("SELECT COUNT(*) AS total FROM catalog_search_fts")
-        .first<{ total: number }>();
-      if ((indexed?.total ?? 0) > 0) {
-        const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
-        if (tokens.length === 0) return [];
-        const match = tokens.map(token => `${token}*`).join(" AND ");
-        const result = await this.db.prepare(
-          `SELECT f.entity_type, f.entity_id AS id, f.category_id, f.name_ar, f.name_fr,
-             CASE WHEN f.entity_type = 'category' THEN c.slug ELSE i.slug END AS slug
-           FROM catalog_search_fts f
-           LEFT JOIN service_categories c ON f.entity_type = 'category' AND c.id = f.entity_id
-           LEFT JOIN service_items i ON f.entity_type = 'item' AND i.id = f.entity_id
-           WHERE catalog_search_fts MATCH ? AND (c.is_active = 1 OR i.is_active = 1)
-           LIMIT ?`,
-        ).bind(match, limit).all<CatalogSearchRow>();
-        return result.results;
-      }
-    }
-
-    const pattern = `%${query}%`;
+    const pattern = `%${query.trim()}%`;
     const result = await this.db.prepare(
-      `SELECT * FROM (
-         SELECT 'category' AS entity_type, id, id AS category_id, name_ar, name_fr, slug, sort_order
-         FROM service_categories
-         WHERE is_active = 1 AND (name_ar LIKE ? OR name_fr LIKE ?)
-         UNION ALL
-         SELECT 'item' AS entity_type, i.id, i.category_id, i.name_ar, i.name_fr, i.slug, i.sort_order
-         FROM service_items i
-         INNER JOIN service_categories c ON c.id = i.category_id
-         WHERE i.is_active = 1 AND c.is_active = 1 AND (i.name_ar LIKE ? OR i.name_fr LIKE ?)
-       )
+      `SELECT 'category' AS entity_type, id, id AS category_id, name_ar, name_fr, slug, sort_order
+       FROM service_categories
+       WHERE is_active = 1 AND (name_ar LIKE ? OR name_fr LIKE ?)
+       UNION ALL
+       SELECT 'item' AS entity_type, i.id, i.category_id, i.name_ar, i.name_fr, i.slug, i.sort_order
+       FROM service_items i
+       INNER JOIN service_categories c ON c.id = i.category_id
+       WHERE i.is_active = 1 AND c.is_active = 1 AND (i.name_ar LIKE ? OR i.name_fr LIKE ?)
        ORDER BY sort_order
-       LIMIT 5000`,
-    ).bind(pattern, pattern, pattern, pattern).all<CatalogSearchRow>();
-    return result.results.slice(0, limit);
+       LIMIT ?`,
+    ).bind(pattern, pattern, pattern, pattern, limit).all<CatalogSearchRow>();
+    return result.results;
   }
 
   async createCategory(input: CategoryCreateInput): Promise<string> {
