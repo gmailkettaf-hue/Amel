@@ -86,7 +86,11 @@ jobs:
             exit 1
           fi
 
-          pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-staging --remote --env staging
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]] && jq -e '.workflow_run.head_commit.message | contains("[skip staging migrations]")' "$GITHUB_EVENT_PATH" >/dev/null; then
+            echo "Skipping D1 migrations for this code-only staging deployment."
+          else
+                      pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-staging --remote --env staging
+          fi
           pnpm deploy:staging
           printf '%s' "$AMAL_JWT_SECRET" | pnpm --filter @amal/backend exec wrangler secret put JWT_SECRET --env staging
           if ! pnpm --filter @amal/backend exec wrangler secret list --env staging | grep -q AUTH_PEPPER; then
@@ -167,7 +171,11 @@ jobs:
             exit 1
           fi
 
-          pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community-staging --remote --env staging
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_run" ]] && jq -e '.workflow_run.head_commit.message | contains("[skip staging migrations]")' "$GITHUB_EVENT_PATH" >/dev/null; then
+            echo "Skipping Community D1 migrations for this code-only staging deployment."
+          else
+                      pnpm --filter @amal/community-backend exec wrangler d1 migrations apply amal-community-staging --remote --env staging
+          fi
           pnpm --filter @amal/community-backend exec wrangler deploy --env staging
 
           COMMUNITY_URL="https://amal-community-backend-staging.wissal-algeria.workers.dev"
