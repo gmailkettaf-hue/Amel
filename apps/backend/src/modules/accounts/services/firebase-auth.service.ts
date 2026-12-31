@@ -8,6 +8,15 @@ type FirebaseClaims = {
   auth_time?: number; email?: string; email_verified?: boolean; name?: string;
 };
 type FirebaseJwk = JsonWebKey & { kid?: string; use?: string; alg?: string };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isFirebaseJwk(value: unknown): value is FirebaseJwk {
+  return isRecord(value) && typeof value.kty === "string" &&
+    (value.kid === undefined || typeof value.kid === "string") &&
+    (value.use === undefined || typeof value.use === "string") &&
+    (value.alg === undefined || typeof value.alg === "string");
+}
 type AmalUser = {
   id: string; phone: string | null; email: string | null; display_name: string;
   status: "pending_verification" | "active" | "suspended"; firebase_uid: string | null;
@@ -33,8 +42,10 @@ async function getKeys(): Promise<FirebaseJwk[]> {
     throw new ServiceUnavailableError("Firebase signing keys are unavailable");
   }
   if (!response.ok) throw new ServiceUnavailableError("Firebase signing keys are unavailable");
-  const data = await response.json() as { keys?: FirebaseJwk[] };
-  if (!data.keys?.length) throw new ServiceUnavailableError("Firebase signing keys response is invalid");
+  const payload: unknown = await response.json();
+  if (!isRecord(payload) || !Array.isArray(payload.keys) || !payload.keys.length ||
+      !payload.keys.every(isFirebaseJwk)) throw new ServiceUnavailableError("Firebase signing keys response is invalid");
+  const data = { keys: payload.keys };
   const maxAge = Number((response.headers.get("Cache-Control") ?? "").match(/max-age=(\d+)/i)?.[1] ?? 300);
   jwksCache = { keys: data.keys, expiresAt: Date.now() + Math.min(Math.max(maxAge, 60), 3600) * 1000 };
   return data.keys;
@@ -97,8 +108,17 @@ async function verifyFirebaseAccountStatus(idToken: string, apiKey: string, clai
     }
     throw new ServiceUnavailableError("Firebase account status could not be checked");
   }
-  const payload = await response.json() as { users?: FirebaseAccount[] };
-  const account = payload.users?.[0];
+  const payload: unknown = await response.json();
+  if (!isRecord(payload) || !Array.isArray(payload.users) ||
+      !payload.users.every(user => isRecord(user) &&
+        (user.localId === undefined || typeof user.localId === "string") &&
+        (user.email === undefined || typeof user.email === "string") &&
+        (user.emailVerified === undefined || typeof user.emailVerified === "boolean") &&
+        (user.disabled === undefined || typeof user.disabled === "boolean") &&
+        (user.validSince === undefined || typeof user.validSince === "string"))) {
+    throw new UnauthorizedError("Firebase account status response is invalid");
+  }
+  const account = payload.users[0] as FirebaseAccount | undefined;
   if (!account || account.localId !== claims.sub || account.disabled === true ||
       account.emailVerified !== true || account.email?.trim().toLowerCase() !== claims.email?.trim().toLowerCase()) {
     throw new UnauthorizedError("Firebase account is disabled, unverified, or no longer valid");
