@@ -51,7 +51,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   async function reviewCampaign(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -71,7 +71,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   async function createAdminCampaign(event: React.FormEvent<HTMLFormElement>) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -106,7 +106,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   async function updateCampaignSchedule(event: React.FormEvent<HTMLFormElement>, id: string) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -132,7 +132,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   async function setCampaignActivation(id: string, active: boolean) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -150,7 +150,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   async function deleteCampaign(id: string) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     if (!window.confirm("سيُحذف الإعلان وبيانات قياسه نهائياً. هل تريد المتابعة؟")) return;
     setBusy(true);
