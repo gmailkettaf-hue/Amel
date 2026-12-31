@@ -1053,3 +1053,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Both test files were updated directly on main. No branches were created, merged, or deleted.
 - Tests, typecheck, lint, architecture validation, frozen install, and builds were not run. CI was not manually dispatched. No staging or production deployment occurred.
 - P0 refresh-token exposure remains open: shared/ui/src/session.ts still uses localStorage. The complete HttpOnly cookie migration and coordinated same-origin routing are not implemented.
+
+
+### Hardening decoded media paths — 2026-12-31
+
+- Updated safeMediaUrl to validate the decoded path as well as the raw URL path. Percent-encoded backslashes and control characters are now rejected, closing cases where unsafe characters could bypass checks performed only before percent-decoding.
+- Added regression cases for percent-encoded backslashes and NUL bytes. Existing traversal and malformed-encoding cases remain covered.
+- Source and test updates are committed on main. Tests and static checks were not run; status: IMPLEMENTED-NOT-VERIFIED.
+- No CI dispatch or deployment occurred. The HttpOnly refresh-cookie migration remains open and unchanged.
