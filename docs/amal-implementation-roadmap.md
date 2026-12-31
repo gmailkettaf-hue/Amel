@@ -1713,3 +1713,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أُعيدت مراجعة CSS: `shared/ui/src/workspace.css` يملك tokens المشتركة والتنقل العام، بينما تبقى جذور وألوان وتخطيطات التطبيقات مستقلة. لم تُحذف جذور محلية تبدو مكررة نصياً لأن بعضها يحتوي متغيرات لا تزال مستخدمة في cascade التطبيق؛ الدمج القسري سيزيد الاقتران ومخاطر الانحدار البصري.
 - التقرير: `docs/quality/URL_CSS_STAGE_8_2026-12-31.md`.
 - لم تُشغّل اختبارات أو typecheck أو lint أو architecture validation أو build أو E2E أو CI. لم يحدث نشر أو تعديل Cloudflare أو DB أو أسرار. إغلاق المرحلة مصدري فقط ولا يثبت السلوك داخل المتصفح.
+
+
+### إغلاق المرحلة التاسعة — مراجعة مصدر الاختبارات وتغطية السلوك — 2026-12-31
+
+- الحالة: **مكتملة على مستوى مصدر الاختبارات فقط**.
+- جرى تدقيق خريطة تغطية السلوك الحرج: الجلسات وRefresh/Logout/Handoff، JWT، مزودو الهوية، Paddle، idempotency/replay، دورة العمليات غير المتزامنة، روابط Core وCommunity، Reels، وحدود الوحدات.
+- ملفات الاختبار المباشرة الموجودة تغطي المسارات المحورية، وأضيفت/عُززت حالات مصدرية محددة لرفض Refresh Token في جسم JSON وطلبات Origin غير الموثوق، ورابط Paddle غير المعتمد، والعمليات القديمة بعد تبديل سياق المؤسسة، وقيود Origins الخاصة بـCore وCommunity.
+- جرد لقطة شجرة `main` عند `fe37dbf27ba81d0d995581eebf60fe6ac8366205`: **100 ملف test/spec**، إضافة إلى **3 load-test scripts** لا تدخل ضمن عدد ملفات test/spec. لا تمثل هذه الأعداد نسبة تغطية ولا تثبت نجاح أي اختبار.
+- الفجوات المتبقية موثقة: تغطية malformed Google JWK/claims وFacebook profile fields ليست شاملة table-driven، كما لا توجد نسبة تغطية تشغيلية.
+- التقرير: `docs/quality/TEST_SOURCE_STAGE_9_2026-12-31.md`.
+- لم تُشغّل Vitest أو Playwright أو TypeScript أو ESLint أو Architecture validation أو Build أو CI. لا نشر أو تغييرات بنية تحتية. الحالة **SOURCE REVIEW COMPLETE — NOT EXECUTED / NOT VERIFIED**.
