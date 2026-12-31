@@ -29,7 +29,7 @@ export default function ReelLibrary({
         <h3>رفع فيديو جديد إلى Reels</h3>
         <label>ملف الفيديو<input type="file" accept="video/mp4" required disabled={uploadBusy} onChange={event => onVideoChange(event.target.files?.[0] ?? null)} /></label>
         <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => onCaptionChange(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
-        <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع إلى التخزين…" : "رفع الفيديو وحفظه كمسودة"}</button>
+        <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع إلى التخزين…" : isAdmin ? "رفع الفيديو ونشره مباشرة" : "رفع الفيديو وحفظه كمسودة"}</button>
         {uploadBusy && <div className="upload-progress" role="status" aria-live="polite"><div className="upload-progress-track" role="progressbar" aria-label="نسبة رفع الفيديو" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress}><span style={{ width: `${uploadProgress}%` }} /></div><strong>{uploadProgress}٪</strong><small>لا تغلق الصفحة حتى يكتمل الرفع والحفظ.</small></div>}
         {uploadStatus && <p role="status">{uploadStatus}</p>}
       </form>}
