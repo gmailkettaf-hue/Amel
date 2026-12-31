@@ -10,6 +10,7 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
   const lifecycleVersionRef = useRef(0);
   const loadRequestRef = useRef(0);
   const mountedRef = useRef(false);
+  const pendingMutationsRef = useRef(new Set<string>());
   const [favoriteArtisanIds, setFavoriteArtisanIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -18,6 +19,7 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
       mountedRef.current = false;
       lifecycleVersionRef.current += 1;
       loadRequestRef.current += 1;
+      pendingMutationsRef.current.clear();
     };
   }, []);
 
@@ -38,8 +40,12 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
   async function toggleFavorite(artisanId: string) {
     if (!mountedRef.current) return;
     const lifecycleVersion = lifecycleVersionRef.current;
+    const pendingKey = `${lifecycleVersion}:${artisanId}`;
+    if (pendingMutationsRef.current.has(pendingKey)) return;
+    pendingMutationsRef.current.add(pendingKey);
     const isFavorite = favoriteArtisanIds.includes(artisanId);
-    await runAction(
+    try {
+      await runAction(
       () => api(`/api/v1/customers/me/favorites/${artisanId}`, {
         method: isFavorite ? "DELETE" : "POST",
         body: isFavorite ? undefined : "{}",
@@ -53,12 +59,16 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
           if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
         },
       },
-    );
+      );
+    } finally {
+      pendingMutationsRef.current.delete(pendingKey);
+    }
   }
 
   function clearFavorites() {
     lifecycleVersionRef.current += 1;
     loadRequestRef.current += 1;
+    pendingMutationsRef.current.clear();
     setFavoriteArtisanIds([]);
   }
 
