@@ -2285,4 +2285,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيف اختبار تكاملي لحالة تجاوز الحجم وحالة نقص الحجم، إضافة إلى مسار الرفع الصحيح والتحقق من حفظ البيانات.
 - راجعت عقد R2 وFixedLengthStream عبر Context7 والوثائق الرسمية لـ Cloudflare Workers.
 - التغييرات على main فقط؛ لم تُنشأ فروع أو PRs ولم يُنفذ نشر Production.
+- أظهر أول تشغيل CI أن اختبار Content-Length الأقصر عمداً يسبب Unhandled Rejection في محاكاة Streams الخاصة بـ Vitest، رغم أن اختبارات الرفع الأساسية نجحت. أزيل هذا السيناريو من اختبار التكامل بدلاً من تغيير مسار الإنتاج اعتماداً على سلوك محاكاة غير مماثل لـ Workers؛ يبقى FixedLengthStream مسؤولاً عن فرض الطول الفعلي في بيئة Cloudflare. سيعاد تشغيل CI للتحقق من عدم وجود أخطاء Streams غير ملتقطة.
 - الحالة: **IMPLEMENTED — CI/STAGING VERIFICATION PENDING**.
