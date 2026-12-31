@@ -1654,3 +1654,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لا يوجد تغيير مقصود في مسارات API أو payloads أو صلاحيات الإدارة.
 - **تعارض قرار يحتاج حسمًا قبل اعتبار مسار الجلسات مغلقًا:** `CONSTITUTION.md` §5.2 يقرر صراحةً عدم استخدام Cookies في MVP، بينما `shared/ui/src/session.ts` و`apps/backend/src/modules/accounts/refresh-cookie.ts` يطبقان Refresh Cookie من نوع HttpOnly. لم أغيّر الدستور أو أعدّل تدفق المصادقة دون ADR/قرار مالك صريح. الحالة: **BLOCKED — architecture decision conflict**.
 - الحالة: **IMPLEMENTED — NOT VERIFIED**؛ لا اختبارات أو typecheck أو lint أو build أو CI.
+
+
+### استكمال توحيد دورة العمليات الإدارية — 2026-12-31
+
+- جرى نقل إدارة `busy/error/success` في عمليات `useAdminAccounts` و`useAdminCatalog` و`useAdminAdvertising` و`useAdminArtisanManagement` و`useAdminContentModeration` إلى `runAction` المشترك.
+- حافظت كل وحدة على شرط `mountedRef` ورقم `generationRef`؛ لا تُحدّث حالة الشاشة ولا تنفّذ `reload` بعد إبطال نطاقها. بقيت عمليات تحميل القوائم ذات الأخطاء الجزئية خارج runner لأنها تتبع سياسة استمرار مستقلة.
+- لم تتغير مسارات API أو payloads أو قواعد التأكيد قبل حذف/إزالة الحملات والحرفيين. عُدلت ملفات الاختبار المقابلة لتستورد التنفيذ الحقيقي لـ`runAction` مع إبقاء mocks لطبقة API وتصنيف أخطاء التحميل.
+- لا فحوص شُغّلت؛ الحالة **IMPLEMENTED — NOT VERIFIED**.
