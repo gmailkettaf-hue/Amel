@@ -103,4 +103,21 @@ describe("community moderation lifecycle", () => {
     expect(result.current.reports).toEqual([]);
   });
 
+  it("does not report an old session's moderation failure after session replacement", async () => {
+    let rejectAction!: (error: Error) => void;
+    vi.mocked(communityRequest).mockImplementation(() =>
+      new Promise((_, reject) => { rejectAction = reject; }) as never,
+    );
+    const setError = vi.fn();
+    const { result, rerender } = renderHook(({ currentSession }) => useCommunityModeration({
+      session: currentSession, setError, setPosts: vi.fn(),
+    }), { initialProps: { currentSession: session as typeof session | null } });
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.moderateReport("report-1", "dismissed"); });
+    rerender({ currentSession: null });
+    rerender({ currentSession: session });
+    await act(async () => { rejectAction(new Error("old session failure")); await pending; });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
 });
