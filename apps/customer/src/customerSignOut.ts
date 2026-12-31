@@ -39,6 +39,8 @@ export function createCustomerSignOut(actions: CustomerSignOutActions) {
     actions.conversations.invalidateConversationRequests();
     actions.searchState.invalidateSearch();
     actions.serviceActions.resetQuotes();
+    actions.favorites.clearFavorites();
+    actions.notifications.clearNotifications();
 
     await logout();
     if (!actions.isMounted()) return;
@@ -56,8 +58,6 @@ export function createCustomerSignOut(actions: CustomerSignOutActions) {
     actions.searchState.setDirectoryCategoryId("");
     actions.searchState.setHasSearched(false);
     actions.profile.reset();
-    actions.favorites.clearFavorites();
-    actions.notifications.clearNotifications();
     actions.conversations.clearConversationState();
     actions.setServices([]);
     actions.setReviews([]);
