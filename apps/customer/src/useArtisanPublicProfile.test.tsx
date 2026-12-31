@@ -3,7 +3,8 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { api, restoreSession } from "@amal/ui";
 import { useArtisanPublicProfile } from "./useArtisanPublicProfile";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
   restoreSession: vi.fn(),
