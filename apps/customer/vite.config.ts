@@ -5,17 +5,19 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 let outputDir = "";
+let customerPublicDir = "";
 
 const customerPublicOverlay = {
   name: "customer-public-overlay",
   apply: "build",
   configResolved(config) {
     outputDir = resolve(config.root, config.build.outDir);
+    customerPublicDir = resolve(config.root, "public");
   },
   async writeBundle() {
     // Customer also needs the shared root public assets (artisan demo media).
     // Overlay its app-owned manifest, icons, headers and Pages redirects afterwards.
-    await cp(resolve("apps/customer/public"), outputDir, {
+    await cp(customerPublicDir, outputDir, {
       recursive: true,
       force: true,
     });
