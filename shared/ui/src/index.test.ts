@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, clearSession, setSession, type AmalSession } from "./index";
+import { api, clearSession, safeHttpUrl, setSession, type AmalSession } from "./index";
 
 const oldSession: AmalSession = {
   accessToken: "old-access-token",
@@ -31,6 +31,24 @@ afterEach(() => {
   clearSession();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe("safeHttpUrl", () => {
+  it("rejects script and malformed URLs", () => {
+    expect(safeHttpUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeHttpUrl("data:text/html,unsafe")).toBeUndefined();
+    expect(safeHttpUrl("not a URL")).toBeUndefined();
+  });
+
+  it("resolves trusted relative media paths against the supplied base", () => {
+    expect(safeHttpUrl("/api/v1/reels/media/123", "https://amal-core.pages.dev"))
+      .toBe("https://amal-core.pages.dev/api/v1/reels/media/123");
+  });
+
+  it("preserves valid absolute HTTP and HTTPS destinations", () => {
+    expect(safeHttpUrl("https://example.com/path")).toBe("https://example.com/path");
+    expect(safeHttpUrl("http://localhost:5173/media.mp4")).toBe("http://localhost:5173/media.mp4");
+  });
 });
 
 describe("shared API client", () => {
