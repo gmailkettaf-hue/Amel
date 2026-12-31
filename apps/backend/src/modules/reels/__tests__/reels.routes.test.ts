@@ -190,7 +190,7 @@ describe("Reels HTTP routes", () => {
         } as R2ObjectBody;
       }),
       head: vi.fn(async () => null),
-    } as R2Bucket;
+    } as unknown as R2Bucket;
     const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
     const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
     const oversizedBytes = Uint8Array.from([...bytes, 1]);
