@@ -1,6 +1,26 @@
+import { useEffect, useState } from "react";
+import { downloadApiBlob } from "@amal/ui";
 import type { AdminDashboardState } from "../useAdminDashboard";
 
 type DashboardSectionProps = { dashboard: AdminDashboardState };
+
+function PendingReelPreview({ reelId }: { reelId: string }) {
+  const [src, setSrc] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    void downloadApiBlob(`/api/v1/admin/reels/${reelId}/media`).then(blob => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setSrc(objectUrl);
+    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "تعذرت معاينة الفيديو."); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [reelId]);
+  if (error) return <small role="alert">{error}</small>;
+  if (!src) return <small role="status">جارٍ تحميل معاينة الفيديو…</small>;
+  return <video controls preload="metadata" playsInline aria-label="معاينة المقطع قبل الموافقة" src={src} style={{ width: "min(100%, 320px)", maxHeight: 480, borderRadius: 12, background: "#111" }} />;
+}
 
 export function AdminPendingReelsSection({ dashboard }: DashboardSectionProps) {
   const { pendingReels, busy, reviewReel, vc } = dashboard;
@@ -20,7 +40,7 @@ export function AdminPendingReelsSection({ dashboard }: DashboardSectionProps) {
             <div>
               <b>{reel.caption || "مقطع دون وصف"}</b>
               <p>الناشر: {reel.publisher_type} · {reel.publisher_id}</p>
-              <video controls preload="metadata" playsInline aria-label="معاينة المقطع قبل الموافقة" src={`/api/v1/admin/reels/${reel.id}/media`} style={{ width: "min(100%, 320px)", maxHeight: 480, borderRadius: 12, background: "#111" }} />
+              <PendingReelPreview reelId={reel.id} />
               <small>
                 المقطع: {reel.id} · {new Date(reel.created_at).toLocaleString("ar-DZ")}
               </small>
