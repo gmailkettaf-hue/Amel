@@ -24,10 +24,13 @@ const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string 
 ];
 
 export async function navigateToAmalApp(targetUrl: string): Promise<void> {
-  const result = await api<{ code: string }>("/api/v1/accounts/handoff", {
+  const result = await api<{ code?: unknown }>("/api/v1/accounts/handoff", {
     method: "POST",
     body: JSON.stringify({ targetUrl }),
   });
+  if (typeof result?.code !== "string" || result.code.trim().length < 40) {
+    throw new Error("تعذر إنشاء رابط انتقال آمن إلى التطبيق. أعد المحاولة.");
+  }
   const destination = new URL(targetUrl, window.location.href);
   const originalHash = destination.hash;
   const fragment = new URLSearchParams();
