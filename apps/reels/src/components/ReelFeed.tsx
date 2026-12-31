@@ -2,6 +2,16 @@ import type { FormEvent } from "react";
 import { API_BASE, safeHttpUrl } from "@amal/ui";
 import type { Reel, ReelComment } from "../types";
 
+function resolveReelMediaUrl(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const absoluteUrl = safeHttpUrl(value);
+  if (absoluteUrl) return absoluteUrl;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return undefined;
+  return `${API_BASE}${value}`;
+}
+
+export { resolveReelMediaUrl };
+
 type Props = {
   feed: Reel[];
   feedLoading: boolean;
@@ -35,12 +45,14 @@ export default function ReelFeed({
 }: Props) {
   return (
     <section className="feed" aria-label="مقاطع أمال">
-      {feed.map((reel, index) => (
+      {feed.map((reel, index) => {
+        const mediaSource = resolveReelMediaUrl(reel.media_url);
+        return (
         <article className="reel-card" key={reel.reel_id}>
           <div className="reel-media">
-            {reel.media_url ? (
+            {mediaSource ? (
               <video
-                src={safeHttpUrl(/^https?:\/\//i.test(reel.media_url) ? reel.media_url : `${API_BASE}${reel.media_url}`)}
+                src={mediaSource}
                 title={reel.caption?.trim() || "مقطع من مجتمع أمال"}
                 aria-label={reel.caption?.trim() || "مقطع فيديو من مجتمع أمال"}
                 controls
@@ -83,7 +95,8 @@ export default function ReelFeed({
             )}
           </div>
         </article>
-      ))}
+      );
+      })}
       {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
       {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button type="button" onClick={onRetryFeed}>إعادة المحاولة</button></div>}
       {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
