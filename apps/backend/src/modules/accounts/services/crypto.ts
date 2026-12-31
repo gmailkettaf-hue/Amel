@@ -162,11 +162,17 @@ export async function verifyAccessToken(
       sid?: unknown;
     };
     const nowSeconds = Math.floor(now / 1000);
-    if (typeof claims.sub !== "string" || !isStringArray(claims.roles) ||
-        typeof claims.exp !== "number" || claims.exp <= nowSeconds ||
-        typeof claims.iat !== "number" || claims.iat > nowSeconds + 60 ||
-        typeof claims.jti !== "string" ||
-        (claims.sid !== undefined && (typeof claims.sid !== "string" || !claims.sid))) return null;
+    if (
+      typeof claims.sub !== "string" || claims.sub.trim().length === 0 ||
+      !isStringArray(claims.roles) || claims.roles.length === 0 ||
+      claims.roles.some(role => role.trim().length === 0) ||
+      new Set(claims.roles).size !== claims.roles.length ||
+      typeof claims.exp !== "number" || !Number.isSafeInteger(claims.exp) || claims.exp <= nowSeconds ||
+      typeof claims.iat !== "number" || !Number.isSafeInteger(claims.iat) ||
+      claims.iat > nowSeconds + 60 || claims.exp <= claims.iat ||
+      typeof claims.jti !== "string" || claims.jti.trim().length === 0 ||
+      (claims.sid !== undefined && (typeof claims.sid !== "string" || claims.sid.trim().length === 0))
+    ) return null;
 
     return {
       userId: claims.sub,
