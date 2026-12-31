@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Notification } from "./types";
 
@@ -10,7 +10,7 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const notificationsRef = useRef(notifications);
-  notificationsRef.current = notifications;
+  useEffect(() => { notificationsRef.current = notifications; }, [notifications]);
   const pendingReadsRef = useRef(new Set<string>());
   const lifecycleVersionRef = useRef(0);
 
