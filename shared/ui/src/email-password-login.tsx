@@ -1,8 +1,35 @@
 import React from "react";
-import { API_BASE, setSession, type AmalSession } from "./session";
+import { API_BASE, parseAmalSession, setSession, type AmalSession } from "./session";
 import { isCoreAuthHost, redirectToCoreAuth, socialEnv } from "./config";
 
 type SocialRole = "customer" | "artisan";
+type FirebaseAuthResult = {
+  idToken?: unknown;
+  email?: unknown;
+  localId?: unknown;
+  users?: unknown;
+  error?: { message?: unknown };
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function parseFirebaseAuthResult(value: unknown): FirebaseAuthResult {
+  if (!isRecord(value)) throw new Error("استجابة Firebase غير صالحة.");
+  const error = value.error;
+  if (error !== undefined && error !== null &&
+      (!isRecord(error) || (error.message !== undefined && typeof error.message !== "string"))) {
+    throw new Error("استجابة Firebase غير صالحة.");
+  }
+  return value as FirebaseAuthResult;
+}
+
+export function hasVerifiedFirebaseEmail(value: FirebaseAuthResult): boolean {
+  return Array.isArray(value.users) && value.users.some(user =>
+    isRecord(user) && user.emailVerified === true,
+  );
+}
 
 const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
 
@@ -41,9 +68,9 @@ export function EmailPasswordLogin(props: {
     const response = await fetchAuthWithTimeout(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
-    const result = await response.json() as { idToken?: string; email?: string; localId?: string; error?: { message?: string } };
+    const result = parseFirebaseAuthResult(await response.json());
     if (!response.ok) {
-      const code = result.error?.message ?? "";
+      const code = typeof result.error?.message === "string" ? result.error.message : "";
       const messages: Record<string, string> = {
         EMAIL_EXISTS: "هذا البريد مسجل مسبقاً.",
         INVALID_LOGIN_CREDENTIALS: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -86,10 +113,9 @@ export function EmailPasswordLogin(props: {
       const signedIn = await firebaseRequest("accounts:signInWithPassword", {
         email: normalizedEmail, password, returnSecureToken: true,
       });
-      if (!signedIn.idToken) throw new Error("لم تُرجع Firebase رمز هوية صالحاً.");
+      if (typeof signedIn.idToken !== "string" || !signedIn.idToken) throw new Error("لم تُرجع Firebase رمز هوية صالحاً.");
       const accountInfo = await firebaseRequest("accounts:lookup", { idToken: signedIn.idToken });
-      const userInfo = (accountInfo as unknown as { users?: Array<{ emailVerified?: boolean }> }).users?.[0];
-      if (!userInfo?.emailVerified) {
+      if (!hasVerifiedFirebaseEmail(accountInfo)) {
         await firebaseRequest("accounts:sendOobCode", { requestType: "VERIFY_EMAIL", idToken: signedIn.idToken });
         throw new Error("يجب تأكيد بريدك الإلكتروني أولاً. أرسلنا رابط التحقق مجدداً.");
       }
@@ -98,8 +124,14 @@ export function EmailPasswordLogin(props: {
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ idToken: signedIn.idToken }),
       });
-      const session = await response.json() as AmalSession & { message?: string };
-      if (!response.ok) throw new Error(session.message ?? "تعذر ربط حساب Firebase بمنصة أمال.");
+      const sessionPayload: unknown = await response.json();
+      if (!response.ok) {
+        const errorMessage = isRecord(sessionPayload) && typeof sessionPayload.message === "string"
+          ? sessionPayload.message
+          : "تعذر ربط حساب Firebase بمنصة أمال.";
+        throw new Error(errorMessage);
+      }
+      const session = parseAmalSession(sessionPayload);
       if (!props.roles.every(role => session.user.roles.includes(role))) {
         throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة. يحدد المسؤول الأدوار.");
       }
