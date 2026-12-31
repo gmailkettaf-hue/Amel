@@ -82,14 +82,15 @@ describe("artisan messaging", () => {
   it("does not report a send failure after the messaging state is reset", async () => {
     let rejectSend!: (error: Error) => void;
     const setError = vi.fn();
-    vi.mocked(api).mockImplementation(() =>
-      new Promise((_, reject) => { rejectSend = reject; }) as never,
-    );
     const { result } = renderHook(() => useArtisanMessaging({
       load: vi.fn(), setBusy: vi.fn(), setError,
     }));
+    vi.mocked(api).mockResolvedValueOnce({ messages: [] } as never);
     await act(async () => { await result.current.openConversation("conversation-1"); });
     vi.mocked(api).mockClear();
+    vi.mocked(api).mockImplementation(() =>
+      new Promise((_, reject) => { rejectSend = reject; }) as never,
+    );
     act(() => { result.current.setMessageBody("hello"); });
     let pending!: Promise<void>;
     act(() => { pending = result.current.sendMessage({ preventDefault: vi.fn() } as never); });
