@@ -74,7 +74,7 @@ describe("useCustomerServiceActions", () => {
   it("submits a review and completes a service with refreshed requests", async () => {
     vi.mocked(api).mockResolvedValue({} as never);
     const state = setup();
-    await act(async () => state.result.current.submitReview({ preventDefault: vi.fn() }, "service-1"));
+    await act(async () => state.result.current.submitReview({ preventDefault: vi.fn() } as unknown as React.FormEvent, "service-1"));
     expect(api).toHaveBeenNthCalledWith(1, "/api/v1/reviews", {
       method: "POST",
       body: JSON.stringify({ serviceId: "service-1", rating: 5, comment: "ممتاز" }),
