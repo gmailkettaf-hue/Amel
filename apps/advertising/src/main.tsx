@@ -5,6 +5,7 @@ import { AppErrorBoundary } from "@amal/ui";
 import "@amal/ui/workspace.css";
 import "./style.css";
 import "./styles/01.css";
+import "./styles/auth.css";
 import "./styles/02.css";
 import "./styles/03.css";
 createRoot(document.getElementById("root")!).render(<React.StrictMode><AppErrorBoundary><App /></AppErrorBoundary></React.StrictMode>);
