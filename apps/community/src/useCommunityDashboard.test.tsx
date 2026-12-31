@@ -65,8 +65,7 @@ describe("community dashboard lifecycle", () => {
       await publish({ preventDefault: vi.fn() } as unknown as React.FormEvent);
     });
 
-    const options = vi.mocked(runAction).mock.calls[0]?.[1];
-    expect(options?.shouldUpdate?.()).toBe(false);
+    expect(runAction).not.toHaveBeenCalled();
   });
 
   it("invalidates an in-flight feed request when the hook unmounts", async () => {
