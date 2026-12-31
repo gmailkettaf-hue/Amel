@@ -41,7 +41,7 @@ export function useReelsComments(
         setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
       }
     } finally {
-      if (requestId === commentsRequestRef.current) setCommentsLoading(false);
+      if (mountedRef.current && requestId === commentsRequestRef.current) setCommentsLoading(false);
     }
   }
 
