@@ -52,8 +52,8 @@ export function validateFrontendArchitecture(
   }
 
   const unifiedAppRoot = join(root, "apps/amal");
-  const unifiedLoaderPath = join(root, "apps/core/src/workspace-loader.tsx");
-  const unifiedAuthPath = join(root, "apps/core/src/useCoreApp.ts");
+  const unifiedLoaderPath = join(root, "apps/amal/src/workspace-loader.tsx");
+  const unifiedAuthPath = join(root, "apps/amal/src/useCoreApp.ts");
   const unifiedVitePath = join(unifiedAppRoot, "vite.config.ts");
   if (!existsSync(unifiedAppRoot) || !existsSync(unifiedLoaderPath) ||
       !existsSync(unifiedAuthPath) || !existsSync(unifiedVitePath)) {
@@ -75,7 +75,7 @@ export function validateFrontendArchitecture(
       failures.push("unified AMAL SPA must build its own PWA identity and Vite manifest");
     }
     if (!existsSync(join(unifiedAppRoot, "functions/api/[[path]].ts")) ||
-        !existsSync(join(root, "apps/core/public/_redirects"))) {
+        !existsSync(join(unifiedAppRoot, "public/_redirects"))) {
       failures.push("unified AMAL SPA is missing its same-origin API proxy or SPA fallback");
     }
   }
