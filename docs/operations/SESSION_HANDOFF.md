@@ -35,18 +35,15 @@
 ## Current handoff
 
 - **Updated:** 2026-12-31.
-- **Repository / branch:** gmailkettaf-hue/Amel / main only.
-- **Source baseline reviewed before documentation reconciliation:** dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d. The handoff and state ledger were refreshed after the source-only changes.
-- **Completed source work in this continuation:**
-  - Extracted Accounts refresh-cookie parsing, setting, clearing, Origin validation and session payload construction into apps/backend/src/modules/accounts/refresh-cookie.ts; accounts.routes.ts is now 215 lines.
-  - Split SupportCenter state/actions into shared/ui/src/useSupportCenter.ts (199 lines), leaving SupportCenter.tsx at 66 lines; added focused request-race and loading-error tests.
-  - Split Core sponsored display into apps/core/src/SponsoredDisplay.tsx (55 lines), leaving apps/core/src/App.tsx at 159 lines.
-  - Added a direct lifecycle test for useCustomerDashboardLifecycle.
-- **Static inventory:** 38/38 Hook files have direct test files. Reviewed 52 source/script candidates of at least 6,500 bytes; none exceeded 300 lines. The customer dashboard Hook is 249 lines.
-- **Tests and checks:** no Vitest, TypeScript, ESLint, architecture validation, Build, E2E or CI was run, as explicitly instructed. Added tests are NOT VERIFIED.
-- **Status:** source implementation IMPLEMENTED — NOT VERIFIED. Do not claim test/build success.
-- **Safety:** no deployment, D1 change, Cloudflare configuration change, secret rotation, provider activation or paid resource change.
-- **Next single action:** after the owner authorizes the final validation pass, run the complete agreed validation sequence once against this exact main HEAD and record its results.
+- **Repository:** gmailkettaf-hue/Amel; **branch:** main only.
+- **Current HEAD before this handoff documentation update:** 5959ddff95792134cdf018d12d65676665e9b557.
+- **Source work in this continuation:** centralized admin account mutations and catalog mutations through shared `runAction`; preserved mounted/generation stale-screen guards and existing API payloads. Updated corresponding hook tests to use the real action runner and stale-session error class.
+- **Previously completed source refactors:** Accounts refresh-cookie extraction; SupportCenter state/presentation split; Core sponsored-display extraction; customer dashboard lifecycle test.
+- **Static inventory recorded earlier:** 38/38 hooks have matching direct test files; 52 large source/script candidates reviewed; no test was executed.
+- **Open architecture conflict:** Constitution §5.2 says no Cookies in MVP, while current source implements HttpOnly refresh cookies. Do not alter auth or constitution until the owner approves a coherent ADR/decision.
+- **Checks:** no Vitest, TypeScript, ESLint, architecture validation, Build, E2E or CI run under the owner's explicit hold. All new/changed source is IMPLEMENTED — NOT VERIFIED.
+- **No production deployment, D1 mutation, Cloudflare configuration change, secret rotation, or paid provider activation.**
+- **Next action:** after the owner lifts the test hold and resolves the auth transport decision, run the agreed verification suite once on the then-current main HEAD and record exact results.
 
 ## Continuation checkpoint — 2026-12-24
 
