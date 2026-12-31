@@ -127,6 +127,35 @@ describe("useReelsFeed unmount lifecycle", () => {
     expect(result.current.nextCursor).toBe("cursor-fresh");
   });
 
+  it("clears the previous account feed immediately when the session changes", () => {
+    const { result, rerender } = renderHook(
+      ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
+      { initialProps: { activeSession: session } },
+    );
+    act(() => {
+      result.current.setFeed([{
+        reel_id: "previous-account-reel",
+        publisher_id: "artisan-1",
+        publisher_type: "artisan",
+        media_asset_id: "asset-1",
+        caption: null,
+        published_at: 1,
+        like_count: 0,
+        view_count: 0,
+        comment_count: 0,
+      }]);
+      result.current.setFeedLoadFailed(true);
+      result.current.setNextCursor("previous-account-cursor");
+    });
+
+    rerender({ activeSession: { ...session, accessToken: "new-account-token", user: { ...session.user, id: "customer-2" } } });
+
+    expect(result.current.feed).toEqual([]);
+    expect(result.current.feedLoadFailed).toBe(false);
+    expect(result.current.nextCursor).toBeNull();
+    expect(result.current.loadingMore).toBe(false);
+  });
+
   it("ignores an in-flight feed response after the account session changes", async () => {
     let resolveFeed!: (value: { items: Array<{ reel_id: string }>; nextCursor: string | null }) => void;
     vi.mocked(api).mockImplementation((() => new Promise(resolve => { resolveFeed = resolve; })) as typeof api);
