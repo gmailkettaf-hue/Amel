@@ -252,7 +252,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
             ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
             : `تعذر إكمال الطلب (${response.status})`;
     if (response.status !== 401 && response.status !== 403 && response.status < 500) {
-      try { const body = await response.json() as { detail?: string; title?: string; message?: string }; message = body.detail ?? body.title ?? body.message ?? message; } catch { /* non-JSON error */ }
+      try {
+        const body: unknown = await response.json();
+        if (typeof body === "object" && body !== null && !Array.isArray(body)) {
+          const details = body as Record<string, unknown>;
+          const serverMessage = [details.detail, details.title, details.message]
+            .find((value): value is string => typeof value === "string" && value.trim().length > 0);
+          if (serverMessage) message = serverMessage;
+        }
+      } catch { /* non-JSON error */ }
     }
     if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
     throw new Error(message);
