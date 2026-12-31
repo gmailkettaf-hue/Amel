@@ -76,4 +76,14 @@ describe("useAdminDashboard", () => {
     expect(result.current.vc("ops")).toBe(" app-view-hidden");
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
+  it("does not start dashboard loading after unmount", async () => {
+    const { result, unmount } = renderHook(() => useAdminDashboard());
+    const load = result.current.load;
+    unmount();
+
+    await act(async () => { await load(); });
+
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
