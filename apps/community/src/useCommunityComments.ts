@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { isStaleSessionRequest, type AmalSession } from "@amal/ui";
 import { communityRequest as request, type CommunityComment } from "./communityApi";
 
@@ -21,27 +21,38 @@ export function useCommunityComments({
   const [commentBody, setCommentBody] = useState("");
   const activePostId = useRef<string | null>(null);
   const requestVersion = useRef(0);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestVersion.current += 1;
+      activePostId.current = null;
+    };
+  }, []);
 
   const loadComments = useCallback(async (postId: string) => {
-    if (!session || activePostId.current !== postId) return;
+    if (!mountedRef.current || !session || activePostId.current !== postId) return;
     const version = ++requestVersion.current;
     try {
       const result = await request<{ items: CommunityComment[] }>(
         `/api/v1/community/posts/${postId}/comments`,
         session.accessToken,
       );
-      if (requestVersion.current === version && activePostId.current === postId) {
+      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId) {
         setComments(result.items);
       }
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
-      if (requestVersion.current === version && activePostId.current === postId) {
+      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
       }
     }
   }, [session, setError]);
 
   const showComments = useCallback(async (postId: string) => {
+    if (!mountedRef.current) return;
     if (activePostId.current === postId) {
       activePostId.current = null;
       requestVersion.current += 1;
@@ -62,7 +73,7 @@ export function useCommunityComments({
     event.preventDefault();
     const postId = activePostId.current;
     const body = commentBody.trim();
-    if (!session || !postId || !body) return;
+    if (!mountedRef.current || !session || !postId || !body) return;
     try {
       await request(
         `/api/v1/community/posts/${postId}/comments`,
@@ -72,15 +83,17 @@ export function useCommunityComments({
           body: JSON.stringify({ body, ...(replyTo ? { replyToId: replyTo.id } : {}) }),
         },
       );
+      if (!mountedRef.current) return;
       if (activePostId.current === postId) {
         setCommentBody("");
         setReplyTo(null);
         await loadComments(postId);
       }
+      if (!mountedRef.current) return;
       await reloadFeed();
-      await refreshNotifications();
+      if (mountedRef.current) await refreshNotifications();
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر إضافة التعليق");
     }
   }, [session, commentBody, replyTo, loadComments, reloadFeed, refreshNotifications, setError]);
