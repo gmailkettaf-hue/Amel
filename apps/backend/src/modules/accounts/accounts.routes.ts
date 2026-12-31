@@ -23,6 +23,7 @@ import { SocialAuthService } from "./services/social-auth.service";
 import { FirebaseAuthService } from "./services/firebase-auth.service";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./services/crypto";
 import { ulid } from "ulid";
+import { UnauthorizedError } from "@amal/errors";
 
 const authHandoffSchema = z.object({ targetUrl: z.string().url().max(2048) }).strict();
 
@@ -38,6 +39,66 @@ function requestMeta(context: Context<AppEnv>) {
   };
 }
 
+const REFRESH_COOKIE_NAME = "amal_refresh";
+const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
+
+function readRefreshCookie(context: Context<AppEnv>): string | null {
+  const cookieHeader = context.req.header("Cookie") ?? "";
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0 || part.slice(0, separator).trim() !== REFRESH_COOKIE_NAME) continue;
+    const value = part.slice(separator + 1).trim();
+    return /^[A-Za-z0-9_-]{32,128}$/.test(value) ? value : null;
+  }
+  return null;
+}
+
+function setRefreshCookie(context: Context<AppEnv>, token: string): void {
+  const crossSite = context.env.APP_ENV === "production" || context.env.APP_ENV === "staging";
+  const attributes = [
+    `${REFRESH_COOKIE_NAME}=${token}`,
+    "HttpOnly",
+    "Path=/api/v1/accounts",
+    `Max-Age=${REFRESH_COOKIE_MAX_AGE}`,
+    crossSite ? "SameSite=None" : "SameSite=Lax",
+    ...(crossSite ? ["Secure", "Partitioned"] : []),
+  ];
+  context.header("Set-Cookie", attributes.join("; "), { append: true });
+}
+
+function clearRefreshCookie(context: Context<AppEnv>): void {
+  const crossSite = context.env.APP_ENV === "production" || context.env.APP_ENV === "staging";
+  context.header("Set-Cookie", [
+    `${REFRESH_COOKIE_NAME}=`,
+    "HttpOnly",
+    "Path=/api/v1/accounts",
+    "Max-Age=0",
+    crossSite ? "SameSite=None" : "SameSite=Lax",
+    ...(crossSite ? ["Secure", "Partitioned"] : []),
+  ].join("; "), { append: true });
+}
+
+function sessionPayload(context: Context<AppEnv>, session: {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+  user: { id: string; phone: string | null; displayName: string; roles: string[] };
+}) {
+  setRefreshCookie(context, session.refreshToken);
+  const { refreshToken: _refreshToken, ...publicSession } = session;
+  return publicSession;
+}
+
+function cookieOriginAllowed(context: Context<AppEnv>): boolean {
+  const origin = context.req.header("Origin");
+  if (!origin) return context.env.APP_ENV === "dev" || context.env.APP_ENV === "test";
+  const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
+  const localDevelopmentOrigin = context.env.APP_ENV === "dev" &&
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return allowedOrigins.includes(origin) || localDevelopmentOrigin;
+}
+
 function service(context: Context<AppEnv>) {
   return new AccountsService(context.env.DB, context.env);
 }
@@ -51,7 +112,8 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
 
   app.post(`${base}/login`, validateInput(loginSchema), async context => {
     const input = context.get("validatedInput") as LoginInput;
-    return context.json(await service(context).login(input, requestMeta(context)), 200);
+    const session = await service(context).login(input, requestMeta(context));
+    return context.json(sessionPayload(context, session), 200);
   });
 
   app.post(`${base}/social/nonce`, validateInput(socialNonceSchema), async context => {
@@ -64,7 +126,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     const input = context.get("validatedInput") as SocialAuthInput;
     const result = await new SocialAuthService(context.env.DB, context.env)
       .authenticateWithChallenge(input, requestMeta(context));
-    return context.json(result, 200);
+    return context.json(sessionPayload(context, result), 200);
   });
 
   app.post(`${base}/firebase/session`, async context => {
@@ -76,7 +138,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     }
     const result = await new FirebaseAuthService(context.env.DB, context.env)
       .createAmalSession(body.idToken, requestMeta(context));
-    return context.json(result, 200);
+    return context.json(sessionPayload(context, result), 200);
   });
 
   app.post(
@@ -145,20 +207,33 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     await context.env.DB.prepare(
       "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, created_at, last_used_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind(sessionId, user.id, refreshHash, now + 30 * 24 * 60 * 60 * 1000, now, now, context.req.header("CF-Connecting-IP") ?? "unknown", context.req.header("User-Agent") ?? null).run();
-    return context.json({
+    return context.json(sessionPayload(context, {
       accessToken: access.token, refreshToken, tokenType: "Bearer" as const, expiresIn: access.expiresIn,
       user: { id: user.id, phone: user.phone, displayName: user.display_name, roles },
-    }, 200);
+    }), 200);
   });
 
   app.post(`${base}/refresh`, validateInput(refreshSchema), async context => {
     const input = context.get("validatedInput") as RefreshInput;
-    return context.json(await service(context).refresh(input.refreshToken, requestMeta(context)), 200);
+    const cookieToken = readRefreshCookie(context);
+    if (cookieToken && !cookieOriginAllowed(context)) {
+      throw new UnauthorizedError("Refresh request origin is not allowed");
+    }
+    const refreshToken = cookieToken ?? input.refreshToken;
+    if (!refreshToken) throw new UnauthorizedError("Refresh session is missing");
+    const session = await service(context).refresh(refreshToken, requestMeta(context));
+    return context.json(sessionPayload(context, session), 200);
   });
 
   app.post(`${base}/logout`, validateInput(logoutSchema), async context => {
     const input = context.get("validatedInput") as RefreshInput;
-    await service(context).logout(input.refreshToken);
+    const cookieToken = readRefreshCookie(context);
+    if (cookieToken && !cookieOriginAllowed(context)) {
+      throw new UnauthorizedError("Logout request origin is not allowed");
+    }
+    const refreshToken = cookieToken ?? input.refreshToken;
+    if (refreshToken) await service(context).logout(refreshToken);
+    clearRefreshCookie(context);
     return context.body(null, 204);
   });
 
