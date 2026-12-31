@@ -12,10 +12,16 @@ export function registerPublicReelsRoutes(app:Hono<AppEnv>){
   const id=reelId(c),now=Date.now();
   if(!await service(c).getPublic(id))throw new NotFoundError("Reel not found");
   await c.env.DB.prepare("DELETE FROM reel_watch_sessions WHERE started_at < ?").bind(now-30*24*60*60*1000).run();
+  const ip=c.req.header("CF-Connecting-IP")??"unknown",agent=c.req.header("User-Agent")??"";
+  const visitorBytes=new TextEncoder().encode(ip+"|"+agent);
+  const digest=await crypto.subtle.digest("SHA-256",visitorBytes);
+  const visitorHash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+  const visitorWindow=Math.floor(now/(10*60*1000));
   const sessionId=ulid();
-  const created=await c.env.DB.prepare("INSERT INTO reel_watch_sessions(session_id,reel_id,started_at,last_event_at,last_current_time,watched_seconds,duration_seconds,completed,replay_count) SELECT ?,?,?,?,0,0,0,0,0 WHERE EXISTS(SELECT 1 FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?))").bind(sessionId,id,now,now,id,now).run();
-  if(created.meta.changes!==1)throw new NotFoundError("Reel not found");
-  return c.json({sessionId},201);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO reel_watch_sessions(session_id,reel_id,visitor_hash,visitor_window,started_at,last_event_at,last_current_time,watched_seconds,duration_seconds,completed,replay_count) SELECT ?,?,?,?,?,?,0,0,0,0,0 WHERE EXISTS(SELECT 1 FROM reels_feed f JOIN reels r ON r.id=f.reel_id WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?))").bind(sessionId,id,visitorHash,visitorWindow,now,now,id,now).run();
+  const existing=await c.env.DB.prepare("SELECT session_id FROM reel_watch_sessions WHERE reel_id=? AND visitor_hash=? AND visitor_window=? LIMIT 1").bind(id,visitorHash,visitorWindow).first<{session_id:string}>();
+  if(!existing)throw new NotFoundError("Reel not found");
+  return c.json({sessionId:existing.session_id},201);
  });
  app.post("/api/v1/reels/:id/watch-session/:sessionId",async c=>{
   const id=reelId(c),sessionId=c.req.param("sessionId")??"";

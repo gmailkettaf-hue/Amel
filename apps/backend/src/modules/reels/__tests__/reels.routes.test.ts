@@ -174,7 +174,7 @@ describe("Reels HTTP routes", () => {
     expect(metrics.accepted).toBe(true);
     expect(metrics.watchedSeconds).toBeLessThanOrEqual(10);
     expect(metrics.watchedSeconds).toBeGreaterThanOrEqual(8);
-    expect(metrics.completed).toBe(false);
+    expect(metrics.completed).toBe(true);
     vi.restoreAllMocks();
   });
 
@@ -232,6 +232,12 @@ describe("Reels HTTP routes", () => {
     const asset = await uploaded.json() as { mediaAssetId: string; status: string };
     expect(asset.status).toBe("ready");
     expect(bucket.put).toHaveBeenCalledTimes(1);
+    const posterBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+    const posterUpload = await app.request("/api/v1/reels/uploads/" + asset.mediaAssetId + "/poster", {
+      method: "PUT", headers: { ...headers(adminToken), "Content-Type": "image/jpeg", "Content-Length": String(posterBytes.byteLength) },
+      body: posterBytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(posterUpload.status).toBe(200);
 
     const hiddenBeforePublish = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
     expect(hiddenBeforePublish.status).toBe(404);
@@ -244,6 +250,10 @@ describe("Reels HTTP routes", () => {
     expect(media.status).toBe(200);
     expect(media.headers.get("Content-Type")).toBe("video/mp4");
     expect(new Uint8Array(await media.arrayBuffer())).toEqual(bytes);
+    const posterResponse = await get("/api/v1/reels/media/" + asset.mediaAssetId + "/poster", undefined, r2Env);
+    expect(posterResponse.status).toBe(200);
+    expect(posterResponse.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(new Uint8Array(await posterResponse.arrayBuffer())).toEqual(posterBytes);
   });
 
   it("keeps R2 uploads fail-closed when the environment has no bucket binding", async () => {
