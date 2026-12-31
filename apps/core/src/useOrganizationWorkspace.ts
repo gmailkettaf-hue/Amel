@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { api } from "@amal/ui";
+import { api, runAction } from "@amal/ui";
 
 export type OrganizationWorkspaceTab = "overview" | "members" | "work-orders" | "invoices";
 type Organization = { id:string; name:string; slug:string; status:string; role:string };
 type Member = { user_id:string; display_name:string; role:string; status:string; created_at:number };
 type WorkOrder = { id:string; reference:string; title:string; description:string; status:string; priority:string; due_at:number|null; created_at:number };
 type Invoice = { id:string; invoice_number:string; status:string; currency:"DZD"|"EUR"|"USD"; subtotal_minor:number; tax_minor:number; total_minor:number; due_at:number|null; issued_at:number|null; created_at:number };
-
-function errorMessage(error:unknown):string {
-  return error instanceof Error ? error.message : "تعذر إتمام العملية. حاول مجدداً.";
-}
 
 export function formatOrganizationMoney(amountMinor:number,currency:string):string {
   try {
@@ -107,10 +103,14 @@ export function useOrganizationWorkspace() {
   async function perform(action:()=>Promise<void>,successMessage:string) {
     if(!mountedRef.current)return;
     const operationVersion=operationVersionRef.current;
-    setBusy(true);setError("");setNotice("");
-    try { await action();if(mountedRef.current&&operationVersion===operationVersionRef.current)setNotice(successMessage); }
-    catch(cause) { if(mountedRef.current&&operationVersion===operationVersionRef.current)setError(errorMessage(cause)); }
-    finally { if(mountedRef.current&&operationVersion===operationVersionRef.current)setBusy(false); }
+    setNotice("");
+    await runAction(action, {
+      fallbackError: "تعذر إتمام العملية. حاول مجدداً.",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && operationVersion === operationVersionRef.current,
+      onSuccess: () => setNotice(successMessage),
+    });
   }
 
   async function createOrganization(event:FormEvent<HTMLFormElement>) {
