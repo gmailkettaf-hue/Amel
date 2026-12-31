@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { Conversation, Message } from "./types";
 
 type MessagingOptions = {
@@ -72,30 +72,28 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
     if (!mountedRef.current || !targetConversationId || !messageToSend || pendingSendsRef.current.has(pendingKey)) return;
     pendingSendsRef.current.add(pendingKey);
 
-    setBusy(true);
-    setError("");
     try {
-      await api(`/api/v1/conversations/${targetConversationId}/messages`, {
+      await runAction(() => api(`/api/v1/conversations/${targetConversationId}/messages`, {
         method: "POST",
         body: JSON.stringify({ body: messageToSend }),
+      }), {
+        fallbackError: "تعذر إرسال الرسالة",
+        setBusy,
+        setError,
+        shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+        onSuccess: async () => {
+          if (activeConversationRef.current === targetConversationId) {
+            if (messageDraftVersionRef.current === draftVersion) {
+              messageDraftVersionRef.current += 1;
+              setMessageBody("");
+            }
+            await openConversation(targetConversationId);
+          }
+          if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await load();
+        },
       });
-
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-
-      if (activeConversationRef.current === targetConversationId) {
-        if (messageDraftVersionRef.current === draftVersion) {
-          messageDraftVersionRef.current += 1;
-          setMessageBody("");
-        }
-        await openConversation(targetConversationId);
-      }
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await load();
-    } catch (error) {
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
       pendingSendsRef.current.delete(pendingKey);
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
