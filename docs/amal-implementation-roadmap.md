@@ -2144,3 +2144,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيف `VITE_COMMUNITY_APP_URL=https://staging.amal-community.pages.dev` إلى بيئة Workflow `.github/workflows/deploy-staging-pages.yml` على `main` في commit `245bc664`.
 - هذا إصلاح للإعداد الذي يسبب فشل الفحص، وليس إثباتاً لنجاح البناء أو النشر بعد. يلزم تشغيل Workflow على commit الإصلاح والتحقق من اجتياز الفحص ونشر التطبيقات السبعة.
 - Production لم يُنشر.
+
+
+### إغلاق إصلاح نشر التطبيقات السبعة على Staging — 2026-12-31
+
+- اجتاز CI على commit `f88aa86305e551a00708a8bc318d6235f2f94009` بنجاح: [run 53021022189](https://github.com/gmailkettaf-hue/Amel/actions/runs/53021022189).
+- نجح نشر Backend إلى Staging: [run 53021433021](https://github.com/gmailkettaf-hue/Amel/actions/runs/53021433021).
+- نجح نشر Pages Preview: [run 53021652532](https://github.com/gmailkettaf-hue/Amel/actions/runs/53021652532).
+- اجتازت جميع الخطوات: بناء Core والتطبيقات الستة، التحقق من حصر Firebase في Core، التحقق من روابط التطبيقات المستقلة وروابط العودة إلى Core، وجود API proxy في التطبيقات السبعة، نشر التطبيقات السبعة، فحص عناوين Staging السبعة، التأكد من أن التطبيقات الستة المستقلة لا تحول المستخدم إلى Core، وفحوص CORS للـ APIs.
+- عناوين التطبيقات التي تحقق منها النشر: `staging.amal-core.pages.dev`, `staging.amal-customer.pages.dev`, `staging.amal-artisan.pages.dev`, `staging.amal-reels.pages.dev`, `staging.amal-advertising.pages.dev`, `staging.amal-admin.pages.dev`, `staging.amal-community.pages.dev`.
+- النتيجة: **تم حل عائق فحص روابط Community ونشر التطبيقات السبعة إلى Staging بنجاح.** هذا لا يعني اعتماد Production أو اكتمال اختبار كل تدفقات المنتج.
+- Production لم يُنشر.
