@@ -13,9 +13,12 @@ afterEach(() => cleanup());
 
 describe("Community session recovery", () => {
   it("shows a clear sign-in recovery message when session restoration fails", async () => {
-    vi.mocked(restoreSession).mockRejectedValue(new Error("refresh unavailable"));
+    vi.mocked(restoreSession).mockRejectedValue(new TypeError("private refresh details"));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     render(<App />);
     expect(await screen.findByText("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.")).toBeTruthy();
+    expect(warning).toHaveBeenCalledWith("AMAL Community session restoration failed:", "TypeError");
+    expect(warning).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("private refresh details"));
     expect(api).not.toHaveBeenCalled();
   });
 });
