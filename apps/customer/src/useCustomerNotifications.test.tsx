@@ -98,6 +98,34 @@ describe("useCustomerNotifications", () => {
     expect(result.current.unreadNotificationCount).toBe(0);
   });
 
+  it("ignores a notification load that finishes after unmount", async () => {
+    const resolveLoads: Array<(value: unknown) => void> = [];
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoads.push(resolve); }) as never);
+    const onError = vi.fn();
+    const { result, unmount } = renderHook(() => useCustomerNotifications(onError));
+    let pending!: Promise<void>;
+    await act(async () => { pending = result.current.loadNotifications(); });
+    unmount();
+    await act(async () => {
+      resolveLoads[0]({ notifications: [] });
+      resolveLoads[1]({ count: 0 });
+      await pending;
+    });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("does not report a notification read error after unmount", async () => {
+    let rejectRead!: (error: Error) => void;
+    vi.mocked(api).mockImplementation(() => new Promise((_resolve, reject) => { rejectRead = reject; }) as never);
+    const onError = vi.fn();
+    const { result, unmount } = renderHook(() => useCustomerNotifications(onError));
+    let pending!: Promise<void>;
+    await act(async () => { pending = result.current.markNotificationRead("n1"); });
+    unmount();
+    await act(async () => { rejectRead(new Error("late failure")); await pending; });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it("does not expose stale-session errors to the UI", async () => {
     vi.mocked(api).mockRejectedValue(new Error("expired"));
     vi.mocked(isStaleSessionRequest).mockReturnValue(true);
