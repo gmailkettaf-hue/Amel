@@ -68,7 +68,7 @@ describe("artisan mutation lifecycle", () => {
     const state = setup();
     vi.mocked(runAction).mockImplementation((async (_action, options) => {
       await new Promise<void>(resolve => { finish = resolve; });
-      if (options.shouldUpdate?.()) await options.onSuccess?.({});
+      if (options.shouldUpdate?.()) await options.onSuccess?.({} as never);
     }) as typeof runAction);
     let pending!: Promise<void>;
     act(() => { pending = state.result.current.save({ preventDefault: vi.fn() } as never); });
