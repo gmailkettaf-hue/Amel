@@ -60,8 +60,7 @@ describe("Firebase Authentication bridge", () => {
   let signingJwk: JsonWebKey;
   beforeEach(async () => {
     await clearDatabase();
-    const publicExponent = new ArrayBuffer(3);
-    new Uint8Array(publicExponent).set([1, 0, 1]);
+    const publicExponent = new Uint8Array([1, 0, 1]);
     currentKid = "amal-firebase-test-key-" + ulid();
     const algorithm: RsaHashedKeyGenParams = {
       name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent, hash: "SHA-256",
