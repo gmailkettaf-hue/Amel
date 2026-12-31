@@ -60,6 +60,7 @@ export function useAdvertisingCampaignActions({
   async function addCreative(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!mountedRef.current || !selectedCampaign) return;
+    const generation = generationRef.current;
     const targetCampaignId = selectedCampaign.id;
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
