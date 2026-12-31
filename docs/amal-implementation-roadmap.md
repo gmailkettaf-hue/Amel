@@ -1401,3 +1401,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Customer sign-out: أصبح يتوقف إذا بدأ بعد unmount، كما يتجنب مسح/تحديث حالة React إذا اكتمل طلب تسجيل الخروج بعد إزالة اللوحة. أضيف اختباران يغطيان الحالتين.
 - Admin dashboard: أضيف حارس mount مركزي لعملية التحميل وتسجيل الخروج، مع إبطال التحميل الجاري عند الإزالة ومنع بدء تحميل أو تنظيف حالة React بعد unmount.
 - التغييرات على `main` فقط. لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI بعد؛ الحالة **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+
+### استكمال حماية دورة حياة التطبيقات — 2026-12-31
+
+- Artisan dashboard: أضيف حارس mount إلى التحميل العام وتسجيل الخروج؛ يمنع بدء التحميل بعد إزالة التطبيق، ويتجاهل نتائج التحميل وأخطاءه ومؤشر busy بعد الإزالة، ولا ينفذ تنظيف حالة React إذا انتهى تسجيل الخروج بعد unmount.
+- Advertising workspace: أضيف حارس mount إلى تحميل مساحة العمل وقائمة المراجعة والتقارير والمواد الإعلانية وتسجيل الخروج؛ تُرفض النتائج المتأخرة ولا تبدأ عمليات تحميل جديدة بعد إزالة مساحة الإعلانات.
+- Customer sign-out: أضيف اختباران مستقلان لمنع بدء تسجيل الخروج بعد unmount ولمنع تحديث الحالة إذا اكتمل logout بعد إزالة المكوّن.
+- تم الحفاظ على حدود API والـ payloads وسلوك الصلاحيات الحالي؛ التعديلات تخص دورة حياة الواجهة فقط.
+- التغييرات على `main` فقط. لم تُشغّل الاختبارات أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ الحالة **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
