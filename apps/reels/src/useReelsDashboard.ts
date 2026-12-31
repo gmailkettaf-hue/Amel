@@ -73,19 +73,28 @@ export function useReelsDashboard() {
   }, [showLogin]);
 
   useEffect(() => {
+    let active = true;
     void feed.loadFeed();
     void restoreSession()
       .then(current => {
-        if (current) {
-          setSession(current);
-          void engagement.loadFollowing();
-        }
+        if (!active || !current) return;
+        setSession(current);
+        void engagement.loadFollowing();
       })
       .catch(cause => {
-        if (!isStaleSessionRequest(cause)) {
+        if (active && !isStaleSessionRequest(cause)) {
           setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة.");
         }
       });
+    return () => {
+      active = false;
+      feed.feedRequestRef.current += 1;
+      feed.paginationCursorRef.current = null;
+      sessionActionRef.current += 1;
+      engagement.followingRequestRef.current += 1;
+      comments.commentsRequestRef.current += 1;
+      library.libraryRequestRef.current += 1;
+    };
   }, []);
 
   const canPublish = Boolean(
