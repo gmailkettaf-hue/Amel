@@ -131,13 +131,15 @@ export function validateFrontendArchitecture(
       !customerUxSource.includes("requestDraftOwner")) {
     failures.push("customer service-request drafts must persist locally per account");
   }
-  const unifiedE2eSource = readFileSync(join(root, "tests/e2e/core.spec.ts"), "utf8");
+  const independentAppsE2eSource = readFileSync(join(root, "tests/e2e/core.spec.ts"), "utf8");
   for (const scenario of [
-    "unified SPA preserves customer artisan deep links and browser history",
-    "unified SPA rejects direct links to workspaces without the required role",
-    "customer service request draft survives reload",
+    "Core transfers an authenticated customer session to the independent Reels app",
+    "Core home explains restricted customer artisan and admin workspaces",
+    "customer service request draft survives reload and is scoped to the signed-in account",
   ]) {
-    if (!unifiedE2eSource.includes(scenario)) failures.push(`unified SPA E2E coverage is missing: ${scenario}`);
+    if (!independentAppsE2eSource.includes(scenario)) {
+      failures.push(`independent-app E2E coverage is missing: ${scenario}`);
+    }
   }
   const playwrightConfig = readFileSync(join(root, "playwright.config.ts"), "utf8");
   if (!playwrightConfig.includes("VITE_CORE_APP_URL=http://127.0.0.1:4176/")) {
