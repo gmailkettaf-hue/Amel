@@ -120,6 +120,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
 
 
   app.get("/api/v1/reels/uploads/quota", auth, publisher, publish, async c => {
+    requireBucket(c);
     const account = await activePublisher(c);
     const size = Number(c.req.query("sizeBytes"));
     if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_REEL_BYTES) {
