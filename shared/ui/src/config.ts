@@ -41,3 +41,20 @@ export function redirectToCoreAuth(): void {
 }
 export const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
 export const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
+
+/** Resolve the canonical independent Pages origin for an AMAL application. */
+export function getAmalAppUrl(app: "customer" | "artisan" | "reels" | "community" | "advertising" | "admin" | "organization"): string {
+  if (app === "organization") return new URL("organization/", CORE_APP_URL).toString();
+  const env = socialEnv[`VITE_${app.toUpperCase()}_APP_URL`]?.trim();
+  const staging = new URL(CORE_APP_URL).hostname === "staging.amal-core.pages.dev";
+  const expectedHosts = new Set([`amal-${app}.pages.dev`, `staging.amal-${app}.pages.dev`]);
+  if (env) {
+    try {
+      const url = new URL(env);
+      if (url.protocol === "https:" && !url.port && expectedHosts.has(url.hostname) &&
+        (url.pathname === "/" || url.pathname === "") && !url.search && !url.hash) return url.toString();
+    } catch { /* use the environment-matched canonical fallback */ }
+  }
+  if (isDevelopment && typeof window !== "undefined") return new URL(`${app}/`, window.location.origin).toString();
+  return staging ? `https://staging.amal-${app}.pages.dev/` : `https://amal-${app}.pages.dev/`;
+}
