@@ -38,9 +38,9 @@ describe("ArtisanPortfolioScreen media rendering", () => {
   });
 
   it("does not render rejected media URLs", () => {
-    renderScreen([{ ...baseItem, media_url: "//attacker.example/work.jpg" }]);
+    const { container } = renderScreen([{ ...baseItem, media_url: "//attacker.example/work.jpg" }]);
     expect(screen.getByRole("img", { name: "الوسيط غير متاح" })).toBeTruthy();
-    expect(document.querySelector("img")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("validates video URLs before rendering a video element", () => {
