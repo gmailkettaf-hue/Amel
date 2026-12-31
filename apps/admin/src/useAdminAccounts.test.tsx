@@ -84,4 +84,20 @@ describe("useAdminAccounts", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("does not reload account state when a mutation completes after sign-out", async () => {
+    let resolveStatus!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveStatus = resolve; }) as never);
+    const reload = vi.fn().mockResolvedValue(undefined);
+    const setNotice = vi.fn();
+    const { result } = renderHook(() => useAdminAccounts({
+      setBusy: vi.fn(), setError: vi.fn(), setNotice, reload,
+    }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.setUserStatus("user-1", "suspended"); });
+    act(() => { result.current.clearAccountState(); });
+    await act(async () => { resolveStatus({}); await pending; });
+    expect(setNotice).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
 });
