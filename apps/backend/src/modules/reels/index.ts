@@ -31,5 +31,5 @@ export async function getReelsMetrics(db: D1Database) {
       (SELECT COALESCE(SUM(completed),0) FROM reel_watch_sessions) AS completed_views,
       (SELECT COALESCE(SUM(replay_count),0) FROM reel_watch_sessions) AS replays
     FROM reels
-  `).first<{total:number;published:number;pending:number}>();
+  `).first<{total:number;published:number;pending:number;watched_seconds:number;completed_views:number;replays:number}>();
 }

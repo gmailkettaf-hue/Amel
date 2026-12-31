@@ -86,24 +86,26 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       if (!sessionId || disposed) return;
       const currentTime = video.currentTime;
       try {
-        await api("/api/v1/reels/" + reelId + "/watch-session/" + sessionId, { method: "POST", body: JSON.stringify({ currentTime, duration: video.duration }) });
-        lastWatchSentAtRef.current = now;
-        lastWatchTimeRef.current = currentTime;
+        const result = await api<{accepted:boolean}>("/api/v1/reels/" + reelId + "/watch-session/" + sessionId, { method: "POST", body: JSON.stringify({ currentTime, duration: video.duration }) });
+        if (result.accepted) { lastWatchSentAtRef.current = now; lastWatchTimeRef.current = currentTime; }
       } catch { /* Analytics must never interrupt playback. */ }
     };
     const start = () => { void ensureSession(); };
     const progress = () => { void reportProgress(); };
     const finish = () => { void reportProgress(true); };
+    const seeking = () => { void reportProgress(true); };
     video.addEventListener("play", start);
     video.addEventListener("timeupdate", progress);
     video.addEventListener("pause", finish);
     video.addEventListener("ended", finish);
+    video.addEventListener("seeking", seeking);
     return () => {
       disposed = true;
       video.removeEventListener("play", start);
       video.removeEventListener("timeupdate", progress);
       video.removeEventListener("pause", finish);
       video.removeEventListener("ended", finish);
+      video.removeEventListener("seeking", seeking);
     };
   }, [reelId]);
 
