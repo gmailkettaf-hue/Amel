@@ -1061,3 +1061,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added regression cases for percent-encoded backslashes and NUL bytes. Existing traversal and malformed-encoding cases remain covered.
 - Source and test updates are committed on main. Tests and static checks were not run; status: IMPLEMENTED-NOT-VERIFIED.
 - No CI dispatch or deployment occurred. The HttpOnly refresh-cookie migration remains open and unchanged.
+
+### منع تجاوز فحص مسارات الوسائط عبر الترميز المتداخل — 2026-12-31
+
+- أصبح `safeMediaUrl` يرفض تسلسلات percent-encoding المتبقية بعد فك الترميز الأول، حتى لا تتحول مسارات مثل `%252e%252e` أو `%252f` إلى traversal أو مسارات بروتوكولية عند فكها مرة أخرى في طبقة لاحقة.
+- أضيفت حالات اختبار للترميز المتداخل الخاص بمسارات الرجوع للخلف والفواصل.
+- لم تُشغّل الاختبارات أو TypeScript أو Lint أو CI؛ الحالة **IMPLEMENTED-NOT-VERIFIED**.
