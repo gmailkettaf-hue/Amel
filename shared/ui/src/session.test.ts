@@ -31,6 +31,8 @@ describe("AMAL session runtime validation", () => {
     { ...validSession, expiresIn: 0 },
     { ...validSession, user: null },
     { ...validSession, user: { ...validSession.user, id: "" } },
+    { ...validSession, user: { ...validSession.user, displayName: "   " } },
+    { ...validSession, user: { ...validSession.user, roles: ["customer", "customer"] } },
     { ...validSession, user: { ...validSession.user, phone: 123 } },
     { ...validSession, user: { ...validSession.user, roles: [] } },
     { ...validSession, user: { ...validSession.user, roles: ["customer", 7] } },
