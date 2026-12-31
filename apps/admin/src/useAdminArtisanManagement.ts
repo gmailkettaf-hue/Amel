@@ -12,6 +12,7 @@ type AdminArtisanManagementOptions = {
 /** Owns admin-created artisan profiles and artisan approval workflows. */
 export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload }: AdminArtisanManagementOptions) {
   const mountedRef = useRef(false);
+  const generationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -41,6 +42,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   function clearArtisanState() {
+    generationRef.current += 1;
     setArtisanReviewQueue([]);
     setArtisanReviewReason("");
     setNewArtisanName("");
@@ -54,7 +56,8 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function createAdminArtisan(event: Pick<FormEvent, "preventDefault">) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -83,15 +86,16 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة الحرفي");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function deleteAdminArtisan(id: string) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     if (!window.confirm("سيُخفى هذا الحرفي من الدليل مع الاحتفاظ بسجلات الطلبات والتقييمات. هل تريد المتابعة؟")) return;
     setBusy(true);
     setError("");
@@ -101,15 +105,16 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice("تمت إزالة الحرفي من الدليل.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إزالة الحرفي");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function reviewArtisan(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -122,10 +127,10 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice(decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت مراجعة ملف الحرفي");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
