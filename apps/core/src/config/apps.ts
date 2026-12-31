@@ -1,3 +1,5 @@
+import { getAmalAppUrl } from "@amal/ui";
+
 export type AppEntry = {
   id: "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
   title: string;
@@ -7,17 +9,13 @@ export type AppEntry = {
   tone: "green" | "gold" | "violet" | "blue" | "rose";
 };
 
-function appUrl(path: string): string {
-  return path;
-}
-
-/** Legacy Pages destinations mapped by Core into internal SPA routes. */
+/** Independent Pages destinations; Core transfers the authenticated session through one-time handoff. */
 export const appEntries: AppEntry[] = [
   {
     id: "customer",
     title: "العميل",
     description: "اكتشف الخدمات والحرفيين وتابع طلباتك.",
-    href: appUrl("/customer/"),
+    href: getAmalAppUrl("customer"),
     mark: "ع",
     tone: "green",
   },
@@ -25,7 +23,7 @@ export const appEntries: AppEntry[] = [
     id: "artisan",
     title: "الحرفي",
     description: "أدر نشاطك وخدماتك واستقبل طلبات العملاء.",
-    href: appUrl("/artisan/"),
+    href: getAmalAppUrl("artisan"),
     mark: "ح",
     tone: "gold",
   },
@@ -33,7 +31,7 @@ export const appEntries: AppEntry[] = [
     id: "organization",
     title: "المؤسسات",
     description: "أدر فرق العمل والمهام والفواتير ضمن مساحة مؤسستك.",
-    href: appUrl("/organization/"),
+    href: "/organization/",
     mark: "▦",
     tone: "rose",
   },
@@ -41,7 +39,7 @@ export const appEntries: AppEntry[] = [
     id: "reels",
     title: "Reels",
     description: "شاهد الأعمال بالفيديو واكتشف مهارات جديدة.",
-    href: appUrl("/reels/"),
+    href: getAmalAppUrl("reels"),
     mark: "▶",
     tone: "violet",
   },
@@ -49,7 +47,7 @@ export const appEntries: AppEntry[] = [
     id: "community",
     title: "المنشورات",
     description: "شارك الأسئلة والأعمال والخبرات مع مجتمع أمال.",
-    href: appUrl("/community/"),
+    href: getAmalAppUrl("community"),
     mark: "▤",
     tone: "violet",
   },
@@ -57,7 +55,7 @@ export const appEntries: AppEntry[] = [
     id: "advertising",
     title: "الإعلانات",
     description: "مساحة مستقلة لإدارة الحملات الإعلانية.",
-    href: appUrl("/advertising/"),
+    href: getAmalAppUrl("advertising"),
     mark: "إ",
     tone: "blue",
   },
@@ -65,7 +63,7 @@ export const appEntries: AppEntry[] = [
     id: "admin",
     title: "الإدارة",
     description: "مساحة الإدارة والتحكم بالمنصة.",
-    href: appUrl("/admin/"),
+    href: getAmalAppUrl("admin"),
     mark: "م",
     tone: "rose",
   },
