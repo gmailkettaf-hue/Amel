@@ -63,6 +63,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     const requestId = ++messagesRequestRef.current;
     historyRequestRef.current += 1;
     setActiveId(id);
+    setBusy(false);
     setMessages([]);
     setNoticeHistory([]);
     setStatus(cases.find(item => item.id === id)?.status ?? "pending_support");
@@ -153,7 +154,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         setError(cause instanceof Error ? cause.message : "تعذر إرسال الرد");
       }
     } finally {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) setBusy(false);
     }
   }
 
@@ -176,7 +177,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         setError(cause instanceof Error ? cause.message : "تعذر تحديث الحالة");
       }
     } finally {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) setBusy(false);
     }
   }
 
