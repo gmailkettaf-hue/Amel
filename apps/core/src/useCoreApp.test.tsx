@@ -34,13 +34,13 @@ describe("useCoreApp", () => {
     expect(result.current.authLoading).toBe(false);
   });
 
-  it("navigates to a workspace and synchronizes browser history", async () => {
+  it("navigates to a workspace and writes the complete destination to browser history", async () => {
+    const pushState = vi.spyOn(window.history, "pushState");
     const { result } = renderHook(() => useCoreApp());
     await act(async () => result.current.navigateToWorkspace("artisan", "/profile", "?tab=work", "#top"));
     expect(result.current.activeApp).toBe("artisan");
-    expect(window.location.pathname).toBe("/artisan/profile");
-    expect(window.location.search).toBe("?tab=work");
-    expect(window.location.hash).toBe("#top");
+    expect(pushState).toHaveBeenCalledOnce();
+    expect(String(pushState.mock.calls[0]?.[2])).toBe(`${window.location.origin}/artisan/profile?tab=work#top`);
   });
 
   it("allows an authenticated customer to continue to the customer workspace", async () => {
