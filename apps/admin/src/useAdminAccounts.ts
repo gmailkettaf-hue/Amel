@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
 
@@ -11,6 +11,11 @@ type AdminAccountsOptions = {
 
 /** Owns account administration and operational audit state/actions. */
 export function useAdminAccounts({ setBusy, setError, setNotice, reload }: AdminAccountsOptions) {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [deadLetters, setDeadLetters] = useState<DeadLetter[]>([]);
   const [outboxSummary, setOutboxSummary] = useState<OutboxSummary | null>(null);
@@ -26,47 +31,53 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
   }
 
   async function setUserStatus(id: string, status: "active" | "suspended") {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
       await api(`/api/v1/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+      if (!mountedRef.current) return;
       setNotice(status === "suspended" ? "تم تعليق الحساب." : "تمت إعادة تفعيل الحساب.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث حالة الحساب");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function setUserRoles(id: string, roles: string[]) {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
       await api(`/api/v1/admin/users/${id}/roles`, { method: "PATCH", body: JSON.stringify({ roles }) });
+      if (!mountedRef.current) return;
       setNotice("تم تحديث أدوار الحساب.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث أدوار الحساب");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function replayDeadLetter(id: string) {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
       await api(`/api/v1/admin/outbox/dead-letters/${id}/replay`, { method: "POST" });
+      if (!mountedRef.current) return;
       setNotice("أُعيد الحدث إلى قائمة المعالجة.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إعادة الحدث");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
