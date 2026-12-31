@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
+import { isStaleSessionRequest, restoreSession, runAction, type AmalSession } from "@amal/ui";
 import { CORE_URL, communityRequest as request, type Post } from "./communityApi";
 import { useCommunityComments } from "./useCommunityComments";
 import { useCommunityModeration } from "./useCommunityModeration";
@@ -92,56 +92,53 @@ export function useCommunityDashboard() {
   async function publish(event: React.FormEvent) {
     event.preventDefault();
     if (!session || !body.trim()) return;
-    setBusy(true);
-    setError("");
-    try {
-      const urls = media.split("\n").map(value => value.trim()).filter(Boolean);
-      await request("/api/v1/community/posts", session.accessToken, {
-        method: "POST",
-        body: JSON.stringify({ body: body.trim(), kind, mediaUrls: urls }),
-      });
-      setBody("");
-      setMedia("");
-      await load(session, true);
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر نشر المنشور");
-    } finally {
-      setBusy(false);
-    }
+    const currentSession = session;
+    const urls = media.split("\n").map(value => value.trim()).filter(Boolean);
+    await runAction(() => request("/api/v1/community/posts", currentSession.accessToken, {
+      method: "POST",
+      body: JSON.stringify({ body: body.trim(), kind, mediaUrls: urls }),
+    }), {
+      fallbackError: "تعذر نشر المنشور",
+      setBusy,
+      setError,
+      onSuccess: async () => {
+        setBody("");
+        setMedia("");
+        await load(currentSession, true);
+      },
+    });
   }
 
   async function like(post: Post) {
     if (!session) return;
-    try {
-      const result = await request<{ liked: boolean; likeCount: number }>(
-        `/api/v1/community/posts/${post.id}/like`,
-        session.accessToken,
-        { method: "POST" },
-      );
-      setPosts(items => items.map(item =>
+    const currentSession = session;
+    await runAction(() => request<{ liked: boolean; likeCount: number }>(
+      `/api/v1/community/posts/${post.id}/like`,
+      currentSession.accessToken,
+      { method: "POST" },
+    ), {
+      fallbackError: "تعذر تسجيل التفاعل",
+      setError,
+      onSuccess: result => setPosts(items => items.map(item =>
         item.id === post.id ? { ...item, liked: result.liked, like_count: result.likeCount } : item,
-      ));
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر تسجيل التفاعل");
-    }
+      )),
+    });
   }
 
   async function report(event: React.FormEvent) {
     event.preventDefault();
     if (!session || !reporting) return;
-    try {
-      await request(
-        `/api/v1/community/posts/${reporting}/reports`,
-        session.accessToken,
-        { method: "POST", body: JSON.stringify({ reason: reportReason }) },
-      );
-      setReporting(null);
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر إرسال البلاغ");
-    }
+    const currentSession = session;
+    const postId = reporting;
+    await runAction(() => request(
+      `/api/v1/community/posts/${postId}/reports`,
+      currentSession.accessToken,
+      { method: "POST", body: JSON.stringify({ reason: reportReason }) },
+    ), {
+      fallbackError: "تعذر إرسال البلاغ",
+      setError,
+      onSuccess: () => setReporting(null),
+    });
   }
 
   return {
