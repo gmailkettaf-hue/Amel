@@ -1,0 +1,49 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { communityRequest } from "./communityApi";
+import { useCommunityModeration } from "./useCommunityModeration";
+
+vi.mock("@amal/ui", () => ({ isStaleSessionRequest: vi.fn(() => false) }));
+vi.mock("./communityApi", () => ({ communityRequest: vi.fn() }));
+afterEach(() => vi.clearAllMocks());
+
+const session = {
+  accessToken: "access-token",
+  tokenType: "Bearer" as const,
+  expiresIn: 900,
+  user: { id: "admin-1", phone: null, displayName: "Admin", roles: ["admin"] },
+};
+
+describe("community moderation lifecycle", () => {
+  it("does not start moderation requests after unmount", async () => {
+    const { result, unmount } = renderHook(() => useCommunityModeration({
+      session, setError: vi.fn(), setPosts: vi.fn(),
+    }));
+    unmount();
+
+    await act(async () => {
+      await result.current.loadReports();
+      await result.current.moderateReport("report-1", "resolved", "post-1");
+    });
+
+    expect(communityRequest).not.toHaveBeenCalled();
+  });
+
+  it("does not start report resolution after the post action finishes post-unmount", async () => {
+    let resolvePostAction!: () => void;
+    vi.mocked(communityRequest).mockImplementation(((path: string) => {
+      if (path.includes("/posts/")) return new Promise(resolve => { resolvePostAction = () => resolve({}); });
+      return Promise.resolve({});
+    }) as typeof communityRequest);
+    const { result, unmount } = renderHook(() => useCommunityModeration({
+      session, setError: vi.fn(), setPosts: vi.fn(),
+    }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.moderateReport("report-1", "resolved", "post-1"); });
+    unmount();
+
+    await act(async () => { resolvePostAction(); await pending; });
+
+    expect(communityRequest).toHaveBeenCalledTimes(1);
+  });
+});
