@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "@amal/ui";
 
 export type OrganizationWorkspaceTab = "overview" | "members" | "work-orders" | "invoices";
@@ -20,6 +20,7 @@ export function formatOrganizationMoney(amountMinor:number,currency:string):stri
 }
 
 export function useOrganizationWorkspace() {
+  const workspaceRequestRef=useRef(0);
   const [organizations,setOrganizations]=useState<Organization[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [members,setMembers]=useState<Member[]>([]);
@@ -57,12 +58,14 @@ export function useOrganizationWorkspace() {
   },[]);
 
   const refreshWorkspace=useCallback(async (organizationId:string) => {
+    const requestId=++workspaceRequestRef.current;
     const base=`/api/v1/organizations/${encodeURIComponent(organizationId)}`;
     const [memberResult,workResult,invoiceResult]=await Promise.all([
       api<{items:Member[]}>(`${base}/members`),
       api<{items:WorkOrder[]}>(`${base}/work-orders`),
       api<{items:Invoice[]}>(`${base}/invoices`),
     ]);
+    if(requestId!==workspaceRequestRef.current)return;
     setMembers(memberResult.items??[]);
     setWorkOrders(workResult.items??[]);
     setInvoices(invoiceResult.items??[]);
@@ -77,13 +80,20 @@ export function useOrganizationWorkspace() {
   },[refreshOrganizations]);
 
   useEffect(()=>{
-    if(!selectedId){setMembers([]);setWorkOrders([]);setInvoices([]);return;}
+    if(!selectedId){
+      workspaceRequestRef.current+=1;
+      setMembers([]);setWorkOrders([]);setInvoices([]);
+      return;
+    }
     let active=true;
     setLoading(true);
     setError("");
     void refreshWorkspace(selectedId).catch(cause=>{if(active)setError(errorMessage(cause));})
       .finally(()=>{if(active)setLoading(false);});
-    return()=>{active=false;};
+    return()=>{
+      active=false;
+      workspaceRequestRef.current+=1;
+    };
   },[selectedId,refreshWorkspace]);
 
   async function perform(action:()=>Promise<void>,successMessage:string) {
