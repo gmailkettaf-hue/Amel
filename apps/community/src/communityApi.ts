@@ -25,7 +25,7 @@ export function safeCommunityApiUrl(value: string | undefined, development = imp
 }
 
 const isUnifiedAmalOrigin = typeof window !== "undefined" &&
-  /^(?:staging\\.)?amal-core\\.pages\\.dev$/.test(window.location.hostname);
+  /^(?:staging\.)?amal-core\.pages\.dev$/.test(window.location.hostname);
 const API = isUnifiedAmalOrigin
   ? ""
   : safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL, import.meta.env.DEV) ?? DEFAULT_COMMUNITY_API;
