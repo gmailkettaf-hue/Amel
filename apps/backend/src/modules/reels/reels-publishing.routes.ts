@@ -11,7 +11,7 @@ export function registerReelPublishingRoutes(app:Hono<AppEnv>){
  const auth=accountsAuth.requireAuth(),publisher=accountsAuth.requireRole(["artisan","admin","super_admin"]),publish=accountsAuth.requirePermission("reels:publish");
  app.post("/api/v1/reels/drafts",auth,publisher,publish,validateInput(reelDraftSchema),async c=>{
   const a=await activeAccount(c);
-  const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";
+  const publisherType:ReelPublisherType=a.roles.some(role=>role==="admin"||role==="super_admin")?"admin":"artisan";
   if(publisherType==="artisan"&&!await getArtisanProfile(c.env.DB,a.user.id))throw new ForbiddenError("Artisan profile is required");
   const v=c.get("validatedInput") as ReelDraftInput;
   const media = await c.env.DB.prepare("SELECT id FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(v.mediaAssetId,a.user.id).first<{id:string}>();
@@ -23,7 +23,7 @@ export function registerReelPublishingRoutes(app:Hono<AppEnv>){
   }
   return c.json({id:draft.id,state:"draft"},201);
  });
- app.get("/api/v1/reels/me/library",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
+ app.get("/api/v1/reels/me/library",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.some(role=>role==="admin"||role==="super_admin")?"admin":"artisan";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
  app.post("/api/v1/reels/:id/submit",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);
   const id=reelId(c),r=await ensureOwner(c,id);
