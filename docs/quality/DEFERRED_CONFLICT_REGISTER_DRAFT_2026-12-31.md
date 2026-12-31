@@ -84,12 +84,12 @@ This file is a discussion register, not an approval, architecture decision, or a
 
 ## Discussion order after the ten stages
 
-1. C-01 and C-02 (authentication transport and origin topology).
-2. C-03 (legacy refresh compatibility).
-3. C-04 (Reels advertising contract).
-4. C-05 and C-06 (application/backend boundaries).
-5. C-07 (media readiness).
-6. C-08 and C-09 (release and validation gates).
-7. C-10 (documentation authority and governance).
+C-01, C-02 and C-03 were resolved by Constitution v6.19 and ADR-018; they are not pending discussion.
 
-**No decision in this draft is approved by its creation.**
+1. C-04 (Reels advertising contract).
+2. C-05 and C-06 (application/backend boundaries).
+3. C-07 (media readiness).
+4. C-08 and C-09 (release and validation gates).
+5. C-10 (documentation authority and governance).
+
+The remaining C-04 through C-10 entries are discussion drafts only. C-01 through C-03 were resolved later through the owner's engineering criteria and the recorded ADR, not by creation of this register.
