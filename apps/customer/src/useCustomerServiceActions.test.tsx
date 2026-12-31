@@ -56,7 +56,7 @@ describe("useCustomerServiceActions", () => {
     vi.mocked(api).mockResolvedValue({ id: "request-1" } as never);
     const state = setup();
     const event = { preventDefault: vi.fn() };
-    await act(async () => result.current.createRequest(event));
+    await act(async () => state.result.current.createRequest(event));
     expect(event.preventDefault).toHaveBeenCalled();
     expect(api).toHaveBeenCalledWith("/api/v1/requests", {
       method: "POST",
@@ -74,7 +74,7 @@ describe("useCustomerServiceActions", () => {
   it("submits a review and completes a service with refreshed requests", async () => {
     vi.mocked(api).mockResolvedValue({} as never);
     const state = setup();
-    await act(async () => result.current.submitReview({ preventDefault: vi.fn() }, "service-1"));
+    await act(async () => state.result.current.submitReview({ preventDefault: vi.fn() }, "service-1"));
     expect(api).toHaveBeenNthCalledWith(1, "/api/v1/reviews", {
       method: "POST",
       body: JSON.stringify({ serviceId: "service-1", rating: 5, comment: "ممتاز" }),
