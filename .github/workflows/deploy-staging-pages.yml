@@ -134,11 +134,12 @@ jobs:
             grep -R -q "staging.amal-core.pages.dev" "apps/$app/dist/assets"
           done
 
-      - name: Verify staging API endpoints are embedded in all seven applications
+      - name: Verify same-origin API proxy in all seven applications
         run: |
           set -Eeuo pipefail
           for app in core customer artisan reels advertising admin community; do
-            grep -R -q "amal-backend-staging.wissal-algeria.workers.dev" "apps/$app/dist/assets"
+            test -s "apps/$app/functions/api/[[path]].ts"
+            grep -R -q "/api/v1/accounts/refresh" "apps/$app/dist/assets"
           done
           for app in core community; do
             grep -R -q "amal-community-backend-staging.wissal-algeria.workers.dev" "apps/$app/dist/assets"

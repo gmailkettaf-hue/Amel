@@ -60,8 +60,8 @@ function setRefreshCookie(context: Context<AppEnv>, token: string): void {
     "HttpOnly",
     "Path=/api/v1/accounts",
     `Max-Age=${REFRESH_COOKIE_MAX_AGE}`,
-    crossSite ? "SameSite=None" : "SameSite=Lax",
-    ...(crossSite ? ["Secure", "Partitioned"] : []),
+    "SameSite=Lax",
+    ...(crossSite ? ["Secure"] : []),
   ];
   context.header("Set-Cookie", attributes.join("; "), { append: true });
 }

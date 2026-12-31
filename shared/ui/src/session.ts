@@ -46,9 +46,7 @@ let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
 const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
 const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
-const configuredApiBase = (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL?.trim();
-const isPagesRuntime = typeof window !== "undefined" && window.location.hostname.endsWith(".pages.dev");
-export const API_BASE = isPagesRuntime ? "" : configuredApiBase ? configuredApiBase.replace(/\/+$/, "") : "";
+export const API_BASE = "";
 
 const API_REQUEST_TIMEOUT_MS = 20_000;
 
