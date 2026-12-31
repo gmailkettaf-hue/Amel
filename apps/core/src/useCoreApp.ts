@@ -119,6 +119,10 @@ export function useCoreApp() {
     const syncLogout = () => {
       authGenerationRef.current += 1;
       setSession(null);
+      if (workspaceAppFromPath(window.location.pathname) === "reels") {
+        setActiveApp("reels");
+        return;
+      }
       setActiveApp(null);
       window.history.replaceState({}, "", "/");
     };

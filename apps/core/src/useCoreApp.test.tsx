@@ -89,6 +89,15 @@ describe("useCoreApp", () => {
     expect(result.current.authError).toContain("لا يملك صلاحية");
     expect(result.current.activeApp).toBeNull();
   });
+
+  it("keeps public Reels open when an unauthenticated session is cleared", async () => {
+    window.history.replaceState({}, "", "/reels/");
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => window.dispatchEvent(new Event("amal:session-cleared")));
+    expect(result.current.session).toBeNull();
+    expect(result.current.activeApp).toBe("reels");
+    expect(window.location.pathname).toBe("/reels/");
+  });
   it("clears the session restoration timeout when the core app unmounts", () => {
     const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
     const { unmount } = renderHook(() => useCoreApp());
