@@ -34,12 +34,8 @@ describe("Reels library lifecycle", () => {
 
   it("cleans up an upload asset created after the screen unmounts", async () => {
     let resolveUpload!: (value: { mediaAssetId: string; status: string }) => void;
-    vi.mocked(api).mockImplementation((path) => {
-      if (path === "/api/v1/reels/uploads") {
-        return new Promise(resolve => { resolveUpload = resolve; }) as never;
-      }
-      return Promise.resolve({}) as never;
-    });
+    vi.mocked(uploadApiWithProgress).mockImplementation(() => new Promise(resolve => { resolveUpload = resolve; }) as never);
+    vi.mocked(api).mockResolvedValue({} as never);
     const { result, unmount } = setup();
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let pending!: Promise<void>;
@@ -55,12 +51,8 @@ describe("Reels library lifecycle", () => {
   });
   it("prevents duplicate upload requests while an upload is pending", async () => {
     let resolveUpload!: (value: { mediaAssetId: string; status: string }) => void;
-    vi.mocked(api).mockImplementation((path) => {
-      if (path === "/api/v1/reels/uploads") {
-        return new Promise(resolve => { resolveUpload = resolve; }) as never;
-      }
-      return Promise.resolve({}) as never;
-    });
+    vi.mocked(uploadApiWithProgress).mockImplementation(() => new Promise(resolve => { resolveUpload = resolve; }) as never);
+    vi.mocked(api).mockResolvedValue({} as never);
     const { result, unmount } = setup();
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let first!: Promise<void>;
@@ -70,7 +62,7 @@ describe("Reels library lifecycle", () => {
       second = result.current.uploadVideo({ preventDefault: vi.fn() } as never);
     });
 
-    expect(api).toHaveBeenCalledOnce();
+    expect(uploadApiWithProgress).toHaveBeenCalledOnce();
     unmount();
     await act(async () => {
       resolveUpload({ mediaAssetId: "asset-duplicate", status: "ready" });
@@ -83,13 +75,8 @@ describe("Reels library lifecycle", () => {
     const actionRef = { current: 0 };
     const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "artisan-2" } };
     const uploadResolvers: Array<(value: { mediaAssetId: string; status: string }) => void> = [];
-    vi.mocked(api).mockImplementation((path) => {
-      if (path === "/api/v1/reels/uploads") {
-        return new Promise(resolve => { uploadResolvers.push(resolve); }) as never;
-      }
-      if (path === "/api/v1/reels/me/library") return Promise.resolve({ items: [] }) as never;
-      return Promise.resolve({}) as never;
-    });
+    vi.mocked(uploadApiWithProgress).mockImplementation(() => new Promise(resolve => { uploadResolvers.push(resolve); }) as never);
+    vi.mocked(api).mockImplementation((path) => path === "/api/v1/reels/me/library" ? Promise.resolve({ items: [] }) as never : Promise.resolve({ id: "reel-1", state: "draft" }) as never);
     const { result, rerender } = renderHook(({ currentSession }) => useReelsLibrary(
       currentSession, false, actionRef, vi.fn(), vi.fn(),
     ), { initialProps: { currentSession: session } });
