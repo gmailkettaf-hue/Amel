@@ -49,7 +49,7 @@ describe("useAdminContentModeration", () => {
     const state = setup();
     vi.mocked(api).mockResolvedValue({ items: pending } as never);
     await act(async () => expect(await state.result.current.loadContentModeration(() => false, vi.fn())).toBe(false));
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).not.toHaveBeenCalled();
     expect(state.result.current.pendingReels).toEqual([]);
   });
 
