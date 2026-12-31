@@ -67,6 +67,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
 
   async function submitReview(event: FormEvent, serviceId: string) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/reviews", {
       method: "POST",
       body: JSON.stringify({
@@ -82,6 +83,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
   }
 
   async function decide(quoteId: string, decision: "accepted" | "rejected") {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/quotes/${quoteId}/decision`, {
       method: "PATCH", body: JSON.stringify({ decision }),
     }), {
