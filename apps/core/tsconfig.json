@@ -3,7 +3,11 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
@@ -54,6 +58,7 @@
     "../admin/src/screens/AdminAdvertisingSection.tsx",
     "../reels/src/App.tsx",
     "../reels/src/components/ReelFeed.tsx",
+    "../reels/src/components/SponsoredReelCard.tsx",
     "../reels/src/components/ReelVideo.tsx",
     "../reels/src/components/ReelLibrary.tsx",
     "../reels/src/types.ts",
