@@ -1260,3 +1260,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Corrected two hook-result references in `useCustomerServiceActions.test.tsx` to use the `state` returned by the shared setup helper.
 - Made the final `useCustomerRequestDraft` test's initial props explicitly typed, matching the existing rerender cases.
 - Changes committed directly to `main`; validation is pending. No CI was triggered and no deployment was performed.
+
+
+### Strict TypeScript test-fixture repairs — 2026-12-31
+
+- Corrected Customer hook test references and explicit optional-user initial props.
+- Replaced unsafe structural casts in Backend Hono/D1 and Reels R2 test doubles with explicit `unknown` bridge casts where the test intentionally supplies partial mocks.
+- Corrected the RSA public exponent fixture to use `Uint8Array`, matching Web Crypto's `BigInteger` input.
+- Corrected Base64URL regex literals in the Accounts crypto test.
+- Made Admin form-event test doubles explicit two-step casts and typed Community deferred promises.
+- These are targeted type-fixture repairs committed to `main`; the full TypeScript check and all other CI stages remain unverified because no new CI run has been started.
+- No production deployment or environment changes were made.
