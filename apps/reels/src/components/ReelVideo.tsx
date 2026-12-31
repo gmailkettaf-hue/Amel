@@ -34,6 +34,8 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.target !== video) continue;
+        if (entry.isIntersecting && video.preload !== "metadata") { video.preload = "metadata"; if (video.readyState === 0) video.load(); }
+        else if (!entry.isIntersecting) video.preload = "none";
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65 && document.visibilityState === "visible") {
           const previousVideo = activeVideoRef.current;
           activeVideoRef.current = video;
@@ -137,8 +139,7 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       loop
       width={720}
       height={1280}
-      loading="lazy"
-      preload="metadata"
+      preload="none"
       onPlay={handlePlay}
       onPause={handlePause}
     />

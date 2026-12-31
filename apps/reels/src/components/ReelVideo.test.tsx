@@ -44,7 +44,7 @@ describe("ReelVideo playback", () => {
 
     const activeVideoRef = { current: null as HTMLVideoElement | null };
     const { container } = render(
-      <ReelVideo src="https://cdn.example/reel.mp4" title="Reel" activeVideoRef={activeVideoRef} onPlay={vi.fn()} />,
+      <ReelVideo src="https://cdn.example/reel.mp4" reelId="01JGFJJ8M3V2X7K1W8Q9A0B2C3" title="Reel" activeVideoRef={activeVideoRef} onPlay={vi.fn()} />,
     );
     const video = container.querySelector("video")!;
     const observer = MockIntersectionObserver.instances[0]!;

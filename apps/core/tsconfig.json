@@ -54,6 +54,7 @@
     "../admin/src/screens/AdminAdvertisingSection.tsx",
     "../reels/src/App.tsx",
     "../reels/src/components/ReelFeed.tsx",
+    "../reels/src/components/ReelVideo.tsx",
     "../reels/src/components/ReelLibrary.tsx",
     "../reels/src/types.ts",
     "../advertising/src/App.tsx",
