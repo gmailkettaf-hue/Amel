@@ -224,6 +224,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
       requests: [], offers: [], results: [], unread: 0, count: 0, nextCursor: null,
     };
     if (url.pathname.endsWith("/api/v1/accounts/refresh")) body = session;
+    else if (url.pathname.endsWith("/api/v1/accounts/handoff") && request.method() === "POST") body = { code: "e2e-one-time-handoff-code-0123456789abcdef0123456789abcdef" };
     else if (!request.headers().authorization) {
       await route.fulfill({
         status: 401,
@@ -314,44 +315,14 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
 
 }
 
-test("unified SPA preserves customer artisan deep links and browser history", async ({ page }) => {
+test("Core transfers an authenticated customer session to the independent Reels app", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
-  page.on("console", message => console.log("[Core SPA browser]", message.type(), message.text()));
-  page.on("pageerror", error => console.log("[Core SPA page error]", error.message));
-  page.on("requestfailed", request => console.log("[Core SPA request failed]", request.url(), request.failure()?.errorText));
-  page.on("response", response => {
-    if (response.url().includes("/api/v1/artisans/")) console.log("[Core SPA artisan API]", response.status(), response.url());
-  });
-  await page.goto("/customer/artisans/01J00000000000000000000000");
-
-  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "customer");
-  console.log("[Core SPA workspace text]", await page.locator(".amal-workspace-content").innerText());
-  await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
-  await expect(page).toHaveURL(/\/customer\/artisans\/01J00000000000000000000000$/);
-
-  const artisanNav = page.getByRole("link", { name: /الحرفي.*يتطلب حساب حرفي معتمد/ });
-  const adminNav = page.getByRole("link", { name: /الإدارة.*يتطلب صلاحية إدارة/ });
-  await expect(artisanNav).toHaveAttribute("aria-disabled", "true");
-  await expect(adminNav).toHaveAttribute("aria-disabled", "true");
-  await expect(page.getByRole("link", { name: "الزبائن" })).toHaveAttribute("aria-current", "page");
-  await artisanNav.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("يتطلب حساب حرفي معتمد");
-
-  await page.getByRole("link", { name: "Reels" }).click();
-  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "reels");
-  await expect(page).toHaveURL(/\/reels\/?$/);
-
-  await page.getByRole("link", { name: "المنشورات" }).click();
-  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "community");
-  await expect(page).toHaveURL(/\/community\/?$/);
-
-  await page.goBack();
-  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "reels");
-  await page.goBack();
-  await expect(page.locator(".amal-workspace-content")).toHaveAttribute("data-amal-workspace", "customer");
-  await expect(page.getByRole("heading", { name: "أحمد بن صالح" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
+  await page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" }).click();
+  await expect(page).toHaveURL(/amal-reels\.pages\.dev\/#amal_handoff=e2e-one-time-handoff-code-0123456789abcdef0123456789abcdef$/);
 });
+
 
 test("organization workspace creates a new organization for a signed-in account", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
@@ -462,10 +433,10 @@ test("Core home explains restricted customer artisan and admin workspaces", asyn
   await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب حساب حرفي معتمد" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب صلاحية إدارة" })).toHaveAttribute("aria-disabled", "true");
   const appGrid = page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" });
-  await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", "/customer/");
-  await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "/reels/");
-  await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", "/community/");
-  await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", "/advertising/");
+  await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", /amal-customer\.pages\.dev\/$/);
+  await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", /amal-reels\.pages\.dev\/$/);
+  await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", /amal-community\.pages\.dev\/$/);
+  await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", /amal-advertising\.pages\.dev\/$/);
   await expect(appGrid.getByRole("link", { name: "المؤسسات" })).toHaveAttribute("href", "/organization/");
   await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
 });
