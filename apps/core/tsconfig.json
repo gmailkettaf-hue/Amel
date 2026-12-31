@@ -105,6 +105,8 @@
     "../customer/src/useCustomerSession.ts",
     "../customer/src/useCustomerCatalog.ts",
     "../customer/src/useCustomerBootstrap.ts",
-    "../customer/src/customerSignOut.ts"
+    "../customer/src/customerSignOut.ts",
+    "../customer/src/useCustomerDashboardLifecycle.ts",
+    "../customer/src/customerNavigation.ts"
   ]
 }
