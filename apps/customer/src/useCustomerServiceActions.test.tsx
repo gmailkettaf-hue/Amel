@@ -55,7 +55,7 @@ describe("useCustomerServiceActions", () => {
   it("creates a service request and resets the draft after success", async () => {
     vi.mocked(api).mockResolvedValue({ id: "request-1" } as never);
     const state = setup();
-    const event = { preventDefault: vi.fn() };
+    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
     await act(async () => state.result.current.createRequest(event));
     expect(event.preventDefault).toHaveBeenCalled();
     expect(api).toHaveBeenCalledWith("/api/v1/requests", {
