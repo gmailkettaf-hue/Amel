@@ -9,32 +9,43 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   const loadRequestRef = useRef(0);
   const readRequestsRef = useRef(new Set<string>());
   const notificationsRef = useRef(notifications);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadRequestRef.current += 1;
+      readRequestsRef.current.clear();
+    };
+  }, []);
   useEffect(() => {
     notificationsRef.current = notifications;
   }, [notifications]);
 
   async function loadNotifications() {
+    if (!mountedRef.current) return;
     const requestId = ++loadRequestRef.current;
     try {
       const [result, count] = await Promise.all([
         api<{ notifications: Notification[] }>("/api/v1/notifications"),
         api<{ count: number }>("/api/v1/notifications/unread-count"),
       ]);
-      if (requestId !== loadRequestRef.current) return;
+      if (!mountedRef.current || requestId !== loadRequestRef.current) return;
       notificationsRef.current = result.notifications ?? [];
       setNotifications(notificationsRef.current);
       setUnreadNotificationCount(count.count ?? 0);
     } catch (error) {
-      if (isStaleSessionRequest(error) || requestId !== loadRequestRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || requestId !== loadRequestRef.current) return;
       onError(error instanceof Error ? error.message : "تعذر تحميل الإشعارات");
     }
   }
 
   async function markNotificationRead(id: string) {
-    if (readRequestsRef.current.has(id)) return;
+    if (!mountedRef.current || readRequestsRef.current.has(id)) return;
     readRequestsRef.current.add(id);
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
+      if (!mountedRef.current) return;
       const current = notificationsRef.current;
       const wasUnread = current.some((notification) => notification.id === id && !notification.read_at);
       const updated = current.map((notification) =>
@@ -44,7 +55,7 @@ export function useCustomerNotifications(onError: (message: string) => void) {
       setNotifications(updated);
       if (wasUnread) setUnreadNotificationCount((count) => Math.max(0, count - 1));
     } catch (error) {
-      if (!isStaleSessionRequest(error)) {
+      if (mountedRef.current && !isStaleSessionRequest(error)) {
         onError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
       }
     } finally {
