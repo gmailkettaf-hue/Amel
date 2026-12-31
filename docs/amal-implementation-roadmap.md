@@ -1044,3 +1044,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added a regression test that signs a token containing a non-string role and verifies that token validation rejects it.
 - This is a focused code-safety improvement; it does not change token format or authorization policy.
 - The code and test were committed to `main` in `c05cfe9` and `73ba541`. Tests, typecheck, lint, and CI were not run; status: **IMPLEMENTED-NOT-VERIFIED**.
+
+### Shared URL and mutation-helper regression coverage — 2026-12-31
+
+- Expanded shared/ui/src/safe-url.test.ts to cover safeMediaUrl acceptance of absolute HTTP(S) and root-relative media paths, and rejection of protocol-relative URLs, backslashes, dot-segment traversal (including percent-encoded traversal), malformed percent encoding, and control characters.
+- Expanded shared/ui/src/run-action.test.ts to assert busy-state cleanup on request failure and the fallback message for non-Error rejections. Restored the console.error spy after the redacted-diagnostic test to avoid leaking mocked global state into later tests.
+- This batch improves regression coverage only; it does not claim that safeMediaUrl has been applied to every media rendering callsite.
+- Both test files were updated directly on main. No branches were created, merged, or deleted.
+- Tests, typecheck, lint, architecture validation, frozen install, and builds were not run. CI was not manually dispatched. No staging or production deployment occurred.
+- P0 refresh-token exposure remains open: shared/ui/src/session.ts still uses localStorage. The complete HttpOnly cookie migration and coordinated same-origin routing are not implemented.
