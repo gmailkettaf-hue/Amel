@@ -874,3 +874,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes remain on `main`; no alternate branch was created. Latest HEAD: `fa5c22446799eebf5be4bc9630f563e2c2dcceca`.
 - No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. The new Core regression test is unexecuted. No production or staging resources were changed.
 - Shared session/token refresh and organization audit hashing/transaction code were deliberately not refactored in this pass: those paths are security- and integrity-sensitive, and reducing their line count without focused coverage would increase risk rather than improve maintainability.
+
+
+### Architecture-validator alignment — 2026-12-31
+
+- Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
+- Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
+- No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
