@@ -23,7 +23,8 @@ export function useReelsLibrary(
   const [library, setLibrary] = useState<LibraryReel[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [uploadCaption, setUploadCaption] = useState("");
-  const [uploadBusy, setUploadBusy] = useState(false);\n  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState("");
 
   async function loadLibrary(currentSession: AmalSession | null = session) {
