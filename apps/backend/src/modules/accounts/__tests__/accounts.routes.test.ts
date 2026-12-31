@@ -110,6 +110,23 @@ describe("Accounts HTTP routes", () => {
     expect((await exchange("https://amal-customer.pages.dev")).status).toBe(401);
   }, 20_000);
 
+  it("rejects non-object Firebase and handoff request bodies without throwing", async () => {
+    expect((await jsonRequest("/api/v1/accounts/firebase/session", null)).status).toBe(400);
+    expect((await jsonRequest("/api/v1/accounts/firebase/session", ["not-an-object"])).status).toBe(400);
+    const exchange = await app.request("/api/v1/accounts/handoff/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://amal-customer.pages.dev" },
+      body: "null",
+    }, workerEnv);
+    expect(exchange.status).toBe(400);
+    const arrayExchange = await app.request("/api/v1/accounts/handoff/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://amal-customer.pages.dev" },
+      body: JSON.stringify(["not-an-object"]),
+    }, workerEnv);
+    expect(arrayExchange.status).toBe(400);
+  });
+
   it("keeps provisioned email/password login while retiring public registration and OTP routes", async () => {
     expect((await jsonRequest("/api/v1/accounts/register", {})).status).toBe(404);
     expect((await jsonRequest("/api/v1/accounts/login", {})).status).toBe(422);
