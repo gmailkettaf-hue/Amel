@@ -3,11 +3,11 @@ import ReactDOM from "react-dom/client";
 import { AppErrorBoundary } from "@amal/ui";
 import App from "./App";
 import "@amal/ui/workspace.css";
-import "@amal/ui/amal-design-tokens.css";
 import "./style.css";
 import "./styles/01.css";
 import "./styles/02.css";
 import "./styles/03.css";
+import "@amal/ui/amal-design-tokens.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
