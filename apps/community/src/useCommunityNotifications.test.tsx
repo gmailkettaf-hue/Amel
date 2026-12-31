@@ -56,6 +56,20 @@ describe("community notifications", () => {
     expect(communityRequest).toHaveBeenCalledTimes(1);
   });
 
+  it("does not start notification requests after unmount", async () => {
+    const { result, unmount } = renderHook(() => {
+      const [, setError] = useState("");
+      return useCommunityNotifications({ session, setError });
+    });
+    unmount();
+    await act(async () => {
+      await result.current.loadNotifications();
+      await result.current.markNotice({ id: "n1", type: "comment", post_id: "p1", comment_id: null, message: "n", created_at: 1, read_at: null });
+      await result.current.readAll();
+    });
+    expect(communityRequest).not.toHaveBeenCalled();
+  });
+
   it("decrements unread count after marking an unread notice", async () => {
     vi.mocked(communityRequest)
       .mockResolvedValueOnce({
