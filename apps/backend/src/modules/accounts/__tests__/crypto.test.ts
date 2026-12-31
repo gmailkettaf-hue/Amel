@@ -13,7 +13,7 @@ import {
 
 
 async function signClaims(claims: Record<string, unknown>, secret: string): Promise<string> {
-  const encode = (value: string) => btoa(value).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const encode = (value: string) => btoa(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = encode(JSON.stringify(claims));
   const input = `${header}.${payload}`;
