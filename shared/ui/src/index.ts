@@ -6,3 +6,5 @@ export * from "./safe-url";
 export * from "./run-action";
 export * from "./roles";
 export * from "./config";
+
+export * from "./session-media";
