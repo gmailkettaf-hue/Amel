@@ -131,16 +131,16 @@ export function EmailPasswordLogin(props: {
         setPassword("");
         return;
       }
-      if (isAlgerianPhoneLoginIdentifier(loginIdentifier)) {
-        const response = await fetchAuthWithTimeout(`${API_BASE}/api/v1/accounts/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ phone: loginIdentifier.trim(), password }),
-          credentials: "include",
-        });
-        const payload: unknown = await response.json();
-        if (!response.ok) throw new Error("رقم الهاتف أو كلمة المرور غير صحيحين، أو أن الحساب غير مفعّل.");
-        const session = parseAmalSession(payload);
+      const isPhone = isAlgerianPhoneLoginIdentifier(loginIdentifier);
+      const identifier = isPhone ? { phone: loginIdentifier.trim() } : { email: loginIdentifier.trim().toLowerCase() };
+      const legacyResponse = await fetchAuthWithTimeout(`${API_BASE}/api/v1/accounts/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ ...identifier, password }),
+        credentials: "include",
+      });
+      if (legacyResponse.ok) {
+        const session = parseAmalSession(await legacyResponse.json());
         if (!props.roles.every(role => session.user.roles.includes(role))) {
           throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة. يحدد المسؤول الأدوار.");
         }
@@ -148,6 +148,20 @@ export function EmailPasswordLogin(props: {
         onAuthenticated.current(session);
         return;
       }
+      if (isPhone) {
+        throw new Error("رقم الهاتف أو كلمة المرور غير صحيحين، أو أن الحساب غير مفعّل.");
+      }
+      if (legacyResponse.status === 429) {
+        throw new Error("محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.");
+      }
+      if (legacyResponse.status >= 500) {
+        throw new Error("خدمة تسجيل الدخول غير متاحة مؤقتاً. أعد المحاولة لاحقاً.");
+      }
+      if (legacyResponse.status !== 400 && legacyResponse.status !== 401 && legacyResponse.status !== 404) {
+        throw new Error("تعذر إكمال تسجيل الدخول. أعد المحاولة.");
+      }
+      // Older AMAL accounts authenticate against D1 credentials; Firebase is the
+      // fallback for accounts created after the Firebase public-auth rollout.
       const signedIn = await firebaseRequest("accounts:signInWithPassword", {
         email: loginIdentifier.trim().toLowerCase(), password, returnSecureToken: true,
       });

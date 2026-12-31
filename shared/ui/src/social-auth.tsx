@@ -51,7 +51,9 @@ export function SocialAuthButtons(props: {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [facebookReady, setFacebookReady] = React.useState(false);
+  const [googleReady, setGoogleReady] = React.useState(false);
   const googleButton = React.useRef<HTMLDivElement>(null);
+  const retryGoogle = React.useRef<(() => void) | null>(null);
   const facebookNonce = React.useRef("");
   const mounted = React.useRef(true);
   const onAuthenticated = React.useRef(props.onAuthenticated);
@@ -66,6 +68,7 @@ export function SocialAuthButtons(props: {
     let active = true;
     if (!isCoreAuthHost() || !providers.includes("google") || !GOOGLE_WEB_CLIENT_ID || !googleButton.current) return () => { active = false; };
     const configureGoogle = async () => {
+      setGoogleReady(false);
       await loadExternalScript("amal-google-identity", "https://accounts.google.com/gsi/client");
       const challenge = await api<{ nonce: string }>("/api/v1/accounts/social/nonce", {
         method: "POST", body: JSON.stringify({ provider: "google" }),
@@ -95,11 +98,16 @@ export function SocialAuthButtons(props: {
       window.google.accounts.id.renderButton(googleButton.current, {
         theme: "outline", size: "large", width: 320, text: "continue_with",
       });
+      setGoogleReady(true);
+      setError("");
     };
-    void configureGoogle().catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
-    });
-    return () => { active = false; };
+    retryGoogle.current = () => {
+      void configureGoogle().catch(reason => {
+        if (active) setError(reason instanceof Error ? reason.message : "تعذر تجهيز Google");
+      });
+    };
+    retryGoogle.current();
+    return () => { active = false; retryGoogle.current = null; };
   }, [rolesKey, providersKey]);
 
   React.useEffect(() => {
@@ -169,8 +177,16 @@ export function SocialAuthButtons(props: {
     React.createElement("button", { type: "button", className: "primary", disabled: props.disabled, onClick: redirectToCoreAuth }, "المتابعة إلى بوابة أمال"),
   );
   return React.createElement("section", { className: "social-auth", "aria-label": "تسجيل الدخول" },
-    providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID ? React.createElement("div", { ref: googleButton, className: "social-google-button" }) :
-      React.createElement("p", { className: "muted google-setup-note" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
+    providers.includes("google") ? (GOOGLE_WEB_CLIENT_ID
+      ? React.createElement(React.Fragment, null,
+          React.createElement("div", { ref: googleButton, className: "social-google-button" }),
+          !googleReady ? React.createElement("button", {
+            type: "button", className: "primary social-google-retry",
+            disabled: busy || props.disabled,
+            onClick: () => retryGoogle.current?.(),
+          }, error ? "إعادة المحاولة باستخدام Google" : "جارٍ تجهيز تسجيل الدخول باستخدام Google…") : null,
+        )
+      : React.createElement("p", { className: "muted google-setup-note" }, "Google غير مهيأ بعد: أضف VITE_GOOGLE_CLIENT_ID لإعدادات بناء الواجهة.")) : null,
     providers.includes("facebook") ? (FACEBOOK_WEB_APP_ID ? React.createElement("button", {
       type: "button", className: "primary social-facebook-button",
       disabled: busy || props.disabled || !facebookReady,
