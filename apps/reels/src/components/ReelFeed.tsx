@@ -1,13 +1,11 @@
 import type { FormEvent } from "react";
-import { API_BASE, safeHttpUrl } from "@amal/ui";
+import { API_BASE, safeMediaUrl } from "@amal/ui";
 import type { Reel, ReelComment } from "../types";
 
 function resolveReelMediaUrl(value: string | null | undefined): string | undefined {
-  if (!value) return undefined;
-  const absoluteUrl = safeHttpUrl(value);
-  if (absoluteUrl) return absoluteUrl;
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return undefined;
-  return `${API_BASE}${value}`;
+  const mediaUrl = safeMediaUrl(value);
+  if (!mediaUrl) return undefined;
+  return mediaUrl.startsWith("/") ? `${API_BASE}${mediaUrl}` : mediaUrl;
 }
 
 export { resolveReelMediaUrl };
