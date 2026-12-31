@@ -12,6 +12,7 @@ type AdminAdvertisingOptions = {
 /** Owns campaign review, scheduling, activation, and deletion workflows. */
 export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: AdminAdvertisingOptions) {
   const mountedRef = useRef(false);
+  const generationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -44,12 +45,14 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
   }
 
   function clearAdvertisingState() {
+    generationRef.current += 1;
     setPendingCampaigns([]);
     setManagedCampaigns([]);
   }
 
   async function reviewCampaign(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -60,15 +63,16 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice(decision === "approve" ? "تم اعتماد الحملة الإعلانية." : "تم رفض الحملة الإعلانية.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت مراجعة الحملة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function createAdminCampaign(event: React.FormEvent<HTMLFormElement>) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -94,15 +98,16 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر إنشاء الإعلان");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function updateCampaignSchedule(event: React.FormEvent<HTMLFormElement>, id: string) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
@@ -119,15 +124,16 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم تحديث موعد الإعلان.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تعديل الموعد");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function setCampaignActivation(id: string, active: boolean) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -136,15 +142,16 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice(active ? "تم تفعيل الإعلان." : "تم إيقاف الإعلان.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث حالة الإعلان");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function deleteCampaign(id: string) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     if (!window.confirm("سيُحذف الإعلان وبيانات قياسه نهائياً. هل تريد المتابعة؟")) return;
     setBusy(true);
     setError("");
@@ -154,10 +161,10 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم حذف الإعلان.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر حذف الإعلان");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
