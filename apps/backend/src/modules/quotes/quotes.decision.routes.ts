@@ -3,7 +3,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { publishOutboxIfChanged } from "@amal/events";
-import { quoteDecisionSchema, type QuoteDecisionInput } from "@amal/schemas";
+import { quoteDecisionSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
