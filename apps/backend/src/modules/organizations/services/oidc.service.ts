@@ -201,6 +201,14 @@ export async function exchangeAndVerifyOidcCode(input: {
     claims = parsedClaims;
   } catch { throw new UnauthorizedError("OIDC ID token is malformed"); }
   if (header.typ && header.typ !== "JWT") throw new UnauthorizedError("OIDC ID token header is invalid");
+  if ((claims.aud !== undefined && typeof claims.aud !== "string" &&
+      !(Array.isArray(claims.aud) && claims.aud.every(value => typeof value === "string"))) ||
+      (claims.azp !== undefined && typeof claims.azp !== "string") ||
+      (claims.email !== undefined && (typeof claims.email !== "string" || claims.email.length > 254)) ||
+      (claims.email_verified !== undefined && typeof claims.email_verified !== "boolean") ||
+      (claims.name !== undefined && typeof claims.name !== "string")) {
+    throw new UnauthorizedError("OIDC ID token claims have an invalid shape");
+  }
   if (!header.kid || (header.alg !== "RS256" && header.alg !== "ES256")) {
     throw new UnauthorizedError("OIDC ID token signing algorithm is not supported");
   }
@@ -233,7 +241,7 @@ export async function exchangeAndVerifyOidcCode(input: {
     : await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,toArrayBuffer(signature),toArrayBuffer(signingInput));
   const now = Math.floor(Date.now()/1000);
   const audiences = typeof claims.aud === "string" ? [claims.aud] :
-    Array.isArray(claims.aud) ? claims.aud.filter((value):value is string => typeof value === "string") : [];
+    Array.isArray(claims.aud) ? claims.aud as string[] : [];
   if (!signatureValid || claims.iss !== input.provider.issuer ||
       !audiences.includes(input.provider.client_id) ||
       (claims.azp !== undefined && claims.azp !== input.provider.client_id) ||
