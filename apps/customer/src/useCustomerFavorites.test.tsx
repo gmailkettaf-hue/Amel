@@ -68,7 +68,6 @@ describe("useCustomerFavorites", () => {
 
   it("does not start favorite mutations after unmount", async () => {
     const { result, unmount } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError: vi.fn() }));
-    let pending!: Promise<void>;
     unmount();
     await act(async () => { await result.current.toggleFavorite("artisan-1"); });
     expect(runAction).not.toHaveBeenCalled();
