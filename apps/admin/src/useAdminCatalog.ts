@@ -65,7 +65,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
 
   async function createCategory(event: React.FormEvent) {
     event.preventDefault();
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -89,7 +89,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   }
 
   async function toggleCatalogCategory(item: CatalogCategory) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -110,7 +110,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   }
 
   async function toggleCatalogItem(item: CatalogItem) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -132,7 +132,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
 
   async function createCatalogItem(event: React.FormEvent) {
     event.preventDefault();
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
