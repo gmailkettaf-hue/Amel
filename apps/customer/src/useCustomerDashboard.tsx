@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
 import { useCustomerBootstrap } from "./useCustomerBootstrap";
@@ -15,6 +15,15 @@ import type { Category, RequestRow, Review, Service, View } from "./types";
 /** Coordinates customer features and exposes the dashboard's stable state/action API. */
 export function useCustomerDashboard() {
   const requestsLoadRef = useRef(0);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestsLoadRef.current += 1;
+    };
+  }, []);
   const [session, setSession] = useState<AmalSession | null>(null);
   const [view, setView] = useState<View>("home");
   const [categories, setCategories] = useState<Category[]>([]);
@@ -51,6 +60,7 @@ export function useCustomerDashboard() {
   const favorites = useCustomerFavorites({ setBusy, setError });
 
   async function loadRequests() {
+    if (!mountedRef.current) return;
     const requestId = ++requestsLoadRef.current;
     setRequestsLoading(true);
 
@@ -61,7 +71,7 @@ export function useCustomerDashboard() {
         api<{ reviews: Review[] }>("/api/v1/reviews/me"),
       ]);
 
-      if (requestId !== requestsLoadRef.current) return;
+      if (!mountedRef.current || requestId !== requestsLoadRef.current) return;
 
       const currentRequests = requestResult.requests ?? [];
       setRequests(currentRequests);
@@ -78,12 +88,12 @@ export function useCustomerDashboard() {
         void serviceActions.loadQuotes(request.id);
       }
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
       if (requestId === requestsLoadRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل طلباتك");
       }
     } finally {
-      if (requestId === requestsLoadRef.current) setRequestsLoading(false);
+      if (mountedRef.current && requestId === requestsLoadRef.current) setRequestsLoading(false);
     }
   }
 
@@ -109,6 +119,7 @@ export function useCustomerDashboard() {
 
   const signOut = createCustomerSignOut({
     requestsLoadRef,
+    isMounted: () => mountedRef.current,
     setRequestsLoading,
     profile,
     conversations,
