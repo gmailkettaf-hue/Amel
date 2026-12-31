@@ -36,7 +36,7 @@
 
 - **Updated:** 2026-12-31.
 - **Repository / branch:** gmailkettaf-hue/Amel / main only.
-- **Current verified HEAD:** f22d2d6548c0d8fb6efe5ff09011022ce5b03858.
+- **Source baseline reviewed before documentation reconciliation:** dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d. This handoff update was committed in e9f918733689593ca3cf4b0feb9fb736d6b3386a.
 - **Completed source work in this continuation:**
   - Extracted Accounts refresh-cookie parsing, setting, clearing, Origin validation and session payload construction into apps/backend/src/modules/accounts/refresh-cookie.ts; accounts.routes.ts is now 215 lines.
   - Split SupportCenter state/actions into shared/ui/src/useSupportCenter.ts (199 lines), leaving SupportCenter.tsx at 66 lines; added focused request-race and loading-error tests.
