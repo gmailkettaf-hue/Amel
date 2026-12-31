@@ -4,7 +4,7 @@ import type { AppEnv } from "../../types";
 const REFRESH_COOKIE_NAME = "amal_refresh";
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
-function readRefreshCookie(context: Context<AppEnv>): string | null {
+export function readRefreshCookie(context: Context<AppEnv>): string | null {
   const cookieHeader = context.req.header("Cookie") ?? "";
   for (const part of cookieHeader.split(";")) {
     const separator = part.indexOf("=");
@@ -15,7 +15,7 @@ function readRefreshCookie(context: Context<AppEnv>): string | null {
   return null;
 }
 
-function setRefreshCookie(context: Context<AppEnv>, token: string): void {
+export function setRefreshCookie(context: Context<AppEnv>, token: string): void {
   const crossSite = context.env.APP_ENV === "production" || context.env.APP_ENV === "staging";
   const attributes = [
     `${REFRESH_COOKIE_NAME}=${token}`,
@@ -28,7 +28,7 @@ function setRefreshCookie(context: Context<AppEnv>, token: string): void {
   context.header("Set-Cookie", attributes.join("; "), { append: true });
 }
 
-function clearRefreshCookie(context: Context<AppEnv>): void {
+export function clearRefreshCookie(context: Context<AppEnv>): void {
   const crossSite = context.env.APP_ENV === "production" || context.env.APP_ENV === "staging";
   context.header("Set-Cookie", [
     `${REFRESH_COOKIE_NAME}=`,
@@ -40,7 +40,7 @@ function clearRefreshCookie(context: Context<AppEnv>): void {
   ].join("; "), { append: true });
 }
 
-function sessionPayload(context: Context<AppEnv>, session: {
+export function sessionPayload(context: Context<AppEnv>, session: {
   accessToken: string;
   refreshToken: string;
   tokenType: "Bearer";
@@ -56,7 +56,7 @@ function sessionPayload(context: Context<AppEnv>, session: {
   };
 }
 
-function cookieOriginAllowed(context: Context<AppEnv>): boolean {
+export function cookieOriginAllowed(context: Context<AppEnv>): boolean {
   const origin = context.req.header("Origin");
   if (!origin) return context.env.APP_ENV === "dev" || context.env.APP_ENV === "test";
   const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
