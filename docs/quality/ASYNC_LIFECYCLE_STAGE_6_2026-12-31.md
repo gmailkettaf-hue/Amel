@@ -1,44 +1,52 @@
-# AMAL — Stage 6: Async Operation Lifecycle Consolidation
+# AMAL — Stage 6: Async Mutation Lifecycle Consistency
 
 - **Date:** 2026-12-31
-- **Status:** Source changes completed; execution verification intentionally deferred.
+- **Status:** Complete at source-review level.
 - **Branch:** `main` only.
-- **No tests, typechecks, lint, architecture checks, builds, E2E, CI, deployment, DB, secrets, or infrastructure operations were run.**
+- **Execution constraint:** No tests, typechecks, lint, architecture validation, builds, E2E, CI, deployment, database, secrets, or infrastructure operations were run or changed.
 
-## Objective
+## Shared contract
 
-Use the existing `shared/ui/src/run-action.ts` as the single lifecycle helper for mutation flows where busy/error handling, stale-screen protection and post-success updates were duplicated. Preserve specialized loading/query behavior and authentication-provider flows rather than forcing unrelated operations through a mutation abstraction.
+The existing `shared/ui/src/run-action.ts` remains the single lightweight mutation lifecycle helper. It owns busy start/end, clearing and reporting mutation errors, suppressing expected `StaleSessionRequestError`, conditional state updates through `shouldUpdate`, and asynchronous success callbacks. No new abstraction, dependency, global mutable state, or retry policy was introduced.
 
-## Changes
+## Source migrations
 
-| Area | Change |
+| File | Mutations aligned |
 |---|---|
-| Shared Support Center | Routed create case, reply, and status changes through `runAction`; retained case/scope identity guards and refresh sequencing. |
-| Artisan messaging | Routed message sends through `runAction`; retained duplicate-send prevention, draft-version checks, active conversation checks, and pending-send cleanup. |
-| Core organization workspace | Routed organization creation, member/work-order/invoice mutations through `runAction`; moved form clearing behind the current-generation success callback so stale operations cannot clear a newer form. |
-| Customer public artisan profile | Routed follow/unfollow, portfolio like, comment create/delete through `runAction`; retained lifecycle-generation protection and post-mutation comment reload. |
-| Customer conversations | Routed hide/restore, start conversation, and message send through `runAction`; retained pending-send keys, session-generation guards and private-state invalidation. |
+| `shared/ui/src/useSupportCenter.ts` | create support case, send reply, update status |
+| `apps/artisan/src/useArtisanMessaging.ts` | send message |
+| `apps/customer/src/useCustomerConversations.ts` | hide/restore conversation, start conversation, send message |
+| `apps/customer/src/useArtisanPublicProfile.ts` | follow/unfollow, like/unlike, add/delete comment |
+| `apps/core/src/useOrganizationWorkspace.ts` | shared organization mutation orchestration and success notices |
 
-Tests were updated to preserve the real shared runner in the affected hook test modules while mocking only the API/session dependencies. These tests were edited, not executed.
+Each migrated action preserves its existing API method, URL, request payload, and domain-specific success behavior. Existing mounted/lifecycle/generation guards are passed through `shouldUpdate`; domain state changes run in `onSuccess` after the runner confirms the action is still current.
 
-## Scope deliberately left specialized
+Organization form resets were moved behind the success callback so an invalidated operation cannot clear a newer form. Support scope, active conversation, and profile generation checks remain local to their owning feature.
 
-- Search and dashboard loaders remain query flows, not mutations.
-- Google/Facebook/Firebase login remains in the authentication-specific flow; it has nonce refresh, provider callbacks and redirect/session semantics that do not fit a generic mutation wrapper.
-- Admin mutation hooks, artisan mutation hooks and advertising campaign actions were already using `runAction`.
-- Partial-data loaders keep their explicit per-resource error policy.
-- No API route, payload, permission, business rule, UI design or dependency was changed.
+## Lifecycle reset hardening
 
-## Lifecycle correctness considerations
+- Artisan messaging reset clears the busy state after invalidating pending sends.
+- Customer conversation state reset clears the shared busy state.
+- Changing the viewed artisan profile resets busy/error/notice state so a previous profile action cannot leave the new profile visually busy.
+- Switching organizations releases the busy state when the previous workspace operation is invalidated.
 
-- A stale/unmounted/context-switched operation must not update the current screen.
-- User-entered drafts are cleared only after the matching mutation succeeds and the same lifecycle remains active.
-- Duplicate message sends remain blocked per active conversation and lifecycle.
-- Context-switch cleanup resets busy state so an invalidated operation cannot leave the new screen stuck in a loading state.
-- Existing shared runner suppresses stale-session errors and avoids logging credential or request-body data.
+## Deliberately not migrated
+
+These flows retain specialized handling because they are not ordinary mutations or have distinct semantics:
+- Customer search, dashboard loading, Admin dashboard loading, Artisan dashboard loading, Support Center reads, and public-profile reads: query loading, pagination, partial failures, and request ordering are not mutation lifecycles.
+- Google/Facebook and email/Firebase authentication: provider callbacks, multi-step verification, nonce renewal, and distinct user-facing messages remain specialized.
+- Global navigation: navigation may redirect the document and is not a normal domain mutation.
+
+This avoids forcing a mutation helper onto reads or protocol-specific authentication. Admin, Artisan and Advertising mutation hooks already using `runAction` were retained.
+
+## Test-source alignment
+
+Updated test module mocks to preserve the real shared `runAction` export while mocking only API/session boundaries. This includes Artisan messaging/communication, Customer conversations/profile/dashboard, Core organization workspace, and the relevant Customer, Artisan, Admin, Reels, Community and Advertising app-level test modules. Existing behavioral test cases were preserved; no test was executed.
 
 ## Exit decision
 
-**Stage 6 is closed at source level.** The selected duplicated mutation lifecycles now use the common runner; query, authentication and partial-loading workflows remain specialized because forcing them into the mutation helper would increase complexity and weaken their distinct error semantics.
+**Stage 6 is closed at source level.** The selected mutation paths now share one lifecycle contract, stale-context guards remain in place, and read/auth/navigation flows retain their correct specialized behavior.
 
-This is not a runtime verification claim. All automated validation remains blocked by the explicit no-test/no-check/no-CI instruction.
+## Verification status
+
+No Vitest, TypeScript, ESLint, architecture validation, build, E2E, CI or deployment was run. Runtime correctness remains unverified under the owner's explicit prohibition.
