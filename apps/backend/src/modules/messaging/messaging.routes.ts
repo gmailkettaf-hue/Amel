@@ -12,6 +12,21 @@ import type { AppEnv } from "../../types";
 
 const directConversationCreateSchema = z.object({ artisanId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
 
+type ConversationParticipants = { customer_id: string; artisan_id: string };
+
+async function findConversationParticipants(db: D1Database, conversationId: string) {
+  return db.prepare(
+    "SELECT customer_id,artisan_id FROM conversations WHERE id=? LIMIT 1",
+  ).bind(conversationId).first<ConversationParticipants>();
+}
+
+function isConversationParticipant(
+  conversation: ConversationParticipants | null,
+  userId: string,
+): conversation is ConversationParticipants {
+  return Boolean(conversation && (conversation.customer_id === userId || conversation.artisan_id === userId));
+}
+
 export function registerMessagingRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/conversations";
   const auth = accountsAuth.requireAuth();
@@ -67,10 +82,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.post(base + "/:id/hide", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
-    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
-      .bind(id).first<{ customer_id: string;
-       artisan_id: string }>();
-    if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
+    const conversation = await findConversationParticipants(c.env.DB, id);
+    if (!isConversationParticipant(conversation, userId)) {
       return c.json({ status: 404, title: "Conversation not found" }, 404);
     }
     const result = await c.env.DB.prepare(
@@ -82,10 +95,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.delete(base + "/:id/hide", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
-    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?")
-      .bind(id).first<{ customer_id: string;
-       artisan_id: string }>();
-    if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) {
+    const conversation = await findConversationParticipants(c.env.DB, id);
+    if (!isConversationParticipant(conversation, userId)) {
       return c.json({ status: 404, title: "Conversation not found" }, 404);
     }
     const result = await c.env.DB.prepare("DELETE FROM conversation_hidden WHERE conversation_id=? AND user_id=?")
@@ -96,9 +107,8 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
   app.get(base + "/:id/messages", auth, role, permission, validateInput(emptyInputSchema, "none"), async c => {
     const userId = c.get("auth").userId ?? "";
     const id = requireUlidParam(c, "id");
-    const conversation = await c.env.DB.prepare("SELECT customer_id,artisan_id FROM conversations WHERE id=?").bind(id).first<{ customer_id: string;
-       artisan_id: string }>();
-    if (!conversation || ![conversation.customer_id, conversation.artisan_id].includes(userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
+    const conversation = await findConversationParticipants(c.env.DB, id);
+    if (!isConversationParticipant(conversation, userId)) return c.json({ status: 404, title: "Conversation not found" }, 404);
     const rows = await c.env.DB.prepare("SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all();
     return c.json({ messages: rows.results.reverse() });
   });
