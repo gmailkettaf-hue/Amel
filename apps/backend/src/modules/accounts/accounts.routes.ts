@@ -73,8 +73,8 @@ function clearRefreshCookie(context: Context<AppEnv>): void {
     "HttpOnly",
     "Path=/api/v1/accounts",
     "Max-Age=0",
-    crossSite ? "SameSite=None" : "SameSite=Lax",
-    ...(crossSite ? ["Secure", "Partitioned"] : []),
+    "SameSite=Lax",
+    ...(crossSite ? ["Secure"] : []),
   ].join("; "), { append: true });
 }
 
