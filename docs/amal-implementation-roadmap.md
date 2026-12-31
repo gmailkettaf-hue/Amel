@@ -881,3 +881,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+
+### Shared mutation and external URL hardening — 2026-12-31
+
+- Added `runAction` to `shared/ui` to standardize mutation busy/error handling, suppress stale-session errors, support lifecycle guards, and invoke success callbacks only after successful requests.
+- Adopted the helper in Admin moderation, Customer favorites, and Artisan profile/service/quote mutations. Preserved API routes, methods, request payloads, notices, and post-success state changes. Artisan availability now safely exits if the profile is not loaded.
+- Applied `safeHttpUrl` to Community post media, Customer portfolio media, Reels video sources, and Advertising review destinations. The shared validator now rejects embedded URL credentials in addition to non-HTTP(S) schemes.
+- Added focused tests for the action helper and URL validator. These tests have not been executed.
+- Paused automatic CI and CodeQL push, pull-request, and scheduled triggers. Both workflows remain available for manual dispatch; neither was dispatched during this batch.
+- Changes were made directly on `main`; no alternate branch was created, merged, or deleted. No staging or production deployment, migration, secret change, or paid-service activation occurred.
+- Validation status: no tests, typecheck, lint, architecture validation, or build were run. Source changes and tests are present, but runtime correctness is not yet verified.
+- Remaining P0 security work: refresh tokens are still stored in browser localStorage. The HttpOnly-cookie migration remains open and must be completed end-to-end with same-origin Pages proxying for all seven frontends, Worker cookie issuance/rotation, and CSRF checks; a partial frontend-only change is not acceptable.
