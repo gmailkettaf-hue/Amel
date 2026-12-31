@@ -21,4 +21,21 @@ describe("Reels session recovery", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("refresh unavailable");
   });
+
+
+  it("clears a feed error when the viewer signs out", async () => {
+    vi.mocked(restoreSession).mockResolvedValue({
+      accessToken: "test-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user: { id: "artisan-1", phone: "0550000000", displayName: "حرفي", roles: ["artisan"] },
+    });
+    vi.mocked(api).mockRejectedValue(new Error("feed unavailable"));
+    render(<App />);
+    expect((await screen.findByRole("alert")).textContent).toContain("feed unavailable");
+    screen.getByRole("button", { name: "تسجيل الخروج" }).click();
+    expect(await screen.findByRole("button", { name: "دخول الحساب" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
 });
