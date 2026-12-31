@@ -20,13 +20,57 @@ export interface VerifiedIdentity {
   displayName: string;
 }
 type GoogleJwk = JsonWebKey & { kid?: string; use?: string };
+type GoogleClaims = {
+  aud?: string | string[];
+  azp?: string;
+  iss?: string;
+  sub?: string;
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+  exp?: number;
+  iat?: number;
+  nonce?: string;
+};
+type FacebookDebugData = { app_id?: string; user_id?: string; is_valid?: boolean; expires_at?: number };
+type FacebookProfile = { id?: string; name?: string; email?: string };
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isGoogleJwk(value: unknown): value is GoogleJwk {
   return isRecord(value) && typeof value.kty === "string" &&
     (value.kid === undefined || typeof value.kid === "string") &&
-    (value.use === undefined || typeof value.use === "string");
+    (value.use === undefined || typeof value.use === "string") &&
+    (value.kty !== "RSA" || (typeof value.n === "string" && value.n.length > 0 && typeof value.e === "string" && value.e.length > 0));
+}
+
+function isGoogleClaims(value: Record<string, unknown>): value is GoogleClaims {
+  return (value.aud === undefined || typeof value.aud === "string" ||
+      (Array.isArray(value.aud) && value.aud.every(item => typeof item === "string"))) &&
+    (value.azp === undefined || typeof value.azp === "string") &&
+    (value.iss === undefined || typeof value.iss === "string") &&
+    (value.sub === undefined || typeof value.sub === "string") &&
+    (value.email === undefined || typeof value.email === "string") &&
+    (value.email_verified === undefined || typeof value.email_verified === "boolean") &&
+    (value.name === undefined || typeof value.name === "string") &&
+    (value.exp === undefined || typeof value.exp === "number") &&
+    (value.iat === undefined || typeof value.iat === "number") &&
+    (value.nonce === undefined || typeof value.nonce === "string");
+}
+
+function isFacebookDebugData(value: unknown): value is FacebookDebugData {
+  return isRecord(value) &&
+    (value.app_id === undefined || typeof value.app_id === "string") &&
+    (value.user_id === undefined || typeof value.user_id === "string") &&
+    (value.is_valid === undefined || typeof value.is_valid === "boolean") &&
+    (value.expires_at === undefined || typeof value.expires_at === "number");
+}
+
+function isFacebookProfile(value: unknown): value is FacebookProfile {
+  return isRecord(value) &&
+    (value.id === undefined || typeof value.id === "string") &&
+    (value.name === undefined || typeof value.name === "string") &&
+    (value.email === undefined || typeof value.email === "string");
 }
 let googleJwksCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
 
@@ -58,29 +102,17 @@ export async function verifyGoogleCredential(token: string, expectedNonce: strin
     throw new UnauthorizedError("Invalid Google credential");
   }
   let header: { alg?: string; kid?: string };
-  let claims: {
-    aud?: string | string[]; azp?: string; iss?: string; sub?: string; email?: string;
-    email_verified?: boolean; name?: string; exp?: number; iat?: number; nonce?: string;
-  };
+  let claims: GoogleClaims;
   try {
     const parsedHeader: unknown = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
     const parsedClaims: unknown = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
     if (!isRecord(parsedHeader) || !isRecord(parsedClaims) ||
         typeof parsedHeader.alg !== "string" || typeof parsedHeader.kid !== "string" ||
-        (parsedClaims.aud !== undefined && typeof parsedClaims.aud !== "string" &&
-          (!Array.isArray(parsedClaims.aud) || !parsedClaims.aud.every(value => typeof value === "string"))) ||
-        (parsedClaims.azp !== undefined && typeof parsedClaims.azp !== "string") ||
-        (parsedClaims.iss !== undefined && typeof parsedClaims.iss !== "string") ||
-        (parsedClaims.sub !== undefined && typeof parsedClaims.sub !== "string") ||
-        (parsedClaims.email !== undefined && typeof parsedClaims.email !== "string") ||
-        (parsedClaims.email_verified !== undefined && typeof parsedClaims.email_verified !== "boolean") ||
-        (parsedClaims.exp !== undefined && typeof parsedClaims.exp !== "number") ||
-        (parsedClaims.iat !== undefined && typeof parsedClaims.iat !== "number") ||
-        (parsedClaims.nonce !== undefined && typeof parsedClaims.nonce !== "string")) {
+        !isGoogleClaims(parsedClaims)) {
       throw new Error("Invalid Google token shape");
     }
     header = { alg: parsedHeader.alg, kid: parsedHeader.kid };
-    claims = parsedClaims as typeof claims;
+    claims = parsedClaims;
   } catch {
     throw new UnauthorizedError("Malformed Google credential");
   }
@@ -91,7 +123,7 @@ export async function verifyGoogleCredential(token: string, expectedNonce: strin
   const signedBytes = new TextEncoder().encode(parts[0] + "." + parts[1]);
   const signedBuffer = new ArrayBuffer(signedBytes.byteLength);
   new Uint8Array(signedBuffer).set(signedBytes);
-  const jwk = (await getGoogleJwks()).find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+  const jwk = (await getGoogleJwks()).find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig" && Boolean(key.n && key.e));
   if (!jwk) {
     googleJwksCache = null;
     const refreshed = await getGoogleJwks();
@@ -137,16 +169,10 @@ export async function verifyFacebookCredential(token: string, env: Env): Promise
   const debugResponse = await fetch(debugUrl);
   if (!debugResponse.ok) throw new UnauthorizedError("Invalid Facebook credential");
   const debugPayload: unknown = await debugResponse.json();
-  if (!isRecord(debugPayload) || !isRecord(debugPayload.data)) {
+  if (!isRecord(debugPayload) || !isFacebookDebugData(debugPayload.data)) {
     throw new UnauthorizedError("Facebook credential response is invalid");
   }
   const data = debugPayload.data;
-  if ((data.app_id !== undefined && typeof data.app_id !== "string") ||
-      (data.user_id !== undefined && typeof data.user_id !== "string") ||
-      (data.is_valid !== undefined && typeof data.is_valid !== "boolean") ||
-      (data.expires_at !== undefined && typeof data.expires_at !== "number")) {
-    throw new UnauthorizedError("Facebook credential response is invalid");
-  }
   if (!data?.is_valid || data.app_id !== env.FACEBOOK_APP_ID || !data.user_id ||
       (data.expires_at !== undefined && data.expires_at > 0 && data.expires_at * 1000 <= Date.now())) {
     throw new UnauthorizedError("Facebook credential failed verification");
@@ -158,13 +184,10 @@ export async function verifyFacebookCredential(token: string, env: Env): Promise
   const meResponse = await fetch(meUrl);
   if (!meResponse.ok) throw new UnauthorizedError("Unable to verify Facebook profile");
   const profilePayload: unknown = await meResponse.json();
-  if (!isRecord(profilePayload) ||
-      (profilePayload.id !== undefined && typeof profilePayload.id !== "string") ||
-      (profilePayload.name !== undefined && typeof profilePayload.name !== "string") ||
-      (profilePayload.email !== undefined && typeof profilePayload.email !== "string")) {
+  if (!isFacebookProfile(profilePayload)) {
     throw new UnauthorizedError("Facebook profile response is invalid");
   }
-  const profile = profilePayload as { id?: string; name?: string; email?: string };
+  const profile = profilePayload;
   if (!profile.id || profile.id !== data.user_id) throw new UnauthorizedError("Facebook identity mismatch");
   return {
     provider: "facebook",
