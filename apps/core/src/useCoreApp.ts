@@ -4,7 +4,7 @@ import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
 import { useCoreSponsoredInventory } from "./useCoreSponsoredInventory";
 
-/** Owns Core authentication, routing, session restoration and sponsored inventory. */
+/** Coordinates Core authentication, session restoration, and workspace routing. */
 export function useCoreApp() {
   const sponsoredInventory = useCoreSponsoredInventory();
   const [session, setSession] = useState<AmalSession | null>(null);
