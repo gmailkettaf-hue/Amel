@@ -134,4 +134,35 @@ describe("useCustomerNotifications", () => {
     await act(async () => result.current.loadNotifications());
     expect(onError).not.toHaveBeenCalled();
   });
+  it("allows a fresh notification read after sign-out while the previous read is pending", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => {
+      resolvers.push(() => resolve({}));
+    }) as never);
+    const { result } = renderHook(() => useCustomerNotifications(vi.fn()));
+    await act(async () => {
+      result.current.setNotifications([{ id: "same-id", type: "message", title: "رسالة", body: "نص", read_at: null, created_at: 1 }]);
+    });
+    let oldRead!: Promise<void>;
+    act(() => { oldRead = result.current.markNotificationRead("same-id"); });
+    act(() => { result.current.clearNotifications(); });
+    let newRead!: Promise<void>;
+    act(() => { newRead = result.current.markNotificationRead("same-id"); });
+    expect(api).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0](); await oldRead; });
+    await act(async () => { resolvers[1](); await newRead; });
+  });
+
+  it("does not surface a read failure after notification state is cleared", async () => {
+    let rejectRead!: (error: Error) => void;
+    vi.mocked(api).mockImplementation(() => new Promise((_resolve, reject) => { rejectRead = reject; }) as never);
+    const onError = vi.fn();
+    const { result } = renderHook(() => useCustomerNotifications(onError));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.markNotificationRead("n1"); });
+    act(() => { result.current.clearNotifications(); });
+    await act(async () => { rejectRead(new Error("late failure")); await pending; });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
 });
