@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, clearSession, parseAmalSession, setSession, type AmalSession } from "./index";
+import { api, clearSession, parseAmalSession, safeMediaUrl, setSession, type AmalSession } from "./index";
 
 const oldSession: AmalSession = {
   accessToken: "old-access-token",
@@ -172,5 +172,24 @@ describe("runtime session validation", () => {
     expect(() => parseAmalSession({ ...oldSession, user: { ...oldSession.user, roles: [] } })).toThrow("استجابة جلسة الدخول غير صالحة");
     expect(() => parseAmalSession({ ...oldSession, user: { ...oldSession.user, roles: ["customer", 7] } }))
       .toThrow("استجابة جلسة الدخول غير صالحة");
+  });
+});
+
+describe("safe media URL validation", () => {
+  it("allows absolute HTTP(S) URLs and application-relative media paths", () => {
+    expect(safeMediaUrl("https://cdn.example/video.mp4")).toBe("https://cdn.example/video.mp4");
+    expect(safeMediaUrl("/artisans/portfolio/item.jpg")).toBe("/artisans/portfolio/item.jpg");
+    expect(safeMediaUrl("/api/v1/reels/media/asset-1")).toBe("/api/v1/reels/media/asset-1");
+  });
+
+  it("rejects unsafe schemes, protocol-relative URLs, traversal, and malformed paths", () => {
+    expect(safeMediaUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeMediaUrl("data:text/html,evil")).toBeUndefined();
+    expect(safeMediaUrl("//evil.example/image.jpg")).toBeUndefined();
+    expect(safeMediaUrl("/artisans/../private/file.jpg")).toBeUndefined();
+    expect(safeMediaUrl("/artisans/%2e%2e/private/file.jpg")).toBeUndefined();
+    expect(safeMediaUrl("/artisans/%ZZ/file.jpg")).toBeUndefined();
+    expect(safeMediaUrl("/artisans\\\\private\\\\file.jpg")).toBeUndefined();
+    expect(safeMediaUrl(null)).toBeUndefined();
   });
 });
