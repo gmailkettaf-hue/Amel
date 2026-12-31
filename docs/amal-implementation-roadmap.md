@@ -1375,3 +1375,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Community notifications: أضيف حارس mount وإبطال تحميل الإشعارات وعمليات القراءة وقراءة الكل؛ أضيف اختبار لمنع بدء الطلبات بعد الإزالة.
 - Community moderation: أضيف حارس mount لقراءة البلاغات ومعالجتها، مع منع تنفيذ تحديث البلاغ بعد انتهاء إجراء إخفاء المنشور إذا أزيل المكوّن؛ أضيف اختبار لهذا التسلسل.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التنفيذ **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+### حماية المحادثات وأدوات الإدارة من تحديثات ما بعد الإزالة — 2026-12-31
+
+- Customer conversations: أضيف حارس mount لطلبات المحادثات المخفية والعادية والرسائل، مع إبطال دورة حياة عمليات الإخفاء والاستعادة وبدء المحادثة والإرسال؛ لا تعيد عملية إرسال متأخرة تحميل محادثات الجلسة بعد تسجيل الخروج. أضيفت اختبارات الإزالة وتسجيل الخروج أثناء الإرسال.
+- Admin catalog, advertising, artisan management, content moderation, and accounts: أضيفت حواجز mount لتحميل بيانات الإدارة وإجراءات الإنشاء والتعديل والمراجعة والحذف، مع منع تحديث مؤشرات busy ورسائل الخطأ بعد إزالة لوحة الإدارة.
+- Admin notifications: أضيف إبطال قراءة الإشعارات عند unmount.
+- أضيف اختبار يمنع بدء كل مجموعة من إجراءات الإدارة بعد إزالة hook.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التغييرات **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
