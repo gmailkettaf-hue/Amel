@@ -1896,3 +1896,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - E2E still failed because the local backend had no `JWT_SECRET`, so the public advertising inventory endpoint returned 503 (`Advertising tracking is not configured`). This prevented app shells from completing their expected initial state and caused cascading UI assertions. The local backend also needs a deterministic `AUTH_PEPPER` for auth-related test paths.
 - Added isolated test-only Wrangler `--var` values for `JWT_SECRET` and `AUTH_PEPPER` to the Playwright backend process. They are not written to Wrangler production/staging config or deployed environments.
 - E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
+
+
+### CI 2718 E2E unauthenticated-workspace routing correction — 2026-12-31
+
+- CI 2718 confirmed the local backend now has test-only JWT/AUTH secrets and no longer returns 503 for advertising inventory. However, E2E still failed because `restoreSession()` automatically navigated every unauthenticated non-Core workspace to Core on page load. That contradicted the app shells and E2E contract, which keep each independent workspace visible and direct the user to Core only through its explicit sign-in link.
+- Removed the automatic `redirectToCoreAuth()` side effect from the no-gateway-session branch. It now clears any stale local session and returns `null`; the explicit sign-in links continue to target Core. This preserves independent app entry points and avoids an unsolicited cross-origin redirect.
+- E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
