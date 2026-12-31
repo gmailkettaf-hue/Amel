@@ -66,6 +66,19 @@ describe("useCustomerConversations", () => {
     expect(state.result.current.activeConversation).toBe("");
   });
 
+  it("clears the active message draft when its conversation is hidden", async () => {
+    vi.mocked(api).mockResolvedValue({ conversations: [] } as never);
+    const state = setup();
+    await act(async () => {
+      state.result.current.setActiveConversation("c1");
+      state.result.current.setMessageBody("مسودة خاصة");
+    });
+    await act(async () => state.result.current.hideConversation("c1"));
+    expect(state.result.current.activeConversation).toBe("");
+    expect(state.result.current.messageBody).toBe("");
+    expect(state.result.current.messages).toEqual([]);
+  });
+
   it("clears hidden threads and invalidates active conversation state", async () => {
     const state = setup();
     await act(async () => {

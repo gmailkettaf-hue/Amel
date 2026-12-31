@@ -52,8 +52,10 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
       if (activeConversationRef.current === id) {
         conversationRequestRef.current += 1;
         activeConversationRef.current = "";
+        messageDraftVersionRef.current += 1;
         setActiveConversation("");
         setMessages([]);
+        setMessageBody("");
       }
       await loadConversations();
     } catch (error) {
