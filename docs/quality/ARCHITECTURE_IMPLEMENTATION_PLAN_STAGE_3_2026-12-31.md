@@ -57,7 +57,7 @@ Browser apps
                    └── Community-owned domain and persistence
 ```
 
-This is a logical dependency map, not a deployment topology. Exact runtime origins remain a separate decision gate.
+This is a logical dependency map, not a deployment topology. Browser-visible API traffic uses the verified same-origin Pages proxy; the environment-matched Worker origin remains server-side.
 
 ## 4. Work packages and source targets
 
@@ -91,7 +91,7 @@ This is a logical dependency map, not a deployment topology. Exact runtime origi
 - `apps/backend/src/modules/accounts/module.md`
 
 **Order:**
-1. Resolve C-01/C-02/C-03 using the owner-directed criteria and record the decision in Constitution/ADR.
+1. Resolved C-01/C-02/C-03 using the owner-directed criteria and recorded the decision in Constitution/ADR.
 2. Confirm the same-origin Pages API proxy topology per app/environment before selecting SameSite.
 3. Enforce Origin on every refresh/logout request and preserve the exact environment allowlist.
 4. Centralize cookie issuance/clearing and session response behavior.
