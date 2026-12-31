@@ -23,6 +23,22 @@ describe("Advertising session recovery", () => {
   });
 
 
+  it("ignores session restoration after the workspace unmounts", async () => {
+    let resolveSession!: (value: Awaited<ReturnType<typeof restoreSession>>) => void;
+    vi.mocked(restoreSession).mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    const { unmount } = render(<App />);
+    unmount();
+    resolveSession({
+      accessToken: "test-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user: { id: "artisan-1", phone: "0550000000", displayName: "حرفي", roles: ["artisan"] },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it("clears the previous workspace error when signing out", async () => {
     vi.mocked(restoreSession).mockResolvedValue({
       accessToken: "test-token",
