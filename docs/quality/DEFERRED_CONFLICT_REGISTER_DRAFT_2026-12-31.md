@@ -9,7 +9,7 @@ This file is a discussion register, not an approval, architecture decision, or a
 ## C-01 — Refresh-token transport: RESOLVED
 
 - **Decision:** HttpOnly first-party Cookie is the browser contract; Access Token remains in memory. Refresh Token is never exposed in JSON or stored in browser storage.
-- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Authority:** Constitution v6.20 §5.2 (introduced in v6.19) and ADR-018.
 - **Implementation:** cookie-only schema and route contract committed on `main`; JSON body fallback removed.
 - **Reason:** one transport is smaller and easier to maintain, avoids persistent JavaScript-readable secrets, and matches the existing session implementation.
 - **Status:** resolved at source/document level; no runtime checks were run.
@@ -18,7 +18,7 @@ This file is a discussion register, not an approval, architecture decision, or a
 
 - **Source evidence:** all seven Pages apps have `functions/api/[[path]].ts` same-origin proxies forwarding `/api/*` to the appropriate staging or production Worker. The proxy preserves request headers and forwards the Worker response headers, including Set-Cookie.
 - **Decision:** retain `SameSite=Lax; Secure` in staging/production and host-only cookie scope. Browser requests remain same-origin to Pages; the Pages Function performs the Worker hop server-side.
-- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Authority:** Constitution v6.20 §5.2 (introduced in v6.19) and ADR-018.
 - **Status:** resolved at source/configuration level; no Pages deployment or browser verification was performed.
 
 ## C-03 — Legacy refresh-token body fallback: RESOLVED
@@ -26,7 +26,7 @@ This file is a discussion register, not an approval, architecture decision, or a
 - **Decision:** remove JSON body fallback from refresh/logout. The repository contains web/PWA clients only; source search found no production caller supplying a body token. The only body-based callers were route tests, now rewritten to use cookies.
 - **Implementation:** shared schemas reject the legacy `refreshToken` field; routes require an allowed Origin and read the HttpOnly cookie only.
 - **Future native clients:** require a separate ADR and explicit contract; do not restore a dual-mode endpoint by default.
-- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Authority:** Constitution v6.20 §5.2 (introduced in v6.19) and ADR-018.
 - **Status:** source changes committed; tests were updated but not run.
 
 ## C-04 — Reels advertising integration versus Advertising delivery policy
@@ -84,7 +84,7 @@ This file is a discussion register, not an approval, architecture decision, or a
 
 ## Discussion order after the ten stages
 
-C-01, C-02 and C-03 were resolved by Constitution v6.19 and ADR-018; they are not pending discussion.
+C-01, C-02 and C-03 were resolved by Constitution v6.20 §5.2 (introduced in v6.19) and ADR-018; they are not pending discussion.
 
 1. C-04 (Reels advertising contract).
 2. C-05 and C-06 (application/backend boundaries).
