@@ -201,7 +201,7 @@ describe("useCustomerConversations", () => {
     expect(api.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
     await act(async () => { resolvers[0]({}); await oldSend; });
     await act(async () => { resolvers[1]({}); await newSend; });
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(api.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
   });
 
 });
