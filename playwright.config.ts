@@ -41,7 +41,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "VITE_FIREBASE_API_KEY=amal-e2e-firebase-key VITE_CUSTOMER_APP_URL=https://amal-customer.pages.dev VITE_ARTISAN_APP_URL=https://amal-artisan.pages.dev VITE_REELS_APP_URL=http://127.0.0.1:4177 VITE_COMMUNITY_APP_URL=https://amal-community.pages.dev VITE_ADVERTISING_APP_URL=https://amal-advertising.pages.dev VITE_ADMIN_APP_URL=https://amal-admin.pages.dev VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
+      command: "VITE_FIREBASE_API_KEY=amal-e2e-firebase-key VITE_CUSTOMER_APP_URL=https://amal-customer.pages.dev VITE_ARTISAN_APP_URL=https://amal-artisan.pages.dev VITE_REELS_APP_URL=https://amal-reels.pages.dev VITE_COMMUNITY_APP_URL=https://amal-community.pages.dev VITE_ADVERTISING_APP_URL=https://amal-advertising.pages.dev VITE_ADMIN_APP_URL=https://amal-admin.pages.dev VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
       url: "http://127.0.0.1:4176",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
