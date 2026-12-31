@@ -7,7 +7,7 @@ import { emptyInputSchema, serviceStatusSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
-import { findIdempotencyReplay, idempotencyInsertIfChanged, readIdempotencyKey } from "../../idempotency";
+import { assertIdempotencyReplayStatus, findIdempotencyReplay, idempotencyInsertIfChanged, readIdempotencyKey } from "../../idempotency";
 import { prepareAuditEvent } from "../../audit";
 
 export function registerServiceRoutes(app: Hono<AppEnv>) {
@@ -26,7 +26,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
     const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
     const statusInput = c.get("validatedInput") as { status: string };
     const replay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput });
-    if (replay) return c.body(null, replay.statusCode as 204);
+    if (replay) { assertIdempotencyReplayStatus(replay, 204); return c.body(null, 204); }
     const service = await c.env.DB.prepare("SELECT id,customer_id,artisan_id,status FROM service_orders WHERE id=? AND (customer_id=? OR artisan_id=?)").bind(id, userId, userId).first<{ id: string; customer_id: string; artisan_id: string; status: string }>();
     if (!service) return c.json({ status: 404, title: "Service not found" }, 404);
     const status = statusInput.status;
@@ -55,7 +55,7 @@ export function registerServiceRoutes(app: Hono<AppEnv>) {
       ]);
     } catch (error) {
       const concurrentReplay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "services.status:" + id, payload: statusInput });
-      if (concurrentReplay) return c.body(null, concurrentReplay.statusCode as 204);
+      if (concurrentReplay) { assertIdempotencyReplayStatus(concurrentReplay, 204); return c.body(null, 204); }
       throw error;
     }
     if (results[0]?.meta.changes !== 1) throw new ConflictError("Service was updated concurrently; reload before trying again");
