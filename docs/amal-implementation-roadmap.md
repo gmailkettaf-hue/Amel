@@ -1929,3 +1929,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - These workflow changes are pending CI verification. No production deployment or production D1 migration was performed. Commercial marketplace and enterprise release gates remain blocked; technical deployment does not change their approval records.
 
 - Follow-up: corrected the Vitest config formatting in the immediately following main commit; the final config contains a normal comment and `fileParallelism: false`. CI must validate the corrected head, not the intermediate commit.
+
+
+### CI 2729 final verification — 2026-12-31
+
+- The corrected main head `475b42a27b50e15f0b7c1f72f031f4f0dd8daacd` passed CI run [2729](https://github.com/gmailkettaf-hue/Amel/actions/runs/52984764241) in full: install, security audit, TypeScript, ESLint, D1 backup/shell validation, commercial gate self-test, durable context, architecture, migrations/rollback, all unit/integration suites, Playwright E2E, all workspace builds, gzip JavaScript budgets, and seven PWA manifest/safe-worker checks.
+- Backend Vitest files now run serially because they share one Miniflare D1 database and each suite performs database cleanup. This removes cross-file cleanup races that caused the social-auth rate-limit test to intermittently return 401 instead of 429. The serial configuration and the complete suite passed in CI 2729.
+- The production technical-deploy workflow changes are included in this verified main head. They require exact-commit CI and CodeQL success, a successful exact-commit production restore drill, explicit technical-only acknowledgement, production credentials, and the GitHub `production` Environment approval.
+- **Production is not deployed.** CodeQL and the production restore drill are manual `workflow_dispatch` workflows and cannot be started through the available GitHub actions here. The user must run them on this exact `main` commit, then dispatch the technical production deployment with the restore-drill run ID. Marketplace and enterprise commercial launch gates remain blocked.
