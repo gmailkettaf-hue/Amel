@@ -102,7 +102,8 @@ export function useReelsLibrary(
     if (pendingUploadActionsRef.current.has(actionVersion)) return;
     pendingUploadActionsRef.current.add(actionVersion);
     setUploadBusy(true);
-    setUploadStatus("جارٍ تجهيز مساحة الرفع…");
+    setUploadProgress(0);
+    setUploadStatus("جارٍ رفع الفيديو: 0٪");
     setError("");
     let uploadedAssetId: string | null = null;
     try {
@@ -131,7 +132,7 @@ export function useReelsLibrary(
         try { await api("/api/v1/reels/uploads/" + created.mediaAssetId + "/poster", { method: "PUT", body: poster, headers: { "Content-Type": "image/jpeg" } }); }
         catch (posterError) { console.warn("AMAL Reel poster upload skipped:", posterError instanceof Error ? posterError.name : "UnknownError"); }
       }
-      await api("/api/v1/reels/drafts", {
+      const publication = await api<{ id: string; state: "draft" | "published" }>("/api/v1/reels/drafts", {
         method: "POST",
         body: JSON.stringify({ mediaAssetId: created.mediaAssetId, caption: uploadCaption.trim() || null }),
       });
