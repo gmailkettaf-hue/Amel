@@ -10,12 +10,13 @@ export function useReelsLibrary(
 ) {
   const libraryRequestRef = useRef(0);
   const mountedRef = useRef(false);
-  const uploadActionPendingRef = useRef(false);
+  const pendingUploadActionsRef = useRef(new Set<number>());
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       libraryRequestRef.current += 1;
+      pendingUploadActionsRef.current.clear();
     };
   }, []);
   const [library, setLibrary] = useState<LibraryReel[]>([]);
@@ -44,9 +45,10 @@ export function useReelsLibrary(
   }
 
   async function submitReel(id: string) {
-    if (!mountedRef.current || uploadActionPendingRef.current) return;
-    uploadActionPendingRef.current = true;
+    if (!mountedRef.current) return;
     const actionVersion = sessionActionRef.current;
+    if (pendingUploadActionsRef.current.has(actionVersion)) return;
+    pendingUploadActionsRef.current.add(actionVersion);
     setUploadBusy(true);
     setError("");
     setUploadStatus("جارٍ إرسال المقطع إلى المراجعة…");
@@ -70,10 +72,11 @@ export function useReelsLibrary(
     event.preventDefault();
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
-    if (!selectedVideo || uploadActionPendingRef.current) return;
+    if (!selectedVideo) return;
     if (selectedVideo.size > 50 * 1024 * 1024) { setError("حجم الفيديو يجب ألا يتجاوز 50 ميغابايت."); return; }
-    uploadActionPendingRef.current = true;
     const actionVersion = sessionActionRef.current;
+    if (pendingUploadActionsRef.current.has(actionVersion)) return;
+    pendingUploadActionsRef.current.add(actionVersion);
     setUploadBusy(true);
     setUploadStatus("جارٍ تجهيز مساحة الرفع…");
     setError("");
