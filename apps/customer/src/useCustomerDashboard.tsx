@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
+import { useCustomerDashboardLifecycle } from "./useCustomerDashboardLifecycle";
 import { useCustomerBootstrap } from "./useCustomerBootstrap";
 import { createCustomerSignOut } from "./customerSignOut";
 import { useCustomerConversations } from "./useCustomerConversations";
@@ -14,16 +15,7 @@ import type { Category, RequestRow, Review, Service, View } from "./types";
 
 /** Coordinates customer features and exposes the dashboard's stable state/action API. */
 export function useCustomerDashboard() {
-  const requestsLoadRef = useRef(0);
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      requestsLoadRef.current += 1;
-    };
-  }, []);
+  const { requestsLoadRef, mountedRef } = useCustomerDashboardLifecycle();
   const [session, setSession] = useState<AmalSession | null>(null);
   const [view, setView] = useState<View>("home");
   const [categories, setCategories] = useState<Category[]>([]);
