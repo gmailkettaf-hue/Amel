@@ -1044,3 +1044,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added a regression test that signs a token containing a non-string role and verifies that token validation rejects it.
 - This is a focused code-safety improvement; it does not change token format or authorization policy.
 - The code and test were committed to `main` in `c05cfe9` and `73ba541`. Tests, typecheck, lint, and CI were not run; status: **IMPLEMENTED-NOT-VERIFIED**.
+
+### Current-main dependency security remediation — 2026-12-31
+
+- Reapplied the previously reviewed `ws@8.23.4` pnpm override and lockfile resolution on a fresh branch based on the current `main`, rather than relying on the stale PR #228 branch.
+- The earlier PR #228 run recorded successful frozen installation and high-severity audit on its original branch. This fresh-main transplant has not yet been installed or audited; current-main validation remains required.
+- No application runtime code, Worker configuration, deployment, or database resource was changed.
