@@ -107,6 +107,28 @@ describe("useCustomerConversations", () => {
     expect(state.result.current.messages).toEqual([]);
   });
 
+  it("does not reload conversations after sign-out while a send is pending", async () => {
+    let resolveSend!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation((path, init) => {
+      if (String(path).includes("/messages") && init?.method === "POST") {
+        return new Promise(resolve => { resolveSend = resolve; }) as never;
+      }
+      return Promise.resolve({}) as never;
+    });
+    const state = setup();
+    await act(async () => {
+      state.result.current.setActiveConversation("c1");
+      state.result.current.setMessageBody("hello");
+    });
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    act(() => { state.result.current.clearConversationState(); });
+    await act(async () => { resolveSend({}); await pending; });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(state.result.current.conversations).toEqual([]);
+    expect(state.result.current.activeConversation).toBe("");
+  });
+
   it("clears hidden threads and invalidates active conversation state", async () => {
     const state = setup();
     await act(async () => {
