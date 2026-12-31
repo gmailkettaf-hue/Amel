@@ -17,6 +17,7 @@ export function useCommunityDashboard() {
   const [cursor, setCursor] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
   const feedRequestVersion = useRef(0);
+  const mountedRef = useRef(false);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("محتوى غير مناسب");
   const [filter, setFilter] = useState("all");
@@ -27,6 +28,7 @@ export function useCommunityDashboard() {
   }, []);
 
   const load = useCallback(async (current: AmalSession, reset = true) => {
+    if (!mountedRef.current) return;
     const requestVersion = ++feedRequestVersion.current;
     if (reset) {
       cursorRef.current = null;
@@ -43,12 +45,12 @@ export function useCommunityDashboard() {
         "/api/v1/community/feed?" + query,
         current.accessToken,
       );
-      if (requestVersion !== feedRequestVersion.current) return;
+      if (!mountedRef.current || requestVersion !== feedRequestVersion.current) return;
       setPosts(old => reset ? result.items : [...old, ...result.items]);
       cursorRef.current = result.nextCursor;
       setCursor(result.nextCursor);
     } catch (cause) {
-      if (requestVersion !== feedRequestVersion.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || requestVersion !== feedRequestVersion.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المنشورات");
     }
   }, [filter]);
@@ -65,6 +67,7 @@ export function useCommunityDashboard() {
 
   useEffect(() => {
     let live = true;
+    mountedRef.current = true;
     restoreSession().then(current => {
       if (!live) return;
       if (!current) {
@@ -83,7 +86,11 @@ export function useCommunityDashboard() {
     }).finally(() => {
       if (live) setLoading(false);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      mountedRef.current = false;
+      feedRequestVersion.current += 1;
+    };
   }, [signIn]);
 
   useEffect(() => {
