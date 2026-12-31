@@ -74,7 +74,7 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
         run: pnpm --filter @amal/core build
       - name: Deploy Core entry
-        run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch main
+        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/core --project-name amal-core --branch main
       - name: Verify both Pages applications
         run: |
           set -Eeuo pipefail
