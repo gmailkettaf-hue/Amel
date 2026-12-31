@@ -39,7 +39,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
     setError("");
     try {
       await api(`/api/v1/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(status === "suspended" ? "تم تعليق الحساب." : "تمت إعادة تفعيل الحساب.");
       await reload();
     } catch (error) {
@@ -57,7 +57,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
     setError("");
     try {
       await api(`/api/v1/admin/users/${id}/roles`, { method: "PATCH", body: JSON.stringify({ roles }) });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("تم تحديث أدوار الحساب.");
       await reload();
     } catch (error) {
@@ -75,7 +75,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
     setError("");
     try {
       await api(`/api/v1/admin/outbox/dead-letters/${id}/replay`, { method: "POST" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("أُعيد الحدث إلى قائمة المعالجة.");
       await reload();
     } catch (error) {
