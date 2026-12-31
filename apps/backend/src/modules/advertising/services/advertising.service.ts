@@ -69,8 +69,6 @@ export class AdvertisingService {
         createdAt: now,
         onlyIfPreviousChanged: true,
       }),
-      this.db.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'advertising.campaign.reviewed','advertising_campaign',?,?,? WHERE changes()=1")
-        .bind(ulid(), adminId, campaignId, note, now),
     ]);
     return results[0]?.meta.changes === 1;
   }

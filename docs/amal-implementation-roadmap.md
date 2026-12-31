@@ -2052,3 +2052,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - [x] تحديث نقاط دخول الواجهتين لاستيراد ملفات CSS الجديدة بترتيب يحافظ على أولوية طبقة الهوية.
 - [ ] التحقق من typecheck وlint والاختبارات والبناء عبر CI بعد الدمج على main.
 - ملاحظة: هذه دفعة تنظيم وصيانة، ولا تُعد إثباتاً لاكتمال تدفقات الحسابات أو Reels أو Advertising أو Admin أو AMAL PAY والتوظيف. لا تغيير في Production ولا في حماية الفروع.
+
+- [x] إصلاح مخالفة ملكية الجداول: إزالة كتابة سجل `admin_actions_log` المكرر من Advertising؛ يبقى `audit_events` هو سجل التدقيق المشترك الموثوق، وتبقى ملكية جدول إجراءات Admin داخل Admin.
