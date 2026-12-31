@@ -50,7 +50,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
     status: "resolved" | "dismissed",
     postId?: string,
   ) => {
-    if (!mountedRef.current || !session || pendingReportsRef.current.has(id)) return;
+    if (!mountedRef.current || !session) return;
     const sessionToken = session.accessToken;
     const sessionVersion = sessionVersionRef.current;
     const pendingKey = `${sessionVersion}:${id}`;
