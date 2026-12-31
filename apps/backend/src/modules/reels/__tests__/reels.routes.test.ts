@@ -192,10 +192,11 @@ describe("Reels HTTP routes", () => {
   });
 
   it("checks upload quota before transfer and exempts administrators from the one-Reel account cap", async () => {
-    const artisanQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", artisanToken);
+    const quotaEnv: Env = { ...workerEnv, MEDIA_BUCKET: {} as R2Bucket };
+    const artisanQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", artisanToken, quotaEnv);
     expect(artisanQuota.status).toBe(200);
     expect(await artisanQuota.json()).toMatchObject({ allowed: false, reason: "account_reel_limit", isAdmin: false });
-    const adminQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", adminToken);
+    const adminQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", adminToken, quotaEnv);
     expect(adminQuota.status).toBe(200);
     expect(await adminQuota.json()).toMatchObject({ allowed: true, reason: null, isAdmin: true });
   });
