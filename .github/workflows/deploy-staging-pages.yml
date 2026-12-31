@@ -113,18 +113,6 @@ jobs:
           pnpm --filter @amal/admin build
           pnpm --filter @amal/community build
 
-      - name: Point non-Core app redirects to the staging Core
-        run: |
-          set -Eeuo pipefail
-          for app in customer artisan reels advertising admin community; do
-            redirects="apps/$app/dist/_redirects"
-            test -s "$redirects"
-            grep -F -q "https://amal-core.pages.dev/$app/:splat" "$redirects"
-            sed -i 's#https://amal-core.pages.dev/#https://staging.amal-core.pages.dev/#g' "$redirects"
-            grep -F -q "https://staging.amal-core.pages.dev/$app/:splat" "$redirects"
-            echo "Configured $app redirect for staging Core /$app/"
-          done
-
       - name: Verify Firebase configuration is embedded in Core only
         run: |
           set -Eeuo pipefail
@@ -136,14 +124,13 @@ jobs:
             fi
           done
 
-      - name: Verify unified internal routes and staging Core destinations
+      - name: Verify independent app destinations and Core backlinks
         run: |
           set -Eeuo pipefail
-          for route in "/customer/" "/artisan/" "/reels/" "/community/" "/advertising/" "/admin/"; do
-            grep -R -F -q "$route" apps/core/dist/assets
-          done
           for app in customer artisan reels advertising admin community; do
+            grep -R -F -q "staging.amal-$app.pages.dev" apps/core/dist/assets
             grep -R -q "staging.amal-core.pages.dev" "apps/$app/dist/assets"
+            grep -F -q "/* /index.html 200" "apps/$app/dist/_redirects"
           done
 
       - name: Verify same-origin API proxy in all seven applications
@@ -178,23 +165,17 @@ jobs:
             echo "Verified $url"
           done
 
-      - name: Verify all six app redirects into their Core sections
+      - name: Verify independent app origins do not redirect into Core
         run: |
           set -Eeuo pipefail
-          for entry in customer:amal-customer artisan:amal-artisan reels:amal-reels advertising:amal-advertising admin:amal-admin community:amal-community; do
-            route="${entry%%:*}"
-            project="${entry##*:}"
+          for project in amal-customer amal-artisan amal-reels amal-advertising amal-admin amal-community; do
             url="https://staging.$project.pages.dev/"
-            headers="$(mktemp)"
-            status="$(curl --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors --max-redirs 0 -D "$headers" -o /dev/null -w '%{http_code}' "$url")"
-            if [ "$status" != "302" ] || ! grep -Eqi "^location:[[:space:]]*https://staging\.amal-core\.pages\.dev/$route/?([[:space:]]*)$" "$headers"; then
-              echo "::error::$project did not redirect to the expected Core /$route/ section (HTTP $status)."
-              cat "$headers"
-              rm -f "$headers"
+            status="$(curl --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors --max-redirs 0 -o /dev/null -w '%{http_code}' "$url")"
+            if [ "$status" != "200" ]; then
+              echo "::error::$project did not serve its own application (HTTP $status)."
               exit 1
             fi
-            rm -f "$headers"
-            echo "Verified $project -> https://staging.amal-core.pages.dev/$route/"
+            echo "Verified independent app origin: $url"
           done
 
       - name: Verify cross-origin access to both staging APIs
