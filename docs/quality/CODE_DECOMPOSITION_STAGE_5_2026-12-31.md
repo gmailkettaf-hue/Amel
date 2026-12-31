@@ -63,3 +63,16 @@ The repository contains 27 CSS files. The largest inspected application style fi
 ## Verification status
 
 No tests, typechecks, lint, architecture validation, builds, E2E, CI or deployment were run. Automated/runtime correctness remains unverified under the owner's explicit prohibition.
+
+
+## Final-review follow-up
+
+The Stage 10 source review found two production route files whose low line counts concealed extremely compressed one-line handlers. These were not adequately represented by the earlier file-size inventory, so they were corrected as a Stage 5 maintainability follow-up:
+
+- `apps/backend/src/modules/quotes/quotes.routes.ts`: reformatted all three route handlers into readable, bounded blocks and restored the missing `zod` import required by the existing replay schema. Route contracts, authorization, SQL, outbox, idempotency and response behavior were preserved.
+- `apps/community-backend/src/community.routes.ts`: reformatted the feed, post, reaction, comment, report and notification handlers without changing their request/response behavior.
+- `apps/community-backend/src/community.auth.ts` and `apps/backend/src/modules/advertising/services/advertising-tracking-token.service.ts`: replaced post-guard record assertions with explicit type guards.
+
+The quote route registrar is now 330 lines but remains one cohesive Quotes module with three distinct operations and shared transaction/idempotency behavior. It was not split into extra files merely to satisfy a numeric line threshold. The Community route registrar is 278 lines and remains cohesive around the Community API boundary.
+
+This follow-up corrects the earlier inventory's undercount of source density. It is source review only; no tests or checks were run.
