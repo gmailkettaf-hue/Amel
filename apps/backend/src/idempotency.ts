@@ -1,9 +1,47 @@
 import { ConflictError } from "@amal/errors";
+import { z } from "zod";
 
 const ULID_PATTERN = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 const TTL_MS = 24 * 60 * 60 * 1000;
 
 export type IdempotencyReplay = { response: string; statusCode: number };
+
+const idempotencyRecordSchema = z.object({
+  module: z.string(),
+  response: z.string(),
+  status_code: z.number().int().min(200).max(599),
+  expires_at: z.number().int().safe(),
+});
+
+export function parseIdempotencyReplay<T>(
+  replay: IdempotencyReplay,
+  schema: z.ZodType<T>,
+  expectedStatusCode: number,
+): T {
+  if (replay.statusCode !== expectedStatusCode) {
+    throw new ConflictError("Stored idempotency response status is invalid");
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(replay.response);
+  } catch {
+    throw new ConflictError("Stored idempotency response is invalid");
+  }
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new ConflictError("Stored idempotency response has an invalid shape");
+  }
+  return parsed.data;
+}
+
+export function assertIdempotencyReplayStatus(
+  replay: IdempotencyReplay,
+  expectedStatusCode: number,
+): void {
+  if (replay.statusCode !== expectedStatusCode || replay.response !== "null") {
+    throw new ConflictError("Stored idempotency response is invalid");
+  }
+}
 
 export async function findIdempotencyReplay(
   db: D1Database,
@@ -11,10 +49,15 @@ export async function findIdempotencyReplay(
 ): Promise<IdempotencyReplay | null> {
   if (!ULID_PATTERN.test(input.key)) throw new ConflictError("A valid ULID Idempotency-Key is required");
   const scopedKey = `${input.userId}:${input.key}`;
-  const record = await db.prepare(
+  const rawRecord: unknown = await db.prepare(
     "SELECT module,response,status_code,expires_at FROM _idempotency WHERE key=?",
-  ).bind(scopedKey).first<{ module: string; response: string; status_code: number; expires_at: number }>();
-  if (!record) return null;
+  ).bind(scopedKey).first();
+  if (rawRecord === null) return null;
+  const parsedRecord = idempotencyRecordSchema.safeParse(rawRecord);
+  if (!parsedRecord.success) {
+    throw new ConflictError("Stored idempotency record is invalid");
+  }
+  const record = parsedRecord.data;
   if (record.expires_at <= (input.now ?? Date.now())) {
     await db.prepare("DELETE FROM _idempotency WHERE key=? AND expires_at<=?")
       .bind(scopedKey, input.now ?? Date.now()).run();
