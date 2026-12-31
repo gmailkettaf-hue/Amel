@@ -71,4 +71,20 @@ describe("Reels engagement lifecycle", () => {
     expect(options?.shouldUpdate?.()).toBe(false);
   });
 
+  it("allows a new session generation to like while the previous request is pending", async () => {
+    const actionRef = { current: 0 };
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "user-2" } };
+    const resolvers: Array<() => void> = [];
+    vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { resolvers.push(resolve); })) as typeof runAction);
+    const { result, rerender } = renderHook(({ currentSession }) => useReelsEngagement(
+      currentSession, actionRef, vi.fn(), vi.fn(), vi.fn(),
+    ), { initialProps: { currentSession: session } });
+    act(() => { void result.current.like("reel-1"); });
+    actionRef.current += 1;
+    rerender({ currentSession: nextSession });
+    act(() => { void result.current.like("reel-1"); });
+    expect(runAction).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0](); resolvers[1](); await Promise.resolve(); });
+  });
+
 });
