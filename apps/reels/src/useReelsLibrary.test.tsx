@@ -52,4 +52,29 @@ describe("Reels library lifecycle", () => {
 
     expect(api).toHaveBeenNthCalledWith(2, "/api/v1/reels/uploads/asset-1", { method: "DELETE" });
   });
+  it("prevents duplicate upload requests while an upload is pending", async () => {
+    let resolveUpload!: (value: { mediaAssetId: string; status: string }) => void;
+    vi.mocked(api).mockImplementation((path) => {
+      if (path === "/api/v1/reels/uploads") {
+        return new Promise(resolve => { resolveUpload = resolve; }) as never;
+      }
+      return Promise.resolve({}) as never;
+    });
+    const { result, unmount } = setup();
+    act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.uploadVideo({ preventDefault: vi.fn() } as never);
+      second = result.current.uploadVideo({ preventDefault: vi.fn() } as never);
+    });
+
+    expect(api).toHaveBeenCalledOnce();
+    unmount();
+    await act(async () => {
+      resolveUpload({ mediaAssetId: "asset-duplicate", status: "ready" });
+      await Promise.all([first, second]);
+    });
+  });
+
 });
