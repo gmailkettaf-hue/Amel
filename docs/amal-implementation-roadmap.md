@@ -816,3 +816,17 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - No workflow was dispatched and no Staging or Production deployment was performed as part of this change.
 - This repository change removes the workflow-level GitHub Environment approval wait by removing the `environment: production` declarations. It does not alter repository/organization branch protection or rulesets, Cloudflare account permissions, missing secrets/variables, or other external account settings; those cannot be changed through the repository file update.
 - The seven modified workflow files were re-fetched from `main` and verified to contain no `environment: production`, commercial-release checker, exact-SHA CI gate, restore-drill input gate, or explicit approval input. Workflow execution, YAML lint, and deployment were not run.
+
+
+### Customer maintainability follow-up — 2026-12-31
+
+- Extracted the request-draft lifecycle from `useCustomerDashboard.tsx` into `useCustomerRequestDraft.ts`. The focused hook owns per-customer draft restore, safe parsing, persistence, account switching, and in-memory reset. The dashboard keeps the existing flat state/action names for its current consumers.
+- Reworked `useCustomerDashboard.tsx` into readable orchestration: state, focused feature-hook composition, request loading, session restoration, sign-out invalidation, and the stable dashboard return contract are separated. Existing API paths and payloads were retained.
+- Removed duplicated artisan-search request construction from `useCustomerSearch.ts` by routing both normal search and category search through one request function. Category-specific selection and error messages remain distinct.
+- Added lifecycle and request guards to `useCustomerFavorites.ts`: older loads cannot overwrite newer results, and pending favorite mutations/loads cannot repopulate favorites or update busy/error state after sign-out reset.
+- Added `useCustomerRequestDraft.test.tsx` for draft restore/persist, customer isolation, and clearing in-memory draft state when no customer is active.
+- Changes committed directly to `main`; no branch was created. Batch range: `9e5afd4ed61ed15467599cb92166a68f30023858` → `afe616df227d447402125579f901596afc3efb55` (6 commits; 5 files changed).
+- Validation was not run: no tests, typecheck, lint, architecture validation, or builds. The new test file is added but unexecuted; no passing result is claimed.
+- No staging or production deployment, database migration, secret/DNS change, paid-service activation, or production operation occurred.
+- Next maintainability focus: inspect the remaining large frontend coordinators and shared request/session code for genuinely duplicated flows and lifecycle risks. Preserve app boundaries and avoid splitting cohesive security-sensitive code without focused regression tests.
+- Status: Customer dashboard responsibility boundaries and repeated search logic have been simplified; runtime/type correctness remains unverified pending the end-of-batch validation requested by the project workflow.
