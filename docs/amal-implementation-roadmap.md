@@ -957,3 +957,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes are on `main`; no other branch was created, merged, or deleted. No production/staging deployment, migration, secret change, or paid-service activation occurred.
 - No tests, typecheck, lint, architecture validation, or build were run; all new and adjusted tests remain unexecuted. CI and CodeQL were not manually dispatched.
 - The P0 refresh-token exposure is still open: `shared/ui/src/session.ts` continues to persist refresh tokens in browser localStorage. End-to-end HttpOnly cookie migration remains unimplemented and must include same-origin routing, Worker cookie issuance/rotation, CSRF enforcement, and coordinated frontend updates.
+
+### Artisan portfolio media validation — 2026-12-31
+
+- Applied the shared `safeMediaUrl` policy to the artisan's own portfolio manager, not only the public Customer profile and Reels feed. Both image and video previews now reject unsafe paths and render a clear unavailable state instead of inserting an untrusted URL into media elements.
+- Added focused Artisan portfolio screen tests for same-origin paths, absolute HTTP media, rejected protocol-relative URLs, and video paths.
+- Updated the frontend boundary document to record that Artisan portfolio previews use the shared media validator.
+- Tests remain unexecuted; no typecheck, lint, architecture validation, build, manual CI dispatch, or deployment was run. No staging/production resources were changed.
+- The P0 refresh-token localStorage exposure remains open; no partial cookie migration was attempted.
