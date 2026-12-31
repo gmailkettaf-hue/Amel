@@ -132,9 +132,7 @@ export function useCustomerDashboard() {
     setView(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
   const isCustomer = Boolean(session?.user.roles.includes("customer"));
-
   return {
     session,
     view,
