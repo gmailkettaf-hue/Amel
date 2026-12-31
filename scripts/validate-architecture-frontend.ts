@@ -28,10 +28,12 @@ export function validateFrontendArchitecture(
       if (existsSync(appEntry) && readFileSync(appEntry, "utf8").includes("AmalAppNavigation")) {
         failures.push(`apps/${app}: duplicate global navigation is forbidden inside unified workspace screens`);
       }
+      // Each application owns an independent Pages origin. Its _redirects file
+      // must preserve SPA deep links rather than redirecting to the Core origin.
       const redirects = join(root, `apps/${app}/public/_redirects`);
       if (!existsSync(redirects) ||
-          !readFileSync(redirects, "utf8").includes(`https://amal-core.pages.dev/${app}/:splat 302`)) {
-        failures.push(`apps/${app}: legacy Pages entry must redirect to the unified Core route`);
+          !readFileSync(redirects, "utf8").includes("/* /index.html 200")) {
+        failures.push(`apps/${app}: independent Pages SPA fallback is missing`);
       }
     }
     if (!coreSource.includes("<UnifiedWorkspace appId={activeApp}") ||
