@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "@amal/ui";
+import { api, runAction } from "@amal/ui";
 import { useReelsComments } from "./useReelsComments";
 
 vi.mock("@amal/ui", () => ({
@@ -50,4 +50,23 @@ describe("Reels comments lifecycle", () => {
 
     expect(setError).not.toHaveBeenCalled();
   });
+  it("prevents duplicate comment submissions while the first action is pending", async () => {
+    let finish!: () => void;
+    vi.mocked(api).mockResolvedValue({ comments: [] } as never);
+    vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { finish = resolve; })) as typeof runAction);
+    const { result, unmount } = renderHook(() => useReelsComments(
+      session, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
+    ));
+    await act(async () => { await result.current.openComments("reel-1"); });
+    act(() => { result.current.setBody("comment text"); });
+    act(() => {
+      void result.current.comment({ preventDefault: vi.fn() } as never);
+      void result.current.comment({ preventDefault: vi.fn() } as never);
+    });
+    expect(runAction).toHaveBeenCalledOnce();
+    unmount();
+    finish();
+    await Promise.resolve();
+  });
+
 });
