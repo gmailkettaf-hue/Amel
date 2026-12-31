@@ -74,6 +74,7 @@ export function useArtisanMutations(state: MutationState) {
 
   async function toggleAvailability() {
     if (!mountedRef.current || !profile) return;
+    const generation = generationRef.current;
     const current = profile;
     const next = !current.isAvailable;
     await runAction(() => api("/api/v1/artisans/me", {
