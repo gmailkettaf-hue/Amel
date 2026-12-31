@@ -1,74 +1,84 @@
 # AMAL — Stage 10: Final Source and Documentation Review
 
 - **Date:** 2026-12-31
-- **Status:** Complete at source/documentation level; runtime and automated validation not performed.
-- **Branch:** `main` only.
-- **Review snapshot:** `9eec240bd72fc3c4c2695bd835ebb79a59257306`
-- **Execution restriction:** No tests, typecheck, lint, architecture validation, build, E2E, CI, deployment, Cloudflare, D1, secrets, DNS, or provider operations were run or changed.
+- **Status:** Complete at source/documentation level only.
+- **Branch:** `main` (the repository default branch).
+- **Reviewed source snapshot:** `4c9873695a45779b3fe9015fe65c31e3ab73caf6`.
+- **Baseline:** `2cf8c3b1322793e4e871180e2e76ac8514478d3c`.
+- **Execution restriction:** No tests, typechecks, lint, architecture validation, builds, E2E, CI, deployment, database, secrets, DNS, Worker routes or provider activation were run or changed.
 
-## 1. Current repository inventory
+## 1. Final source review findings and corrections
 
-The recursive Git tree snapshot above contains:
+The final pass reviewed the changes against the ten-stage plan, the engineering constitution, the current roadmap, and the deferred-conflict register. It found and corrected the following issues before closing the source review:
 
-| Measure | Count |
-|---|---:|
-| Tree entries | 880 |
-| Git blobs | 727 |
-| Files matching production/source extensions (`.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.sql`) | 479 |
-| Test/spec files (`.test` / `.spec`) | 100 |
-| Load-test scripts | 3 |
+1. **Quotes route readability and import defect**
+   - `apps/backend/src/modules/quotes/quotes.routes.ts` contained highly compressed route handlers and referenced `z.object` without importing Zod.
+   - Reformatted the three route handlers into readable blocks and restored the missing `zod` import.
+   - Preserved authorization, validation, SQL, outbox, idempotency and response behavior.
 
-Test/spec distribution: Admin 10, Advertising 3, Artisan 9, Backend 28, Community Backend 1, Community 6, Core 4, Customer 16, Reels 7, Scripts 1, Shared 8, E2E 7. The three load-test scripts are counted separately and are not test/spec files. File counts are inventory only; they do not represent coverage or passing status.
+2. **Community route readability**
+   - Reformatted `apps/community-backend/src/community.routes.ts` into explicit feed, post, reaction, comment, report and notification handlers.
+   - No route contract or response behavior was intentionally changed.
 
-## 2. Cross-stage evidence review
+3. **Remaining post-guard assertions**
+   - `apps/community-backend/src/community.auth.ts` now uses an explicit account type guard.
+   - `apps/backend/src/modules/advertising/services/advertising-tracking-token.service.ts` now uses an explicit record guard rather than asserting a record after a shape check.
 
-Reviewed the Stage 1 inventory, Stage 2 security design, Stage 3 architecture plan, Stage 4 security report, Stage 5 decomposition report, Stage 6 async lifecycle report, Stage 7 type-safety reports, Stage 8 URL/CSS report, Stage 9 test-source report, current roadmap, Constitution v6.19, Engineering Constitution v1.1, ADR-018, and the deferred conflict register.
+4. **Stale organization creation**
+   - A pending organization-create response could refresh the organization list and change the selected organization after the user had switched context.
+   - The refresh now receives the same current-operation guard; stale responses cannot replace the new selection.
+   - A regression test was added to ensure a stale create does not clear the newer form draft.
 
-Current source spot-checks included:
-- Browser session transport and parsing in `shared/ui/src/session.ts`.
-- Refresh-cookie construction and route integration in Accounts.
-- JWT claim validation in Accounts crypto.
-- Shared mutation lifecycle in `shared/ui/src/run-action.ts`.
-- URL guards in `shared/ui/src/safe-url.ts`.
-- CORE sponsored destination validation and click-tracking gate.
-- Advertising review-queue destination validation.
-- Customer portfolio media URL validation and external-link protections.
+5. **Authentication contract and documentation consistency**
+   - C-01/C-02/C-03 are recorded as resolved through Constitution v6.20 §5.2 and ADR-018.
+   - Stage 2, Stage 3, Stage 4 and the deferred register were reconciled so they no longer describe these gates as currently blocked.
+   - The roadmap now contains the single status table for the ten stages; `docs/quality/` reports are evidence records.
 
-The inspected implementation aligns with the documented source-level direction for cookie-only refresh transport, bounded JWT claims, shared mutation lifecycle, safe URL handling, and non-clickable invalid advertising destinations. This is a source inspection, not proof of runtime behavior.
+## 2. Stage completion record
 
-## 3. Architecture and maintainability decision
+| Stage | Source-level result | Evidence |
+|---|---|---|
+| 1. Baseline inventory | Repository baseline and risk inventory recorded | [Stage 1 inventory](CODE_QUALITY_INVENTORY_2026-12-31.md) |
+| 2. Security design | Threat model and session contract designed; decision gates later resolved | [Stage 2 design](SECURITY_DESIGN_STAGE_2_2026-12-31.md) |
+| 3. Architecture plan | Module boundaries, work packages and deferred decisions recorded | [Stage 3 plan](ARCHITECTURE_IMPLEMENTATION_PLAN_STAGE_3_2026-12-31.md) |
+| 4. Authentication/security | JWT validation, cookie-only refresh contract, Origin checks and route behavior aligned | [Stage 4 hardening](SECURITY_HARDENING_STAGE_4_2026-12-31.md) |
+| 5. Decomposition/readability | Selected hooks and routes made clearer; dense route follow-up completed | [Stage 5 report](CODE_DECOMPOSITION_STAGE_5_2026-12-31.md) |
+| 6. Async lifecycle | Existing shared mutation runner adopted by the selected mutation hooks; stale state reset preserved | [Stage 6 report](ASYNC_LIFECYCLE_STAGE_6_2026-12-31.md) |
+| 7. Type/input boundaries | External JSON and D1 boundaries validated or typed; guarded assertions reduced | [Stage 7 final report](TYPE_SAFETY_STAGE_7_2026-12-31.md) and [detailed progress log](TYPE_SAFETY_STAGE_7_PROGRESS_2026-12-31.md) |
+| 8. URL/CSS consistency | Redirect/API origins constrained; shared navigation tokens centralized; app styles remain isolated | [Stage 8 report](URL_CSS_STAGE_8_2026-12-31.md) |
+| 9. Test source review | Critical test source reviewed and targeted regression tests added | [Stage 9 report](TEST_SOURCE_STAGE_9_2026-12-31.md) |
+| 10. Final review | Source/document consistency reviewed and final defects above corrected | This report |
 
-The earlier decomposition and lifecycle reports document the selected boundaries and why further mechanical splitting or generalized abstractions were not justified. No additional source-code edit was made in this final review: no new defect was established that could be fixed safely without expanding scope or changing a deferred product/architecture decision. Avoiding speculative refactors preserves application lightness and maintainability.
+## 3. Repository snapshot and change boundary
 
-The repository contains the Community frontend and a separate Community Backend alongside the primary Backend. This remains an explicit boundary question in C-06; no consolidation or infrastructure change was attempted.
+At the reviewed snapshot:
+- Repository tree: 881 entries.
+- TypeScript/JavaScript/CSS/SQL source files: 479.
+- Test/spec files: 100.
+- Baseline-to-reviewed-snapshot comparison: 133 commits ahead, 0 behind, 71 changed files, 2,884 additions and 495 deletions.
 
-## 4. Authentication and documentation authority
+The comparison contained **no** changes to GitHub workflow files, Wrangler configuration, migrations, environment files, secrets, DNS or Cloudflare configuration. This task did not create branches or pull requests; all changes were committed directly to `main`.
 
-C-01, C-02 and C-03 are recorded as resolved by Constitution v6.19 and ADR-018: Access Token in memory; Refresh Token only in a host-only HttpOnly cookie; same-origin Pages proxy; refresh/logout Origin validation; no JSON body fallback. The source review found the relevant implementation files present. No live cookie flow was exercised.
+## 4. Decisions and deferred work
 
-The documentation scopes are distinguishable:
-- `CONSTITUTION.md` is the product/architecture authority.
-- `docs/AMAL-ENGINEERING-CONSTITUTION.md` governs engineering execution and explicitly assigns implementation status and open-work tracking to `docs/amal-implementation-roadmap.md`.
-- ADRs record accepted detailed decisions.
-- The deferred register is a discussion draft, not authorization.
+- **Resolved:** C-01 refresh-token transport, C-02 browser/API origin topology and SameSite policy, C-03 JSON body fallback. Authority: Constitution v6.20 §5.2 and [ADR-018](../decisions/ADR-018-first-party-refresh-cookie.md).
+- **Deferred for later owner discussion:** C-04 through C-10. They remain in the [deferred conflict register](DEFERRED_CONFLICT_REGISTER_DRAFT_2026-12-31.md) and were not silently decided.
+- **Controlling engineering criterion:** application lightness, maintainability, then code quality, recorded in Constitution v6.20 §0.1. Necessary security and data integrity remain minimum requirements.
 
-C-10 remains open only for reconciling all older/module-level documents and establishing a consistent update process; this review does not silently supersede product policy or rewrite those documents.
+## 5. Verification and release status
 
-## 5. Deferred decisions and known limitations
+The owner explicitly prohibited all test/check execution during this task. Accordingly:
+- Vitest: not run.
+- TypeScript/typecheck: not run.
+- ESLint/lint: not run.
+- Architecture validation: not run.
+- Build: not run.
+- E2E: not run.
+- GitHub Actions/CI: not run.
+- Cloudflare, D1, DNS, secrets, provider activation and deployments: not touched.
 
-The following remain recorded for owner discussion, not silently resolved in this quality task:
-- **C-04:** Reels advertising placement contract.
-- **C-05:** minimum shared identity/session contract across independent apps.
-- **C-06:** Community Backend boundary versus primary Backend composition.
-- **C-07:** actual Reels media pipeline readiness and provider-neutral delivery scope.
-- **C-08:** independent staging/development flow and production/commercial release gates.
-- **C-09:** when the test hold is lifted and which validation set is authorized.
-- **C-10:** synchronization and precedence of older/module-level documentation.
+Therefore the ten stages are **implemented/reviewed at source and documentation level**, not `VERIFIED`. No runtime correctness, browser behavior, production readiness, performance improvement or test pass is claimed. A later verification window requires the owner's explicit authorization.
 
-C-01 through C-03 are resolved at source/document level as above. Remaining test-source gaps are listed in the Stage 9 report, including non-exhaustive malformed Google JWK/claims and Facebook profile-field cases. No runtime coverage percentage is available.
+## Final decision
 
-## 6. Final disposition
-
-**All ten planned stages are closed within the permitted source/documentation scope.** Stages 1–9 have their own evidence records; this report closes Stage 10 and summarizes the current repository snapshot and unresolved decision register.
-
-**Overall engineering status: SOURCE REVIEW COMPLETE — NOT VERIFIED.** No test or automated check was run, so compilation, test outcomes, browser behavior, deployment behavior, and production readiness are not certified. The explicit no-test/no-CI/no-deploy restrictions were respected.
+**The ten-stage source/documentation task is closed.** The code and documentation work that can be completed without running checks or touching infrastructure is recorded in the roadmap and stage reports. Runtime verification remains intentionally outstanding under the owner's no-test instruction.
