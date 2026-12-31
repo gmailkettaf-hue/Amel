@@ -93,7 +93,9 @@ export function useCommunityComments({
     if (!mountedRef.current || !session || !postId || !body || pendingPostsRef.current.has(postId)) return;
     const sessionToken = session.accessToken;
     const sessionVersion = sessionVersionRef.current;
-    pendingPostsRef.current.add(postId);
+    const pendingKey = `${sessionVersion}:${postId}`;
+    if (pendingPostsRef.current.has(pendingKey)) return;
+    pendingPostsRef.current.add(pendingKey);
     try {
       await request(
         `/api/v1/community/posts/${postId}/comments`,
@@ -116,7 +118,7 @@ export function useCommunityComments({
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر إضافة التعليق");
     } finally {
-      pendingPostsRef.current.delete(postId);
+      pendingPostsRef.current.delete(pendingKey);
     }
   }, [session, commentBody, replyTo, loadComments, reloadFeed, refreshNotifications, setError]);
 
