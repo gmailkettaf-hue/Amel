@@ -61,7 +61,13 @@ export function useReelsFeed(
             : item));
         }
       })
-      .catch(() => viewedReels.current.delete(reelId));
+      .catch(error => {
+        viewedReels.current.delete(reelId);
+        console.warn(
+          "AMAL Reel view tracking failed:",
+          error instanceof Error ? error.name : "UnknownError",
+        );
+      });
   }
 
   return {
