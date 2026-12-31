@@ -97,3 +97,12 @@ The technical deployment still requires:
 - Post-deployment health, API and CORS checks.
 
 The workflow deploys the backend Worker and applies its production D1 migrations. Incomplete marketplace capabilities must remain disabled; this technical path is not acceptance evidence for Firebase live auth, Reels, PWA, legal/security review, abuse controls or user acceptance. The machine-readable marketplace and enterprise decisions remain **BLOCKED** until their evidence and separate owner approvals are genuinely complete.
+
+
+## Temporary direct technical deployment mode — 2026-12-31
+
+- بناءً على توجيه المالك، أزيلت من مساري `AMAL Unified Production Deploy` و`AMAL Production Deploy` متطلبات CI/CodeQL/restore-drill السابقة ونسخ D1 المشفرة المسبقة قبل النشر.
+- أصبح Unified Production Deploy يقبل dispatch من `main` دون إدخال technical acknowledgement أو restore-drill run ID، مع بقاء بناء التطبيقات والتحقق من إعدادات Core وبيانات الاعتماد، وتطبيق migrations عند اختيار Backend، وفحوص HTTP بعد النشر.
+- هذا تغيير في بوابات النشر التقنية فقط؛ لا يغيّر سجل الأدلة التجارية أو يثبت استيفاء المتطلبات القانونية/الأمنية أو قبول المستخدمين، ولا يحوّل قرار الإطلاق التجاري إلى Approved.
+- لا تزال موافقة GitHub Environment `production` مطبقة، كما تبقى مفاتيح Cloudflare وإعدادات Firebase المطلوبة وفحوص صحة الخدمة شروطاً تشغيلية.
+- لا يُنشأ أي backup تلقائي قبل هذا المسار. هذا يزيد مخاطر فقد البيانات أو صعوبة الاستعادة عند فشل migration؛ يجب أخذ نسخة احتياطية يدوياً قبل أي تغيير بيانات لا رجعة فيه.
