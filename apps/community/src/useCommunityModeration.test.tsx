@@ -46,4 +46,25 @@ describe("community moderation lifecycle", () => {
 
     expect(communityRequest).toHaveBeenCalledTimes(1);
   });
+  it("prevents duplicate moderation requests for the same report", async () => {
+    let resolvePost!: () => void;
+    vi.mocked(communityRequest).mockImplementation(((path: string) => {
+      if (path.includes("/posts/")) return new Promise<never>(resolve => { resolvePost = () => resolve({} as never); });
+      return Promise.resolve({});
+    }) as typeof communityRequest);
+    const { result, unmount } = renderHook(() => useCommunityModeration({
+      session, setError: vi.fn(), setPosts: vi.fn(),
+    }));
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.moderateReport("report-1", "resolved", "post-1");
+      second = result.current.moderateReport("report-1", "resolved", "post-1");
+    });
+    expect(communityRequest).toHaveBeenCalledTimes(1);
+    unmount();
+    await act(async () => { resolvePost(); await Promise.all([first, second]); });
+    expect(communityRequest).toHaveBeenCalledTimes(1);
+  });
+
 });
