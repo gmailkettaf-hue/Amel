@@ -48,6 +48,20 @@ let sessionVersion = 0;
 let refreshInFlight: Promise<AmalSession | null> | null = null;
 const REFRESH_KEY = "amal.refresh.v1";
 const CORE_GATEWAY_KEY = "amal.core-gateway.v1";
+const SIGNED_OUT_KEY = "amal.signed-out.v1";
+
+function isExplicitlySignedOut(): boolean {
+  if (typeof window === "undefined") return false;
+  try { return localStorage.getItem(SIGNED_OUT_KEY) === "1"; } catch { return false; }
+}
+
+function setExplicitSignOut(value: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) localStorage.setItem(SIGNED_OUT_KEY, "1");
+    else localStorage.removeItem(SIGNED_OUT_KEY);
+  } catch { /* storage may be unavailable */ }
+}
 const NO_REFRESH_PATHS = new Set(["/api/v1/accounts/login", "/api/v1/accounts/refresh", "/api/v1/accounts/social", "/api/v1/accounts/social/nonce", "/api/v1/accounts/firebase/session", "/api/v1/accounts/handoff/exchange"]);
 export const API_BASE = "";
 
@@ -109,19 +123,21 @@ export function setSession(session: AmalSession): void {
   sessionVersion += 1;
   refreshInFlight = null;
   accessToken = session.accessToken;
+  setExplicitSignOut(false);
   getRefreshToken();
 }
 export function clearSession(): void {
   sessionVersion += 1;
   accessToken = null;
   refreshInFlight = null;
+  setExplicitSignOut(true);
   getRefreshToken();
   try { localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ }
   if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared"));
 }
 export function hasSession(): boolean {
   if (accessToken) return true;
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || isExplicitlySignedOut()) return false;
   if (isCoreAuthHost()) return true;
   try { return localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { return false; }
 }
@@ -150,6 +166,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
       return session;
     }
   }
+  if (isExplicitlySignedOut()) return null;
   const gatewaySession = isCoreAuthHost() || (() => {
     try { return localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { return false; }
   })();
