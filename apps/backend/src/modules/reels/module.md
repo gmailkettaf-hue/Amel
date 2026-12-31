@@ -22,7 +22,7 @@ Advertising owns ad inventory, approval, schedules, signed tracking tokens, and 
 - Tokens are short-lived and bound to `creativeId`, event type, and the `reels` surface. Do not persist them beyond the display interaction or manufacture/modify them.
 - Advertising validates signature, expiry, current approval/schedule, replay nonce, and rate limit; it records the event with `surface='reels'`.
 
-This is the backend API contract for the Reels client. The standalone Reels frontend remains a release blocker until it implements this consumer flow; documenting the contract does not claim that the UI integration is already shipped.
+The standalone Reels frontend consumes this contract, inserts clearly labeled sponsored cards after every five organic Reels, records an impression only when at least half of the card is visible, and records clicks with the matching signed token. When inventory is unavailable, the organic feed continues normally.
 
 ## Boundaries
 Accounts owns identity; Artisans owns professional profiles; Admin owns administrative authorization. Reels does not write other modules’ tables or own requests, quotes, services, messaging, or payments. The current Artisans schema has no professional approval/suspension state, so this implementation does not claim such a check. The legacy Mux route and provider service have been removed from the runtime source. R2 uploads require an authenticated active publisher and the environment's `MEDIA_BUCKET` binding.
