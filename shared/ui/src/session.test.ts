@@ -19,6 +19,12 @@ describe("AMAL session runtime validation", () => {
     expect(parseAmalSession(validSession)).toEqual(validSession);
   });
 
+  it("strips a legacy refresh token from the public client session", () => {
+    const parsed = parseAmalSession({ ...validSession, refreshToken: "r".repeat(48) });
+    expect(parsed).toEqual(validSession);
+    expect("refreshToken" in parsed).toBe(false);
+  });
+
   it.each([
     null,
     [],
