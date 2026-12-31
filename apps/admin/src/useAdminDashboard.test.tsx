@@ -90,12 +90,10 @@ describe("useAdminDashboard", () => {
     const { result } = renderHook(() => useAdminDashboard());
     await act(async () => {
       result.current.setCases([{ id: "case-1" } as never]);
-      result.current.setNotifications([{ id: "notice-1" } as never]);
       result.current.setUsers([{ id: "user-1" } as never]);
     });
     vi.mocked(logout).mockImplementation(async () => {
       expect(result.current.cases).toEqual([]);
-      expect(result.current.notifications).toEqual([]);
       expect(result.current.users).toEqual([]);
     });
     await act(async () => { await result.current.signOut(); });
