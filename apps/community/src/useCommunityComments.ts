@@ -23,11 +23,13 @@ export function useCommunityComments({
   const requestVersion = useRef(0);
   const mountedRef = useRef(false);
   const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const sessionVersionRef = useRef(0);
   const pendingPostsRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
     sessionTokenRef.current = session?.accessToken ?? null;
+    sessionVersionRef.current += 1;
     requestVersion.current += 1;
     activePostId.current = null;
     setActiveComments(null);
@@ -49,17 +51,18 @@ export function useCommunityComments({
     if (!mountedRef.current || !session || activePostId.current !== postId) return;
     const version = ++requestVersion.current;
     const sessionToken = session.accessToken;
+    const sessionVersion = sessionVersionRef.current;
     try {
       const result = await request<{ items: CommunityComment[] }>(
         `/api/v1/community/posts/${postId}/comments`,
         session.accessToken,
       );
-      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId && sessionTokenRef.current === sessionToken) {
+      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId && sessionTokenRef.current === sessionToken && sessionVersionRef.current === sessionVersion) {
         setComments(result.items);
       }
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
-      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId) {
+      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId && sessionTokenRef.current === sessionToken && sessionVersionRef.current === sessionVersion) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل التعليقات");
       }
     }
@@ -89,7 +92,7 @@ export function useCommunityComments({
     const body = commentBody.trim();
     if (!mountedRef.current || !session || !postId || !body || pendingPostsRef.current.has(postId)) return;
     const sessionToken = session.accessToken;
-    const mutationVersion = requestVersion.current;
+    const sessionVersion = sessionVersionRef.current;
     pendingPostsRef.current.add(postId);
     try {
       await request(
@@ -100,7 +103,7 @@ export function useCommunityComments({
           body: JSON.stringify({ body, ...(replyTo ? { replyToId: replyTo.id } : {}) }),
         },
       );
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== requestVersion.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current) return;
       if (activePostId.current === postId) {
         setCommentBody("");
         setReplyTo(null);
@@ -108,7 +111,7 @@ export function useCommunityComments({
       }
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== requestVersion.current) return;
       await reloadFeed();
-      if (mountedRef.current && sessionTokenRef.current === sessionToken && mutationVersion === requestVersion.current) await refreshNotifications();
+      if (mountedRef.current && sessionTokenRef.current === sessionToken && sessionVersion === sessionVersionRef.current) await refreshNotifications();
     } catch (cause) {
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر إضافة التعليق");
