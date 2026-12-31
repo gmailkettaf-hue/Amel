@@ -15,6 +15,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   const messageDraftVersionRef = useRef(0);
   const conversationsLoadRef = useRef(0);
   const hiddenConversationsLoadRef = useRef(0);
+  const lifecycleVersionRef = useRef(0);
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -23,6 +24,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
       conversationsLoadRef.current += 1;
       hiddenConversationsLoadRef.current += 1;
       conversationRequestRef.current += 1;
+      lifecycleVersionRef.current += 1;
       activeConversationRef.current = "";
     };
   }, []);
@@ -59,11 +61,12 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
 
   async function hideConversation(id: string) {
     if (!mountedRef.current) return;
+    const lifecycleVersion = lifecycleVersionRef.current;
     setBusy(true);
     onError("");
     try {
       await api("/api/v1/conversations/" + id + "/hide", { method: "POST", body: "{}" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       if (activeConversationRef.current === id) {
         conversationRequestRef.current += 1;
         activeConversationRef.current = "";
@@ -74,25 +77,26 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
       }
       await loadConversations();
     } catch (error) {
-      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إخفاء المحادثة");
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إخفاء المحادثة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
   async function restoreConversation(id: string) {
     if (!mountedRef.current) return;
+    const lifecycleVersion = lifecycleVersionRef.current;
     setBusy(true);
     onError("");
     try {
       await api("/api/v1/conversations/" + id + "/hide", { method: "DELETE" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       await loadHiddenConversations();
-      if (mountedRef.current) await loadConversations();
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
     } catch (error) {
-      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر استعادة المحادثة");
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر استعادة المحادثة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
@@ -105,6 +109,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
 
   async function startConversation(requestId: string) {
     if (!mountedRef.current) return;
+    const lifecycleVersion = lifecycleVersionRef.current;
     setBusy(true);
     onError("");
     try {
@@ -112,15 +117,15 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         method: "POST",
         body: JSON.stringify({ requestId }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       await loadConversations();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       await openConversation(result.id);
-      if (mountedRef.current) setView("messages");
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setView("messages");
     } catch (error) {
-      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر فتح المحادثة");
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر فتح المحادثة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
@@ -150,6 +155,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     const targetConversationId = activeConversationRef.current;
     const messageToSend = messageBody.trim();
     const draftVersion = messageDraftVersionRef.current;
+    const lifecycleVersion = lifecycleVersionRef.current;
     if (!mountedRef.current || !targetConversationId || !messageToSend) return;
     setBusy(true);
     onError("");
@@ -158,7 +164,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         method: "POST",
         body: JSON.stringify({ body: messageToSend }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       if (activeConversationRef.current === targetConversationId) {
         if (messageDraftVersionRef.current === draftVersion) {
           messageDraftVersionRef.current += 1;
@@ -166,15 +172,16 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         }
         await openConversation(targetConversationId);
       }
-      if (mountedRef.current) await loadConversations();
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
     } catch (error) {
-      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
   function invalidateConversationRequests() {
+    lifecycleVersionRef.current += 1;
     conversationsLoadRef.current += 1;
     hiddenConversationsLoadRef.current += 1;
     conversationRequestRef.current += 1;
