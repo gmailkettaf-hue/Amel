@@ -16,12 +16,11 @@ export default function SponsoredReelCard({ creative }: { creative: SponsoredRee
       void api("/api/v1/advertising/events", {
         method: "POST",
         body: JSON.stringify({ trackingToken: creative.impressionToken }),
-      }).catch(error => {
+      }).then(() => observer.disconnect()).catch(error => {
         impressionSentRef.current = false;
         console.warn("AMAL Reels sponsored impression tracking failed:", error instanceof Error ? error.name : "UnknownError");
       });
-      observer.disconnect();
-    }, { threshold: [0.5] });
+      }, { threshold: [0.5] });
     observer.observe(card);
     return () => observer.disconnect();
   }, [creative.impressionToken]);
