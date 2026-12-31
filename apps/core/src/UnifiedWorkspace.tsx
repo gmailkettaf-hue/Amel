@@ -75,7 +75,7 @@ export default function UnifiedWorkspace({ appId, onNavigate }: { appId: Workspa
     if (isCoreHost && destination.pathname === current.pathname && !returnTo) return;
     if (!appHost && !isWorkspacePath && !isCoreHome && !returnTo) return;
     event.preventDefault();
-    onNavigate(returnTo || destination.toString());
+    onNavigate(destination.toString());
   }
 
   if (error) {

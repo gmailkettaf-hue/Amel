@@ -62,6 +62,27 @@ describe("useCoreApp", () => {
     expect(result.current.authError).toBe("");
   });
 
+  it("preserves a login return target and restores it after authentication", async () => {
+    const returnTo = "https://amal-customer.pages.dev/requests?status=open";
+    window.history.replaceState({}, "", `/?returnTo=${encodeURIComponent(returnTo)}`);
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination(window.location.href, null));
+    expect(window.location.pathname).toBe("/");
+    expect(new URLSearchParams(window.location.search).get("returnTo")).toBe(returnTo);
+
+    await act(async () => result.current.onAuthenticated(customerSession));
+    expect(result.current.activeApp).toBe("customer");
+    expect(window.location.pathname).toBe("/customer/requests");
+    expect(window.location.search).toBe("?status=open");
+  });
+
+  it("rejects workspace-looking paths on untrusted external origins", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("https://example.invalid/customer/", customerSession));
+    expect(result.current.authError).toContain("لا يملك الصلاحية");
+    expect(result.current.activeApp).toBeNull();
+  });
+
   it("rejects an insecure external destination and reports a permission error", async () => {
     const { result } = renderHook(() => useCoreApp());
     await act(async () => result.current.continueToDestination("http://amal-customer.pages.dev/", customerSession));

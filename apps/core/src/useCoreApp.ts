@@ -23,7 +23,11 @@ export function useCoreApp() {
 
   async function continueToDestination(destinationUrl: string, currentSession: AmalSession | null = session): Promise<void> {
     try {
-      const destination = new URL(destinationUrl, window.location.href);
+      const requestedDestination = new URL(destinationUrl, window.location.href);
+      const returnTo = requestedDestination.searchParams.get("returnTo");
+      const destination = returnTo && currentSession
+        ? new URL(returnTo, requestedDestination.origin)
+        : requestedDestination;
       const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
       const localApp = (["customer", "artisan", "admin", "reels", "community", "advertising"] as const)
         .find((app) => new URL(getAmalAppUrl(app)).origin === destination.origin);
@@ -51,7 +55,11 @@ export function useCoreApp() {
       ));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
-      if ((!localDevelopment && destination.protocol !== "https:") || !allowed || !targetApp) {
+      const knownAmalHost = Boolean(hostMatch || localApp ||
+        destination.hostname === window.location.hostname ||
+        destination.hostname === "amal-core.pages.dev" ||
+        destination.hostname === "staging.amal-core.pages.dev");
+      if (!knownAmalHost || (!localDevelopment && destination.protocol !== "https:") || !allowed || !targetApp) {
         throw new Error("حسابك لا يملك صلاحية فتح هذه المساحة في أمال.");
       }
 
