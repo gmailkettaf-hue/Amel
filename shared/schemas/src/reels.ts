@@ -6,7 +6,10 @@ export const reelDraftSchema = z.object({
   caption: z.string().trim().max(2200).nullable().optional(),
 }).strict();
 export const reelsFeedQuerySchema = z.object({
-  cursor: z.string().regex(/^[0-9]{1,16}:[0-9A-HJKMNP-TV-Z]{26}$/).optional(),
+  cursor: z.string()
+    .regex(/^[0-9]{1,16}:[0-9A-HJKMNP-TV-Z]{26}$/)
+    .refine(value => Number.isSafeInteger(Number(value.slice(0, value.indexOf(":")))), "invalid_cursor_timestamp")
+    .optional(),
   limit: z.coerce.number().int().min(1).max(30).default(12),
 });
 export const reelIdSchema = z.object({ id: idSchema });
