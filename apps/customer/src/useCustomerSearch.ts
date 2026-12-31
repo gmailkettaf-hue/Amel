@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Artisan } from "./types";
 
