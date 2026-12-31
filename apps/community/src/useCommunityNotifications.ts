@@ -13,6 +13,17 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const pendingReads = useRef(new Set<string>());
   const mountedRef = useRef(false);
   const loadVersionRef = useRef(0);
+  const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const mutationVersionRef = useRef(0);
+  useEffect(() => {
+    if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
+    sessionTokenRef.current = session?.accessToken ?? null;
+    loadVersionRef.current += 1;
+    mutationVersionRef.current += 1;
+    pendingReads.current.clear();
+    setNotifications([]);
+    setUnread(0);
+  }, [session?.accessToken]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -25,12 +36,13 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const loadNotifications = useCallback(async () => {
     if (!mountedRef.current || !session) return;
     const requestVersion = ++loadVersionRef.current;
+    const sessionToken = session.accessToken;
     try {
       const result = await request<{ items: Notice[]; unread: number }>(
         "/api/v1/community/notifications",
         session.accessToken,
       );
-      if (!mountedRef.current || requestVersion !== loadVersionRef.current) return;
+      if (!mountedRef.current || requestVersion !== loadVersionRef.current || sessionTokenRef.current !== sessionToken) return;
       setNotifications(result.items);
       setUnread(result.unread);
     } catch {
@@ -41,19 +53,21 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const markNotice = useCallback(async (notice: Notice) => {
     if (!mountedRef.current || !session || notice.read_at || pendingReads.current.has(notice.id)) return;
     pendingReads.current.add(notice.id);
+    const sessionToken = session.accessToken;
+    const mutationVersion = mutationVersionRef.current;
     try {
       await request(
         `/api/v1/community/notifications/${notice.id}/read`,
         session.accessToken,
         { method: "PATCH" },
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== mutationVersionRef.current) return;
       setNotifications(items =>
         items.map(item => item.id === notice.id ? { ...item, read_at: Date.now() } : item),
       );
       setUnread(value => Math.max(0, value - 1));
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعار");
     } finally {
       pendingReads.current.delete(notice.id);
@@ -62,18 +76,20 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
 
   const readAll = useCallback(async () => {
     if (!mountedRef.current || !session) return;
+    const sessionToken = session.accessToken;
+    const mutationVersion = ++mutationVersionRef.current;
     try {
       await request(
         "/api/v1/community/notifications/read-all",
         session.accessToken,
         { method: "POST" },
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== mutationVersionRef.current) return;
       setNotifications(items => items.map(item => ({ ...item, read_at: item.read_at ?? Date.now() })));
       setUnread(0);
       pendingReads.current.clear();
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعارات");
     }
   }, [session, setError]);
