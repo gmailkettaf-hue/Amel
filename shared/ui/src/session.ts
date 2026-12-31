@@ -17,10 +17,13 @@ export function isAmalSession(value: unknown): value is AmalSession {
   if (typeof session.expiresIn !== "number" || !Number.isFinite(session.expiresIn) || session.expiresIn <= 0) return false;
   if (typeof session.user !== "object" || session.user === null || Array.isArray(session.user)) return false;
   const user = session.user as Record<string, unknown>;
-  return typeof user.id === "string" && user.id.length > 0 &&
+  return typeof user.id === "string" && user.id.trim().length > 0 &&
     (typeof user.phone === "string" || user.phone === null) &&
-    typeof user.displayName === "string" &&
-    Array.isArray(user.roles) && user.roles.length > 0 && user.roles.every(role => typeof role === "string" && role.length > 0);
+    (user.phone === null || user.phone.trim().length > 0) &&
+    typeof user.displayName === "string" && user.displayName.trim().length > 0 &&
+    Array.isArray(user.roles) && user.roles.length > 0 &&
+    user.roles.every(role => typeof role === "string" && role.trim().length > 0) &&
+    new Set(user.roles).size === user.roles.length;
 }
 
 export function parseAmalSession(value: unknown): AmalSession {
