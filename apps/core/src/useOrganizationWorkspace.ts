@@ -101,6 +101,7 @@ export function useOrganizationWorkspace() {
       active=false;
       workspaceRequestRef.current+=1;
       operationVersionRef.current+=1;
+      if(mountedRef.current)setBusy(false);
     };
   },[selectedId,refreshWorkspace]);
 
