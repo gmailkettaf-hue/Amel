@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type SupportCase = {
   id: string;
@@ -33,34 +33,56 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [noticeHistory, setNoticeHistory] = useState<Array<{from_status:string;to_status:string;created_at:number}>>([]);
+  const mountedRef = useRef(false);
+  const casesRequestRef = useRef(0);
+  const messagesRequestRef = useRef(0);
+  const historyRequestRef = useRef(0);
   const base = admin ? "/api/v1/admin/support/cases" : "/api/v1/support/cases";
 
   const loadCases = useCallback(async () => {
+    const requestId = ++casesRequestRef.current;
     setLoading(true);
     setError("");
     try {
       const result = await request<{ cases: SupportCase[] }>(base);
+      if (!mountedRef.current || requestId !== casesRequestRef.current) return;
       setCases(result.cases ?? []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل طلبات الدعم");
+      if (mountedRef.current && requestId === casesRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل طلبات الدعم");
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current && requestId === casesRequestRef.current) setLoading(false);
     }
   }, [base, request]);
 
   async function openCase(id: string) {
+    const requestId = ++messagesRequestRef.current;
     setActiveId(id);
     setMessages([]);
     setError("");
     try {
       const result = await request<{ messages: SupportMessage[] }>(base + "/" + id + "/messages");
+      if (!mountedRef.current || requestId !== messagesRequestRef.current) return;
       setMessages(result.messages ?? []);
       const selected = cases.find(item => item.id === id);
       if (selected) setStatus(selected.status);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل المحادثة");
+      if (mountedRef.current && requestId === messagesRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل المحادثة");
+      }
     }
   }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      casesRequestRef.current += 1;
+      messagesRequestRef.current += 1;
+      historyRequestRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => { void loadCases(); }, [loadCases]);
 
@@ -73,34 +95,39 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         method: "POST",
         body: JSON.stringify({ subject: subject.trim(), body: body.trim() }),
       });
+      if (!mountedRef.current) return;
       setSubject("");
       setBody("");
       await loadCases();
-      await openCase(result.id);
+      if (mountedRef.current) await openCase(result.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر إرسال طلب الدعم");
+      if (mountedRef.current) setError(cause instanceof Error ? cause.message : "تعذر إرسال طلب الدعم");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
     if (!activeId || !reply.trim()) return;
+    const caseId = activeId;
     setBusy(true);
     setError("");
     try {
-      await request(base + "/" + activeId + "/messages", {
+      await request(base + "/" + caseId + "/messages", {
         method: "POST",
         body: JSON.stringify({ body: reply.trim() }),
       });
+      if (!mountedRef.current || activeId !== caseId) return;
       setReply("");
-      await openCase(activeId);
+      await openCase(caseId);
       await loadCases();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر إرسال الرد");
+      if (mountedRef.current && activeId === caseId) {
+        setError(cause instanceof Error ? cause.message : "تعذر إرسال الرد");
+      }
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
@@ -113,12 +140,33 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         method: "PATCH",
         body: JSON.stringify({ status: next }),
       });
+      if (!mountedRef.current || activeId !== caseId) return;
       setStatus(next);
       await loadCases();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحديث الحالة");
+      if (mountedRef.current && activeId === caseId) {
+        setError(cause instanceof Error ? cause.message : "تعذر تحديث الحالة");
+      }
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
+    }
+  }
+
+  async function loadStatusHistory() {
+    const caseId = activeId;
+    if (!caseId) return;
+    const requestId = ++historyRequestRef.current;
+    try {
+      const result = await request<{ history: Array<{from_status:string;to_status:string;created_at:number}> }>(
+        base + "/" + caseId + "/status-history",
+      );
+      if (mountedRef.current && requestId === historyRequestRef.current && activeId === caseId) {
+        setNoticeHistory(result.history ?? []);
+      }
+    } catch (cause) {
+      if (mountedRef.current && requestId === historyRequestRef.current && activeId === caseId) {
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل سجل الحالة");
+      }
     }
   }
 
@@ -157,7 +205,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
           </form>}
         </div>}
       </div>
-      {admin && activeId && <button type="button" className="ghost" disabled={busy} onClick={() => void request<{history: Array<{from_status:string;to_status:string;created_at:number}>}>(base + "/" + activeId + "/status-history").then(result => setNoticeHistory(result.history ?? [])).catch(cause => setError(cause instanceof Error ? cause.message : "تعذر تحميل سجل الحالة"))}>عرض سجل الحالة</button>}
+      {admin && activeId && <button type="button" className="ghost" disabled={busy} onClick={() => void loadStatusHistory()}>عرض سجل الحالة</button>}
       {admin && <StatusHistory history={noticeHistory} />}
     </section>
   );

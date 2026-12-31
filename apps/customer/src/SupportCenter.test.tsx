@@ -57,3 +57,27 @@ describe("SupportCenter", () => {
     ));
   });
 });
+
+
+  it("keeps the selected case messages when requests finish out of order", async () => {
+    const user = userEvent.setup();
+    const secondCase = { ...supportCase, id: "01ARZ3NDEKTSV4RRFFQ69G5FD3", subject: "طلب ثانٍ" };
+    const secondMessage = { ...message, id: "01ARZ3NDEKTSV4RRFFQ69G5FD4", case_id: secondCase.id, body: "رسالة الطلب الثاني" };
+    let resolveFirst!: (value: { messages: typeof message[] }) => void;
+    let resolveSecond!: (value: { messages: typeof secondMessage[] }) => void;
+    const firstPending = new Promise<{ messages: typeof message[] }>(resolve => { resolveFirst = resolve; });
+    const secondPending = new Promise<{ messages: typeof secondMessage[] }>(resolve => { resolveSecond = resolve; });
+    const request = vi.fn(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/admin/support/cases") return { cases: [supportCase, secondCase] } as T;
+      if (path.endsWith("/" + supportCase.id + "/messages")) return firstPending as Promise<T>;
+      if (path.endsWith("/" + secondCase.id + "/messages")) return secondPending as Promise<T>;
+      return {} as T;
+    });
+    render(<SupportCenter request={request as SupportRequest} admin />);
+    await user.click(await screen.findByRole("button", { name: /مشكلة في الحساب/ }));
+    await user.click(screen.getByRole("button", { name: /طلب ثانٍ/ }));
+    resolveSecond({ messages: [secondMessage] });
+    expect(await screen.findByText("رسالة الطلب الثاني")).toBeTruthy();
+    resolveFirst({ messages: [message] });
+    await waitFor(() => expect(screen.queryByText("رد الدعم الأول")).toBeNull());
+  });
