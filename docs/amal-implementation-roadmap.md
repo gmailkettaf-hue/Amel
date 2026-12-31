@@ -2107,3 +2107,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أزيل fallback التطوير الذي يبني مسارات التطبيقات داخل أصل Core. أصبح السلوك الافتراضي يستخدم أصل Pages المستقل لكل تطبيق، مع بقاء `VITE_*_APP_URL` هو override الصريح لبيئات التطوير وStaging.
 - عزز اختبار E2E ليتحقق من أن رابط Reels نفسه يشير إلى `https://amal-reels.pages.dev/` قبل تنفيذ handoff، ثم يتحقق من رمز الانتقال على النطاق المستقل.
 - التعديل أُرسل إلى `main`؛ ينتظر اجتياز CI ثم نشر Staging والتحقق الوظيفي. لم يُجرَ نشر Production.
+
+
+### تصحيح أصل Reels المحلي في اختبار نقل الجلسة — 2026-12-31
+
+- فشل E2E لأن Core لم يكن يقرأ أصل Reels المحلي؛ إعداد Playwright كان لا يزال يمرر نطاق Pages المنشور، كما أن دالة حل الأصول لا تسمح بأصول loopback.
+- يمرر إعداد Core الآن `VITE_REELS_APP_URL=http://127.0.0.1:4177`، ويُسمح بـ HTTP على `localhost` أو `127.0.0.1` في وضع التطوير فقط. تبقى بيئات الإنتاج مقيدة بأصول Pages الرسمية عبر HTTPS.
+- اختبار E2E يتحقق من انتقال handoff إلى خادم Reels المستقل المحلي، وليس من نطاق الإنتاج الخارجي.
+- لم يحدث أي نشر Production.
