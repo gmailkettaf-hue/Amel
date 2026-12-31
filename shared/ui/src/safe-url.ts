@@ -17,7 +17,7 @@ export function safeHttpUrl(value: string | null | undefined): string | undefine
  * Relative paths remain relative so each app can serve its own same-origin media.
  */
 export function safeMediaUrl(value: string | null | undefined): string | undefined {
-  if (!value) return undefined;
+  if (typeof value !== "string" || !value) return undefined;
 
   const absoluteUrl = safeHttpUrl(value);
   if (absoluteUrl) return absoluteUrl;
