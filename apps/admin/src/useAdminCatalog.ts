@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { CatalogCategory, CatalogItem } from "./types";
 
 type AdminCatalogOptions = {
@@ -67,93 +67,82 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
     event.preventDefault();
     if (!mountedRef.current) return;
     const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/catalog/categories", {
-        method: "POST",
-        body: JSON.stringify({ nameAr: categoryNameAr, nameFr: categoryNameFr, slug: categorySlug }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setCategoryNameAr("");
-      setCategoryNameFr("");
-      setCategorySlug("");
-      setNotice("تمت إضافة التصنيف.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت إضافة التصنيف");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await runAction(() => api("/api/v1/catalog/categories", {
+      method: "POST",
+      body: JSON.stringify({ nameAr: categoryNameAr, nameFr: categoryNameFr, slug: categorySlug }),
+    }), {
+      fallbackError: "تعذرت إضافة التصنيف",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setCategoryNameAr("");
+        setCategoryNameFr("");
+        setCategorySlug("");
+        setNotice("تمت إضافة التصنيف.");
+        await reload();
+      },
+    });
   }
 
   async function toggleCatalogCategory(item: CatalogCategory) {
     if (!mountedRef.current) return;
     const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/catalog/categories/${item.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive: !item.isActive }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث التصنيف");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await runAction(() => api(`/api/v1/catalog/categories/${item.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: !item.isActive }),
+    }), {
+      fallbackError: "تعذر تحديث التصنيف",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
+        await reload();
+      },
+    });
   }
 
   async function toggleCatalogItem(item: CatalogItem) {
     if (!mountedRef.current) return;
     const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/catalog/items/${item.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive: !item.isActive }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث الخدمة");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await runAction(() => api(`/api/v1/catalog/items/${item.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: !item.isActive }),
+    }), {
+      fallbackError: "تعذر تحديث الخدمة",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
+        await reload();
+      },
+    });
   }
 
   async function createCatalogItem(event: React.FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
     const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/catalog/items", {
-        method: "POST",
-        body: JSON.stringify({ categoryId: itemCategoryId, nameAr: itemNameAr, nameFr: itemNameFr, slug: itemSlug }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setItemNameAr("");
-      setItemNameFr("");
-      setItemSlug("");
-      setNotice("تمت إضافة عنصر الكتالوج.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت إضافة العنصر");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await runAction(() => api("/api/v1/catalog/items", {
+      method: "POST",
+      body: JSON.stringify({ categoryId: itemCategoryId, nameAr: itemNameAr, nameFr: itemNameFr, slug: itemSlug }),
+    }), {
+      fallbackError: "تعذرت إضافة العنصر",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setItemNameAr("");
+        setItemNameFr("");
+        setItemSlug("");
+        setNotice("تمت إضافة عنصر الكتالوج.");
+        await reload();
+      },
+    });
   }
+
 
   return {
     catalogCategories, catalogItems,
