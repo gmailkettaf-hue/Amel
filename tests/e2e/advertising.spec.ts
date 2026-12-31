@@ -35,7 +35,6 @@ test("an authenticated advertiser can create an ad request draft", async ({ page
         contentType: "application/json",
         body: JSON.stringify({
           accessToken: "advertiser-test-access",
-          refreshToken: "advertiser-test-refresh-rotated",
           tokenType: "Bearer",
           expiresIn: 900,
           user: { id: "advertiser-1", phone: null, displayName: "معلن تجريبي", roles: ["customer"] },
@@ -80,6 +79,7 @@ test("an authenticated advertiser can create an ad request draft", async ({ page
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "نظرة عامة" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("amal.refresh.v1"))).toBeNull();
   await page.getByRole("button", { name: "طلبات الإعلانات" }).click();
   await page.getByLabel("اسم الحملة").fill("حملة سطيف");
   await page.getByLabel("الميزانية المخططة (دج)").fill("2500");

@@ -30,7 +30,7 @@ test("a restored admin session can review and resolve a report", async ({ page }
     const path = url.pathname;
     if (path.endsWith("/accounts/refresh")) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-        accessToken: "admin-test-access", refreshToken: "admin-test-refresh-rotated",
+        accessToken: "admin-test-access",
         tokenType: "Bearer", expiresIn: 900,
         user: { id: "admin-1", phone: null, displayName: "مشرف تجريبي", roles: ["admin"] },
       }) });
@@ -56,6 +56,7 @@ test("a restored admin session can review and resolve a report", async ({ page }
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "مركز المتابعة والإشراف." })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("amal.refresh.v1"))).toBeNull();
   await page.locator(".dashboard-nav").getByRole("link", { name: "البلاغات" }).click();
   await expect(page.getByText("بيانات مهنية غير صحيحة")).toBeVisible();
   await page.getByLabel("بحث في البلاغات").fill("لا يوجد تطابق");
