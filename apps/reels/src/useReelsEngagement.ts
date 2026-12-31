@@ -10,14 +10,18 @@ export function useReelsEngagement(
   setFeed: (update: (items: Reel[]) => Reel[]) => void,
 ) {
   const followingRequestRef = useRef(0);
+  const pendingActionsRef = useRef(new Set<string>());
   const mountedRef = useRef(false);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       followingRequestRef.current += 1;
+      pendingActionsRef.current.clear();
     };
   }, []);
+
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
   const [followedPublishers, setFollowedPublishers] = useState<Record<string, boolean>>({});
 
@@ -39,54 +43,69 @@ export function useReelsEngagement(
   async function like(id: string) {
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
+    const pendingKey = `like:${id}`;
+    if (pendingActionsRef.current.has(pendingKey)) return;
+
+    pendingActionsRef.current.add(pendingKey);
     const actionVersion = sessionActionRef.current;
     const currentlyLiked = Boolean(likedReels[id]);
-    if (currentlyLiked) {
-      await runAction(() => api<{ changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "DELETE" }), {
-        fallbackError: "تعذر تسجيل الإعجاب",
-        setError,
-        shouldUpdate: () => mountedRef.current && actionVersion === sessionActionRef.current,
-        onSuccess: result => {
-          setLikedReels(current => ({ ...current, [id]: false }));
-          if (result.changed) {
-            setFeed(items => items.map(item => item.reel_id === id
-              ? { ...item, like_count: Math.max(0, item.like_count - 1) }
-              : item));
-          }
-        },
-      });
-      return;
+    try {
+      if (currentlyLiked) {
+        await runAction(() => api<{ changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "DELETE" }), {
+          fallbackError: "تعذر تسجيل الإعجاب",
+          setError,
+          shouldUpdate: () => mountedRef.current && actionVersion === sessionActionRef.current,
+          onSuccess: result => {
+            setLikedReels(current => ({ ...current, [id]: false }));
+            if (result.changed) {
+              setFeed(items => items.map(item => item.reel_id === id
+                ? { ...item, like_count: Math.max(0, item.like_count - 1) }
+                : item));
+            }
+          },
+        });
+      } else {
+        await runAction(() => api<{ liked: boolean; changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "POST" }), {
+          fallbackError: "تعذر تسجيل الإعجاب",
+          setError,
+          shouldUpdate: () => mountedRef.current && actionVersion === sessionActionRef.current,
+          onSuccess: result => {
+            setLikedReels(current => ({ ...current, [id]: result.liked }));
+            if (result.changed) {
+              setFeed(items => items.map(item => item.reel_id === id
+                ? { ...item, like_count: item.like_count + 1 }
+                : item));
+            }
+          },
+        });
+      }
+    } finally {
+      pendingActionsRef.current.delete(pendingKey);
     }
-
-    await runAction(() => api<{ liked: boolean; changed: boolean }>(`/api/v1/reels/${id}/like`, { method: "POST" }), {
-      fallbackError: "تعذر تسجيل الإعجاب",
-      setError,
-      shouldUpdate: () => actionVersion === sessionActionRef.current,
-      onSuccess: result => {
-        setLikedReels(current => ({ ...current, [id]: result.liked }));
-        if (result.changed) {
-          setFeed(items => items.map(item => item.reel_id === id
-            ? { ...item, like_count: item.like_count + 1 }
-            : item));
-        }
-      },
-    });
   }
 
   async function toggleFollow(type: string, publisherId: string) {
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
-    const actionVersion = sessionActionRef.current;
     const key = `${type}:${publisherId}`;
+    const pendingKey = `follow:${key}`;
+    if (pendingActionsRef.current.has(pendingKey)) return;
+
+    pendingActionsRef.current.add(pendingKey);
+    const actionVersion = sessionActionRef.current;
     const currentlyFollowing = Boolean(followedPublishers[key]);
-    await runAction(() => api<{ following: boolean }>(`/api/v1/reels/follow/${type}/${publisherId}`, {
-      method: currentlyFollowing ? "DELETE" : "POST",
-    }), {
-      fallbackError: "تعذر تحديث المتابعة",
-      setError,
-      shouldUpdate: () => actionVersion === sessionActionRef.current,
-      onSuccess: result => setFollowedPublishers(current => ({ ...current, [key]: result.following })),
-    });
+    try {
+      await runAction(() => api<{ following: boolean }>(`/api/v1/reels/follow/${type}/${publisherId}`, {
+        method: currentlyFollowing ? "DELETE" : "POST",
+      }), {
+        fallbackError: "تعذر تحديث المتابعة",
+        setError,
+        shouldUpdate: () => mountedRef.current && actionVersion === sessionActionRef.current,
+        onSuccess: result => setFollowedPublishers(current => ({ ...current, [key]: result.following })),
+      });
+    } finally {
+      pendingActionsRef.current.delete(pendingKey);
+    }
   }
 
   return {
