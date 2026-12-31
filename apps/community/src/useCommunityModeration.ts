@@ -21,12 +21,14 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
     sessionVersionRef.current += 1;
     requestVersionRef.current += 1;
     setReports([]);
+    pendingReportsRef.current.clear();
   }, [session?.accessToken]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       requestVersionRef.current += 1;
+      pendingReportsRef.current.clear();
     };
   }, []);
 
