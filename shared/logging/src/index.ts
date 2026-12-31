@@ -2,6 +2,7 @@ type LogContext = Record<string, unknown>;
 const SENSITIVE_KEY = /password|token|authorization|secret|phone|email|credential|cookie|address|birthdate|(^|[_-])ip($|[_-])/i;
 
 function sanitize(value: unknown, seen: WeakSet<object>): unknown {
+  if (typeof value === "bigint") return value.toString();
   if (value && typeof value === "object") {
     if (seen.has(value)) return "[Circular]";
     seen.add(value);
@@ -25,7 +26,12 @@ export function redact(context: LogContext): LogContext {
 }
 
 function write(level: "info" | "warn" | "error", message: string, context: LogContext): void {
-  const record = JSON.stringify({ level, message, ...redact(context) });
+  let record: string;
+  try {
+    record = JSON.stringify({ level, message, ...redact(context) });
+  } catch {
+    record = JSON.stringify({ level, message, context: "[Unserializable log context]" });
+  }
   if (level === "error") console.error(record);
   else if (level === "warn") console.warn(record);
   else console.log(record);
