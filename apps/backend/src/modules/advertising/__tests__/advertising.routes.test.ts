@@ -212,6 +212,16 @@ describe("Advertising HTTP routes", () => {
     }, adminToken);
     expect(approved.status).toBe(200);
     expect((await approved.json() as { status: string }).status).toBe("approved");
+    const audit = await env.DB.prepare("SELECT action,request_id FROM audit_events WHERE target_id=? AND action='advertising.campaign.reviewed'")
+      .bind(campaignId).all<{ action: string; request_id: string }>();
+    const adminAction = await env.DB.prepare("SELECT action FROM admin_actions_log WHERE target_id=? AND action='advertising.campaign.reviewed'")
+      .bind(campaignId).all<{ action: string }>();
+    const outboxEvent = await env.DB.prepare("SELECT event_type FROM _outbox WHERE aggregate_id=? AND event_type='Advertising.CampaignReviewed'")
+      .bind(campaignId).all<{ event_type: string }>();
+    expect(audit.results).toHaveLength(1);
+    expect(audit.results[0]?.request_id).toBeTruthy();
+    expect(adminAction.results).toHaveLength(1);
+    expect(outboxEvent.results).toHaveLength(1);
     const approvedButNotActivated = await app.request("/api/v1/advertising/inventory?surface=core", undefined, workerEnv);
     expect((await approvedButNotActivated.json() as { items: { campaign_id: string }[] }).items.some(item => item.campaign_id === campaignId)).toBe(false);
 

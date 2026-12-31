@@ -1,4 +1,6 @@
 import { ulid } from "ulid";
+import { publishOutboxIfChanged } from "@amal/events";
+import { prepareAuditEvent } from "../../../audit";
 
 export class AdvertisingService {
   constructor(private readonly db: D1Database) {}
@@ -40,12 +42,35 @@ export class AdvertisingService {
     status: "approved" | "rejected",
     note: string | null,
     now = Date.now(),
+    requestId = "unknown",
   ): Promise<boolean> {
     const results = await this.db.batch([
       this.db.prepare("UPDATE advertising_campaigns SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending_review' AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='pending_review') AND NOT EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status!='pending_review')")
         .bind(status, note, adminId, now, now, campaignId, campaignId, campaignId),
       this.db.prepare("UPDATE advertising_creatives SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE campaign_id=? AND status='pending_review' AND changes()=1")
         .bind(status, note, adminId, now, now, campaignId),
+      ...publishOutboxIfChanged(this.db, {
+        id: ulid(),
+        aggregateId: campaignId,
+        aggregateType: "AdvertisingCampaign",
+        eventType: "Advertising.CampaignReviewed",
+        schemaVersion: 1,
+        partitionKey: campaignId,
+        payload: { campaignId, status, adminId },
+        createdAt: now,
+      }),
+      prepareAuditEvent(this.db, {
+        actorUserId: adminId,
+        action: "advertising.campaign.reviewed",
+        targetType: "advertising_campaign",
+        targetId: campaignId,
+        requestId,
+        metadata: { status },
+        createdAt: now,
+        onlyIfPreviousChanged: true,
+      }),
+      this.db.prepare("INSERT INTO admin_actions_log(id,admin_id,action,target_type,target_id,reason,created_at) SELECT ?,?,'advertising.campaign.reviewed','advertising_campaign',?,?,? WHERE changes()=1")
+        .bind(ulid(), adminId, campaignId, note, now),
     ]);
     return results[0]?.meta.changes === 1;
   }

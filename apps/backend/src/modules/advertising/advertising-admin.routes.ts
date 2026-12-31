@@ -46,7 +46,7 @@ export function registerAdvertisingAdminRoutes(app: Hono<AppEnv>, base: string):
       if (!current) throw new NotFoundError("Campaign not found");
       if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
       const status = v.decision === "approve" ? "approved" : "rejected";
-      const reviewed = await new AdvertisingService(c.env.DB).reviewCampaign(id, adminId, status, v.note ?? null, now);
+      const reviewed = await new AdvertisingService(c.env.DB).reviewCampaign(id, adminId, status, v.note ?? null, now, c.get("requestId"));
       if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
       return c.json({ id, status });
     });

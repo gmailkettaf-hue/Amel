@@ -2024,3 +2024,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - نجح اختبار استعادة النسخ الاحتياطية رقم [53001636356](https://github.com/gmailkettaf-hue/Amel/actions/runs/53001636356): التحقق من فك التشفير وسلامة SQLite والمفاتيح الأجنبية، ثم الاستعادة إلى D1 أوروبي مؤقت والتحقق منها.
 - **الحالة: VERIFIED — CI + Workers Staging + Seven Pages Previews + Six Redirects + Backup Restore Drill SUCCESS.**
 - لم يُنشر أي شيء إلى Production. لم تُفعّل حماية `main` ولم تُغيّر إعداداتها.
+
+
+### Advertising review audit and event consistency — 2026-12-31
+
+- حملة الإعلان عند اعتمادها أو رفضها كانت تغيّر حالة الحملة والمواد الإعلانية داخل D1 batch، لكن قرار المراجعة لم يكن يصدر حدث Outbox ولم يكن يكتب سجل التدقيق الإداري الموحد.
+- أُضيف حدث `Advertising.CampaignReviewed` إلى نفس D1 batch الذي يغيّر حالتي الحملة والمواد الإعلانية.
+- أُضيف سجل إلى `audit_events` يتضمن معرف الطلب وقرار المراجعة فقط، وسجل إداري إلى `admin_actions_log` يتضمن السبب الذي كتبه المشرف. جميع السجلات مشروطة بنجاح انتقال الحالة؛ لا تُسجل قرارات مكررة أو متعارضة.
+- أُضيفت تغطية إلى اختبار مسار مراجعة الإعلان للتحقق من وجود سجل التدقيق والحدث الإداري وOutbox مرة واحدة بعد الاعتماد.
+- الحالة: **IMPLEMENTED — NOT VERIFIED**. لم تُشغّل الاختبارات أو CI أو أي نشر ضمن دفعة التعديل. يُؤجل التحقق إلى إغلاق دفعة التنفيذ المتفق عليها.
