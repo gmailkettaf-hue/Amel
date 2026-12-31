@@ -1,7 +1,7 @@
 # AMAL — Stage 7: Type Safety and External Data Validation
 
 - **Date:** 2026-12-31
-- **Status:** Targeted source hardening implemented; stage remains open pending broader module-boundary review.
+- **Status:** COMPLETED — source-level type-safety and serialized-boundary review closed; automated validation intentionally not run.
 - **Branch:** `main` only.
 - **Validation policy:** No tests, typecheck, lint, architecture validation, build, E2E, CI, deployment, DB, secrets, or infrastructure operations were run.
 
@@ -46,14 +46,31 @@
 9. **Organization audit verification**
    - Existing audit-chain verification already parses stored payload JSON as `unknown`, rejects malformed JSON, and hashes its canonical representation; no redundant cast or parser was added.
 
-## Deliberately not blanket-converted
+## Additional implementation and review completed
 
-- Generic `api<T>` response typing remains a caller-owned contract; replacing it with broad `unknown` everywhere without endpoint DTO schemas would create noise and duplicate types.
-- Database idempotency replay JSON and module-specific route DTO casts still need a bounded module-by-module review.
-- Existing auth/session UI flows and additional backend modules have remaining unchecked assumptions; they are not claimed as completed by this batch.
+10. **Idempotency persistence boundary**
+    - D1 idempotency rows are now read as `unknown` and checked against a Zod record schema before use.
+    - Stored replay JSON is parsed as `unknown`, then validated against endpoint-specific response schemas for request creation, quote submission, and message creation.
+    - No-body 204 replays now require both the expected status and the serialized `null` response. Malformed JSON, unexpected response shapes, and mismatched statuses fail closed with a conflict error.
+    - The same checks cover concurrent replay paths in requests, quotes, messaging, and service status transitions.
+
+11. **Firebase and advertising token boundaries**
+    - Firebase JWT claims and account lookup entries now use explicit type guards; the remaining casts were removed.
+    - Firebase `validSince` must be a numeric safe-integer string; malformed revocation metadata is rejected instead of silently ignored.
+    - Advertising tracking token JSON is decoded as `unknown` and narrowed before its signature-verified payload is returned.
+
+12. **Social provider claims**
+    - Google time claims and Facebook expiry metadata require safe integers.
+    - Google subject/email and Facebook profile identity fields have explicit length bounds before use.
+
+13. **Serialized-boundary review**
+    - Reviewed production JSON parsing sites for OIDC, Google, Facebook, Firebase, Paddle webhook/checkout, Community persisted post fields, notification outbox metadata/payload, organization audit payloads, customer request drafts, and idempotency replay records.
+    - Existing validated boundaries were retained without adding duplicate schemas or dependencies.
+    - Route input casts that immediately follow `validateInput(schema)` remain narrow assertions tied to the validated schema contract; no blanket `any` conversion was introduced.
+    - Cross-module ownership continues to use the public module exports/contracts documented in the Stage 3 architecture plan; no private repository imports were added.
 
 ## Exit status
 
-**Stage 7 is not closed.** The high-risk external identity-provider and payment-provider boundaries listed above have stronger runtime shape validation, but the planned full module-boundary and API DTO review is not complete. Continue Stage 7 rather than claiming a repository-wide type-safety result.
+**Stage 7 is closed at source level.** External JSON and token payloads in the reviewed high-risk boundaries are narrowed before use; persisted idempotency responses are schema-validated; the remaining route input assertions are directly paired with the middleware schema that validates them.
 
-No automated validation was executed under the active prohibition.
+This closure does not claim runtime correctness or successful compilation. No automated validation was executed under the active prohibition.
