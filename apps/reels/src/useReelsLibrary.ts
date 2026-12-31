@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, isStaleSessionRequest, type AmalSession } from "@amal/ui";
+import { api, uploadApiWithProgress, isStaleSessionRequest, type AmalSession } from "@amal/ui";
 import type { LibraryReel } from "./types";
 
 export function useReelsLibrary(
@@ -23,7 +23,7 @@ export function useReelsLibrary(
   const [library, setLibrary] = useState<LibraryReel[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [uploadCaption, setUploadCaption] = useState("");
-  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);\n  const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState("");
 
   async function loadLibrary(currentSession: AmalSession | null = session) {
@@ -105,11 +105,16 @@ export function useReelsLibrary(
     setError("");
     let uploadedAssetId: string | null = null;
     try {
-      const created = await api<{ mediaAssetId: string; status: string }>("/api/v1/reels/uploads", {
-        method: "POST",
-        body: selectedVideo,
-        headers: { "Content-Type": selectedVideo.type || "video/mp4" },
-      });
+      const created = await uploadApiWithProgress<{ mediaAssetId: string; status: string }>(
+        "/api/v1/reels/uploads",
+        selectedVideo,
+        percent => {
+          if (mountedRef.current && actionVersion === sessionActionRef.current) {
+            setUploadProgress(percent);
+            setUploadStatus(percent < 100 ? `جارٍ رفع الفيديو: ${percent}٪` : "اكتمل نقل الفيديو، جارٍ التحقق والحفظ…");
+          }
+        },
+      );
       uploadedAssetId = created.mediaAssetId;
       if (!mountedRef.current || actionVersion !== sessionActionRef.current) {
         await api(`/api/v1/reels/uploads/${uploadedAssetId}`, { method: "DELETE" }).catch(cleanupError => {
@@ -133,7 +138,7 @@ export function useReelsLibrary(
       if (!mountedRef.current || actionVersion !== sessionActionRef.current) return;
       setSelectedVideo(null);
       setUploadCaption("");
-      setUploadStatus("اكتمل رفع الفيديو وحُفظ كمسودة للمراجعة.");
+      setUploadStatus(publication.state === "published" ? "تم نشر الفيديو مباشرة بنجاح." : "اكتمل الرفع وحُفظ الفيديو كمسودة. أرسله للمراجعة قبل ظهوره للعامة.");
       await loadLibrary();
     } catch (cause) {
       if (uploadedAssetId) {
@@ -153,7 +158,7 @@ export function useReelsLibrary(
 
   return {
     libraryRequestRef, library, setLibrary, selectedVideo, setSelectedVideo,
-    uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadStatus,
+    uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadProgress, uploadStatus,
     setUploadStatus, loadLibrary, submitReel, uploadVideo,
   };
 }
