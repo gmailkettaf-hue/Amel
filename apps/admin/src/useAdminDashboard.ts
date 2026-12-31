@@ -56,21 +56,26 @@ export function useAdminDashboard() {
   } = accounts;
 
   useEffect(() => {
+    let active = true;
     void restoreSession()
       .then(async (restored) => {
-        if (!restored) return;
+        if (!active || !restored) return;
 
         if (restored.user.roles.some((role) => role === "admin" || role === "super_admin")) {
           setSession(restored);
-          void load();
+          if (active) void load();
         } else {
-          await logout();
+          if (active) await logout();
         }
       })
       .catch((cause: unknown) => {
-        if (isStaleSessionRequest(cause)) return;
+        if (!active || isStaleSessionRequest(cause)) return;
         setError(cause instanceof Error ? cause.message : "تعذر استعادة جلسة الإدارة. أعد المحاولة.");
       });
+    return () => {
+      active = false;
+      loadRequestRef.current += 1;
+    };
   }, []);
 
   async function load() {

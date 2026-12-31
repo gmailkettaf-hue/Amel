@@ -41,6 +41,26 @@ describe("useCustomerNotifications", () => {
     expect(result.current.unreadNotificationCount).toBe(1);
   });
 
+  it("deduplicates concurrent read requests for the same notification", async () => {
+    let resolveRead!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveRead = resolve; }) as never);
+    const { result } = renderHook(() => useCustomerNotifications(vi.fn()));
+    await act(async () => {
+      result.current.setNotifications([{ id: "n1", type: "message", title: "رسالة", body: "نص", read_at: null, created_at: 1 }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    await act(async () => {
+      first = result.current.markNotificationRead("n1");
+      second = result.current.markNotificationRead("n1");
+      resolveRead({});
+      await Promise.all([first, second]);
+    });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(result.current.unreadNotificationCount).toBe(0);
+  });
+
   it("clears state and ignores a stale load response", async () => {
     const resolveLoads: Array<(value: unknown) => void> = [];
     vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoads.push(resolve); }) as never);

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import { useAdminDashboard } from "./useAdminDashboard";
 
 vi.mock("@amal/ui", () => ({
@@ -19,6 +19,7 @@ const adminSession: AmalSession = {
 };
 
 beforeEach(() => {
+  vi.mocked(api).mockReset();
   vi.mocked(logout).mockReset();
   vi.mocked(restoreSession).mockResolvedValue(null);
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
@@ -42,6 +43,18 @@ describe("useAdminDashboard", () => {
     });
     renderHook(() => useAdminDashboard());
     await waitFor(() => expect(logout).toHaveBeenCalledOnce());
+  });
+
+  it("does not start session handling after the dashboard unmounts", async () => {
+    let resolveSession!: (value: AmalSession) => void;
+    vi.mocked(restoreSession).mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    const { unmount } = renderHook(() => useAdminDashboard());
+    unmount();
+    resolveSession(adminSession);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(api).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it("navigates between admin sections and computes section visibility", async () => {

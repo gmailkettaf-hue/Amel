@@ -7,6 +7,9 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const loadRequestRef = useRef(0);
+  const readRequestsRef = useRef(new Set<string>());
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
 
   async function loadNotifications() {
     const requestId = ++loadRequestRef.current;
@@ -25,16 +28,24 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   }
 
   async function markNotificationRead(id: string) {
+    if (readRequestsRef.current.has(id)) return;
+    readRequestsRef.current.add(id);
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
-      const wasUnread = notifications.some((notification) => notification.id === id && !notification.read_at);
-      setNotifications((rows) => rows.map((notification) =>
+      const current = notificationsRef.current;
+      const wasUnread = current.some((notification) => notification.id === id && !notification.read_at);
+      const updated = current.map((notification) =>
         notification.id === id ? { ...notification, read_at: Date.now() } : notification
-      ));
+      );
+      notificationsRef.current = updated;
+      setNotifications(updated);
       if (wasUnread) setUnreadNotificationCount((count) => Math.max(0, count - 1));
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
-      onError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
+      if (!isStaleSessionRequest(error)) {
+        onError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
+      }
+    } finally {
+      readRequestsRef.current.delete(id);
     }
   }
 
