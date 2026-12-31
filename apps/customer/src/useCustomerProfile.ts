@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { Address, CustomerProfile } from "./types";
 
 type ProfileActions = {
@@ -48,77 +48,53 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
 
   async function saveCustomerProfile(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/customers/me", {
-        method: "PATCH",
-        body: JSON.stringify({ preferredLanguage, bio: customerBio.trim() || null }),
-      });
-      setNotice("تم حفظ تفضيلات حسابك.");
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر حفظ الملف الشخصي");
-    } finally {
-      setBusy(false);
-    }
+    await runAction(() => api("/api/v1/customers/me", {
+      method: "PATCH",
+      body: JSON.stringify({ preferredLanguage, bio: customerBio.trim() || null }),
+    }), {
+      fallbackError: "تعذر حفظ الملف الشخصي", setBusy, setError,
+      onSuccess: () => setNotice("تم حفظ تفضيلات حسابك."),
+    });
   }
 
   async function createAddress(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/customers/me/addresses", {
-        method: "POST",
-        body: JSON.stringify({
-          label: addressLabel,
-          commune: addressCommune,
-          addressLine,
-          isDefault: addresses.length === 0,
-        }),
-      });
-      setAddressLine("");
-      await loadAddresses();
-      setNotice("تم حفظ العنوان.");
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر حفظ العنوان");
-    } finally {
-      setBusy(false);
-    }
+    await runAction(() => api("/api/v1/customers/me/addresses", {
+      method: "POST",
+      body: JSON.stringify({
+        label: addressLabel,
+        commune: addressCommune,
+        addressLine,
+        isDefault: addresses.length === 0,
+      }),
+    }), {
+      fallbackError: "تعذر حفظ العنوان", setBusy, setError,
+      onSuccess: async () => {
+        setAddressLine("");
+        await loadAddresses();
+        setNotice("تم حفظ العنوان.");
+      },
+    });
   }
 
   async function setDefaultAddress(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/customers/me/addresses/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isDefault: true }),
-      });
-      await loadAddresses();
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر تعيين العنوان الافتراضي");
-    } finally {
-      setBusy(false);
-    }
+    await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isDefault: true }),
+    }), {
+      fallbackError: "تعذر تعيين العنوان الافتراضي", setBusy, setError,
+      onSuccess: loadAddresses,
+    });
   }
 
   async function deleteAddress(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/customers/me/addresses/${id}`, { method: "DELETE" });
-      await loadAddresses();
-      setNotice("تم حذف العنوان.");
-    } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      setError(cause instanceof Error ? cause.message : "تعذر حذف العنوان");
-    } finally {
-      setBusy(false);
-    }
+    await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, { method: "DELETE" }), {
+      fallbackError: "تعذر حذف العنوان", setBusy, setError,
+      onSuccess: async () => {
+        await loadAddresses();
+        setNotice("تم حذف العنوان.");
+      },
+    });
   }
 
   function invalidateRequests() {
