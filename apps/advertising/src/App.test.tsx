@@ -32,7 +32,7 @@ describe("Advertising session recovery", () => {
     });
     vi.mocked(api).mockRejectedValue(new Error("workspace unavailable"));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("workspace unavailable");
+    expect((await screen.findByRole("alert")).textContent).toContain("workspace unavailable");
     screen.getByRole("button", { name: "تسجيل الخروج" }).click();
     expect(await screen.findByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
