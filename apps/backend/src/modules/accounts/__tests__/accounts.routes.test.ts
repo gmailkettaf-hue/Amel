@@ -347,8 +347,7 @@ describe("Accounts HTTP routes", () => {
       ).bind(ownerId, now),
     ]);
 
-    const publicExponent = new ArrayBuffer(3);
-    new Uint8Array(publicExponent).set([1, 0, 1]);
+    const publicExponent = Uint8Array.from([1, 0, 1]);
     const algorithm: RsaHashedKeyGenParams = {
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
