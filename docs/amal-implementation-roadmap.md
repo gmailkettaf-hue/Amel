@@ -2287,3 +2287,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - التغييرات على main فقط؛ لم تُنشأ فروع أو PRs ولم يُنفذ نشر Production.
 - أظهر أول تشغيل CI أن اختبار Content-Length الأقصر عمداً يسبب Unhandled Rejection في محاكاة Streams الخاصة بـ Vitest، رغم أن اختبارات الرفع الأساسية نجحت. أزيل هذا السيناريو من اختبار التكامل بدلاً من تغيير مسار الإنتاج اعتماداً على سلوك محاكاة غير مماثل لـ Workers؛ يبقى FixedLengthStream مسؤولاً عن فرض الطول الفعلي في بيئة Cloudflare. سيعاد تشغيل CI للتحقق من عدم وجود أخطاء Streams غير ملتقطة.
 - الحالة: **IMPLEMENTED — CI/STAGING VERIFICATION PENDING**.
+
+
+### تصحيح عدّاد اختبار رفع Reels بعد إزالة سيناريو الدفق القصير — 2026-12-31
+
+- فشل تشغيل AMAL CI رقم 53050614900 في اختبار R2 الوحيد: كان الاختبار يتوقع استدعاء `bucket.put` مرتين، بينما بعد إزالة حالة Content-Length الأقصر بقيت محاولة رفع واحدة ناجحة فقط؛ حالة تجاوز الحجم يجب ألا تستدعي `put`.
+- صُحح التوقع إلى استدعاء واحد، دون تغيير كود الإنتاج أو تخفيف التحقق من طول الدفق في `FixedLengthStream`.
+- يلزم تشغيل CI جديد والتحقق من جميع خطواته قبل نشر Staging أو اختبار رفع MP4 فعلياً.
+- الحالة: **IMPLEMENTED — CI VERIFICATION PENDING**.
