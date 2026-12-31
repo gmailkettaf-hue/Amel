@@ -287,6 +287,59 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
   return result;
 }
+
+/** Uploads a binary body with native browser progress events while reusing AMAL session credentials. */
+export async function uploadApiWithProgress<T>(
+  path: string,
+  body: Blob,
+  onProgress: (percent: number) => void,
+): Promise<T> {
+  const requestVersion = sessionVersion;
+  const send = (token: string | null) => new Promise<{ status: number; text: string }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", path.startsWith("/") ? path : `${API_BASE}/${path}`);
+    xhr.withCredentials = true;
+    xhr.timeout = 300_000;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("Content-Type", body.type || "application/octet-stream");
+    xhr.setRequestHeader("X-Request-Id", createRequestId());
+    xhr.setRequestHeader("Idempotency-Key", createIdempotencyKey());
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.addEventListener("progress", event => {
+      if (event.lengthComputable && event.total > 0) onProgress(Math.min(100, Math.round(event.loaded / event.total * 100)));
+    });
+    xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+    xhr.onerror = () => reject(new Error(typeof navigator !== "undefined" && !navigator.onLine
+      ? "الاتصال بالإنترنت غير متاح. تحقق من الشبكة ثم أعد المحاولة."
+      : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً."));
+    xhr.ontimeout = () => reject(new Error("انتهت مهلة رفع الفيديو. احتفظ بالملف وحاول مجدداً."));
+    xhr.onabort = () => reject(new Error("تم إلغاء رفع الفيديو."));
+    xhr.send(body);
+  });
+  let response = await send(accessToken);
+  if (response.status === 401 && requestVersion === sessionVersion && hasSession()) {
+    const session = await restoreSession();
+    if (session) response = await send(session.accessToken);
+  }
+  if (sessionVersion !== requestVersion && response.status !== 401) throw new StaleSessionRequestError();
+  let payload: unknown = null;
+  try { payload = response.text ? JSON.parse(response.text) : null; } catch { /* handled as HTTP error below */ }
+  if (response.status < 200 || response.status >= 300) {
+    const details = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
+    const serverMessage = [details.detail, details.title, details.message]
+      .find((value): value is string => typeof value === "string" && value.trim().length > 0);
+    throw new Error(serverMessage ?? (response.status === 401
+      ? "انتهت الجلسة. سجّل الدخول مجدداً ثم أعد المحاولة."
+      : response.status === 403 ? "لا تملك الصلاحية اللازمة لتنفيذ هذا الإجراء."
+      : response.status === 429 ? "تجاوزت الخدمة الحد المؤقت للطلبات. انتظر قليلاً ثم أعد المحاولة."
+      : response.status >= 500 ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
+      : `تعذر إكمال الطلب (${response.status})`));
+  }
+  if (sessionVersion !== requestVersion) throw new StaleSessionRequestError();
+  onProgress(100);
+  return payload as T;
+}
+
 export async function authenticate(path: "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
   const payload = await api<unknown>(path, { method: "POST", body: JSON.stringify(body) });
   const session = parseAmalSession(payload);
