@@ -34,7 +34,7 @@ export const loginSchema = z.union([
 ]);
 
 export const refreshSchema = z.object({
-  refreshToken: z.string().min(32).max(128),
+  refreshToken: z.string().min(32).max(128).optional(),
 }).strict();
 
 export const logoutSchema = refreshSchema;
