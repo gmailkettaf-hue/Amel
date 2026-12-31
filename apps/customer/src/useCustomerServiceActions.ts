@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { Quote, View } from "./types";
 
@@ -27,29 +27,40 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
     setBusy, setError, setNotice, setView, loadRequests,
   } = options;
   const quotesLoadRef = useRef<Record<string, number>>({});
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      quotesLoadRef.current = {};
+    };
+  }, []);
   const [quotes, setQuotes] = useState<Record<string, Quote[]>>({});
 
   async function loadQuotes(requestId: string) {
+    if (!mountedRef.current) return;
     const version = (quotesLoadRef.current[requestId] ?? 0) + 1;
     quotesLoadRef.current[requestId] = version;
     try {
       const result = await api<{ quotes: Quote[] }>(`/api/v1/quotes/request/${requestId}`);
-      if (quotesLoadRef.current[requestId] === version) {
+      if (mountedRef.current && quotesLoadRef.current[requestId] === version) {
         setQuotes(current => ({ ...current, [requestId]: result.quotes ?? [] }));
       }
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
-      if (quotesLoadRef.current[requestId] === version) {
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (mountedRef.current && quotesLoadRef.current[requestId] === version) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل العروض");
       }
     }
   }
 
   async function completeService(serviceId: string) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/services/${serviceId}/status`, {
       method: "PATCH", body: JSON.stringify({ status: "completed" }),
     }), {
       fallbackError: "تعذر إتمام الخدمة", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { setNotice("تم تأكيد إتمام الخدمة."); await loadRequests(); },
     });
   }
@@ -65,6 +76,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
       }),
     }), {
       fallbackError: "تعذر إرسال التقييم", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { setNotice("شكراً لك، تم إرسال تقييمك."); await loadRequests(); },
     });
   }
@@ -74,6 +86,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
       method: "PATCH", body: JSON.stringify({ decision }),
     }), {
       fallbackError: "تعذر اتخاذ القرار", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => {
         setNotice(decision === "accepted" ? "تم قبول العرض وإنشاء طلب الخدمة." : "تم رفض العرض.");
         await loadRequests();
@@ -83,6 +96,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
 
   async function createRequest(event: FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api<{ id: string }>("/api/v1/requests", {
       method: "POST",
       body: JSON.stringify({
@@ -93,6 +107,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
       }),
     }), {
       fallbackError: "تعذر إرسال الطلب", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async result => {
         setNotice(`تم إرسال طلبك بنجاح: ${result.id}`);
         setCategoryId("");
@@ -100,7 +115,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
         setRequestDescription("");
         setRequestCommune("");
         await loadRequests();
-        setView("home");
+        if (mountedRef.current) setView("home");
       },
     });
   }
