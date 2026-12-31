@@ -11,8 +11,10 @@ export type RunActionOptions<T> = {
 /** Runs a mutation with consistent busy/error handling and stale-screen protection. */
 export async function runAction<T>(action: () => Promise<T>, options: RunActionOptions<T>): Promise<T | undefined> {
   const shouldUpdate = () => options.shouldUpdate?.() ?? true;
-  options.setBusy?.(true);
-  if (shouldUpdate()) options.setError?.("");
+  if (shouldUpdate()) {
+    options.setBusy?.(true);
+    options.setError?.("");
+  }
   try {
     const result = await action();
     if (shouldUpdate()) await options.onSuccess?.(result);

@@ -52,6 +52,24 @@ describe("runAction", () => {
     expect(setError).toHaveBeenCalledWith("");
   });
 
+  it("does not touch UI state when the screen is already stale", async () => {
+    const action = vi.fn().mockResolvedValue("saved");
+    const setBusy = vi.fn();
+    const setError = vi.fn();
+    const onSuccess = vi.fn();
+    await runAction(action, {
+      fallbackError: "تعذر الحفظ",
+      setBusy,
+      setError,
+      shouldUpdate: () => false,
+      onSuccess,
+    });
+    expect(action).toHaveBeenCalledOnce();
+    expect(setBusy).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
   it("does not update a screen after its lifecycle becomes stale", async () => {
     let current = true;
     const setBusy = vi.fn();
@@ -62,6 +80,6 @@ describe("runAction", () => {
     });
     expect(onSuccess).not.toHaveBeenCalled();
     expect(setBusy).toHaveBeenCalledTimes(1);
-    expect(setError).not.toHaveBeenCalled();
+    expect(setError).toHaveBeenCalledWith("");
   });
 });
