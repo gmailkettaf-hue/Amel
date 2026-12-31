@@ -1913,6 +1913,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added a shared UI regression test that starts a public feed request concurrently with empty-session restoration and asserts that the request succeeds. E2E/build/bundle/PWA verification remain pending until the next run. No production deployment occurred.
 
 
+### CI 2726 shared-D1 test isolation correction — 2026-12-31
+
+- CI 2726 exposed one nondeterministic backend test failure in the social-auth rate-limit test: the eleventh authentication request returned 401 instead of 429, while the preceding ten requests were rejected as expected.
+- Root cause: backend Vitest files share the same Miniflare D1 database, and multiple test files independently clear shared tables in their setup hooks. Parallel file execution can therefore erase another file's rate-limit rows mid-test.
+- Set backend Vitest `fileParallelism: false` so test files execute sequentially against the shared D1 fixture. This preserves the existing test and rate-limit behavior while removing cross-file database cleanup races; no production logic or rate limits were weakened.
+- Re-run the complete CI suite after this change. No production deployment or production database migration occurred.
+
+
 ### CI 2723 full verification and production dispatch hardening — 2026-12-31
 
 - CI 2723 passed every required step on `main`: dependency install, security audit, TypeScript, ESLint, D1 backup/shell validation, commercial release-gate self-test, durable context, architecture validation, additive migration/rollback validation, unit/integration coverage, Playwright E2E across Customer/Artisan/Admin/Core/Reels/Advertising, all workspace builds, per-app gzip JavaScript budgets, and seven PWA manifest/safe-update-worker checks.

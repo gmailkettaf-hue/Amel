@@ -27,7 +27,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ["src/**/*.test.ts"],
+    // All backend test files share one Miniflare D1 database; serialize files so beforeEach cleanup cannot race another file.\n    fileParallelism: false,\n    include: ["src/**/*.test.ts"],
     setupFiles: ["./test/apply-migrations.ts"],
     coverage: {
       provider: "v8",
