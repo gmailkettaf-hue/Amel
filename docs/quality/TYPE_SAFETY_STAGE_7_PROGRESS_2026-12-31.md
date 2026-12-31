@@ -63,6 +63,8 @@
     - Google time claims and Facebook expiry metadata require safe integers.
     - Google subject/email and Facebook profile identity fields have explicit length bounds before use.
 
+- OIDC optional audience, authorized-party, email, verification and display-name claims are now rejected when their runtime shapes are malformed.
+
 13. **Serialized-boundary review**
     - Reviewed production JSON parsing sites for OIDC, Google, Facebook, Firebase, Paddle webhook/checkout, Community persisted post fields, notification outbox metadata/payload, organization audit payloads, customer request drafts, and idempotency replay records.
     - Existing validated boundaries were retained without adding duplicate schemas or dependencies.
