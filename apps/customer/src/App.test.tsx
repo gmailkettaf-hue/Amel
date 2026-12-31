@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
 vi.mock("@amal/ui",()=>({getCoreAppUrl:vi.fn(()=>"https://amal-core.pages.dev/"),AmalAppNavigation:()=>null,api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),EmailPasswordLogin:()=>null,SocialAuthButtons:()=>null,SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
-const session:AmalSession={accessToken:"a",refreshToken:"r",tokenType:"Bearer",expiresIn:900,user:{id:"c1",phone:"0550000000",displayName:"زبون",roles:["customer"]}};
+const session:AmalSession={accessToken:"a",tokenType:"Bearer",expiresIn:900,user:{id:"c1",phone:"0550000000",displayName:"زبون",roles:["customer"]}};
 const request={id:"r1",title:"إصلاح منزل",description:"تفاصيل الطلب",commune:"سطيف",status:"accepted",created_at:1700000000000};
 let failPath="",failWithError=false;
 const quote={id:"q1",artisan_id:"a1",artisan_name:"حرفي",artisan_commune:"سطيف",amount:2500,currency:"DZD",description:"عرض مناسب",estimated_days:3,status:"pending",created_at:1700000000000};

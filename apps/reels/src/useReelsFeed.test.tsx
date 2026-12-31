@@ -10,7 +10,6 @@ vi.mock("@amal/ui", () => ({
 
 const session: AmalSession = {
   accessToken: "access",
-  refreshToken: "refresh",
   tokenType: "Bearer",
   expiresIn: 900,
   user: { id: "customer-1", phone: null, displayName: "Customer", roles: ["customer"] },

@@ -2,8 +2,6 @@ import { isCoreAuthHost, redirectToCoreAuth } from "./config";
 
 export type AmalSession = {
   accessToken: string;
-  /** Legacy response compatibility only; never persisted or required for session restoration. */
-  refreshToken?: string;
   tokenType: "Bearer";
   expiresIn: number;
   user: { id: string; phone: string | null; displayName: string; roles: string[] };
@@ -29,7 +27,12 @@ export function isAmalSession(value: unknown): value is AmalSession {
 
 export function parseAmalSession(value: unknown): AmalSession {
   if (!isAmalSession(value)) throw new Error("استجابة جلسة الدخول غير صالحة. أعد تسجيل الدخول.");
-  return value;
+  return {
+    accessToken: value.accessToken,
+    tokenType: value.tokenType,
+    expiresIn: value.expiresIn,
+    user: value.user,
+  };
 }
 export class StaleSessionRequestError extends Error {
   constructor() {

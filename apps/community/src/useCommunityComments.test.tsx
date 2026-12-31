@@ -18,7 +18,6 @@ afterEach(() => {
 
 const session = {
   accessToken: "access-token",
-  refreshToken: "refresh-token",
   tokenType: "Bearer" as const,
   expiresIn: 900,
   user: { id: "user-1", phone: null, displayName: "Test", roles: ["customer"] },
