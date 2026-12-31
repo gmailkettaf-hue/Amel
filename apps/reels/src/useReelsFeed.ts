@@ -40,7 +40,12 @@ export function useReelsFeed(
   async function loadFeed(cursor?: string) {
     if (!mountedRef.current) return;
     const requestId = cursor ? feedRequestRef.current : ++feedRequestRef.current;
-    if (!cursor) setFeedLoading(true);
+    if (!cursor) {
+      paginationCursorRef.current = null;
+      setLoadingMore(false);
+      setNextCursor(null);
+      setFeedLoading(true);
+    }
     try {
       const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
       const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
