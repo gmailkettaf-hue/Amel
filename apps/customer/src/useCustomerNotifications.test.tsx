@@ -42,8 +42,8 @@ describe("useCustomerNotifications", () => {
   });
 
   it("clears state and ignores a stale load response", async () => {
-    let resolveLoad!: (value: unknown) => void;
-    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoad = resolve; }) as never);
+    const resolveLoads: Array<(value: unknown) => void> = [];
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoads.push(resolve); }) as never);
     const { result } = renderHook(() => useCustomerNotifications(vi.fn()));
     let pending!: Promise<void>;
     await act(async () => {
@@ -51,7 +51,8 @@ describe("useCustomerNotifications", () => {
       result.current.clearNotifications();
     });
     await act(async () => {
-      resolveLoad({ notifications: [{ id: "late" }] });
+      resolveLoads[0]({ notifications: [{ id: "late" }] });
+      resolveLoads[1]({ count: 1 });
       await pending;
     });
     expect(result.current.notifications).toEqual([]);
