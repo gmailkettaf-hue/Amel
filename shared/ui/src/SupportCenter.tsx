@@ -41,6 +41,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
   const base = admin ? "/api/v1/admin/support/cases" : "/api/v1/support/cases";
 
   const loadCases = useCallback(async () => {
+    if (!mountedRef.current) return;
     const requestId = ++casesRequestRef.current;
     setLoading(true);
     setError("");
@@ -58,6 +59,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
   }, [base, request]);
 
   async function openCase(id: string) {
+    if (!mountedRef.current) return;
     const requestId = ++messagesRequestRef.current;
     historyRequestRef.current += 1;
     setActiveId(id);
@@ -97,6 +99,10 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     setActiveId("");
     setMessages([]);
     setNoticeHistory([]);
+    setSubject("");
+    setBody("");
+    setReply("");
+    setStatus("pending_support");
     setError("");
     setLoading(false);
     setBusy(false);
@@ -176,7 +182,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
 
   async function loadStatusHistory() {
     const caseId = activeId;
-    if (!caseId) return;
+    if (!mountedRef.current || !caseId) return;
     const requestId = ++historyRequestRef.current;
     try {
       const result = await request<{ history: Array<{from_status:string;to_status:string;created_at:number}> }>(
