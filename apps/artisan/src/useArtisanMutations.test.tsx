@@ -63,4 +63,20 @@ describe("artisan mutation lifecycle", () => {
     expect(runAction).not.toHaveBeenCalled();
     expect(api).not.toHaveBeenCalled();
   });
+  it("does not run a mutation success callback after sign-out invalidates the generation", async () => {
+    let finish!: () => void;
+    const state = setup();
+    vi.mocked(runAction).mockImplementation((async (_action, options) => {
+      await new Promise<void>(resolve => { finish = resolve; });
+      if (options.shouldUpdate?.()) await options.onSuccess?.({});
+    }) as typeof runAction);
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.save({ preventDefault: vi.fn() } as never); });
+    act(() => { state.result.current.invalidatePendingActions(); });
+    finish();
+    await act(async () => { await pending; });
+    expect(state.state.load).not.toHaveBeenCalled();
+    expect(state.state.setNotice).not.toHaveBeenCalled();
+  });
+
 });
