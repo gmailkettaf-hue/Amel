@@ -2013,3 +2013,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - السبب ليس غياب التحويل؛ الاستجابة الفعلية كانت HTTP 302 لكن إلى Core الإنتاجي. لذلك فشل الفحص الجديد بشكل صحيح ومنع اعتبار المعاينة التجريبية معزولة عن Production.
 - أضيفت خطوة إلى Workflow Pages التجريبي تعدّل ملفات `dist/_redirects` بعد البناء فقط، وتحوّل الوجهات الست إلى نطاق Staging مع التحقق من كل مسار قبل الرفع. ملفات المصدر وإعدادات Production لا تتغير.
 - **الحالة: IMPLEMENTED — CI/STAGING RE-RUN PENDING.** يلزم نجاح CI ثم إعادة نشر Pages التجريبي وإثبات تحويل التطبيقات الستة إلى Core Staging.
+
+### إغلاق تصحيح تحويلات تطبيقات Staging إلى Core التجريبي — 2026-12-31
+
+- HEAD الذي تم التحقق منه: `a842a12a5a022c74c3b54460ca048e2a1fc6b8a4` على `main`.
+- نجح CI رقم [53000936679](https://github.com/gmailkettaf-hue/Amel/actions/runs/53000936679) بالكامل، بما في ذلك TypeScript وESLint والاختبارات الوحدوية والتكاملية وPlaywright E2E وبناء جميع workspaces وفحوصات المعمارية وPWA وميزانيات JavaScript.
+- نجح نشر Staging Worker رقم [53001431296](https://github.com/gmailkettaf-hue/Amel/actions/runs/53001431296)، بعد نجاح النسخ الاحتياطي المشفر لقاعدتي D1 ورفع النسخ والتحقق من اتصال Workers.
+- نجح نشر معاينات Pages السبع رقم [53001636497](https://github.com/gmailkettaf-hue/Amel/actions/runs/53001636497). نجحت خطوة توجيه التطبيقات الستة إلى Core Staging، والتحقق من عزل إعداد Firebase في Core، والمسارات الموحدة وsame-origin API proxy.
+- الأهم: نجح فحص HTTP النهائي لكل التحويلات الستة؛ جميعها أعادت 302 إلى قسم التطبيق الصحيح على `https://staging.amal-core.pages.dev/`. كما نجح التحقق من روابط المعاينة السبع والوصول إلى واجهتي API التجريبيتين.
+- نجح اختبار استعادة النسخ الاحتياطية رقم [53001636356](https://github.com/gmailkettaf-hue/Amel/actions/runs/53001636356): التحقق من فك التشفير وسلامة SQLite والمفاتيح الأجنبية، ثم الاستعادة إلى D1 أوروبي مؤقت والتحقق منها.
+- **الحالة: VERIFIED — CI + Workers Staging + Seven Pages Previews + Six Redirects + Backup Restore Drill SUCCESS.**
+- لم يُنشر أي شيء إلى Production. لم تُفعّل حماية `main` ولم تُغيّر إعداداتها.
