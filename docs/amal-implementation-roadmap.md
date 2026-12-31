@@ -2242,3 +2242,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - نجحت جميع خطوات وظيفة `verify`: تدقيق الاعتماديات، TypeScript، Lint، التحقق المعماري والمهاجرات، اختبارات Unit/Integration مع التغطية، اختبارات E2E، بناء جميع workspaces، ميزانيات JavaScript، والتحقق من manifests وPWA update workers.
 - بذلك انتقلت حالة تكامل Reels Advertising من **IMPLEMENTED — NOT VERIFIED** إلى **IMPLEMENTED — CI VERIFIED; STAGING NOT VERIFIED**.
 - هذا إثبات آلي للكود والاختبارات فقط؛ لا يثبت تطبيق migrations أو اختبار مخزون وإعلانات فعلية على Staging. لم يبدأ نشر Staging أو Production في هذه الدفعة، ولم يُجرَ أي نشر Production.
+
+
+### تصحيح تحقق نشر Production لتطبيقات Pages المستقلة — 2026-12-31
+
+- فشل تشغيل Unified Production Deploy رقم 53035707715 بعد نجاح تطبيق migrations 0048 و0049 ونشر Core؛ أظهر سجل الوظيفة أن Customer بنى بنجاح ثم أوقفه شرط تحقق يطلب تحويل نطاق Customer إلى `amal-core.pages.dev/customer/`.
+- هذا الشرط قديم ومخالف لعقد التطبيقات المستقلة: ملفات `_redirects` في Customer وArtisan وReels وAdmin وAdvertising وCommunity تستخدم `/* /index.html 200` لدعم SPA، كما أن تحقق Staging يثبت أن كل تطبيق يخدم نطاقه الخاص بحالة HTTP 200 ولا يحوّل إلى Core.
+- تم تعديل `.github/workflows/deploy-unified.yml` على `main`: فحص وجود قاعدة SPA fallback الصحيحة في ناتج البناء، والتحقق بعد النشر من HTTP 200 ومحتوى HTML على نطاق التطبيق المستقل، دون تحويل إلى Core.
+- لم يتغير كود التطبيقات أو بياناتها، ولم يُجرَ نشر جديد بعد هذا الإصلاح. يلزم تشغيل Production workflow على HEAD الجديد ثم متابعة جميع التطبيقات والتحقق منها. لا يُعد الإصلاح بحد ذاته دليلاً على اكتمال النشر.
