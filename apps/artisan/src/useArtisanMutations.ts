@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { api, runAction } from "@amal/ui";
 import type { Profile, RequestRow, PortfolioItem } from "./types";
 
@@ -28,6 +29,12 @@ type MutationState = {
 };
 
 export function useArtisanMutations(state: MutationState) {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const {
     profile, displayName, bio, commune, years, categoryId, title, description, priceMin, priceMax,
     quoteAmount, quoteDays, quoteText, setBusy, setError, setNotice, setProfile, setTitle,
@@ -37,7 +44,7 @@ export function useArtisanMutations(state: MutationState) {
   async function submitForReview() {
     await runAction(() => api("/api/v1/artisans/me/submit", { method: "POST" }), {
       fallbackError: "تعذرت إعادة الإرسال", setBusy, setError,
-      onSuccess: async () => { await load(); setNotice("تمت إعادة إرسال الملف للمراجعة."); },
+      onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تمت إعادة إرسال الملف للمراجعة."); },
     });
   }
 
@@ -48,7 +55,7 @@ export function useArtisanMutations(state: MutationState) {
       body: JSON.stringify({ displayName, bio, commune, yearsExperience: Number(years) }),
     }), {
       fallbackError: "تعذر الحفظ", setBusy, setError,
-      onSuccess: async () => { await load(); setNotice("تم حفظ الملف المهني."); },
+      onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم حفظ الملف المهني."); },
     });
   }
 
@@ -91,7 +98,7 @@ export function useArtisanMutations(state: MutationState) {
   async function remove(id: string) {
     await runAction(() => api(`/api/v1/artisans/me/offerings/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر إلغاء النشر", setBusy, setError,
-      onSuccess: async () => { await load(); setNotice("تم إلغاء نشر الخدمة."); },
+      onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم إلغاء نشر الخدمة."); },
     });
   }
 
@@ -109,14 +116,14 @@ export function useArtisanMutations(state: MutationState) {
       method: "PATCH", body: JSON.stringify(patch),
     }), {
       fallbackError: "تعذر تحديث عنصر المعرض", setBusy, setError,
-      onSuccess: async () => { await load(); setNotice("تم تحديث عنصر معرض الأعمال."); },
+      onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم تحديث عنصر معرض الأعمال."); },
     });
   }
 
   async function deletePortfolioItem(item: PortfolioItem) {
     await runAction(() => api(`/api/v1/artisans/me/portfolio/${item.id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنصر", setBusy, setError,
-      onSuccess: async () => { await load(); setNotice("تم حذف العنصر من معرضك."); },
+      onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم حذف العنصر من معرضك."); },
     });
   }
 
