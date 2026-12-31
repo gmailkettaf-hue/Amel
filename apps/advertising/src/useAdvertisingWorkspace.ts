@@ -112,6 +112,7 @@ export function useAdvertisingWorkspace() {
     if (!mountedRef.current) return;
     workspaceRequestRef.current += 1;
     creativesRequestRef.current += 1;
+    campaignActions.invalidatePendingActions();
     updateSelectedId("");
     setBusy(false);
     setLoading(false);
