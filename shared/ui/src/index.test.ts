@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, clearSession, setSession, type AmalSession } from "./index";
+import { api, clearSession, parseAmalSession, setSession, type AmalSession } from "./index";
 
 const oldSession: AmalSession = {
   accessToken: "old-access-token",
@@ -158,4 +158,18 @@ describe("shared API client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+});
+
+describe("runtime session validation", () => {
+  it("accepts a complete session payload from the authentication API", () => {
+    expect(parseAmalSession(oldSession)).toEqual(oldSession);
+  });
+
+  it("rejects incomplete or malformed session payloads before storing them", () => {
+    expect(() => parseAmalSession({ ...oldSession, accessToken: "" })).toThrow("استجابة جلسة الدخول غير صالحة");
+    expect(() => parseAmalSession({ ...oldSession, refreshToken: null })).toThrow("استجابة جلسة الدخول غير صالحة");
+    expect(() => parseAmalSession({ ...oldSession, expiresIn: Number.NaN })).toThrow("استجابة جلسة الدخول غير صالحة");
+    expect(() => parseAmalSession({ ...oldSession, user: { ...oldSession.user, roles: ["customer", 7] } }))
+      .toThrow("استجابة جلسة الدخول غير صالحة");
+  });
 });
