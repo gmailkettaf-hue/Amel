@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, runAction } from "@amal/ui";
 import type { AdminUser, DeadLetter, OutboxSummary, AuditLog, PlatformMetrics } from "./types";
 
 type AdminAccountsOptions = {
@@ -32,58 +32,49 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
     setMetrics(null);
   }
 
+  async function performMutation(
+    action: () => Promise<unknown>,
+    successMessage: string,
+    fallbackError: string,
+  ) {
+    const generation = generationRef.current;
+    await runAction(action, {
+      fallbackError,
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setNotice(successMessage);
+        await reload();
+      },
+    });
+  }
+
   async function setUserStatus(id: string, status: "active" | "suspended") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(status === "suspended" ? "تم تعليق الحساب." : "تمت إعادة تفعيل الحساب.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث حالة الحساب");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      status === "suspended" ? "تم تعليق الحساب." : "تمت إعادة تفعيل الحساب.",
+      "تعذر تحديث حالة الحساب",
+    );
   }
 
   async function setUserRoles(id: string, roles: string[]) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/users/${id}/roles`, { method: "PATCH", body: JSON.stringify({ roles }) });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("تم تحديث أدوار الحساب.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث أدوار الحساب");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/users/${id}/roles`, { method: "PATCH", body: JSON.stringify({ roles }) }),
+      "تم تحديث أدوار الحساب.",
+      "تعذر تحديث أدوار الحساب",
+    );
   }
 
   async function replayDeadLetter(id: string) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/outbox/dead-letters/${id}/replay`, { method: "POST" });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("أُعيد الحدث إلى قائمة المعالجة.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت إعادة الحدث");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/outbox/dead-letters/${id}/replay`, { method: "POST" }),
+      "أُعيد الحدث إلى قائمة المعالجة.",
+      "تعذرت إعادة الحدث",
+    );
   }
 
   return {
