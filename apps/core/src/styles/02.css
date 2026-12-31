@@ -126,7 +126,7 @@
 
 
 /* Amal Design System v1 — Core */
-:root{color-scheme:light;--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;--amal-shadow:0 16px 42px rgba(29,48,39,.07);font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+
 html,body{background:var(--amal-surface);color:var(--amal-ink)}
 ::selection{background:#d9c49b;color:#20352d}
 :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #b58a4c;outline-offset:3px}

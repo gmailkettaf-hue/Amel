@@ -4,7 +4,7 @@
 
 
 /* Unified Amal workspace visual language */
-:root{--amal-ink:#203247;--amal-muted:#71849a;--amal-line:#e1eaf4;--amal-paper:#fbfdff;--amal-blue:#315b82;--amal-blue-soft:#eaf3fc}
+
 body{color:var(--amal-ink);background:#f3f8ff}
 .amal{max-width:1280px}
 .topbar{position:sticky;top:0;z-index:40;height:68px;padding-inline:clamp(14px,3vw,30px);background:#f7faffed;;border-bottom-color:var(--amal-line)}
@@ -36,7 +36,7 @@ input,select,textarea{border-radius:10px!important;border-color:#dce6f0!importan
 
 
 /* Amal Design System v1 — Admin */
-:root{--amal-ink:#202c27;--amal-muted:#77847d;--amal-line:#e8e6dc;--amal-paper:#fffefa;--amal-primary:#21483c;--amal-primary-hover:#17392f;--amal-accent:#b58a4c;--amal-accent-soft:#f4ecdc;--amal-surface:#f8f7f1;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;color:var(--amal-ink);background:var(--amal-surface);text-rendering:optimizeLegibility}
+
 html,body{background:var(--amal-surface);color:var(--amal-ink)}
 ::selection{background:#d9c49b;color:#20352d}
 .brand{color:var(--amal-primary);letter-spacing:-.04em}

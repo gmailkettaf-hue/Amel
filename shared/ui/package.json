@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./workspace.css": "./src/workspace.css"
+    "./workspace.css": "./src/workspace.css",
+    "./amal-design-tokens.css": "./src/amal-design-tokens.css"
   },
   "peerDependencies": {
     "react": "^18.3.1"

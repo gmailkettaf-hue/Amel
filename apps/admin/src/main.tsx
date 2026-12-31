@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { AppErrorBoundary } from "@amal/ui";
 import "@amal/ui/workspace.css";
+import "@amal/ui/amal-design-tokens.css";
 import "./style.css";
 import "./styles/01.css";
 import "./styles/02.css";

@@ -6,6 +6,7 @@ import ArtisanProfilePage from "./ArtisanProfilePage";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppErrorBoundary } from "@amal/ui";
 import "@amal/ui/workspace.css";
+import "@amal/ui/amal-design-tokens.css";
 import "./style.css";
 import "./styles/01.css";
 import "./styles/02.css";

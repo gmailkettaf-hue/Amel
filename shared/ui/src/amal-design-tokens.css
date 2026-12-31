@@ -1,0 +1,25 @@
+/* Shared AMAL identity tokens. App-specific layout and component styles remain local. */
+:root {
+  color-scheme: light;
+  --amal-plum-950: #30203d;
+  --amal-plum-800: #59416a;
+  --amal-mauve: #c4a5a0;
+  --amal-rose-paper: #f5f0f2;
+  --amal-charcoal: #29232d;
+  --amal-ink: #29232d;
+  --amal-muted: #766d78;
+  --amal-line: #e8dfe8;
+  --amal-paper: #fffcfe;
+  --amal-surface: #fffcfe;
+  --amal-primary: #59416a;
+  --amal-primary-hover: #30203d;
+  --amal-accent: #c4a5a0;
+  --amal-accent-soft: #f0e5e8;
+  --amal-shadow: 0 16px 42px rgba(48, 32, 61, 0.07);
+  --amal-blue: #315b82;
+  --amal-blue-soft: #eaf3fc;
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+  color: var(--amal-ink);
+  background: var(--amal-surface);
+  text-rendering: optimizeLegibility;
+}

@@ -81,7 +81,7 @@
 
 
 /* Amal identity refresh — Deep Plum / mixed light and dark */
-:root{--amal-plum-950:#30203D;--amal-plum-800:#59416A;--amal-mauve:#C4A5A0;--amal-rose-paper:#F5F0F2;--amal-charcoal:#29232D;--amal-ink:#29232D;--amal-muted:#766D78;--amal-line:#E8DFE8;--amal-surface:#FFFCFE;--amal-primary:#59416A;--amal-primary-hover:#30203D;--amal-accent:#C4A5A0;--amal-accent-soft:#F0E5E8}
+
 ::selection{background:#C4A5A0;color:#29232D}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #A985A0;outline-offset:3px}
 
 html,body{background:#F5F0F2;color:#29232D}.amal{color:#29232D}.topbar{background:#30203D;border-color:#59416A}.brand{color:#FFFCFE}.brand span,.eyebrow{color:#D9C1D8}.topbar nav a{color:#E9DFEA}.topbar nav a:hover{color:#fff}
