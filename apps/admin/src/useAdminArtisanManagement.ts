@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { PendingArtisan } from "./types";
 
@@ -11,6 +11,11 @@ type AdminArtisanManagementOptions = {
 
 /** Owns admin-created artisan profiles and artisan approval workflows. */
 export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload }: AdminArtisanManagementOptions) {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [artisanReviewQueue, setArtisanReviewQueue] = useState<PendingArtisan[]>([]);
   const [artisanReviewReason, setArtisanReviewReason] = useState("");
   const [newArtisanName, setNewArtisanName] = useState("");
@@ -23,12 +28,13 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   const [newArtisanDescription, setNewArtisanDescription] = useState("");
 
   async function loadAdminArtisans(isCurrent: () => boolean, onPartialError: (label: string) => void) {
+    if (!mountedRef.current || !isCurrent()) return;
     try {
       const result = await api<{ items: PendingArtisan[] }>("/api/v1/admin/artisans");
-      if (!isCurrent()) return;
+      if (!mountedRef.current || !isCurrent()) return;
       setArtisanReviewQueue(result.items ?? []);
     } catch (error) {
-      if (isStaleSessionRequest(error) || !isCurrent()) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return;
       setArtisanReviewQueue([]);
       onPartialError("مراجعة ملفات الحرفيين");
     }
@@ -48,6 +54,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function createAdminArtisan(event: Pick<FormEvent, "preventDefault">) {
+    if (!mountedRef.current) return;
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -65,6 +72,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
             : {}),
         }),
       });
+      if (!mountedRef.current) return;
       setNewArtisanName("");
       setNewArtisanBio("");
       setNewArtisanCommune("");
@@ -75,19 +83,21 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة الحرفي");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function deleteAdminArtisan(id: string) {
+    if (!mountedRef.current) return;
     if (!window.confirm("سيُخفى هذا الحرفي من الدليل مع الاحتفاظ بسجلات الطلبات والتقييمات. هل تريد المتابعة؟")) return;
     setBusy(true);
     setError("");
     try {
       await api("/api/v1/admin/artisans/" + id, { method: "DELETE" });
+      if (!mountedRef.current) return;
       setNotice("تمت إزالة الحرفي من الدليل.");
       await reload();
     } catch (error) {
@@ -99,6 +109,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function reviewArtisan(id: string, decision: "approve" | "reject") {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -106,6 +117,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
         method: "PATCH",
         body: JSON.stringify({ decision, reason: decision === "reject" ? artisanReviewReason.trim() : undefined }),
       });
+      if (!mountedRef.current) return;
       setArtisanReviewReason("");
       setNotice(decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.");
       await reload();
