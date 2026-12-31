@@ -2056,3 +2056,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - [x] إصلاح مخالفة ملكية الجداول: إزالة كتابة سجل `admin_actions_log` المكرر من Advertising؛ يبقى `audit_events` هو سجل التدقيق المشترك الموثوق، وتبقى ملكية جدول إجراءات Admin داخل Admin.
 
 - [x] استعادة سجل قرار مراجعة الإعلان إلى ملكية Admin الصحيحة: Admin ينسق تحديثات Advertising عبر API عام محضّر، ويكتب admin_actions_log في نفس D1 batch؛ احتُفظ بمسار API الحالي وبسبب الرفض في سجل التدقيق.
+
+
+### إصلاح انتقال الجلسة بين Core والتطبيقات المستقلة — 2026-12-31
+
+- كان Core يبني روابط Customer وArtisan وReels وCommunity وAdvertising وAdmin كمسارات داخلية، وكان continueToDestination يعرض هذه المساحات داخل Core دون تنفيذ handoff. بذلك لم تكن التطبيقات المستقلة تستلم جلسة مصادقاً عليها عند الانتقال من البوابة.
+- أضيف getAmalAppUrl في shared/ui/src/config.ts لقراءة عناوين التطبيقات المضبوطة والتحقق من مضيف Pages المتوقع، مع fallback مطابق لبيئة Staging/Production. بقيت مساحة Organization الداخلية كما هي.
+- أصبحت روابط التنقل العام وبطاقات التطبيقات تشير إلى أصول التطبيقات المستقلة. وعند انتقال Core إلى تطبيق مستقل ينشئ handoff أحادي الاستخدام ثم يفتح وجهة التطبيق؛ يستبدل التطبيق الرمز بجلسة محلية عبر مسار الاستعادة الموجود.
+- لم تُغيّر صلاحيات الأدوار أو مدة الرمز أو ضوابط الخادم. لم تُشغّل اختبارات أو CI، ولم يُنفّذ نشر Staging أو Production؛ الحالة IMPLEMENTED / NOT RUNTIME-VERIFIED.
