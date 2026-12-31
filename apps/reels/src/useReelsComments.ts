@@ -16,12 +16,14 @@ export function useReelsComments(
   const [active, setActive] = useState("");
   const [body, setBody] = useState("");
   const mountedRef = useRef(false);
+  const pendingCommentsRef = useRef(new Set<string>());
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       commentsRequestRef.current += 1;
+      pendingCommentsRef.current.clear();
     };
   }, []);
 
@@ -66,8 +68,12 @@ export function useReelsComments(
     const requestVersion = commentsRequestRef.current;
     const commentToSend = body.trim();
     if (!targetReelId || !commentToSend) return;
+    const pendingKey = `${actionVersion}:${targetReelId}`;
+    if (pendingCommentsRef.current.has(pendingKey)) return;
+    pendingCommentsRef.current.add(pendingKey);
 
-    await runAction(() => api(`/api/v1/reels/${targetReelId}/comments`, {
+    try {
+      await runAction(() => api(`/api/v1/reels/${targetReelId}/comments`, {
       method: "POST",
       body: JSON.stringify({ body: commentToSend }),
     }), {
@@ -82,7 +88,10 @@ export function useReelsComments(
         }
         if (mountedRef.current) await loadFeed();
       },
-    });
+      });
+    } finally {
+      pendingCommentsRef.current.delete(pendingKey);
+    }
   }
 
   return {
