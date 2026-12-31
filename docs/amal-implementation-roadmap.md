@@ -1843,3 +1843,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Other CI 2691 failures remain to be investigated and fixed; this batch is not yet verified. No deployment was performed.
 
 - Additional CI 2691 failures still outstanding: lifecycle/test-contract mismatches were reported in Community, Artisan, Admin, CORE and Reels, including stale request counters, stale-session error handling, browser-history assertions, a missing mocked `safeHttpUrl` export, portfolio media URL rejection, and view-count isolation. These are explicitly pending investigation; no green test status is claimed.
+
+
+### CI 2693 lint correction — 2026-12-31
+
+- CI 2693 passed dependency installation, security audit and TypeScript; ESLint then failed on one unused `pending` variable left behind when the Customer favorites unmount test was corrected.
+- Removed the unused declaration. The test still invokes the mutation after unmount and asserts that no mutation action starts.
+- CI 2693 did not reach architecture validation, unit/integration tests, E2E or builds. Verification remains pending; no production deployment was performed.
