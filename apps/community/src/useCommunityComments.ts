@@ -90,7 +90,7 @@ export function useCommunityComments({
     event.preventDefault();
     const postId = activePostId.current;
     const body = commentBody.trim();
-    if (!mountedRef.current || !session || !postId || !body || pendingPostsRef.current.has(postId)) return;
+    if (!mountedRef.current || !session || !postId || !body) return;
     const sessionToken = session.accessToken;
     const sessionVersion = sessionVersionRef.current;
     const pendingKey = `${sessionVersion}:${postId}`;
@@ -115,7 +115,7 @@ export function useCommunityComments({
       await reloadFeed();
       if (mountedRef.current && sessionTokenRef.current === sessionToken && sessionVersion === sessionVersionRef.current) await refreshNotifications();
     } catch (cause) {
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر إضافة التعليق");
     } finally {
       pendingPostsRef.current.delete(pendingKey);
