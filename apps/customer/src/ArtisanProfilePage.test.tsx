@@ -88,6 +88,9 @@ describe("public artisan profile page", () => {
     expect(screen.getByText((_, element) => element?.classList.contains("portfolio-count") === true && /15/.test(element.textContent ?? "") && /1/.test(element.textContent ?? "")).textContent).toContain("15");
     expect(screen.getAllByRole("img", { name: /عمل للحرفي/ })).toHaveLength(15);
     expect(container.querySelectorAll("video")).toHaveLength(1);
+    expect(container.querySelector(".artisan-portfolio-item img")?.getAttribute("src")).toBe("/artisans/artisan-001/images-1.jpg");
+    expect(container.querySelector(".artisan-portfolio-item")?.getAttribute("href")).toBe("/artisans/artisan-001/images-1.jpg");
+    expect(container.querySelector("video")?.getAttribute("src")).toBe("/artisans/artisan-001/videos/sample.mp4");
   });
 
   it("loads portfolio likes and comments for a signed-in visitor", async () => {
