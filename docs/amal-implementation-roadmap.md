@@ -1393,3 +1393,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - صُححت deferred promises في اختبارات Community لتكون متوافقة مع دالة API العامة ذات النوع generic.
 - هذه الإصلاحات مستندة إلى أخطاء تشغيل AMAL CI رقم 2678 على commit `4fd6d52e5cfe30fcffb58e727329703637e752bc`. لم تُثبت بعد؛ يلزم تشغيل CI جديد على أحدث commit للتحقق من TypeScript ثم إكمال بقية المراحل.
 - لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+
+### إصلاح دورة حياة لوحتي Customer وAdmin — 2026-12-31
+
+- Customer dashboard: أضيف حارس mount مركزي لعملية تحميل الطلبات؛ يمنع بدء التحميل بعد إزالة اللوحة، ويتجاهل نتائج الطلبات وأخطاءها وحالة التحميل بعد unmount. عند الإزالة تُبطل نسخة الطلب النشطة.
+- Customer sign-out: أصبح يتوقف إذا بدأ بعد unmount، كما يتجنب مسح/تحديث حالة React إذا اكتمل طلب تسجيل الخروج بعد إزالة اللوحة. أضيف اختباران يغطيان الحالتين.
+- Admin dashboard: أضيف حارس mount مركزي لعملية التحميل وتسجيل الخروج، مع إبطال التحميل الجاري عند الإزالة ومنع بدء تحميل أو تنظيف حالة React بعد unmount.
+- التغييرات على `main` فقط. لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI بعد؛ الحالة **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
