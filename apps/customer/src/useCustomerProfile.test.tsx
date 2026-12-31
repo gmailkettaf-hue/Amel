@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "@amal/ui";
+import { api, runAction } from "@amal/ui";
 import { useCustomerProfile } from "./useCustomerProfile";
 
 vi.mock("@amal/ui", () => ({
@@ -11,6 +11,7 @@ vi.mock("@amal/ui", () => ({
 
 beforeEach(() => {
   vi.mocked(api).mockReset();
+  vi.mocked(runAction).mockReset();
 });
 
 describe("useCustomerProfile runtime validation", () => {
@@ -116,4 +117,18 @@ describe("useCustomerProfile address response validation", () => {
     await waitFor(() => expect(setError).toHaveBeenCalledWith("استجابة عناوين الحساب غير صالحة."));
     expect(result.current.addresses).toEqual([]);
   });
+  it("invalidates profile mutation callbacks when customer requests are invalidated", async () => {
+    const { result } = renderHook(() => useCustomerProfile({
+      setBusy: vi.fn(), setError: vi.fn(), setNotice: vi.fn(),
+    }));
+    vi.mocked(runAction).mockResolvedValue(undefined);
+    await act(async () => {
+      await result.current.saveCustomerProfile({ preventDefault: vi.fn() } as never);
+    });
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    expect(options?.shouldUpdate?.()).toBe(true);
+    act(() => { result.current.invalidateRequests(); });
+    expect(options?.shouldUpdate?.()).toBe(false);
+  });
+
 });
