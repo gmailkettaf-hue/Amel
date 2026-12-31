@@ -109,4 +109,25 @@ describe("useCustomerServiceActions", () => {
     expect(state.setView).not.toHaveBeenCalled();
   });
 
+  it("does not apply an old quote response when the same request is loaded after reset", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolvers.push(resolve); }) as never);
+    const { result } = setup();
+    let oldLoad!: Promise<void>;
+    let newLoad!: Promise<void>;
+    act(() => { oldLoad = result.current.loadQuotes("request-1"); });
+    act(() => { result.current.resetQuotes(); });
+    act(() => { newLoad = result.current.loadQuotes("request-1"); });
+    await act(async () => {
+      resolvers[0]({ quotes: [{ id: "old-quote" }] });
+      await oldLoad;
+    });
+    expect(result.current.quotes).toEqual({});
+    await act(async () => {
+      resolvers[1]({ quotes: [{ id: "new-quote" }] });
+      await newLoad;
+    });
+    expect(result.current.quotes["request-1"]).toEqual([{ id: "new-quote" }]);
+  });
+
 });
