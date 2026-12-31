@@ -127,4 +127,11 @@ describe("useAdminContentModeration", () => {
     expect(state.result.current.portfolioComments).toEqual([]);
     expect(state.result.current.publicationAudit).toEqual([]);
   });
+  it("does not start reel review after unmount", async () => {
+    const state = setup();
+    state.unmount();
+    await act(async () => state.result.current.reviewReel("reel-1", "approve"));
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
