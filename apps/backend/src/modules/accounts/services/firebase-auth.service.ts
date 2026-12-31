@@ -42,7 +42,7 @@ function isFirebaseAccount(value: unknown): value is FirebaseAccount {
     (value.email === undefined || typeof value.email === "string") &&
     (value.emailVerified === undefined || typeof value.emailVerified === "boolean") &&
     (value.disabled === undefined || typeof value.disabled === "boolean") &&
-    (value.validSince === undefined || (typeof value.validSince === "string" && /^\\d+$/.test(value.validSince) && Number.isSafeInteger(Number(value.validSince))));
+    (value.validSince === undefined || (typeof value.validSince === "string" && /^\d+$/.test(value.validSince) && Number.isSafeInteger(Number(value.validSince))));
 }
 let jwksCache: { keys: FirebaseJwk[]; expiresAt: number } | null = null;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
