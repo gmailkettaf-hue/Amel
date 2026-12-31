@@ -2092,3 +2092,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيف تحقق وقت التشغيل من وجود رمز handoff نصي بطول أدنى قبل تغيير وجهة المتصفح؛ عند استجابة ناقصة يظهر خطأ واضح بدلاً من فتح رابط معطوب.
 - حُدّث mock في E2E لإرجاع رمز أحادي الاستخدام، واستُبدل اختبار التنقل الداخلي القديم باختبار يثبت انتقال Core إلى أصل Reels المستقل مع الرمز. كما حُدّثت توقعات روابط التطبيقات لتتحقق من أصول Pages المستقلة.
 - **الحالة: IMPLEMENTED — CI PENDING.** لم يُعلن نجاح CI أو نشر Staging قبل ظهور النتائج.
+
+### Independent-app architecture validator correction — 2026-12-31
+
+- Corrected `scripts/validate-architecture-frontend.ts`: the E2E coverage guard no longer requires the removed unified-SPA deep-link scenario. It now requires the current independent-app handoff test, Core's role-restricted app-link test, and the customer request-draft regression test.
+- The change aligns the validator with the independent Pages-origin architecture; it does not remove the runtime independent-origin / SPA-fallback checks or weaken app-role navigation checks.
+- Committed directly to `main`: `3b18b0c67f2426efe5ffc3b77d23d1713464eafb`.
+- CI was allowed to run automatically from the main push. Its result and any downstream Staging deployment must be checked before claiming validation or deployment success. No Production deployment was started.
