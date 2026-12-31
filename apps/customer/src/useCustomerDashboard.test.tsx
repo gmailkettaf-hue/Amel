@@ -8,6 +8,7 @@ vi.mock("@amal/ui", () => ({
   logout: vi.fn(),
   restoreSession: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
+  runAction: vi.fn(),
 }));
 
 beforeEach(() => {
