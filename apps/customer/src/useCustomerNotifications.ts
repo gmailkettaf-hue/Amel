@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Notification } from "./types";
 
@@ -9,7 +9,9 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   const loadRequestRef = useRef(0);
   const readRequestsRef = useRef(new Set<string>());
   const notificationsRef = useRef(notifications);
-  notificationsRef.current = notifications;
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   async function loadNotifications() {
     const requestId = ++loadRequestRef.current;
