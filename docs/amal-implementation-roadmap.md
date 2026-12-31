@@ -1092,3 +1092,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **موجود ومُعتمد:** تفكيك hooks إلى مسؤوليات مركزة واختباراتها، و`runAction` المشترك مع تغطية stale lifecycle، وتقسيم `AccountsRepository` إلى وحدات مسؤولة مع facade صغيرة.
 - **التحقق غير منفذ:** لم تُشغّل اختبارات Vitest أو Playwright، ولا typecheck أو lint أو validate:arch أو build أو CI. محاولة الوصول إلى نسخة Git محلية تعذرت لعدم توفر اتصال الشبكة؛ لذلك الحالة **SOURCE IMPLEMENTED — NOT VERIFIED**. لا يُدّعى نجاح أي اختبار.
 - **النشر والإعدادات:** لم يُنفذ نشر Staging أو Production، ولم تُعدّل إعدادات Cloudflare أو الأسرار أو قواعد البيانات. جميع تغييرات النشر هنا تعديلات على workflow فقط.
+
+### مراجعة نهائية لمراجعات الجلسات والحدود — 2026-12-31
+
+- أزيل حقل `refreshToken` من نوع `AmalSession` العام؛ ويعيد `parseAmalSession` كائناً منقحاً لا يمرر الحقل القديم إلى الواجهة. اختبارات واجهات التطبيقات لم تعد تضع refresh token في fixtures.
+- أصبح تضمين credentials محصوراً في مسارات API النسبية لنفس الأصل، بينما تُرسل طلبات Community الخارجية دون cookies، مع استمرار Bearer token الخاص بها.
+- تُمرر Pages Functions الطلب الأصلي إلى Worker مع headers وbody وCookie، وتضع `Cache-Control: no-store` لمسارات الحسابات. ملفات Functions موجودة في التطبيقات السبعة، وأوامر Pages workflows تعمل من جذر التطبيق.
+- تمت مراجعة الملفات المحورية: `shared/ui/src/session.ts` (أقل من 300 سطر)، `accounts.routes.ts` (أقل من 300)، و`useCustomerDashboard.tsx` (أقل من 300). لا يمثل ذلك مسحاً آلياً لكل ملف في المستودع.
+- فُحصت المواضع التي كانت تستخدم `as unknown as` وأزيلت منها. لم تُظهر مراجعة البحث وجود `@ts-ignore` أو `as any` أو `.catch(() => undefined)`.
+- **الحالة النهائية:** تنفيذ المصدر اكتمل لهذه الدفعة؛ الاختبارات وtypecheck وlint وarchitecture validation وbuild وPlaywright وCI لم تُنفذ، لذلك تبقى الدفعة **IMPLEMENTED — NOT VERIFIED**. لم يحدث نشر أو تعديل إعدادات Cloudflare.
