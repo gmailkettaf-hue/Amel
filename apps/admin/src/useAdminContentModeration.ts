@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { PendingReel, ReelReport, PortfolioComment, PublicationAudit } from "./types";
 
 type AdminContentModerationOptions = {
@@ -74,59 +74,47 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     setPublicationAudit([]);
   }
 
+  async function performMutation(action: () => Promise<unknown>, successMessage: string, fallbackError: string) {
+    const generation = generationRef.current;
+    await runAction(action, {
+      fallbackError,
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        setNotice(successMessage);
+        await reload();
+      },
+    });
+  }
+
   async function reviewReel(id: string, decision: "approve" | "reject") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/reels/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision }) });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(decision === "approve" ? "تم اعتماد المقطع ونشره." : "تم رفض المقطع.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر مراجعة المقطع");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/reels/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision }) }),
+      decision === "approve" ? "تم اعتماد المقطع ونشره." : "تم رفض المقطع.",
+      "تعذر مراجعة المقطع",
+    );
   }
 
   async function reviewReelReport(id: string, status: "reviewing" | "resolved" | "dismissed") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/reels/reports/${id}/review`, { method: "PATCH", body: JSON.stringify({ status }) });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("تم تحديث بلاغ Reels وتسجيل الإجراء.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث بلاغ Reels");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/reels/reports/${id}/review`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      "تم تحديث بلاغ Reels وتسجيل الإجراء.",
+      "تعذر تحديث بلاغ Reels",
+    );
   }
 
   async function reviewPortfolioComment(id: string, action: "hide" | "restore" | "delete") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/artisan-portfolio/comments/${id}`, { method: "PATCH", body: JSON.stringify({ action }) });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(action === "hide" ? "تم إخفاء التعليق." : action === "restore" ? "تمت استعادة التعليق." : "تم حذف التعليق المخالف.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت مراجعة التعليق");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/admin/artisan-portfolio/comments/${id}`, { method: "PATCH", body: JSON.stringify({ action }) }),
+      action === "hide" ? "تم إخفاء التعليق." : action === "restore" ? "تمت استعادة التعليق." : "تم حذف التعليق المخالف.",
+      "تعذرت مراجعة التعليق",
+    );
   }
+
 
   return {
     pendingReels, reelReports, portfolioComments, publicationAudit,
