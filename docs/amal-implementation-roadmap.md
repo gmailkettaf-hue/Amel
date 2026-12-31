@@ -887,5 +887,6 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added a dependency-free runtime guard and parser for `AmalSession` payloads. It validates access/refresh tokens, token type, positive expiry, and required user identity/role fields.
 - Applied runtime parsing to social authentication, handoff exchange, and refresh responses before the session is accepted or stored.
 - Added tests for valid sessions and malformed/missing token, expiry, and role fields.
+- Added a runtime shape guard for the Customer profile response before applying language and bio state, with tests for valid and malformed profile payloads.
 - No API route, response field, dependency, database migration, or deployment behavior was changed.
 - Tests, typecheck, lint, architecture validation, and build have not yet been run.
