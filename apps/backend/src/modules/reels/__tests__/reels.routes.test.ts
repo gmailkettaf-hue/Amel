@@ -159,6 +159,25 @@ describe("Reels HTTP routes", () => {
     expect((await get("/api/v1/reels/" + pendingReelId)).status).toBe(404);
   });
 
+  it("records public watch sessions with server-time-bounded progress", async () => {
+    const started = await send("/api/v1/reels/" + publishedReelId + "/watch-session", "POST", "");
+    expect(started.status).toBe(201);
+    const { sessionId } = await started.json() as { sessionId: string };
+    const startTime = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(startTime + 10000);
+    const progress = await app.request("/api/v1/reels/" + publishedReelId + "/watch-session/" + sessionId, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentTime: 9, duration: 10 }),
+    }, workerEnv);
+    expect(progress.status).toBe(200);
+    const metrics = await progress.json() as { accepted: boolean; watchedSeconds: number; completed: boolean };
+    expect(metrics.accepted).toBe(true);
+    expect(metrics.watchedSeconds).toBeLessThanOrEqual(10);
+    expect(metrics.watchedSeconds).toBeGreaterThanOrEqual(8);
+    expect(metrics.completed).toBe(false);
+    vi.restoreAllMocks();
+  });
+
   it("creates and submits a draft using a ready owned asset", async () => {
     const draft = await send("/api/v1/reels/drafts", "POST", artisanToken, { mediaAssetId: draftMediaId, caption: "Draft for review" });
     expect(draft.status).toBe(201);

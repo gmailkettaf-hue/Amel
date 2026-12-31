@@ -1,15 +1,21 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { api } from "@amal/ui";
 
 type Props = {
   src: string;
+  reelId: string;
   poster?: string | null;
   title: string;
   activeVideoRef: MutableRefObject<HTMLVideoElement | null>;
   onPlay: () => void;
 };
 
-export default function ReelVideo({ src, poster, title, activeVideoRef, onPlay }: Props) {
+export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, onPlay }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const watchSessionRef = useRef<string | null>(null);
+  const watchSessionPromiseRef = useRef<Promise<string | null> | null>(null);
+  const lastWatchSentAtRef = useRef(0);
+  const lastWatchTimeRef = useRef(0);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -59,6 +65,47 @@ export default function ReelVideo({ src, poster, title, activeVideoRef, onPlay }
       releasePlayback();
     };
   }, [activeVideoRef]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let disposed = false;
+    const ensureSession = async (): Promise<string | null> => {
+      if (watchSessionRef.current) return watchSessionRef.current;
+      if (watchSessionPromiseRef.current) return watchSessionPromiseRef.current;
+      watchSessionPromiseRef.current = api<{sessionId:string}>("/api/v1/reels/" + reelId + "/watch-session", { method: "POST" })
+        .then(result => { if (!disposed) watchSessionRef.current = result.sessionId; return disposed ? null : result.sessionId; })
+        .catch(() => null).finally(() => { watchSessionPromiseRef.current = null; });
+      return watchSessionPromiseRef.current;
+    };
+    const reportProgress = async (force = false) => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0 || video.currentTime <= 0) return;
+      const now = Date.now();
+      if (!force && (now - lastWatchSentAtRef.current < 8000 || video.currentTime - lastWatchTimeRef.current < 6)) return;
+      const sessionId = await ensureSession();
+      if (!sessionId || disposed) return;
+      const currentTime = video.currentTime;
+      try {
+        await api("/api/v1/reels/" + reelId + "/watch-session/" + sessionId, { method: "POST", body: JSON.stringify({ currentTime, duration: video.duration }) });
+        lastWatchSentAtRef.current = now;
+        lastWatchTimeRef.current = currentTime;
+      } catch { /* Analytics must never interrupt playback. */ }
+    };
+    const start = () => { void ensureSession(); };
+    const progress = () => { void reportProgress(); };
+    const finish = () => { void reportProgress(true); };
+    video.addEventListener("play", start);
+    video.addEventListener("timeupdate", progress);
+    video.addEventListener("pause", finish);
+    video.addEventListener("ended", finish);
+    return () => {
+      disposed = true;
+      video.removeEventListener("play", start);
+      video.removeEventListener("timeupdate", progress);
+      video.removeEventListener("pause", finish);
+      video.removeEventListener("ended", finish);
+    };
+  }, [reelId]);
 
   function handlePlay() {
     const video = videoRef.current;

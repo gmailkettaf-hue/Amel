@@ -56,3 +56,13 @@ Superseding ADR-011 selects Cloudflare R2 Standard for private media object stor
 - The second state update is conditional on the first update changing exactly one row, preventing a concurrent state change from interleaving between the two transitions.
 - Existing `processing → pending_review` retry path remains available for records already in processing.
 - Service-level regression coverage was added; tests remain unexecuted under the active validation hold.
+
+
+### قياس مشاهدة Reels من جهة الخادم — 2026-12-31
+
+- أضيفت جلسات مشاهدة عامة مجهولة الهوية، مع تسجيل مدة المشاهدة والإكمال وإعادة المشاهدة داخل وحدة Reels دون اشتراط تسجيل الدخول.
+- لا يثق الخادم بعداد يرسله العميل وحده: يحدّث المدة بمقدار لا يتجاوز الزمن المنقضي على الخادم (وبحد أقصى 15 ثانية لكل حدث)، ويرفض الأحداث المتقاربة أقل من 4 ثوانٍ.
+- يحتسب الإكمال عند بلوغ 85% من مدة الفيديو وموضعه، وتُحتسب إعادة المشاهدة عند الرجوع الواضح في موضع التشغيل. لا تُستخدم هذه البيانات حالياً لترتيب الموجز أو الفوترة.
+- لا تُخزّن هوية الحساب أو عنوان IP أو وكيل المستخدم؛ تُحذف الجلسات الأقدم من 30 يوماً عند إنشاء جلسة جديدة.
+- أضيفت مجاميع مدة المشاهدة والإكمال والإعادات إلى قياسات وحدة Reels.
+- الحالة: IMPLEMENTED — NOT VERIFIED. لم تُشغّل الاختبارات أو CI، ولم تُطبّق migrations أو يُنشر Staging/Production.
