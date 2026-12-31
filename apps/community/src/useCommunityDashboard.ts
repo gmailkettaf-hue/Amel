@@ -104,7 +104,7 @@ export function useCommunityDashboard() {
 
   async function publish(event: React.FormEvent) {
     event.preventDefault();
-    if (!session || !body.trim()) return;
+    if (!mountedRef.current || !session || !body.trim()) return;
     const currentSession = session;
     const urls = media.split("\n").map(value => value.trim()).filter(Boolean);
     await runAction(() => request("/api/v1/community/posts", currentSession.accessToken, {
@@ -124,7 +124,7 @@ export function useCommunityDashboard() {
   }
 
   async function like(post: Post) {
-    if (!session) return;
+    if (!mountedRef.current || !session) return;
     const currentSession = session;
     await runAction(() => request<{ liked: boolean; likeCount: number }>(
       `/api/v1/community/posts/${post.id}/like`,
@@ -142,7 +142,7 @@ export function useCommunityDashboard() {
 
   async function report(event: React.FormEvent) {
     event.preventDefault();
-    if (!session || !reporting) return;
+    if (!mountedRef.current || !session || !reporting) return;
     const currentSession = session;
     const postId = reporting;
     await runAction(() => request(
