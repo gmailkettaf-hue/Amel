@@ -888,3 +888,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Added a root pnpm override to `ws@^8.23.4` and updated the lockfile package resolution/integrity to the patched `8.23.4` release. No runtime application dependency or Worker code was changed.
 - The patched release is recorded as the current npm release; the dependency audit must be rerun by CI to confirm the high-severity findings are cleared.
 - No tests, typecheck, lint, build, deployment, or manual workflow dispatch was run as part of this change.
+
+- CI follow-up for PR #228 (run `52913919983`): `pnpm install --frozen-lockfile` passed and `pnpm audit --audit-level=high` passed after the override. The subsequent typecheck failed on existing Core composite-project file-list omissions (TS6307), a missing Advertising `money` import, and a Customer draft-test rerender prop type. No test/lint/architecture/build step was reached. These are being addressed separately in PR #230.
