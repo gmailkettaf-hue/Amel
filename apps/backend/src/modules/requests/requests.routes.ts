@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { NotFoundError } from "@amal/errors";
 import { ulid } from "ulid";
 import { publishOutbox } from "@amal/events";
@@ -6,8 +7,10 @@ import { emptyInputSchema, requestCreateSchema, type RequestCreate } from "@amal
 import { requireUlidParam, validateInput } from "../../http";
 import { accountsAuth } from "../accounts";
 import type { AppEnv } from "../../types";
-import { findIdempotencyReplay, idempotencyInsert, readIdempotencyKey } from "../../idempotency";
+import { findIdempotencyReplay, idempotencyInsert, parseIdempotencyReplay, readIdempotencyKey } from "../../idempotency";
 import { executeRequestBatch } from "./services/transaction.service";
+
+const requestReplaySchema = z.object({ id: z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/), status: z.literal("open") }).strict();
 
 export function registerRequestRoutes(app: Hono<AppEnv>) {
   const base = "/api/v1/requests";
@@ -33,7 +36,7 @@ export function registerRequestRoutes(app: Hono<AppEnv>) {
         module: "requests.create",
         payload: input,
       });
-      if (replay) return c.json(JSON.parse(replay.response), replay.statusCode as 201);
+      if (replay) return c.json(parseIdempotencyReplay(replay, requestReplaySchema, 201), 201);
 
       const id = ulid();
       const now = Date.now();
@@ -85,7 +88,7 @@ export function registerRequestRoutes(app: Hono<AppEnv>) {
           payload: input,
         });
         if (concurrentReplay) {
-          return c.json(JSON.parse(concurrentReplay.response), concurrentReplay.statusCode as 201);
+          return c.json(parseIdempotencyReplay(concurrentReplay, requestReplaySchema, 201), 201);
         }
         throw error;
       }
