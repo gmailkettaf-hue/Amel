@@ -92,6 +92,21 @@ describe("Firebase Authentication bridge", () => {
     ).rejects.toThrow("FIREBASE_PROJECT_ID is not configured");
   });
 
+  it("rejects a signed-token payload with a non-object JSON shape before trusting claims", async () => {
+    const header = encodeBase64Url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: currentKid }));
+    const payload = encodeBase64Url(JSON.stringify(["not", "claims"]));
+    const malformedToken = `${header}.${payload}.AA`;
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    try {
+      await expect(
+        new FirebaseAuthService(env.DB, workerEnv).createAmalSession(malformedToken, meta),
+      ).rejects.toThrow("Malformed Firebase ID token");
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it("creates a customer-only Amal account and a D1 session for a verified Firebase identity", async () => {
     const { token, claims } = await createSignedToken(pair);
     const fetchMock = mockFirebaseAccount({
