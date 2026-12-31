@@ -4,6 +4,7 @@ import type { Reel } from "./types";
 
 export function useReelsEngagement(
   session: AmalSession | null,
+  sessionLoading: boolean,
   sessionActionRef: { current: number },
   setShowLogin: (show: boolean) => void,
   setError: (message: string) => void,
@@ -42,7 +43,7 @@ export function useReelsEngagement(
 
   async function like(id: string) {
     if (!mountedRef.current) return;
-    if (!session) { setShowLogin(true); return; }
+    if (!session) { if (!sessionLoading) setShowLogin(true); return; }
     const actionVersion = sessionActionRef.current;
     const pendingKey = `${actionVersion}:like:${id}`;
     if (pendingActionsRef.current.has(pendingKey)) return;

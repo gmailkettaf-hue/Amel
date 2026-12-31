@@ -8,6 +8,7 @@ import { useReelsLibrary } from "./useReelsLibrary";
 /** Composes focused Reels hooks while preserving the dashboard's public state contract. */
 export function useReelsDashboard() {
   const [session, setSession] = useState<AmalSession | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [error, setError] = useState("");
   const [showLogin, setShowLogin] = useState(false);
   const [tab, setTab] = useState<"feed" | "library">("feed");
@@ -17,12 +18,12 @@ export function useReelsDashboard() {
 
   const feed = useReelsFeed(session, setError);
   const engagement = useReelsEngagement(
-    session, sessionActionRef, setShowLogin, setError, feed.setFeed,
+    session, sessionLoading, sessionActionRef, setShowLogin, setError, feed.setFeed,
   );
   const comments = useReelsComments(
-    session, sessionActionRef, setShowLogin, setError, feed.loadFeed,
+    session, sessionLoading, sessionActionRef, setShowLogin, setError, feed.loadFeed,
   );
-  const library = useReelsLibrary(session, sessionActionRef, setShowLogin, setError);
+  const library = useReelsLibrary(session, sessionLoading, sessionActionRef, setShowLogin, setError);
 
   useEffect(() => {
     if (!showLogin) return;
@@ -85,6 +86,9 @@ export function useReelsDashboard() {
         if (active && !isStaleSessionRequest(cause)) {
           setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة.");
         }
+      })
+      .finally(() => {
+        if (active) setSessionLoading(false);
       });
     return () => {
       active = false;
@@ -103,6 +107,7 @@ export function useReelsDashboard() {
 
   return {
     session,
+    sessionLoading,
     setSession,
     ...feed,
     ...engagement,

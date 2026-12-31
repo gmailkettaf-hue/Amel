@@ -61,7 +61,9 @@ describe("useReelsDashboard lifecycle", () => {
   it("loads the public feed and restores the session before loading following", async () => {
     vi.mocked(restoreSession).mockResolvedValue(artisanSession);
     const { result } = renderHook(() => useReelsDashboard());
+    expect(result.current.sessionLoading).toBe(true);
     await waitFor(() => expect(result.current.session).toEqual(artisanSession));
+    expect(result.current.sessionLoading).toBe(false);
     expect(mocks.loadFeed).toHaveBeenCalledOnce();
     expect(mocks.loadFollowing).toHaveBeenCalledOnce();
     expect(result.current.canPublish).toBe(true);

@@ -26,6 +26,7 @@ type Props = {
   likedReels: Record<string, boolean>;
   followedPublishers: Record<string, boolean>;
   isAuthenticated: boolean;
+  sessionLoading: boolean;
   body: string;
   onView: (reelId: string) => void;
   onLike: (reelId: string) => void;
@@ -41,7 +42,7 @@ type Props = {
 export default function ReelFeed({
   feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, active,
   comments, commentsLoading, commentsLoadFailed, likedReels, followedPublishers,
-  isAuthenticated, body, onView, onLike, onToggleFollow, onOpenComments,
+  isAuthenticated, sessionLoading, body, onView, onLike, onToggleFollow, onOpenComments,
   onRetryComments, onComment, onBodyChange, onRetryFeed, onLoadMore,
 }: Props) {
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -91,13 +92,13 @@ export default function ReelFeed({
               <div className="publisher">
                 <span className="publisher-avatar">{reel.publisher_type === "artisan" ? "ح" : "أ"}</span>
                 <div><strong>{reel.publisher_type === "artisan" ? "حرفي على أمال" : "مجتمع أمال"}</strong><small>محتوى منشور</small></div>
-                <button type="button" className="follow-button" aria-label={followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء متابعة الناشر" : "متابعة الناشر"} onClick={() => onToggleFollow(reel.publisher_type, reel.publisher_id)}>
+                <button type="button" className="follow-button" disabled={sessionLoading} aria-label={followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء متابعة الناشر" : "متابعة الناشر"} onClick={() => onToggleFollow(reel.publisher_type, reel.publisher_id)}>
                   {followedPublishers[`${reel.publisher_type}:${reel.publisher_id}`] ? "إلغاء المتابعة" : "متابعة"}
                 </button>
               </div>
               {reel.caption && <p className="caption">{reel.caption}</p>}
               <div className="reel-actions">
-                <button type="button" onClick={() => onLike(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
+                <button type="button" disabled={sessionLoading} onClick={() => onLike(reel.reel_id)} aria-label="تسجيل الإعجاب" aria-pressed={Boolean(likedReels[reel.reel_id])}>{likedReels[reel.reel_id] ? "♥" : "♡"} <span>{reel.like_count}</span></button>
                 <button type="button" onClick={() => onOpenComments(reel.reel_id)} aria-expanded={active === reel.reel_id} aria-label={`التعليقات، ${reel.comment_count}`}>التعليقات <span>{reel.comment_count}</span></button>
                 <span className="views">{reel.view_count} مشاهدة</span>
               </div>
@@ -107,8 +108,8 @@ export default function ReelFeed({
                     commentsLoadFailed ? <div role="alert"><p className="no-comments">تعذر تحميل التعليقات.</p><button type="button" onClick={() => onRetryComments(reel.reel_id)}>إعادة المحاولة</button></div> :
                     comments.length ? comments.map(item => <p key={item.id}><b>مستخدم أمال</b>{item.body}</p>) : <p className="no-comments">لا توجد تعليقات بعد.</p>}
                   <form onSubmit={onComment}>
-                    <input aria-label="اكتب تعليقاً" value={body} onChange={event => onBodyChange(event.target.value)} placeholder={isAuthenticated ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} />
-                    <button type="submit" disabled={!body.trim() || commentsLoading || commentsLoadFailed}>نشر</button>
+                    <input aria-label="اكتب تعليقاً" disabled={sessionLoading} value={body} onChange={event => onBodyChange(event.target.value)} placeholder={isAuthenticated ? "اكتب تعليقاً…" : "سجّل الدخول للتعليق"} maxLength={1000} />
+                    <button type="submit" disabled={sessionLoading || !body.trim() || commentsLoading || commentsLoadFailed}>نشر</button>
                   </form>
                 </div>
               )}

@@ -4,6 +4,7 @@ import type { LibraryReel } from "./types";
 
 export function useReelsLibrary(
   session: AmalSession | null,
+  sessionLoading: boolean,
   sessionActionRef: { current: number },
   setShowLogin: (show: boolean) => void,
   setError: (message: string) => void,
@@ -28,7 +29,7 @@ export function useReelsLibrary(
   async function loadLibrary(currentSession: AmalSession | null = session) {
     if (!mountedRef.current) return;
     const requestId = ++libraryRequestRef.current;
-    if (!currentSession) { setShowLogin(true); return; }
+    if (!currentSession) { if (!sessionLoading) setShowLogin(true); return; }
     if (!currentSession.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role))) {
       setLibrary([]);
       setError("مكتبة Reels متاحة للحرفي والمالك والإدارة.");
@@ -93,7 +94,7 @@ export function useReelsLibrary(
   async function uploadVideo(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
-    if (!session) { setShowLogin(true); return; }
+    if (!session) { if (!sessionLoading) setShowLogin(true); return; }
     if (!selectedVideo) return;
     if (selectedVideo.size > 50 * 1024 * 1024) { setError("حجم الفيديو يجب ألا يتجاوز 50 ميغابايت."); return; }
     const actionVersion = sessionActionRef.current;

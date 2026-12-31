@@ -4,6 +4,7 @@ import type { ReelComment } from "./types";
 
 export function useReelsComments(
   session: AmalSession | null,
+  sessionLoading: boolean,
   sessionActionRef: { current: number },
   setShowLogin: (show: boolean) => void,
   setError: (message: string) => void,
@@ -62,7 +63,7 @@ export function useReelsComments(
   async function comment(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
-    if (!session) { setShowLogin(true); return; }
+    if (!session) { if (!sessionLoading) setShowLogin(true); return; }
     const targetReelId = active;
     const actionVersion = sessionActionRef.current;
     const requestVersion = commentsRequestRef.current;

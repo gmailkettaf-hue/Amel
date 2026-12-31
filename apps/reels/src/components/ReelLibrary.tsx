@@ -3,6 +3,7 @@ import type { LibraryReel } from "../types";
 
 type Props = {
   isAuthenticated: boolean;
+  sessionLoading: boolean;
   canPublish: boolean;
   library: LibraryReel[];
   uploadBusy: boolean;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 export default function ReelLibrary({
-  isAuthenticated, canPublish, library, uploadBusy, selectedVideo, uploadCaption,
+  isAuthenticated, sessionLoading, canPublish, library, uploadBusy, selectedVideo, uploadCaption,
   uploadStatus, onLogin, onUpload, onVideoChange, onCaptionChange, onSubmitReel,
 }: Props) {
   return (
@@ -29,7 +30,9 @@ export default function ReelLibrary({
         <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع إلى التخزين…" : "رفع الفيديو وحفظه كمسودة"}</button>
         {uploadStatus && <p role="status">{uploadStatus}</p>}
       </form>}
-      {!isAuthenticated ? (
+      {!isAuthenticated && sessionLoading ? (
+        <div className="empty-state" role="status" aria-live="polite"><h3>جارٍ استعادة الجلسة</h3><p>ننتظر التحقق من حسابك قبل عرض المكتبة.</p></div>
+      ) : !isAuthenticated ? (
         <div className="empty-state"><h3>مكتبتك في أمال</h3><p>سجّل الدخول للوصول إلى مقاطعك ومسوداتك.</p><button type="button" onClick={onLogin} aria-haspopup="dialog">تسجيل الدخول</button></div>
       ) : canPublish ? library.length ? library.map((item, index) => (
         <article className="library-item" key={item.id ?? index}>

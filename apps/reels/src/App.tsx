@@ -6,7 +6,7 @@ import { useReelsDashboard } from "./useReelsDashboard";
 const coreAppUrl = getCoreAppUrl("core");
 
 export default function App() {
-  const { session, setSession, feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, setError, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();
+  const { session, sessionLoading, setSession, feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, setError, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();
   return (
     <main className="reels-app" dir="rtl">
       <header className="topbar">
@@ -21,7 +21,9 @@ export default function App() {
         {session ? (
           <button type="button" className="account-button" onClick={async () => { sessionActionRef.current += 1; libraryRequestRef.current += 1; followingRequestRef.current += 1; commentsRequestRef.current += 1; setCommentsLoading(false); await logout(); setSession(null); setError(""); setUploadBusy(false); setFollowedPublishers({}); setLikedReels({}); setLibrary([]); setBody("");  setSelectedVideo(null); setUploadCaption(""); setUploadStatus(""); setTab("feed"); }}>تسجيل الخروج</button>
         ) : (
-          <button type="button" className="account-button" onClick={() => setShowLogin(true)} aria-haspopup="dialog">دخول الحساب</button>
+          <button type="button" className="account-button" disabled={sessionLoading} onClick={() => setShowLogin(true)} aria-haspopup="dialog">
+            {sessionLoading ? "جارٍ استعادة الجلسة…" : "دخول الحساب"}
+          </button>
         )}
       </header>
 
@@ -61,6 +63,7 @@ export default function App() {
           likedReels={likedReels}
           followedPublishers={followedPublishers}
           isAuthenticated={Boolean(session)}
+          sessionLoading={sessionLoading}
           body={body}
           onView={recordReelView}
           onLike={id => void like(id)}
@@ -75,6 +78,7 @@ export default function App() {
       ) : (
         <ReelLibrary
           isAuthenticated={Boolean(session)}
+          sessionLoading={sessionLoading}
           canPublish={canPublish}
           library={library}
           uploadBusy={uploadBusy}
