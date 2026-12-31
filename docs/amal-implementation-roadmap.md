@@ -1858,3 +1858,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - The Community duplicate feed-load lifecycle, Artisan messaging reset assertion, portfolio media assertion, Admin stale-load assertions, Core safe URL mock, and Reels media/session-view test corrections were applied. Community, Artisan, Admin, Reels, Customer and Advertising test suites passed in CI 2704.
 - Remaining CI 2704 failures were isolated to Core workspace-history navigation and Backend cookie-only account routes. The refresh route no longer parses a body at all; logout now validates an empty input without requiring JSON. Workspace history URLs are now resolved against the current origin.
 - E2E, build, bundle-budget and PWA verification did not run because unit/integration tests failed. No production deployment occurred.
+
+
+### CI 2707 lint correction — 2026-12-31
+
+- CI 2707 passed locked dependency installation, dependency audit and TypeScript. ESLint then identified the now-unused `refreshSchema` import after the refresh endpoint was simplified to a cookie-only route with no request-body parser.
+- Removed the obsolete import. Logout continues to validate an empty input using `none` mode.
+- CI 2707 did not reach architecture, unit/integration tests, E2E or builds. Verification remains pending; no production deployment occurred.
