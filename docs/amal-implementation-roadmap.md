@@ -864,3 +864,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Latest HEAD: `d975c4166c37008c4b283e7f94c5c64b377e4314`. All changes were made directly on `main`; no alternate branch was created or merged.
 - No CI workflow was manually dispatched and no tests, typecheck, lint, architecture checks, or builds were run. Tests added in this batch remain unexecuted. No staging or production deployment or remote resource change occurred.
 - Maintainability is not declared complete: the shared API/session module and several backend domain files remain intentionally intact because they enforce security-sensitive or cohesive responsibilities. Further reduction requires tracing call sites and adding regression coverage before changing those boundaries.
+
+
+### Cross-workspace and backend maintainability continuation — 2026-12-31
+
+- Core organization workspace: added a request-version guard to the three parallel workspace reads (members, work orders, invoices). When the user switches organizations or clears selection, older responses are invalidated and can no longer overwrite the currently selected organization's data. Added `useOrganizationWorkspace.test.tsx` to cover the out-of-order response case.
+- Messaging backend: centralized conversation participant lookup and ownership checks in `messaging.routes.ts`, reusing the same typed helper for hide, unhide, message listing, and message sending. The authorization condition and 404 behavior are preserved; message sender/recipient and block checks remain in their original transaction path.
+- Organization backend: extracted repeated active-assignee membership validation and work-order existence checks from `workspace.routes.ts` into small shared route helpers. The same SQL predicates and error responses are retained.
+- Changes remain on `main`; no alternate branch was created. Latest HEAD: `fa5c22446799eebf5be4bc9630f563e2c2dcceca`.
+- No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. The new Core regression test is unexecuted. No production or staging resources were changed.
+- Shared session/token refresh and organization audit hashing/transaction code were deliberately not refactored in this pass: those paths are security- and integrity-sensitive, and reducing their line count without focused coverage would increase risk rather than improve maintainability.
