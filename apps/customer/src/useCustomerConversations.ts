@@ -192,6 +192,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
 
   function clearConversationState() {
     invalidateConversationRequests();
+    setBusy(false);
     setConversations([]);
     setHiddenConversations([]);
     setShowHiddenConversations(false);
