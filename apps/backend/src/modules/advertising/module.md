@@ -1,6 +1,6 @@
 # Advertising module
 
-Advertising owns advertiser requests, creative records, approval decisions, Admin-created campaigns, explicit activation, public delivery inventory, and impression/click measurement. CORE and Reels consume the public inventory contract, but paid advertising is delivered only in the single agreed placement on the Amal Core homepage.
+Advertising owns advertiser requests, creative records, approval decisions, Admin-created campaigns, explicit activation, public delivery inventory, and impression/click measurement. CORE and Reels consume the public inventory contract; Reels receives the same currently active approved campaigns as Core, with surface-bound signed measurement tokens.
 
 ## Public module API
 - `registerAdvertisingRoutes(app)`
@@ -16,8 +16,8 @@ Advertising owns advertiser requests, creative records, approval decisions, Admi
 - Public inventory and signed event ingestion remain public by design and validate their query/body schemas.
 
 ## Delivery contract
-- CORE requests `GET /api/v1/advertising/inventory?surface=core`, renders the returned approved creative in the existing homepage advertising slot, and submits its signed token to `POST /api/v1/advertising/events`.
-- The legacy `surface=reels` query remains accepted for compatibility but returns an empty inventory. Tracking tokens for non-Core surfaces are rejected.
+- CORE requests `GET /api/v1/advertising/inventory?surface=core`; Reels requests `GET /api/v1/advertising/inventory?surface=reels`. Both render only returned approved creatives and submit signed tokens to `POST /api/v1/advertising/events`.
+- The inventory query and signed event tokens bind each impression/click to its actual surface (`core` or `reels`). Reels does not access Advertising tables or create/modify token fields.
 - Inventory requires an approved campaign, approved creative, non-null `activated_at`, and a current schedule window.
 - Approval does not activate or publish an ad. Admin activation is an explicit server-side operation. Pausing clears activation; reactivation is another explicit Admin operation.
 - CORE is presentation-only: it must not access Advertising tables or implement campaign rules.
@@ -35,7 +35,7 @@ Advertising owns `advertising_campaigns`, `advertising_creatives`, `advertising_
 ## Admin-controlled placement — 2026-12-27
 - Migration `0037_advertising_admin_activation.sql` adds nullable `activated_at`. Existing approved campaigns remain hidden until Admin explicitly activates them.
 - Admin can create a campaign and creative together, inspect all campaigns, schedule/reschedule, activate, pause, reactivate, and delete.
-- The Core homepage remains the only paid placement. Reels inventory returns no ads.
+- Paid placements are available on Core and Reels. Campaign-level surface targeting, creative asset upload/scanning, budget spend accounting and billing remain gated; the current delivery contract distributes eligible activated creatives to both surfaces.
 
 
 ## Admin review boundary — 2026-12-31
