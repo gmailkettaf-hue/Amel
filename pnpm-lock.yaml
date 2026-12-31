@@ -331,6 +331,43 @@ importers:
         specifier: ^6.4.6
         version: 6.4.6(@types/node@22.20.8)(jiti@1.21.7)(tsx@4.23.16)
 
+  apps/amal:
+    dependencies:
+      '@amal/ui':
+        specifier: workspace:*
+        version: link:../../shared/ui
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+      react-router-dom:
+        specifier: ^7.18.8
+        version: 7.18.8(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.33))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.33
+      '@types/react-dom':
+        specifier: ^18.3.1
+        version: 18.3.7(@types/react@18.3.33)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.4
+        version: 4.7.0(vite@6.4.6(@types/node@22.20.8)(jiti@1.21.7)(tsx@4.23.16))
+      typescript:
+        specifier: ^5.5.4
+        version: 5.9.3
+      vite:
+        specifier: ^6.4.6
+        version: 6.4.6(@types/node@22.20.8)(jiti@1.21.7)(tsx@4.23.16)
+
   apps/customer:
     dependencies:
       '@amal/schemas':
