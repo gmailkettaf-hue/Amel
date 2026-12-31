@@ -754,3 +754,12 @@ Real-account sign-in and email verification/reset, human UAT on supported phones
 - Updated the related hook tests to exercise the real shared action runner and stale-session error type. Tests were not run.
 - **Architecture conflict:** `CONSTITUTION.md` §5.2 specifies no Cookies in MVP, while current frontend/backend source uses an HttpOnly refresh cookie. This was not silently resolved; it needs an approved ADR/constitution decision before auth work can be called closed.
 - No tests, typecheck, lint, architecture validation, build, E2E or CI were run. State remains IMPLEMENTED — NOT VERIFIED.
+
+
+## Admin mutation lifecycle consolidation — 2026-12-31
+
+- Adopted shared `runAction` in five admin hooks: accounts, catalog, advertising, artisan management, and content moderation.
+- Preserved mounted/generation guards and the existing API paths/payloads/confirmation prompts. Partial-list loading remains explicit because its partial-failure semantics differ from mutations.
+- Updated the five corresponding test modules to use the real shared runner while retaining API mocks. No tests were run.
+- **Architecture conflict:** `CONSTITUTION.md` §5.2 specifies no Cookies in MVP, while current frontend/backend source uses an HttpOnly refresh cookie. This was not silently resolved; it needs an approved ADR/constitution decision before auth work can be called closed.
+- Current source baseline before this documentation update: 8f640b6fd7c7f8b32e618dbe1717d426827f7b1b. Status: IMPLEMENTED — NOT VERIFIED.
