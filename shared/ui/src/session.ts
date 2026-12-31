@@ -355,7 +355,6 @@ export async function downloadApiBlob(path: string): Promise<Blob> {
     xhr.onload = () => resolve({status:xhr.status,body:xhr.response as Blob,message:xhr.response instanceof Blob ? "" : xhr.responseText});
     xhr.onerror = () => reject(new Error("تعذر الاتصال بالخادم."));
     xhr.ontimeout = () => reject(new Error("انتهت مهلة تحميل معاينة الفيديو."));
-    resolve;
     xhr.send();
   });
   let result = await send(accessToken);
