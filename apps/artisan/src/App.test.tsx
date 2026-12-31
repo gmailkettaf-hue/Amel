@@ -204,4 +204,21 @@ expect(await screen.findByText("api failure")).toBeTruthy();
 
 
 
+
+
+it("clears stale errors when the artisan signs out",async()=>{
+const u=userEvent.setup();
+workspace();
+vi.mocked(restoreSession).mockResolvedValue(session);
+render(<App/>);
+await screen.findByText("إصلاح منزل");
+failPath="/requests/open";
+failWithError=true;
+await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
+expect(await screen.findByText("api failure")).toBeTruthy();
+await u.click(screen.getByRole("button",{name:"تسجيل الخروج"}));
+expect(await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"})).toBeTruthy();
+expect(screen.queryByRole("alert")).toBeNull();
+});
+
 });
