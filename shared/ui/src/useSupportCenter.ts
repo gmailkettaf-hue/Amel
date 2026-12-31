@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { runAction } from "./run-action";
 
 export type SupportCase = {
   id: string;
@@ -104,25 +105,22 @@ export function useSupportCenter(request: SupportCenterRequest, admin = false) {
   async function createCase(event: FormEvent) {
     event.preventDefault();
     const scopeVersion = scopeVersionRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await request<{ id: string }>(base, {
-        method: "POST",
-        body: JSON.stringify({ subject: subject.trim(), body: body.trim() }),
-      });
-      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current) return;
-      setSubject("");
-      setBody("");
-      await loadCases();
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current) await openCase(result.id);
-    } catch (cause) {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current) {
-        setError(cause instanceof Error ? cause.message : "تعذر إرسال طلب الدعم");
-      }
-    } finally {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
-    }
+    const isCurrent = () => mountedRef.current && scopeVersion === scopeVersionRef.current;
+    await runAction(() => request<{ id: string }>(base, {
+      method: "POST",
+      body: JSON.stringify({ subject: subject.trim(), body: body.trim() }),
+    }), {
+      fallbackError: "تعذر إرسال طلب الدعم",
+      setBusy,
+      setError,
+      shouldUpdate: isCurrent,
+      onSuccess: async result => {
+        setSubject("");
+        setBody("");
+        await loadCases();
+        if (isCurrent()) await openCase(result.id);
+      },
+    });
   }
 
   async function sendReply(event: FormEvent) {
@@ -130,47 +128,41 @@ export function useSupportCenter(request: SupportCenterRequest, admin = false) {
     if (!mountedRef.current || !activeId || !reply.trim()) return;
     const caseId = activeId;
     const scopeVersion = scopeVersionRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await request(base + "/" + caseId + "/messages", {
-        method: "POST",
-        body: JSON.stringify({ body: reply.trim() }),
-      });
-      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current || activeId !== caseId) return;
-      setReply("");
-      await openCase(caseId);
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) await loadCases();
-    } catch (cause) {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) {
-        setError(cause instanceof Error ? cause.message : "تعذر إرسال الرد");
-      }
-    } finally {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) setBusy(false);
-    }
+    const isCurrent = () => mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId;
+    await runAction(() => request(base + "/" + caseId + "/messages", {
+      method: "POST",
+      body: JSON.stringify({ body: reply.trim() }),
+    }), {
+      fallbackError: "تعذر إرسال الرد",
+      setBusy,
+      setError,
+      shouldUpdate: isCurrent,
+      onSuccess: async () => {
+        setReply("");
+        await openCase(caseId);
+        if (isCurrent()) await loadCases();
+      },
+    });
   }
 
   async function updateStatus(next: SupportCase["status"]) {
     if (!mountedRef.current || !activeId) return;
     const caseId = activeId;
     const scopeVersion = scopeVersionRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await request(base + "/" + caseId + "/status", {
-        method: "PATCH",
-        body: JSON.stringify({ status: next }),
-      });
-      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current || activeId !== caseId) return;
-      setStatus(next);
-      await loadCases();
-    } catch (cause) {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) {
-        setError(cause instanceof Error ? cause.message : "تعذر تحديث الحالة");
-      }
-    } finally {
-      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) setBusy(false);
-    }
+    const isCurrent = () => mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId;
+    await runAction(() => request(base + "/" + caseId + "/status", {
+      method: "PATCH",
+      body: JSON.stringify({ status: next }),
+    }), {
+      fallbackError: "تعذر تحديث الحالة",
+      setBusy,
+      setError,
+      shouldUpdate: isCurrent,
+      onSuccess: async () => {
+        setStatus(next);
+        await loadCases();
+      },
+    });
   }
 
   async function loadStatusHistory() {
