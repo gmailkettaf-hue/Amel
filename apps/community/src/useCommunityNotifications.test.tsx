@@ -158,4 +158,22 @@ describe("community notifications", () => {
     await act(async () => { resolvers[1](); await newRead; });
   });
 
+  it("does not surface a notification failure from a previous session generation", async () => {
+    let rejectRead!: (error: Error) => void;
+    vi.mocked(communityRequest).mockImplementation(() =>
+      new Promise((_, reject) => { rejectRead = reject; }) as never,
+    );
+    const setError = vi.fn();
+    const { result, rerender } = renderHook(({ currentSession }) => {
+      return useCommunityNotifications({ session: currentSession, setError });
+    }, { initialProps: { currentSession: session as typeof session | null } });
+    const notice = { id: "notice-1", type: "comment", post_id: "post-1", comment_id: null, message: "Unread", created_at: 1, read_at: null };
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.markNotice(notice); });
+    rerender({ currentSession: null });
+    rerender({ currentSession: session });
+    await act(async () => { rejectRead(new Error("old session failure")); await pending; });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
 });
