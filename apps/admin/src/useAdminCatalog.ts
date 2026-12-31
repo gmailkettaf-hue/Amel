@@ -74,7 +74,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "POST",
         body: JSON.stringify({ nameAr: categoryNameAr, nameFr: categoryNameFr, slug: categorySlug }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setCategoryNameAr("");
       setCategoryNameFr("");
       setCategorySlug("");
@@ -98,7 +98,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "PATCH",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
       await reload();
     } catch (error) {
@@ -119,7 +119,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "PATCH",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
       await reload();
     } catch (error) {
@@ -141,7 +141,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "POST",
         body: JSON.stringify({ categoryId: itemCategoryId, nameAr: itemNameAr, nameFr: itemNameFr, slug: itemSlug }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setItemNameAr("");
       setItemNameFr("");
       setItemSlug("");
