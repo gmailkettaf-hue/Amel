@@ -46,11 +46,11 @@ self.addEventListener("fetch", event => {
       return response;
     });
     // Keep the refresh alive after returning the cached shell to the page.
-    event.waitUntil(refresh.then(() => undefined).catch(error => { console.warn("AMAL PWA navigation refresh failed; cached shell remains available:", error); }));
+    event.waitUntil(refresh.then(() => undefined).catch(error => { console.warn("AMAL PWA navigation refresh failed; cached shell remains available:", error instanceof Error ? error.name : "Unknown error"); }));
     event.respondWith(caches.open(CACHE_NAME)
       .then(cache => cache.match("/index.html"))
       .then(cached => cached || refresh)
-      .catch(() => refresh.catch(error => { console.warn("AMAL PWA shell refresh failed and no cached shell is available:", error); return Response.error(); })));
+      .catch(() => refresh.catch(error => { console.warn("AMAL PWA shell refresh failed and no cached shell is available:", error instanceof Error ? error.name : "Unknown error"); return Response.error(); })));
     return;
   }
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/")) event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)));
