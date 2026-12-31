@@ -70,3 +70,30 @@ describe("useReelsFeed view tracking", () => {
     expect(api).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe("useReelsFeed unmount lifecycle", () => {
+  it("does not start view tracking after unmount", () => {
+    const { result, unmount } = renderHook(() => useReelsFeed(session, vi.fn()));
+    unmount();
+
+    act(() => result.current.recordReelView("reel-after-unmount"));
+
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("ignores a view-tracking response that arrives after unmount", async () => {
+    let resolveView!: (value: { recorded: boolean }) => void;
+    vi.mocked(api).mockReturnValue(new Promise(resolve => { resolveView = resolve; }));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { result, unmount } = renderHook(() => useReelsFeed(session, vi.fn()));
+
+    act(() => result.current.recordReelView("reel-pending"));
+    expect(api).toHaveBeenCalledTimes(1);
+    unmount();
+    resolveView({ recorded: true });
+    await Promise.resolve();
+
+    expect(warning).not.toHaveBeenCalled();
+  });
+});
