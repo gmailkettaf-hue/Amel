@@ -23,6 +23,23 @@ describe("Reels session recovery", () => {
   });
 
 
+  it("does not restore a session or load following after the viewer unmounts", async () => {
+    let resolveSession!: (value: Awaited<ReturnType<typeof restoreSession>>) => void;
+    vi.mocked(restoreSession).mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    vi.mocked(api).mockReturnValue(new Promise(() => {}) as never);
+    const { unmount } = render(<App />);
+    unmount();
+    resolveSession({
+      accessToken: "test-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user: { id: "artisan-1", phone: "0550000000", displayName: "حرفي", roles: ["artisan"] },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
   it("clears a feed error when the viewer signs out", async () => {
     vi.mocked(restoreSession).mockResolvedValue({
       accessToken: "test-token",
