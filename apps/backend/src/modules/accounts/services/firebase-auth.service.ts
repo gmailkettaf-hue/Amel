@@ -21,6 +21,29 @@ type AmalUser = {
   id: string; phone: string | null; email: string | null; display_name: string;
   status: "pending_verification" | "active" | "suspended"; firebase_uid: string | null;
 };
+type FirebaseAccount = { localId?: string; email?: string; emailVerified?: boolean; disabled?: boolean; validSince?: string };
+
+function isFirebaseClaims(value: Record<string, unknown>): value is FirebaseClaims {
+  return (value.aud === undefined || typeof value.aud === "string") &&
+    (value.iss === undefined || typeof value.iss === "string") &&
+    (value.sub === undefined || typeof value.sub === "string") &&
+    (value.user_id === undefined || typeof value.user_id === "string") &&
+    (value.exp === undefined || typeof value.exp === "number") &&
+    (value.iat === undefined || typeof value.iat === "number") &&
+    (value.auth_time === undefined || typeof value.auth_time === "number") &&
+    (value.email === undefined || typeof value.email === "string") &&
+    (value.email_verified === undefined || typeof value.email_verified === "boolean") &&
+    (value.name === undefined || typeof value.name === "string");
+}
+
+function isFirebaseAccount(value: unknown): value is FirebaseAccount {
+  return isRecord(value) &&
+    (value.localId === undefined || typeof value.localId === "string") &&
+    (value.email === undefined || typeof value.email === "string") &&
+    (value.emailVerified === undefined || typeof value.emailVerified === "boolean") &&
+    (value.disabled === undefined || typeof value.disabled === "boolean") &&
+    (value.validSince === undefined || typeof value.validSince === "string");
+}
 let jwksCache: { keys: FirebaseJwk[]; expiresAt: number } | null = null;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 60_000;
@@ -61,20 +84,11 @@ async function verifyFirebaseIdToken(token: string, projectId: string): Promise<
     const parsedClaims: unknown = JSON.parse(new TextDecoder().decode(decode(parts[1])));
     if (!isRecord(parsedHeader) || !isRecord(parsedClaims) ||
         typeof parsedHeader.alg !== "string" || typeof parsedHeader.kid !== "string" ||
-        (parsedClaims.aud !== undefined && typeof parsedClaims.aud !== "string") ||
-        (parsedClaims.iss !== undefined && typeof parsedClaims.iss !== "string") ||
-        (parsedClaims.sub !== undefined && typeof parsedClaims.sub !== "string") ||
-        (parsedClaims.user_id !== undefined && typeof parsedClaims.user_id !== "string") ||
-        (parsedClaims.email !== undefined && typeof parsedClaims.email !== "string") ||
-        (parsedClaims.email_verified !== undefined && typeof parsedClaims.email_verified !== "boolean") ||
-        (parsedClaims.name !== undefined && typeof parsedClaims.name !== "string") ||
-        (parsedClaims.exp !== undefined && typeof parsedClaims.exp !== "number") ||
-        (parsedClaims.iat !== undefined && typeof parsedClaims.iat !== "number") ||
-        (parsedClaims.auth_time !== undefined && typeof parsedClaims.auth_time !== "number")) {
+        !isFirebaseClaims(parsedClaims)) {
       throw new Error("Invalid Firebase token shape");
     }
     header = { alg: parsedHeader.alg, kid: parsedHeader.kid };
-    claims = parsedClaims as FirebaseClaims;
+    claims = parsedClaims;
   } catch (error) {
     if (error instanceof UnauthorizedError) throw error;
     throw new UnauthorizedError("Malformed Firebase ID token");
@@ -108,7 +122,6 @@ async function verifyFirebaseIdToken(token: string, projectId: string): Promise<
   return claims;
 }
 
-type FirebaseAccount = { localId?: string; email?: string; emailVerified?: boolean; disabled?: boolean; validSince?: string };
 async function verifyFirebaseAccountStatus(idToken: string, apiKey: string, claims: FirebaseClaims): Promise<void> {
   let response: Response;
   try {
@@ -125,16 +138,10 @@ async function verifyFirebaseAccountStatus(idToken: string, apiKey: string, clai
     throw new ServiceUnavailableError("Firebase account status could not be checked");
   }
   const payload: unknown = await response.json();
-  if (!isRecord(payload) || !Array.isArray(payload.users) ||
-      !payload.users.every(user => isRecord(user) &&
-        (user.localId === undefined || typeof user.localId === "string") &&
-        (user.email === undefined || typeof user.email === "string") &&
-        (user.emailVerified === undefined || typeof user.emailVerified === "boolean") &&
-        (user.disabled === undefined || typeof user.disabled === "boolean") &&
-        (user.validSince === undefined || typeof user.validSince === "string"))) {
+  if (!isRecord(payload) || !Array.isArray(payload.users) || !payload.users.every(isFirebaseAccount)) {
     throw new UnauthorizedError("Firebase account status response is invalid");
   }
-  const account = payload.users[0] as FirebaseAccount | undefined;
+  const account = payload.users[0];
   if (!account || account.localId !== claims.sub || account.disabled === true ||
       account.emailVerified !== true || account.email?.trim().toLowerCase() !== claims.email?.trim().toLowerCase()) {
     throw new UnauthorizedError("Firebase account is disabled, unverified, or no longer valid");
