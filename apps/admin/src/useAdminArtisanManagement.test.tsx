@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import { useAdminArtisanManagement } from "./useAdminArtisanManagement";
 
-vi.mock("@amal/ui", () => ({
-  api: vi.fn(),
-  isStaleSessionRequest: vi.fn(() => false),
-}));
+vi.mock("@amal/ui", async importOriginal => {
+  const actual = await importOriginal<typeof import("@amal/ui")>();
+  return { ...actual, api: vi.fn(), isStaleSessionRequest: vi.fn(actual.isStaleSessionRequest) };
+});
 
 const artisan = {
   userId: "artisan-1", displayName: "حرفي", bio: "نجار", commune: "سطيف",
