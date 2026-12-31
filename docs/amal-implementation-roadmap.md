@@ -1336,3 +1336,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أصبحت حالة الطلب تتزامن مباشرة مع الطلب المحدد قبل بدء تحميل الرسائل، مع قيمة افتراضية آمنة عند غياب العنصر من القائمة.
 - نُقل اختبار سباق تحميل الرسائل إلى مجموعة الاختبارات الصحيحة، وأضيف تحقق يثبت أن حالة الطلب الجديد تظهر قبل اكتمال تحميل رسائله.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التغيير **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات بنية تحتية.
+
+### حماية تعديلات Community بعد إزالة المكوّن — 2026-12-31
+
+- كانت عمليات نشر المنشور والإعجاب والإبلاغ تستخدم `runAction` دون شرط دورة حياة؛ لذلك كان من الممكن أن تنفذ callbacks لتحديث الواجهة أو عرض الأخطاء بعد مغادرة شاشة Community.
+- رُبطت العمليات الثلاث بحالة mount عبر `shouldUpdate`، بحيث لا تُنفذ callbacks ولا تُحدّث busy/error بعد إزالة المكوّن.
+- أضيف اختبار يتحقق من تعطيل تحديثات واجهة عملية النشر عند انتهاء المكوّن قبل اكتمال العملية.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التغيير **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات بنية تحتية.
