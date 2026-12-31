@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, type AmalSession } from "@amal/ui";
-import type { Reel } from "./types";
+import type { Reel, SponsoredReelCreative } from "./types";
 
 export function useReelsFeed(
   session: AmalSession | null,
   setError: (message: string) => void,
 ) {
   const [feed, setFeed] = useState<Reel[]>([]);
+  const [sponsoredAds, setSponsoredAds] = useState<SponsoredReelCreative[]>([]);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedLoadFailed, setFeedLoadFailed] = useState(false);
   const feedRequestRef = useRef(0);
@@ -36,6 +37,14 @@ export function useReelsFeed(
 
   useEffect(() => {
     mountedRef.current = true;
+    void api<{ items: SponsoredReelCreative[] }>("/api/v1/advertising/inventory?surface=reels")
+      .then(result => {
+        if (mountedRef.current) setSponsoredAds(result.items);
+      })
+      .catch(error => {
+        if (mountedRef.current) setSponsoredAds([]);
+        console.warn("AMAL Reels sponsored inventory unavailable:", error instanceof Error ? error.name : "UnknownError");
+      });
     return () => {
       mountedRef.current = false;
       feedRequestRef.current += 1;
