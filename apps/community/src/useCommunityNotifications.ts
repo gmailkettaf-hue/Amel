@@ -14,12 +14,14 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const mountedRef = useRef(false);
   const loadVersionRef = useRef(0);
   const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const sessionVersionRef = useRef(0);
   const mutationVersionRef = useRef(0);
   const readAllPendingRef = useRef(false);
   const readAllRequestRef = useRef(0);
   useEffect(() => {
     if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
     sessionTokenRef.current = session?.accessToken ?? null;
+    sessionVersionRef.current += 1;
     loadVersionRef.current += 1;
     mutationVersionRef.current += 1;
     readAllRequestRef.current += 1;
@@ -57,7 +59,8 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const markNotice = useCallback(async (notice: Notice) => {
     if (!mountedRef.current || !session || notice.read_at) return;
     const sessionToken = session.accessToken;
-    const pendingKey = `${sessionToken}:${notice.id}`;
+    const sessionVersion = sessionVersionRef.current;
+    const pendingKey = `${sessionVersion}:${notice.id}`;
     if (pendingReads.current.has(pendingKey)) return;
     pendingReads.current.add(pendingKey);
     const mutationVersion = mutationVersionRef.current;
@@ -67,7 +70,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
         session.accessToken,
         { method: "PATCH" },
       );
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== mutationVersionRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current || mutationVersion !== mutationVersionRef.current) return;
       setNotifications(items =>
         items.map(item => item.id === notice.id ? { ...item, read_at: Date.now() } : item),
       );
