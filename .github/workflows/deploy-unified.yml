@@ -132,7 +132,7 @@ jobs:
                 if [[ "$app" != "core" ]]; then
                   redirect_file="apps/$app/dist/_redirects"
                   test -s "$redirect_file" || { echo "::error::$app build is missing its Pages _redirects file."; exit 1; }
-                  grep -Fq "https://amal-core.pages.dev/$app/:splat 302" "$redirect_file" || { echo "::error::$app Pages redirect target is missing or incorrect."; exit 1; }
+                  grep -Fqx "/* /index.html 200" "$redirect_file" || { echo "::error::$app Pages SPA fallback is missing or incorrect."; exit 1; }
                 fi
                 pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd "../../apps/$app" --project-name "amal-$app" --branch main
                 echo "::endgroup::"
@@ -155,10 +155,10 @@ jobs:
                 ;;
               customer|artisan|reels|admin|advertising|community)
                 url="https://amal-$app.pages.dev/"
-                headers="$RUNNER_TEMP/$app-redirect-headers.txt"
-                status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "$url")"
-                test "$status" = "302"
-                grep -Fqi "location: https://amal-core.pages.dev/$app/" "$headers"
+                body="$RUNNER_TEMP/$app.html"
+                status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors --max-redirs 0 -o "$body" -w '%{http_code}' "$url")"
+                test "$status" = "200"
+                test -s "$body"
                 ;;
             esac
             echo "Verified: $app"
