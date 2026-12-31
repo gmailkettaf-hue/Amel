@@ -11,9 +11,17 @@ type AdminModerationOptions = {
 
 /** Owns moderation cases, filters, counters, and case decisions. */
 export function useAdminModeration({ setBusy, setError, setNotice, reload }: AdminModerationOptions) {
+  const mountedRef = useRef(true);
   const [cases, setCases] = useState<Case[]>([]);
   const [filter, setFilter] = useState("open");
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   function clearModerationState() {
     setCases([]);
