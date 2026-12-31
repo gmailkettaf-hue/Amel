@@ -1424,3 +1424,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيفت اختبارات تمنع بدء تحميل لوحة Artisan أو تسجيل الخروج بعد unmount.
 - أضيفت اختبارات تمنع بدء تحميل مساحة Advertising أو تسجيل الخروج بعد unmount.
 - تغطي الاختبارات حواجز الدخول المبكرة المضافة في hooks؛ لم تُشغّل بعد، ولا يُدّعى نجاحها. التحقق الآلي النهائي سيُجرى بعد اكتمال دفعة الإصلاحات.
+
+
+### تحسين تنظيف الموارد في AMAL Core — 2026-12-31
+
+- Core session restoration: أصبح مؤقت مهلة استعادة الجلسة يُلغى عند إزالة التطبيق، بدلاً من بقائه مجدولاً حتى انتهاء المهلة بعد unmount.
+- أضيف اختبار يثبت استدعاء `clearTimeout` عند إزالة Core.
+- مراجعة إضافية: تم فحص مسارات دورة الحياة في Customer Bootstrap وCommunity وReels وAdmin وArtisan وAdvertising. حواجز الطلبات وإبطال أجيال الطلبات الحالية موجودة في المسارات التي تمت مراجعتها؛ لم تُضف تغييرات وظيفية أخرى دون حاجة واضحة.
+- الحالة: **IMPLEMENTED — NOT VERIFIED** حتى تشغيل Vitest وTypeScript وESLint وArchitecture validation وBuild وCI على رأس `main`. لم يتم تشغيل CI أو النشر في هذه الدفعة.
