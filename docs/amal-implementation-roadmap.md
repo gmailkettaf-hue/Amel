@@ -1343,3 +1343,16 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - رُبطت العمليات الثلاث بحالة mount عبر `shouldUpdate`، بحيث لا تُنفذ callbacks ولا تُحدّث busy/error بعد إزالة المكوّن.
 - أضيف اختبار يتحقق من تعطيل تحديثات واجهة عملية النشر عند انتهاء المكوّن قبل اكتمال العملية.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التغيير **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات بنية تحتية.
+ 
+### دفعة حماية دورات حياة Hooks وتحديثات الواجهة — 2026-12-31
+
+- Community comments: أضيف حارس mount وإبطال طلبات التعليقات عند إزالة المكوّن؛ لا تبدأ عمليات تحميل أو إرسال بعد unmount، ولا تُحدّث التعليقات أو الأخطاء ولا تُستدعى إعادة تحميل الموجز والإشعارات بعد انتهاء المكوّن. أضيف اختبار لتأخر إرسال التعليق إلى ما بعد unmount.
+- Artisan messaging: أضيف حارس mount وإبطال تحميل المحادثة وعمليات الإرسال عند الإزالة؛ لا تُعتمد الرسائل المتأخرة ولا يُستدعى تحديث لوحة الحرفي أو setBusy بعد unmount. أضيف اختبار استجابة محادثة متأخرة.
+- Artisan mutations: رُبطت عمليات تعديل الملف والخدمات والمعرض والعروض بحالة mount عبر shouldUpdate، مع منع إشعار النجاح المتأخر بعد إعادة التحميل.
+- Customer favorites: أضيف إبطال طلبات التحميل والتعديلات عند unmount، مع حراسة busy/error ونتائج المفضلة؛ أضيف اختبارا التحميل المتأخر وتعطيل تحديثات التعديل.
+- Customer notifications: أضيف إبطال تحميل الإشعارات وقراءة الإشعار عند unmount، ومنع استدعاء onError أو تعديل الحالة بعد الإزالة؛ أضيف اختبارا التحميل والقراءة المتأخرين.
+- Customer profile and service actions: أضيفت حواجز دورة الحياة لتحميل الملف والعناوين والعروض، وعمليات تعديل الحساب والعناوين والطلبات والتقييمات وإتمام الخدمة؛ أضيف اختبار لتجاهل نتيجة تحميل الملف بعد unmount.
+- Advertising campaigns and Admin moderation: أضيفت حواجز shouldUpdate والتحقق من mount قبل بدء الإجراءات، مع اختبار لدورة حياة قرار الإشراف.
+- أُصلح خطأ مرجعي في اختبار Customer service actions كان يستدعي result.current خارج نطاقه بدلاً من state.result.current.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ كل التغييرات IMPLEMENTED — NOT VERIFIED حتى تشغيل الفحوص في بيئة المشروع. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+- التنفيذ على main فقط، ولم تُنشأ فروع.
