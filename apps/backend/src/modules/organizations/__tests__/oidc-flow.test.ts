@@ -57,6 +57,16 @@ describe("OIDC authorization code flow", () => {
     expect(url.searchParams.get("redirect_uri")).toBe(provider.redirect_uri);
   });
 
+  it("rejects malformed discovery metadata instead of trusting provider JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      issuer: provider.issuer,
+      authorization_endpoint: "javascript:alert(1)",
+      token_endpoint: 42,
+      jwks_uri: null,
+    }), { status: 200 })));
+    await expect(createOidcAuthorization(provider)).rejects.toThrow(/discovery metadata is invalid/i);
+  });
+
   it("validates issuer, audience, nonce, expiry and RS256 signature", async () => {
     const pair = await crypto.subtle.generateKey({
       name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256",
