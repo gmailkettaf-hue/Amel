@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Notification } from "./types";
 
@@ -10,6 +10,14 @@ type AdminNotificationsOptions = {
 export function useAdminNotifications({ setError }: AdminNotificationsOptions) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const generationRef = useRef(0);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      generationRef.current += 1;
+    };
+  }, []);
 
   function clearNotifications() {
     generationRef.current += 1;
@@ -17,15 +25,16 @@ export function useAdminNotifications({ setError }: AdminNotificationsOptions) {
   }
 
   async function markNotificationRead(id: string) {
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
-      if (generation !== generationRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotifications(rows => rows.map(notification =>
         notification.id === id ? { ...notification, read_at: Date.now() } : notification,
       ));
     } catch (error) {
-      if (generation !== generationRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
     }
   }
