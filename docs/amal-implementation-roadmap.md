@@ -902,3 +902,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Updated the frontend workspace-boundary document to record the shared UI responsibilities.
 - Validation remains intentionally paused: no tests, typecheck, lint, architecture validation, or build were run. Automatic CI and CodeQL triggers remain disabled; no manual workflow was dispatched.
 - The main branch remains the only modified branch. No staging or production deployment occurred.
+
+
+### Reels and Customer profile mutation consolidation — 2026-12-31
+
+- Reels engagement now uses the shared mutation runner for likes and follows while preserving the distinct POST/DELETE response contracts and count updates. Reels comment submission also uses the shared lifecycle with both session-generation and active-comment request guards.
+- Customer profile updates and address create/default/delete actions now use the same helper; profile/address reads retain their request-version checks and independent error handling.
+- Updated frontend boundary documentation to include Reels and Customer profile in the shared mutation-helper adoption.
+- No validation was run: tests, typecheck, lint, architecture validation, and builds remain pending. CI and CodeQL remain manual-only; no manual run or deployment was started.
