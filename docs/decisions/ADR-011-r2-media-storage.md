@@ -12,7 +12,7 @@
 3. Separate objects by environment prefix (`staging/`, `production/`, etc.) within the bucket.
 4. Store provider-independent object metadata in D1's additive `r2_media_assets` table. The legacy `media_assets` table and migration remain historical only; new code must not call Mux.
 5. Accept MP4 container uploads only; browser codec compatibility is not guaranteed and no conversion is performed, verify the MP4 `ftyp` signature, and cap each Reel file at 50 MiB.
-6. Enforce one active Reel video asset per owner and a reservation ceiling before uploading: 7 GiB in production and 1 GiB across non-production environments (8 GiB total). Reject uploads when the limit cannot be verified or is reached.
+6. Enforce one active Reel video asset per regular artisan account and a reservation ceiling before uploading: 7 GiB in production and 1 GiB across non-production environments (8 GiB total). Admin and super_admin (platform owner/administrators) are exempt from the per-account one-Reel cap so they can publish multiple official Reels; the environment storage ceiling still applies to every role. Reject uploads when the storage limit cannot be verified or is reached.
 7. Serve media only when its associated Reel is published and actively distributed. Support HTTP byte-range reads for progressive playback.
 8. R2 is object storage, not a video transcoding service. Do not claim adaptive bitrate, HLS generation, codec conversion, thumbnail generation, or moderation scanning. These remain separate requirements if needed.
 9. Do not deploy or apply migrations to production as part of this implementation branch. Validate in CI and staging first; production rollout requires a separate explicit release step.
@@ -29,5 +29,5 @@
 
 - Bind `amalmedia` to `MEDIA_BUCKET` for the backend Worker in staging and production Wrangler configuration; environment prefixes isolate object keys.
 - Apply the additive D1 migration in staging only after CI passes.
-- Test upload authorization, file signature/type/size limits, owner isolation, quota enforcement, R2 storage, range playback, unpublished-media denial, and deletion/retention behavior.
+- Test upload authorization, file signature/type/size limits, owner isolation, early quota preflight before body transfer, the artisan one-Reel cap, admin multi-Reel publishing, environment storage reservation, R2 storage, range playback, unpublished-media denial, and deletion/retention behavior.
 - Keep production deployment and production migration separate until staging verification and explicit approval.
