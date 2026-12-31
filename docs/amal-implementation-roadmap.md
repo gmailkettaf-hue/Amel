@@ -938,7 +938,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Paused automatic CI and CodeQL push, pull-request, and scheduled triggers. Both workflows remain available for manual dispatch; neither was dispatched during this batch.
 - Changes were made directly on `main`; no alternate branch was created, merged, or deleted. No staging or production deployment, migration, secret change, or paid-service activation occurred.
 - Validation status: no tests, typecheck, lint, architecture validation, or build were run. Source changes and tests are present, but runtime correctness is not yet verified.
-- Remaining P0 security work: refresh tokens are still stored in browser localStorage. The HttpOnly-cookie migration remains open and must be completed end-to-end with same-origin Pages proxying for all seven frontends, Worker cookie issuance/rotation, and CSRF checks; a partial frontend-only change is not acceptable.
+- Historical status at the time of that entry: refresh tokens were still stored in localStorage. The subsequent 2026-12-31 cookie migration entry supersedes that status; final runtime verification is still required.
 
 
 ### Mutation lifecycle adoption — continued batch, 2026-12-31
@@ -1077,3 +1077,18 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **موجود مسبقاً وتمت مراجعته:** `runAction` المشترك واختباراته؛ تقسيم خدمة مستودع الحسابات إلى وحدات متخصصة؛ استخدام مدقق الروابط الآمنة في المسارات التي وثّقتها مراجعة المستودع.
 - **لم يُنفّذ بعد:** ترحيل refresh token بالكامل إلى HttpOnly cookie. لا يجوز حذف تخزين refresh token من العميل قبل توفير مسار same-origin موثوق لكل تطبيق Pages؛ عناوين `workers.dev` الحالية ليست نطاقاً مشتركاً مع تطبيقات `pages.dev`، كما أن حجب third-party cookies يجعل الاعتماد على cookie عابرة للمواقع غير موثوق. يتطلب الإصلاح إضافة Pages Functions/proxies لكل تطبيق وتحديث تدفق login/social/Firebase/handoff/refresh/logout واختبارات E2E معاً. لم يتم إجراء ترحيل جزئي قد يعطل تسجيل الدخول.
 - **التحقق:** لم تُشغّل الاختبارات أو typecheck أو lint أو CI؛ الحالة الحالية هي **تعديلات منفذة وغير متحققة**. لم يحدث نشر أو تعديل إعدادات Cloudflare.
+
+
+### إغلاق ترحيل جلسات HttpOnly وإكمال دفعة جودة الكود — 2026-12-31
+
+- **تم على مستوى المصدر:** أزيل تخزين refresh token من `localStorage`. يبقى الوصول access token في الذاكرة فقط، ويُزال المفتاح القديم عند بدء الجلسة أو إنهائها.
+- **تم:** أصبحت استجابات login وSocial وFirebase وhandoff وrefresh تُصدر refresh token في Cookie باسم `amal_refresh` بخصائص `HttpOnly` و`SameSite=Lax` و`Path=/api/v1/accounts`، مع `Secure` في Staging وProduction. لا تحتوي استجابات الجلسة العامة على refresh token.
+- **تم:** يقبل refresh/logout cookie، ويدعمان انتقال العملاء القدامى عبر body token اختيارياً. يُفحص Origin المسموح عند استخدام cookie، ويُلغى cookie عند logout.
+- **تم:** أضيفت Pages Functions من نفس المسار `/api/*` إلى التطبيقات السبعة CORE وCustomer وArtisan وReels وAdvertising وAdmin وCommunity. تمرر الطلبات والـ cookies إلى Worker المناسب بحسب نطاق staging/production، وتمنع التخزين المؤقت لمسارات الحسابات.
+- **تم:** عُدّلت أوامر نشر Pages في workflows لتعمل من جذر كل تطبيق حتى تُضمّن مجلد `functions/` عند النشر. أضيفت مراجعة staging للتحقق من وجود الـ proxy.
+- **تم:** تحولت واجهات التطبيقات إلى API نسبي من نفس الأصل؛ Vite proxy المحلي موجود للتطبيقات الستة، وأضيف إلى CORE وCommunity. بقي Community API المستقل عبر عنوانه الخارجي ويُرسل دون cookies.
+- **تم:** أضيفت اختبارات لمسارات cookie، وفحص Origin، وCORS credential، وخصائص Secure، وإلغاء الجلسة، وعدم تخزين refresh token في اختبارات الواجهة. كما أزيلت استعمالات `as unknown as` التي ظهرت في مراجعة الاختبارات.
+- **تم:** توحيد تحميل CSS tokens المشتركة في التطبيقات السبعة، وتعزيز `safeHttpUrl` ضد محارف التحكم، والتحقق من عناوين Core وCommunity الخارجية.
+- **موجود ومُعتمد:** تفكيك hooks إلى مسؤوليات مركزة واختباراتها، و`runAction` المشترك مع تغطية stale lifecycle، وتقسيم `AccountsRepository` إلى وحدات مسؤولة مع facade صغيرة.
+- **التحقق غير منفذ:** لم تُشغّل اختبارات Vitest أو Playwright، ولا typecheck أو lint أو validate:arch أو build أو CI. محاولة الوصول إلى نسخة Git محلية تعذرت لعدم توفر اتصال الشبكة؛ لذلك الحالة **SOURCE IMPLEMENTED — NOT VERIFIED**. لا يُدّعى نجاح أي اختبار.
+- **النشر والإعدادات:** لم يُنفذ نشر Staging أو Production، ولم تُعدّل إعدادات Cloudflare أو الأسرار أو قواعد البيانات. جميع تغييرات النشر هنا تعديلات على workflow فقط.

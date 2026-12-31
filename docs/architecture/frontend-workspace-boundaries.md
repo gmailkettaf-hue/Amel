@@ -12,6 +12,7 @@ This repository uses independent Vite workspaces with a shared Core entry point.
 - `apps/advertising`: standalone workspace; `useAdvertisingWorkspace` coordinates data and selection while `useAdvertisingCampaignActions` owns campaign and creative mutations. `apps/community` remains a standalone workspace with its own API and UI boundaries.
 - `apps/backend`: domain modules own their routes, services, and repositories; cross-module imports must use public module entry points.
 - `shared/ui`: `runAction` owns the common mutation busy/error lifecycle and stale-screen guard across Admin, Customer, Artisan, Advertising, Reels, and Community; `safeHttpUrl` validates external HTTP(S) destinations; `safeMediaUrl` separately validates absolute HTTP(S) media and safe same-origin relative media paths, including traversal and protocol-relative path rejection.
+- Authentication API requests use a same-origin Pages Function proxy in all seven frontends. The Worker issues an HttpOnly refresh cookie; access tokens remain in memory, and the independent Community API continues to use bearer authentication without cross-origin cookies.
 
 ## Change rules
 
