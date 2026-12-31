@@ -982,3 +982,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Confirmed that `shared/ui/src/run-action.ts` and its focused tests already exist on `main`; no duplicate helper was introduced. The accounts repository entry point is already a small facade, with session and social responsibilities split into separate repository files.
 - These are source changes only. Tests, typecheck, lint, architecture validation, frozen install, and builds were not run. No CI workflow was dispatched and no environment was deployed.
 - P0 remains open: `shared/ui/src/session.ts` still stores the refresh token in browser localStorage. The cross-app same-origin gateway, Worker cookie lifecycle, CSRF checks, and auth-flow migration have not been implemented.
+
+
+### Core sponsored inventory diagnostics and hook coverage — 2026-12-31
+
+- Core sponsored-ad click tracking now reports failures with a redacted error class instead of silently swallowing the rejected request. Navigation and click behavior remain unchanged.
+- Added focused tests for Core sponsored inventory loading, impression tracking, and failure handling. Expanded the Core Vitest include pattern to pick up both `.test.ts` and `.test.tsx` source tests.
+- The tests were added but not executed; this is not a claim of passing test coverage.
+- The Library task file `prompt-amal-10-10.md` was located and used as the requested checklist. Work continues against the repository's current source rather than assuming the file's historical line counts remain current.
+- No install, typecheck, lint, tests, architecture validation, CI dispatch, staging deployment, or production deployment was run.
+- Refresh-token cookie migration remains the main unresolved security item; current frontend session handling still stores a refresh token in localStorage. No incomplete client-only cookie change was made.
