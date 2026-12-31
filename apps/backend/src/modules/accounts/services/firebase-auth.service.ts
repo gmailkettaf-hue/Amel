@@ -42,7 +42,7 @@ function isFirebaseAccount(value: unknown): value is FirebaseAccount {
     (value.email === undefined || typeof value.email === "string") &&
     (value.emailVerified === undefined || typeof value.emailVerified === "boolean") &&
     (value.disabled === undefined || typeof value.disabled === "boolean") &&
-    (value.validSince === undefined || typeof value.validSince === "string");
+    (value.validSince === undefined || (typeof value.validSince === "string" && /^\\d+$/.test(value.validSince) && Number.isSafeInteger(Number(value.validSince))));
 }
 let jwksCache: { keys: FirebaseJwk[]; expiresAt: number } | null = null;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
@@ -147,7 +147,7 @@ async function verifyFirebaseAccountStatus(idToken: string, apiKey: string, clai
     throw new UnauthorizedError("Firebase account is disabled, unverified, or no longer valid");
   }
   const validSince = Number(account.validSince ?? "0");
-  if (Number.isFinite(validSince) && validSince > 0 && typeof claims.auth_time === "number" && claims.auth_time < validSince) {
+  if (validSince > 0 && typeof claims.auth_time === "number" && claims.auth_time < validSince) {
     throw new UnauthorizedError("Firebase session has been revoked; sign in again");
   }
 }
