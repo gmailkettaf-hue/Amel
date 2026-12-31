@@ -3,7 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { api, restoreSession } from "@amal/ui";
 import App from "./App";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   getCoreAppUrl: vi.fn(() => "https://amal-core.pages.dev/"),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
