@@ -52,7 +52,8 @@ export class ReelsRepositoryCore {
         (SELECT COUNT(*) FROM reels active WHERE active.publisher_type='artisan' AND active.publisher_id=reels.publisher_id AND active.is_free=1 AND active.is_active=1 AND active.distribution_state='active' AND (active.distribution_ends_at IS NULL OR active.distribution_ends_at>?) ) < ?)`)
         .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,now,freeActiveLimit),
     ];
-    if(actorId){
+    // This table records moderation decisions only; direct administrator publishing is not a review decision.
+    if(actorId && current === "pending_review" && (next === "published" || next === "rejected")){
       statements.push(this.db.prepare(`INSERT INTO reel_publication_audit(id,reel_id,actor_id,from_status,to_status,created_at)
         SELECT ?,?,?,?,?,? WHERE changes()=1`).bind(ulid(),id,actorId,current,next,now));
     }

@@ -72,7 +72,7 @@ describe("ReelsService", () => {
   it("validates publication transitions and reports failed state changes", async () => {
     const service = new ReelsService({} as D1Database);
     await expect(service.transitionPublication("reel", "draft", "published"))
-      .rejects.toBeInstanceOf(ConflictError);
+      .resolves.toBeUndefined();
 
     vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(false);
     await expect(service.transitionPublication("reel", "draft", "processing"))
