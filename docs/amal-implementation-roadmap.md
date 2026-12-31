@@ -1989,3 +1989,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **الحالة: IMPLEMENTED — CI PENDING.** يلزم CI على HEAD النهائي للتحقق من TypeScript/lint/tests/coverage/build/E2E. إذا فشلت حدود Core coverage، تُعاير بعد قراءة تقرير التغطية وإضافة اختبارات سلوكية حقيقية، لا بخفض الحدود عشوائيًا.
 
 - تصحيح ترتيب CSS بعد مراجعة الـ cascade: استيراد `amal-design-tokens.css` أصبح بعد آخر stylesheet محلي في كل تطبيق، كي تحتفظ قيم الخطوط/الخلفية المشتركة بأولوية التصميم المقصودة كما كانت قبل إزالة تعريفات الجذر المتكررة. سُجل التصحيح في `8b5f3028b5af56605ae5684b6e59c5e34285dcbc`؛ CI النهائي يجب أن يغطي هذا الترتيب.
+
+
+### تحقق إغلاق جودة AMAL — 2026-12-31
+
+- نجح CI على SHA `e2aa33951abb390cf343266db18a921caafcc0a0` في التشغيل [52994681567](https://github.com/gmailkettaf-hue/Amel/actions/runs/52994681567): install، dependency audit، typecheck، lint، architecture، migrations، unit/integration مع coverage، Playwright E2E، build لجميع workspaces، gzip budgets، وPWA checks السبعة. نتيجة job: success.
+- اجتازت تغطية Core Hooks الحدود المضافة (65% statements، 55% branches، 65% functions، 65% lines)، كما اجتازت جميع مجموعات الاختبارات الأخرى. تقرير التغطية محفوظ كـ artifact باسم `frontend-coverage-52994681567`.
+- بعد إزالة جذور التوكنز المكررة، أصبحت ملفات Customer CSS الأربعة نحو 36.2 KB إجمالًا بدل نحو 37.0 KB (انخفاض يقارب 0.8 KB). هذا تنظيف للتكرار المحدد، وليس إعادة كتابة شاملة للأنماط؛ لم تُنقل قواعد مكونات/تخطيطات متباينة إلى طبقة مشتركة لأن ذلك قد يغير cascade بلا فائدة صافية مثبتة.
+- بقيت حماية refresh cookie كما هي: `HttpOnly; Secure` في الإنتاج و`SameSite=Lax` مع فحص Origin واختبارات المسارات. لم يُغيّر إعداد الكوكي إلى `SameSite=None` لعدم وجود احتياج cross-site مثبت.
+- **الحالة:** دفعة التوكنز وقياس Core Hooks مُنفذة ومجتازة CI. لا يوجد نشر Production ضمن هذه المهمة. التقييم 10/10 لا يُعلن تلقائيًا؛ تخفيض حجم CSS بشكل أكبر يحتاج قياسًا دقيقًا على مستوى القواعد المكررة مع اختبارات بصرية، وليس ضغطًا شكليًا للملفات.
