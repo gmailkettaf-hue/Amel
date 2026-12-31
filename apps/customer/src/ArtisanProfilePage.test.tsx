@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { api, restoreSession, type AmalSession } from "@amal/ui";
 import ArtisanProfilePage from "./ArtisanProfilePage";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
   restoreSession: vi.fn(),
