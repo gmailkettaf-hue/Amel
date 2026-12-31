@@ -80,8 +80,10 @@ export default function App() {
           isAuthenticated={Boolean(session)}
           sessionLoading={sessionLoading}
           canPublish={canPublish}
+          isAdmin={Boolean(session?.user.roles.some(role => role === "admin" || role === "super_admin"))}
           library={library}
           uploadBusy={uploadBusy}
+          uploadProgress={uploadProgress}
           selectedVideo={selectedVideo}
           uploadCaption={uploadCaption}
           uploadStatus={uploadStatus}
