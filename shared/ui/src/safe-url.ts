@@ -39,9 +39,11 @@ export function safeMediaUrl(value: string | null | undefined): string | undefin
     return undefined;
   }
 
+  // Reject nested percent-encoding so a downstream decoder cannot reveal traversal.
   if (
     decodedPath.includes("\\") ||
     /[\u0000-\u001f\u007f]/.test(decodedPath) ||
+    /%[0-9a-f]{2}/i.test(decodedPath) ||
     decodedPath.split("/").some(segment => segment === "." || segment === "..")
   ) {
     return undefined;
