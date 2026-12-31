@@ -321,15 +321,23 @@ describe("Advertising HTTP routes", () => {
 
     const reelsInventory = await app.request("/api/v1/advertising/inventory?surface=reels", undefined, workerEnv);
     expect(reelsInventory.status).toBe(200);
-    expect((await reelsInventory.json() as { items: unknown[] }).items).toHaveLength(0);
+    const reelsItems = (await reelsInventory.json() as { items: { creative_id: string; impressionToken: string; clickToken: string }[] }).items;
+    const reelsCreative = reelsItems.find(item => item.creative_id === creativeId);
+    expect(reelsCreative).toBeDefined();
+    const reelsEvent = await jsonRequest("/api/v1/advertising/events", "POST", {
+      trackingToken: reelsCreative!.impressionToken,
+    });
+    expect(reelsEvent.status).toBe(201);
+    expect((await reelsEvent.json() as { recorded: boolean }).recorded).toBe(true);
 
     const report = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${ownerToken}` },
     }, workerEnv);
     expect(report.status).toBe(200);
     const reportEvents = (await report.json() as { events: { event_type: string; surface: string; total: number }[] }).events;
-    expect(reportEvents.reduce((sum, item) => sum + item.total, 0)).toBe(1);
+    expect(reportEvents.reduce((sum, item) => sum + item.total, 0)).toBe(2);
     expect(reportEvents.some(item => item.surface === "core" && item.event_type === "impression")).toBe(true);
+    expect(reportEvents.some(item => item.surface === "reels" && item.event_type === "impression")).toBe(true);
 
     const foreignReport = await app.request(`/api/v1/advertising/campaigns/${campaignId}/report`, {
       headers: { Authorization: `Bearer ${otherToken}` },
