@@ -69,7 +69,21 @@ export function useAdvertisingWorkspace() {
   }, [isAdmin, loadReviewQueue, loadReports]);
 
   useEffect(() => {
-    void restoreSession().then(current => { if (current) setSession(current); }).catch(cause => { if (!isStaleSessionRequest(cause)) setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة."); });
+    let active = true;
+    void restoreSession()
+      .then(current => {
+        if (active && current) setSession(current);
+      })
+      .catch(cause => {
+        if (active && !isStaleSessionRequest(cause)) {
+          setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة.");
+        }
+      });
+    return () => {
+      active = false;
+      workspaceRequestRef.current += 1;
+      creativesRequestRef.current += 1;
+    };
   }, []);
   useEffect(() => { if (session) void loadWorkspace(); }, [session, loadWorkspace]);
 
