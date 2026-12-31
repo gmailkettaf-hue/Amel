@@ -222,12 +222,13 @@ describe("Accounts HTTP routes", () => {
   it("creates a social session from a cryptographically valid Google ID token", async () => {
     const publicExponent = new ArrayBuffer(3);
     new Uint8Array(publicExponent).set([1, 0, 1]);
-    const pair = await crypto.subtle.generateKey({
+    const algorithm: RsaHashedKeyGenParams = {
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
       publicExponent,
       hash: "SHA-256",
-    } as unknown as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
+    };
+    const pair = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]) as CryptoKeyPair;
     const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const signingKey = { ...jwk, kid: "amal-test-google-key", use: "sig", alg: "RS256" };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
@@ -315,12 +316,13 @@ describe("Accounts HTTP routes", () => {
 
     const publicExponent = new ArrayBuffer(3);
     new Uint8Array(publicExponent).set([1, 0, 1]);
-    const pair = await crypto.subtle.generateKey({
+    const algorithm: RsaHashedKeyGenParams = {
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
       publicExponent,
       hash: "SHA-256",
-    } as unknown as RsaHashedKeyGenParams, true, ["sign", "verify"]) as CryptoKeyPair;
+    };
+    const pair = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]) as CryptoKeyPair;
     const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const signingKey = { ...jwk, kid: "amal-test-owner-google-key", use: "sig", alg: "RS256" };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(
