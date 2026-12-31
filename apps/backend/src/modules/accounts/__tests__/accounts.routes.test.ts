@@ -132,16 +132,40 @@ describe("Accounts HTTP routes", () => {
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("amal_refresh=");
     expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).toContain("Path=/api/v1/accounts");
+
+    const productionSession = await createSession("customer");
+    const productionRefresh = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: "amal_refresh=" + productionSession.refreshToken, Origin: "https://amal-customer.pages.dev" },
+    }, { ...workerEnv, APP_ENV: "production" });
+    expect(productionRefresh.status).toBe(200);
+    const productionCookie = productionRefresh.headers.get("Set-Cookie") ?? "";
+    expect(productionCookie).toContain("HttpOnly");
+    expect(productionCookie).toContain("Secure");
+    expect(productionCookie).toContain("SameSite=Lax");
+    expect(productionCookie).not.toContain("Partitioned");
   });
 
-  it("clears the refresh cookie during logout", async () => {
+  it("revokes the cookie-backed session and clears the refresh cookie during logout", async () => {
+    const session = await createSession("customer");
     const response = await app.request("/api/v1/accounts/logout", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: "amal_refresh=" + session.refreshToken,
+        Origin: "https://amal-customer.pages.dev",
+      },
       body: "{}",
     }, workerEnv);
     expect(response.status).toBe(204);
-    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    const cookie = response.headers.get("Set-Cookie") ?? "";
+    expect(cookie).toContain("Max-Age=0");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Path=/api/v1/accounts");
+    const remaining = await env.DB.prepare("SELECT COUNT(*) AS count FROM sessions WHERE id = ?")
+      .bind(session.sessionId).first<{ count: number }>();
+    expect(remaining?.count).toBe(0);
   });
   it("rejects non-object Firebase and handoff request bodies without throwing", async () => {
     expect((await jsonRequest("/api/v1/accounts/firebase/session", null)).status).toBe(400);
