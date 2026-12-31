@@ -37,6 +37,27 @@ describe("useCustomerFavorites", () => {
     expect(api).toHaveBeenLastCalledWith("/api/v1/customers/me/favorites/a1", { method: "DELETE", body: undefined });
   });
 
+  it("invalidates an outstanding load when the hook unmounts", async () => {
+    let resolveLoad!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoad = resolve; }) as never);
+    const setError = vi.fn();
+    const { result, unmount } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.loadFavorites(); });
+    unmount();
+    await act(async () => { resolveLoad({ favorites: [{ artisan_id: "late" }] }); await pending; });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
+  it("disables mutation UI updates after unmount", async () => {
+    const { result, unmount } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError: vi.fn() }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.toggleFavorite("artisan-1"); });
+    unmount();
+    await act(async () => { await pending; });
+    expect(vi.mocked(runAction).mock.calls[0]?.[1].shouldUpdate?.()).toBe(false);
+  });
+
   it("clears favorites and invalidates outstanding loads", async () => {
     let resolveLoad!: (value: unknown) => void;
     vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoad = resolve; }) as never);
