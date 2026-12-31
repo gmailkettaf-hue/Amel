@@ -2280,6 +2280,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - عولج سبب فشل رفع MP4 في Staging: كان فحص ترويسة MP4 ينشئ ReadableStream جديداً بلا طول معروف، ثم يُمرر مباشرة إلى R2Bucket.put الذي يشترط طولاً معروفاً.
 - أصبح الدفق المفحوص يمر عبر Cloudflare FixedLengthStream(size)، وتُشغّل عملية pipeTo بالتزامن مع bucket.put للحفاظ على streaming والـ backpressure دون تحميل الفيديو كاملاً في الذاكرة.
 - FixedLengthStream يتحقق من تطابق عدد البايتات الفعلي مع Content-Length، مع إبقاء فحوص MP4 وحدود الحجم والحصة كما هي.
+- حُسّنت مزامنة الإنهاء باستخدام Promise.allSettled؛ لا يبدأ تنظيف R2 قبل استقرار عمليتي ضخ الدفق والتخزين، لتجنب سباق حذف كائن بينما عملية put ما زالت تعمل.
 - أضيف تسجيل داخلي محدود لاسم الخطأ ورسالة قصيرة معرّفة بمعرّف ملف الوسائط، دون إرجاع تفاصيل R2 للعميل.
 - أضيف اختبار تكاملي لحالة تجاوز الحجم وحالة نقص الحجم، إضافة إلى مسار الرفع الصحيح والتحقق من حفظ البيانات.
 - راجعت عقد R2 وFixedLengthStream عبر Context7 والوثائق الرسمية لـ Cloudflare Workers.
