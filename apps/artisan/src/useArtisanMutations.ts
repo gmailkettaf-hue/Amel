@@ -44,6 +44,7 @@ export function useArtisanMutations(state: MutationState) {
   async function submitForReview() {
     await runAction(() => api("/api/v1/artisans/me/submit", { method: "POST" }), {
       fallbackError: "تعذرت إعادة الإرسال", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تمت إعادة إرسال الملف للمراجعة."); },
     });
   }
@@ -55,6 +56,7 @@ export function useArtisanMutations(state: MutationState) {
       body: JSON.stringify({ displayName, bio, commune, yearsExperience: Number(years) }),
     }), {
       fallbackError: "تعذر الحفظ", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم حفظ الملف المهني."); },
     });
   }
@@ -68,6 +70,7 @@ export function useArtisanMutations(state: MutationState) {
       body: JSON.stringify({ isAvailable: next }),
     }), {
       fallbackError: "تعذر تحديث حالة التوفر", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: () => {
         setProfile({ ...current, isAvailable: next });
         setNotice(next ? "أصبحت متاحاً لاستقبال الطلبات." : "تم إيقاف استقبال الطلبات مؤقتاً.");
@@ -87,6 +90,7 @@ export function useArtisanMutations(state: MutationState) {
       }),
     }), {
       fallbackError: "تعذر إضافة الخدمة", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => {
         setTitle(""); setDescription(""); setPriceMin(""); setPriceMax("");
         await load();
@@ -98,6 +102,7 @@ export function useArtisanMutations(state: MutationState) {
   async function remove(id: string) {
     await runAction(() => api(`/api/v1/artisans/me/offerings/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر إلغاء النشر", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم إلغاء نشر الخدمة."); },
     });
   }
@@ -107,6 +112,7 @@ export function useArtisanMutations(state: MutationState) {
       method: "PATCH", body: JSON.stringify({ status }),
     }), {
       fallbackError: "تعذر تحديث الخدمة", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { setNotice("تم تحديث حالة الخدمة."); await load(); },
     });
   }
@@ -116,6 +122,7 @@ export function useArtisanMutations(state: MutationState) {
       method: "PATCH", body: JSON.stringify(patch),
     }), {
       fallbackError: "تعذر تحديث عنصر المعرض", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم تحديث عنصر معرض الأعمال."); },
     });
   }
@@ -123,6 +130,7 @@ export function useArtisanMutations(state: MutationState) {
   async function deletePortfolioItem(item: PortfolioItem) {
     await runAction(() => api(`/api/v1/artisans/me/portfolio/${item.id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنصر", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => { await load(); if (mountedRef.current) setNotice("تم حذف العنصر من معرضك."); },
     });
   }
@@ -139,6 +147,7 @@ export function useArtisanMutations(state: MutationState) {
       }),
     }), {
       fallbackError: "تعذر إرسال العرض", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: () => {
         setNotice("تم إرسال عرض السعر.");
         setRequests(rows => rows.filter(row => row.id !== requestId));
