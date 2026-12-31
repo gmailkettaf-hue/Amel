@@ -154,7 +154,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     }), 200);
   });
 
-  app.post(`${base}/refresh`, validateInput(refreshSchema, "none"), async context => {
+  app.post(`${base}/refresh`, async context => {
     if (!cookieOriginAllowed(context)) {
       throw new UnauthorizedError("Refresh request origin is not allowed");
     }
@@ -164,7 +164,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     return context.json(sessionPayload(context, session), 200);
   });
 
-  app.post(`${base}/logout`, validateInput(logoutSchema), async context => {
+  app.post(`${base}/logout`, validateInput(logoutSchema, "none"), async context => {
     if (!cookieOriginAllowed(context)) {
       throw new UnauthorizedError("Logout request origin is not allowed");
     }
