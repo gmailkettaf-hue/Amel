@@ -79,7 +79,7 @@ describe("useCoreApp", () => {
   it("rejects workspace-looking paths on untrusted external origins", async () => {
     const { result } = renderHook(() => useCoreApp());
     await act(async () => result.current.continueToDestination("https://example.invalid/customer/", customerSession));
-    expect(result.current.authError).toContain("لا يملك الصلاحية");
+    expect(result.current.authError).toContain("لا يملك صلاحية");
     expect(result.current.activeApp).toBeNull();
   });
 

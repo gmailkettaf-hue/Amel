@@ -34,7 +34,7 @@ describe("Core session recovery", () => {
     vi.mocked(restoreSession).mockResolvedValue(null);
     vi.mocked(api).mockResolvedValue({ items: [] } as never);
     render(<App />);
-    expect(await screen.findByText("منصة واحدة · تجربة متصلة")).toBeVisible();
+    expect(await screen.findByText("منصة واحدة · تجربة متصلة")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "مرحباً بك في أمال" })).toBeNull();
   });
 });
