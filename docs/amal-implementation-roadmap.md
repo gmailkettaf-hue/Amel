@@ -1948,3 +1948,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيف إلى Unified Production Deploy فحص fail-fast يرفض رفع أي تطبيق فرعي إذا غاب `dist/_redirects` أو كان هدف التحويل غير صحيح.
 - التغييرات على `main`: `53ddc23` ثم `4b3b546` لتصحيح مسار الدمج، ثم `cd55b73` لحماية خطوة النشر.
 - **الحالة: IMPLEMENTED-NOT-VERIFIED.** لم يُشغّل CI أو بناء محلي بعد هذه التغييرات، ولم يُعد نشر Production. يلزم التحقق من CI/CodeQL/restore drill على HEAD الحالي، ثم تشغيل نشر جزئي للواجهات السبعة فقط والتحقق من جميع استجابات 302.
+
+
+### Customer Pages redirect deployment correction — 2026-12-31
+
+- Production unified deployment uploaded the seven Pages projects, but final verification failed at Customer because its Vite build uses the shared repository-root `public/` directory and did not include the app-owned `apps/customer/public/_redirects` file.
+- Customer's Vite build now overlays its app-owned public assets into the generated output after the shared root assets are copied. This preserves shared demo media while ensuring the Customer-specific Pages redirect, headers, manifest and icons are present.
+- The unified production workflow now checks each non-Core app's generated `dist/_redirects` file and exact redirect target before uploading, preventing another deploy with a missing redirect configuration.
+- CI caught an implicit-any type error in the new Vite `configResolved` hook; the hook is now explicitly typed as Vite's `ResolvedConfig`. The latest CI run must pass before another production dispatch. No new production deployment was started by this correction.
