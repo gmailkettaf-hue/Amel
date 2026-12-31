@@ -166,6 +166,25 @@ jobs:
             echo "Verified $url"
           done
 
+      - name: Verify all six app redirects into their Core sections
+        run: |
+          set -Eeuo pipefail
+          for entry in customer:amal-customer artisan:amal-artisan reels:amal-reels advertising:amal-advertising admin:amal-admin community:amal-community; do
+            route="${entry%%:*}"
+            project="${entry##*:}"
+            url="https://staging.$project.pages.dev/"
+            headers="$(mktemp)"
+            status="$(curl --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors --max-redirs 0 -D "$headers" -o /dev/null -w '%{http_code}' "$url")"
+            if [ "$status" != "302" ] || ! grep -Eqi "^location:[[:space:]]*https://staging\.amal-core\.pages\.dev/$route/?([[:space:]]*)$" "$headers"; then
+              echo "::error::$project did not redirect to the expected Core /$route/ section (HTTP $status)."
+              cat "$headers"
+              rm -f "$headers"
+              exit 1
+            fi
+            rm -f "$headers"
+            echo "Verified $project -> https://staging.amal-core.pages.dev/$route/"
+          done
+
       - name: Verify cross-origin access to both staging APIs
         run: |
           set -Eeuo pipefail

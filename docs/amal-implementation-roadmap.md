@@ -1998,3 +1998,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - بعد إزالة جذور التوكنز المكررة، أصبحت ملفات Customer CSS الأربعة نحو 36.2 KB إجمالًا بدل نحو 37.0 KB (انخفاض يقارب 0.8 KB). هذا تنظيف للتكرار المحدد، وليس إعادة كتابة شاملة للأنماط؛ لم تُنقل قواعد مكونات/تخطيطات متباينة إلى طبقة مشتركة لأن ذلك قد يغير cascade بلا فائدة صافية مثبتة.
 - بقيت حماية refresh cookie كما هي: `HttpOnly; Secure` في الإنتاج و`SameSite=Lax` مع فحص Origin واختبارات المسارات. لم يُغيّر إعداد الكوكي إلى `SameSite=None` لعدم وجود احتياج cross-site مثبت.
 - **الحالة:** دفعة التوكنز وقياس Core Hooks مُنفذة ومجتازة CI. لا يوجد نشر Production ضمن هذه المهمة. التقييم 10/10 لا يُعلن تلقائيًا؛ تخفيض حجم CSS بشكل أكبر يحتاج قياسًا دقيقًا على مستوى القواعد المكررة مع اختبارات بصرية، وليس ضغطًا شكليًا للملفات.
+
+### Staging routing smoke-test hardening — 2026-12-31
+
+- مراجعة سجل نشر Pages التجريبي أثبتت أن فحص الواجهات السبعة كان يطلب الصفحة الرئيسية ويتحقق من وجود HTML فقط؛ لم يكن يثبت أن تحويل التطبيقات الستة إلى أقسام Core يعمل فعليًا.
+- أضيف إلى `.github/workflows/deploy-staging-pages.yml` فحص HTTP صريح لكل من Customer وArtisan وReels وAdvertising وAdmin وCommunity: يجب أن تكون الاستجابة 302 وأن يشير ترويسة `Location` إلى قسم التطبيق الصحيح على `https://staging.amal-core.pages.dev/`.
+- هذا يغلق فجوة تحقق مهمة ظهرت سابقًا في مسار Customer، دون تغيير سلوك التطبيق أو وجهات التحويل أو أي إعداد Production.
+- **الحالة: IMPLEMENTED — CI/STAGING VERIFICATION PENDING** على SHA الجديد. يجب أن ينجح CI ثم نشر Pages التجريبي وأن تظهر نتيجة فحص التحويلات الستة قبل اعتبار الدفعة مغلقة.
