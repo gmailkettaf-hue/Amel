@@ -322,7 +322,7 @@ test("Core opens Reels on the same origin without exchanging a session handoff",
   const reelsLink = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" });
   await expect(reelsLink).toHaveAttribute("href", "http://127.0.0.1:4177/");
   await reelsLink.click();
-  await expect(page).toHaveURL(/127\\.0\\.0\\.1:4176\\/reels\\/$/);
+  await expect(page).toHaveURL(/127\.0\.0\.1:4176\/reels\/$/);
   await expect(page.locator('[data-amal-workspace="reels"]')).toBeVisible();
 });
 
