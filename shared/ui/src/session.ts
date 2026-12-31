@@ -2,7 +2,7 @@ import { isCoreAuthHost, redirectToCoreAuth } from "./config";
 
 export type AmalSession = {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
   tokenType: "Bearer";
   expiresIn: number;
   user: { id: string; phone: string | null; displayName: string; roles: string[] };
@@ -12,7 +12,7 @@ export function isAmalSession(value: unknown): value is AmalSession {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const session = value as Record<string, unknown>;
   if (typeof session.accessToken !== "string" || !session.accessToken.trim()) return false;
-  if (typeof session.refreshToken !== "string" || !session.refreshToken.trim()) return false;
+  if (session.refreshToken !== undefined && (typeof session.refreshToken !== "string" || !session.refreshToken.trim())) return false;
   if (session.tokenType !== "Bearer") return false;
   if (typeof session.expiresIn !== "number" || !Number.isFinite(session.expiresIn) || session.expiresIn <= 0) return false;
   if (typeof session.user !== "object" || session.user === null || Array.isArray(session.user)) return false;
@@ -95,10 +95,31 @@ async function fetchApiResponse(input: RequestInfo | URL, init: RequestInit = {}
       : "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجدداً.");
   }
 }
-export function getRefreshToken(): string | null { try { return localStorage.getItem(REFRESH_KEY); } catch { return null; } }
-export function setSession(session: AmalSession): void { sessionVersion += 1; refreshInFlight = null; accessToken = session.accessToken; try { localStorage.setItem(REFRESH_KEY, session.refreshToken); } catch { /* storage may be unavailable */ } }
-export function clearSession(): void { sessionVersion += 1; accessToken = null; refreshInFlight = null; try { localStorage.removeItem(REFRESH_KEY); localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ } if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared")); }
-export function hasSession(): boolean { return Boolean(accessToken || getRefreshToken()); }
+/** Refresh credentials are HttpOnly cookies and are never exposed to JavaScript. */
+export function getRefreshToken(): null {
+  try { localStorage.removeItem(REFRESH_KEY); } catch { /* storage may be unavailable */ }
+  return null;
+}
+export function setSession(session: AmalSession): void {
+  sessionVersion += 1;
+  refreshInFlight = null;
+  accessToken = session.accessToken;
+  getRefreshToken();
+}
+export function clearSession(): void {
+  sessionVersion += 1;
+  accessToken = null;
+  refreshInFlight = null;
+  getRefreshToken();
+  try { localStorage.removeItem(CORE_GATEWAY_KEY); } catch { /* storage may be unavailable */ }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("amal:session-cleared"));
+}
+export function hasSession(): boolean {
+  if (accessToken) return true;
+  if (typeof window === "undefined") return false;
+  if (isCoreAuthHost()) return true;
+  try { return localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { return false; }
+}
 function createRequestId(): string { return globalThis.crypto?.randomUUID?.() ?? createIdempotencyKey(); }
 
 export async function restoreSession(): Promise<AmalSession | null> {
@@ -115,6 +136,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() },
         body: JSON.stringify({ code: handoffCode }),
+        credentials: "include",
       });
       if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
       const session = parseAmalSession(await response.json());
@@ -123,20 +145,21 @@ export async function restoreSession(): Promise<AmalSession | null> {
       return session;
     }
   }
-  const token = getRefreshToken();
-  if (token && !isCoreAuthHost()) {
-    let gatewaySession = false;
-    try { gatewaySession = localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { /* storage may be unavailable */ }
-    if (!gatewaySession) {
-      clearSession();
-      redirectToCoreAuth();
-      return null;
-    }
+  const gatewaySession = isCoreAuthHost() || (() => {
+    try { return localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { return false; }
+  })();
+  if (!gatewaySession) {
+    clearSession();
+    redirectToCoreAuth();
+    return null;
   }
-  if (!token) return null;
   if (!refreshInFlight) {
     const requestVersion = sessionVersion;
-    const request = fetchApiResponse(`${API_BASE}/api/v1/accounts/refresh`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) })
+    const request = fetchApiResponse(`${API_BASE}/api/v1/accounts/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Request-Id": createRequestId() },
+      credentials: "include",
+    })
       .catch(error => {
         const timedOut = error instanceof Error && error.message.includes("انتهت مهلة الاتصال بالخادم");
         throw new Error(timedOut
@@ -145,8 +168,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
       })
       .then(async response => {
         if (!response.ok) {
-          if ((response.status === 401 || response.status === 403) &&
-              sessionVersion === requestVersion && getRefreshToken() === token) clearSession();
+          if ((response.status === 401 || response.status === 403) && sessionVersion === requestVersion) clearSession();
           throw new Error(response.status === 401 || response.status === 403
             ? "انتهت الجلسة، يرجى تسجيل الدخول مجدداً"
             : response.status >= 500
@@ -154,7 +176,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
               : "تعذر تجديد الجلسة. أعد المحاولة.");
         }
         const session = parseAmalSession(await response.json());
-        if (sessionVersion !== requestVersion || getRefreshToken() !== token) return null;
+        if (sessionVersion !== requestVersion) return null;
         setSession(session);
         return session;
       })
@@ -203,12 +225,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     { ...init, headers },
     requestTimeoutMs,
   );
-  if (response.status === 401 && requestVersion === sessionVersion && getRefreshToken() && !NO_REFRESH_PATHS.has(path)) {
+  if (response.status === 401 && requestVersion === sessionVersion && hasSession() && !NO_REFRESH_PATHS.has(path)) {
     const session = await restoreSession();
-      if (session && getRefreshToken() === session.refreshToken && accessToken === session.accessToken) {
+      if (session && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers }, requestTimeoutMs);
+        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers, credentials: "include" }, requestTimeoutMs);
       }
   }
   if (sessionVersion !== expectedSessionVersion) {
@@ -242,15 +264,18 @@ export async function authenticate(path: "/api/v1/accounts/social", body: unknow
   return session;
 }
 export async function logout(): Promise<void> {
-  const token = getRefreshToken();
+  const hadSession = hasSession();
   clearSession();
-  if (token) {
-    try {
-      await fetchApiResponse(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) });
-    } catch (error) {
-      // Local credentials are already cleared; report only the error class, never request data or tokens.
-      console.warn("AMAL remote sign-out could not be confirmed:", error instanceof Error ? error.name : "UnknownError");
-    }
+  if (!hadSession) return;
+  try {
+    await fetchApiResponse(`${API_BASE}/api/v1/accounts/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() },
+      credentials: "include",
+    });
+  } catch (error) {
+    // Local credentials are already cleared; report only the error class, never request data or tokens.
+    console.warn("AMAL remote sign-out could not be confirmed:", error instanceof Error ? error.name : "UnknownError");
   }
 }
 
