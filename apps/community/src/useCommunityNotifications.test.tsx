@@ -138,4 +138,24 @@ describe("community notifications", () => {
     await act(async () => { resolveReadAll(); await Promise.all([first, second]); });
   });
 
+  it("allows a new account to read an identically keyed notice while the old request is pending", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(communityRequest).mockImplementation((() =>
+      new Promise<never>(resolve => { resolvers.push(() => resolve({} as never)); })) as typeof communityRequest);
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "user-2" } };
+    const notice = { id: "same-id", type: "comment" as const, post_id: "p1", comment_id: null, message: "Unread", created_at: 1, read_at: null };
+    const { result, rerender } = renderHook(({ currentSession }) => {
+      const [, setError] = useState("");
+      return useCommunityNotifications({ session: currentSession, setError });
+    }, { initialProps: { currentSession: session } });
+    let oldRead!: Promise<void>;
+    act(() => { oldRead = result.current.markNotice(notice); });
+    rerender({ currentSession: nextSession });
+    let newRead!: Promise<void>;
+    act(() => { newRead = result.current.markNotice(notice); });
+    expect(communityRequest).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0](); await oldRead; });
+    await act(async () => { resolvers[1](); await newRead; });
+  });
+
 });
