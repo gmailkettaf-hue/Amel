@@ -1,1 +1,35 @@
-.notification-list{display:flex;flex-direction:column;gap:9px}.notification-item{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid #e5eae3;border-radius:8px;padding:13px 15px}.notification-item.unread{border-inline-start:4px solid #c78b3e;background:#fbfcf8}.notification-item b{font-size:13px;color:#294c3c}.notification-item p{margin:5px 0;font-size:12px;color:#718077}.notification-item small{font-size:10px;color:#9aa39c}.notification-item .ghost{white-space:nowrap}@media(max-width:600px){.notification-item{align-items:flex-start;flex-direction:column}}
+:root {
+  color-scheme: light;
+  --amal-color-brand: #2563a6;
+  --amal-color-brand-strong: #174b7d;
+  --amal-color-brand-soft: #eaf3fb;
+  --amal-color-accent: #e8a23a;
+  --amal-color-text: #1f2937;
+  --amal-color-muted: #64748b;
+  --amal-color-border: #e2e8f0;
+  --amal-color-surface: #ffffff;
+  --amal-color-surface-subtle: #f8fafc;
+  --amal-color-success: #15803d;
+  --amal-color-warning: #a16207;
+  --amal-color-danger: #b91c1c;
+  --amal-radius-sm: 6px;
+  --amal-radius-md: 10px;
+  --amal-radius-lg: 16px;
+  --amal-shadow-card: 0 8px 24px rgb(15 23 42 / 6%);
+  --amal-space-1: 4px;
+  --amal-space-2: 8px;
+  --amal-space-3: 12px;
+  --amal-space-4: 16px;
+  --amal-space-6: 24px;
+  --amal-space-8: 32px;
+  --amal-font-body: "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+.notification-list{display:flex;flex-direction:column;gap:var(--amal-space-2)}
+.notification-item{display:flex;align-items:center;justify-content:space-between;gap:var(--amal-space-4);background:var(--amal-color-surface);border:1px solid var(--amal-color-border);border-radius:var(--amal-radius-md);padding:var(--amal-space-3) var(--amal-space-4);box-shadow:var(--amal-shadow-card)}
+.notification-item.unread{border-inline-start:4px solid var(--amal-color-accent);background:var(--amal-color-surface-subtle)}
+.notification-item b{font-size:13px;color:var(--amal-color-text)}
+.notification-item p{margin:5px 0;font-size:12px;color:var(--amal-color-muted)}
+.notification-item small{font-size:10px;color:var(--amal-color-muted)}
+.notification-item .ghost{white-space:nowrap}
+@media(max-width:600px){.notification-item{align-items:flex-start;flex-direction:column}}
