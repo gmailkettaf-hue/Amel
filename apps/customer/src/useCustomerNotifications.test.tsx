@@ -1,0 +1,69 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api, isStaleSessionRequest } from "@amal/ui";
+import { useCustomerNotifications } from "./useCustomerNotifications";
+
+vi.mock("@amal/ui", () => ({ api: vi.fn(), isStaleSessionRequest: vi.fn(() => false) }));
+
+beforeEach(() => {
+  vi.mocked(api).mockReset();
+  vi.mocked(isStaleSessionRequest).mockReturnValue(false);
+});
+
+describe("useCustomerNotifications", () => {
+  it("loads notifications and unread count together", async () => {
+    const notification = { id: "n1", type: "message", title: "رسالة", body: "جديدة", read_at: null, created_at: 1 };
+    vi.mocked(api)
+      .mockResolvedValueOnce({ notifications: [notification] } as never)
+      .mockResolvedValueOnce({ count: 1 } as never);
+    const onError = vi.fn();
+    const { result } = renderHook(() => useCustomerNotifications(onError));
+
+    await act(async () => result.current.loadNotifications());
+
+    expect(result.current.notifications).toEqual([notification]);
+    expect(result.current.unreadNotificationCount).toBe(1);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("marks an unread notification as read and decrements the counter once", async () => {
+    vi.mocked(api).mockResolvedValue({} as never);
+    const { result } = renderHook(() => useCustomerNotifications(vi.fn()));
+    await act(async () => {
+      result.current.setNotifications([{ id: "n1", type: "message", title: "رسالة", body: "نص", read_at: null, created_at: 1 }]);
+      result.current.setUnreadNotificationCount(2);
+    });
+
+    await act(async () => result.current.markNotificationRead("n1"));
+
+    expect(api).toHaveBeenCalledWith("/api/v1/notifications/n1/read", { method: "PATCH" });
+    expect(result.current.notifications[0].read_at).toEqual(expect.any(Number));
+    expect(result.current.unreadNotificationCount).toBe(1);
+  });
+
+  it("clears state and ignores a stale load response", async () => {
+    let resolveLoad!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoad = resolve; }) as never);
+    const { result } = renderHook(() => useCustomerNotifications(vi.fn()));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.loadNotifications();
+      result.current.clearNotifications();
+    });
+    await act(async () => {
+      resolveLoad({ notifications: [{ id: "late" }] });
+      await pending;
+    });
+    expect(result.current.notifications).toEqual([]);
+    expect(result.current.unreadNotificationCount).toBe(0);
+  });
+
+  it("does not expose stale-session errors to the UI", async () => {
+    vi.mocked(api).mockRejectedValue(new Error("expired"));
+    vi.mocked(isStaleSessionRequest).mockReturnValue(true);
+    const onError = vi.fn();
+    const { result } = renderHook(() => useCustomerNotifications(onError));
+    await act(async () => result.current.loadNotifications());
+    expect(onError).not.toHaveBeenCalled();
+  });
+});
