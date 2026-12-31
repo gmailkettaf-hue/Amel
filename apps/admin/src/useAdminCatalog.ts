@@ -64,7 +64,6 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   async function createCategory(event: React.FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
-    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -99,10 +98,10 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث التصنيف");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
@@ -119,15 +118,16 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث الخدمة");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function createCatalogItem(event: React.FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -142,10 +142,10 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice("تمت إضافة عنصر الكتالوج.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة العنصر");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
