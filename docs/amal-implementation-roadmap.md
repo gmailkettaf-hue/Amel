@@ -938,3 +938,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes were committed directly to `main`; latest commit for this continuation: `4a8a769f163de251456e128162193873ae61d21a`.
 - No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. All added tests remain unexecuted. No staging or production resource was changed.
 - P0 refresh-token exposure remains unresolved: browser localStorage still holds the refresh token. The full same-origin gateway and HttpOnly-cookie migration remains a separate required security batch and must not be approximated by changing only the client or Worker.
+
+### Regression-fixture alignment and PWA diagnostics — 2026-12-31
+
+- Updated Customer DOM test fixtures to match the actual customer profile response contract (`userId`) and address response contract (nullable latitude/longitude). New address fixtures now include the same nullable coordinate fields returned by the backend.
+- Completed Reels media URL hardening by rejecting backslash-containing root-relative paths as well as protocol-relative paths. The component now renders its explicit unavailable-media state for rejected URLs.
+- Reels URL tests use the real shared `safeHttpUrl` implementation rather than a simplified mock.
+- Confirmed source changes only; no test suite, typecheck, lint, architecture validator, build, CI, or deployment was executed. Do not treat the test fixture updates as evidence that the tests pass.
+- Latest commit before this roadmap update: `0616c3fc7eaede6afe76acaed9d92314e2d92ee7`.
