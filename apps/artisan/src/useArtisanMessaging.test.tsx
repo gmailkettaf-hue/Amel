@@ -24,10 +24,9 @@ describe("artisan messaging", () => {
       setBusy: vi.fn(),
       setError: vi.fn(),
     }));
-    act(() => {
-      result.current.setActiveConversation("conversation-1");
-      result.current.setMessageBody("hello");
-    });
+    await act(async () => { await result.current.openConversation("conversation-1"); });
+    vi.mocked(api).mockClear();
+    act(() => { result.current.setMessageBody("hello"); });
     let first!: Promise<void>;
     let second!: Promise<void>;
     act(() => {
@@ -44,10 +43,9 @@ describe("artisan messaging", () => {
     const { result, unmount } = renderHook(() => useArtisanMessaging({
       load: vi.fn(), setBusy: vi.fn(), setError: vi.fn(),
     }));
-    act(() => {
-      result.current.setActiveConversation("conversation-1");
-      result.current.setMessageBody("hello");
-    });
+    await act(async () => { await result.current.openConversation("conversation-1"); });
+    vi.mocked(api).mockClear();
+    act(() => { result.current.setMessageBody("hello"); });
     unmount();
     await act(async () => {
       await result.current.sendMessage({ preventDefault: vi.fn() } as never);
@@ -65,17 +63,14 @@ describe("artisan messaging", () => {
     const { result } = renderHook(() => useArtisanMessaging({
       load: vi.fn().mockResolvedValue(undefined), setBusy: vi.fn(), setError: vi.fn(),
     }));
-    act(() => {
-      result.current.setActiveConversation("c1");
-      result.current.setMessageBody("old session");
-    });
+    await act(async () => { await result.current.openConversation("c1"); });
+    vi.mocked(api).mockClear();
+    act(() => { result.current.setMessageBody("old session"); });
     let oldSend!: Promise<void>;
     act(() => { oldSend = result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     act(() => { result.current.reset(); });
-    act(() => {
-      result.current.setActiveConversation("c1");
-      result.current.setMessageBody("new session");
-    });
+    await act(async () => { await result.current.openConversation("c1"); });
+    act(() => { result.current.setMessageBody("new session"); });
     let newSend!: Promise<void>;
     act(() => { newSend = result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     expect(api).toHaveBeenCalledTimes(2);
