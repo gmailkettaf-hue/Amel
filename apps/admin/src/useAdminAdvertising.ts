@@ -26,7 +26,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       if (!mountedRef.current || !isCurrent()) return false;
       setPendingCampaigns(result?.campaigns ?? []);
     } catch (error) {
-      if (isStaleSessionRequest(error) || !isCurrent()) return false;
+      if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return false;
       setPendingCampaigns([]);
       onPartialError("مراجعة الإعلانات");
     }
@@ -36,7 +36,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       if (!isCurrent()) return false;
       setManagedCampaigns(result?.campaigns ?? []);
     } catch (error) {
-      if (isStaleSessionRequest(error) || !isCurrent()) return false;
+      if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return false;
       setManagedCampaigns([]);
       onPartialError("إدارة الإعلانات المنشورة");
     }
@@ -119,10 +119,10 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم تحديث موعد الإعلان.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تعديل الموعد");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
@@ -136,10 +136,10 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice(active ? "تم تفعيل الإعلان." : "تم إيقاف الإعلان.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث حالة الإعلان");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
@@ -154,10 +154,10 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم حذف الإعلان.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر حذف الإعلان");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
