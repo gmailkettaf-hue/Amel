@@ -187,10 +187,10 @@ describe("Reels HTTP routes", () => {
           range: undefined,
           httpEtag: '"r2-test-etag"',
           writeHttpMetadata(headers: Headers) { headers.set("Content-Type", "video/mp4"); },
-        } as unknown as R2ObjectBody;
+        } as R2ObjectBody;
       }),
       head: vi.fn(async () => null),
-    } as unknown as R2Bucket;
+    } as R2Bucket;
     const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
     const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
     const oversizedBytes = Uint8Array.from([...bytes, 1]);

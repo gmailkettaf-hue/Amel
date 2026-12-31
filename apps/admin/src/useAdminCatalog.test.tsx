@@ -82,7 +82,7 @@ describe("useAdminCatalog", () => {
       state.result.current.setCategorySlug("plomberie");
     });
     vi.mocked(api).mockResolvedValue({} as never);
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createCategory(event));
     expect(event.preventDefault).toHaveBeenCalled();
     expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories", {
@@ -99,7 +99,7 @@ describe("useAdminCatalog", () => {
   it("reports category creation failures", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("category failed"));
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createCategory(event));
     expect(state.setError).toHaveBeenCalledWith("category failed");
     expect(state.setBusy).toHaveBeenLastCalledWith(false);
@@ -137,7 +137,7 @@ describe("useAdminCatalog", () => {
       state.result.current.setItemSlug("installation");
     });
     vi.mocked(api).mockResolvedValue({} as never);
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createCatalogItem(event));
     expect(api).toHaveBeenCalledWith("/api/v1/catalog/items", {
       method: "POST",
@@ -153,7 +153,7 @@ describe("useAdminCatalog", () => {
   it("reports catalog item creation failures", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("item failed"));
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createCatalogItem(event));
     expect(state.setError).toHaveBeenCalledWith("item failed");
   });

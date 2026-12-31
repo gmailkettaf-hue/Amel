@@ -69,7 +69,7 @@ describe("useAdminArtisanManagement", () => {
       state.result.current.setNewArtisanDescription("تفصيل أثاث");
     });
     vi.mocked(api).mockResolvedValue({} as never);
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createAdminArtisan(event));
     expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans", {
       method: "POST",
@@ -87,7 +87,7 @@ describe("useAdminArtisanManagement", () => {
   it("creates a profile without optional offering and handles failures", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("create failed"));
-    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as React.FormEvent;
     await act(async () => state.result.current.createAdminArtisan(event));
     expect(state.setError).toHaveBeenCalledWith("create failed");
     expect(state.setBusy).toHaveBeenLastCalledWith(false);

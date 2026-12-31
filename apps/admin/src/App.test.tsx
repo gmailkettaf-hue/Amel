@@ -389,7 +389,7 @@ describe("admin DOM workflows", () => {
     });
     render(<App />);
     const user = userEvent.setup();
-    const apiMock = api as unknown as { mock: { calls: Array<[string, unknown?]> } };
+    const apiMock = vi.mocked(api);
     const waitForAdminRefresh = async (count: number) => waitFor(() => {
       expect(apiMock.mock.calls.filter(([requestPath]) => requestPath === "/api/v1/admin/moderation").length).toBeGreaterThanOrEqual(count);
     });

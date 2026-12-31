@@ -20,7 +20,7 @@ describe("foundation HTTP", () => {
         expect(sql).toContain("INSERT INTO audit_events");
         return { bind(...values: unknown[]) { captured = values; return {} as D1PreparedStatement; } };
       },
-    } as unknown as D1Database;
+    } as D1Database;
     prepareAuditEvent(db, {
       actorUserId: "01ARZ3NDEKTSV4RRFFQ69G5FC1",
       action: "account.roles.updated",
@@ -158,7 +158,7 @@ describe("foundation HTTP", () => {
   it("accepts only canonical 128-bit ULIDs in route parameters", () => {
     const context = (value: string) => ({
       req: { param: () => value },
-    }) as unknown as Parameters<typeof requireUlidParam>[0];
+    }) as Parameters<typeof requireUlidParam>[0];
 
     expect(requireUlidParam(context("01ARZ3NDEKTSV4RRFFQ69G5FAV"), "id"))
       .toBe("01ARZ3NDEKTSV4RRFFQ69G5FAV");
@@ -182,7 +182,7 @@ describe("foundation maintenance", () => {
         captured = statements;
         return [];
       },
-    } as unknown as D1Database;
+    } as D1Database;
 
     await runMaintenance(db, 1_000_000);
     expect(captured).toHaveLength(6);

@@ -31,7 +31,7 @@ describe("SupportCenter", () => {
       if (path.endsWith("/messages")) return { messages: [message] } as T;
       return {} as T;
     });
-    render(<SupportCenter request={request as unknown as SupportRequest} />);
+    render(<SupportCenter request={request as SupportRequest} />);
     await user.type(screen.getByLabelText("عنوان الطلب"), "مشكلة في الحساب");
     await user.type(screen.getByLabelText("اشرح المشكلة"), "أحتاج مساعدة");
     await user.click(screen.getByRole("button", { name: "إرسال إلى الدعم" }));
@@ -47,7 +47,7 @@ describe("SupportCenter", () => {
       if (path.endsWith("/messages")) return { messages: [message] } as T;
       return {} as T;
     });
-    render(<SupportCenter request={request as unknown as SupportRequest} admin />);
+    render(<SupportCenter request={request as SupportRequest} admin />);
     await user.click(await screen.findByRole("button", { name: /مشكلة في الحساب/ }));
     expect(await screen.findByText("أحتاج مساعدة")).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("حالة الطلب"), "closed");
