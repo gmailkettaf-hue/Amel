@@ -11,3 +11,37 @@ export function safeHttpUrl(value: string | null | undefined): string | undefine
     return undefined;
   }
 }
+
+/**
+ * Accepts an absolute HTTP(S) media URL or a safe root-relative application path.
+ * Relative paths remain relative so each app can serve its own same-origin media.
+ */
+export function safeMediaUrl(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+
+  const absoluteUrl = safeHttpUrl(value);
+  if (absoluteUrl) return absoluteUrl;
+
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
+    return undefined;
+  }
+
+  const path = value.split(/[?#]/, 1)[0] ?? "";
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+
+  if (decodedPath.split("/").some(segment => segment === "." || segment === "..")) {
+    return undefined;
+  }
+
+  return value;
+}
