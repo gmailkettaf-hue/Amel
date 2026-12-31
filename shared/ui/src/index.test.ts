@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, clearSession, parseAmalSession, safeMediaUrl, setSession, type AmalSession } from "./index";
+import { api, clearSession, parseAmalSession, restoreSession, safeMediaUrl, setSession, type AmalSession } from "./index";
 
 const oldSession: AmalSession = {
   accessToken: "old-access-token",
@@ -124,6 +124,21 @@ describe("shared API client", () => {
 
     await expect(api("https://amal-backend-staging.wissal-algeria.workers.dev/api/v1/catalog/categories"))
       .rejects.toThrow("تجاوزت الخدمة الحد المؤقت للطلبات. انتظر قليلاً ثم أعد المحاولة.");
+  });
+
+  it("does not invalidate anonymous public requests when no gateway session exists", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const publicRequest = api<{ items: unknown[] }>("/api/v1/reels/feed?limit=20");
+    await expect(restoreSession()).resolves.toBeNull();
+    await expect(publicRequest).resolves.toEqual({ items: [] });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("does not retry a 401 when there is no refresh session", async () => {
