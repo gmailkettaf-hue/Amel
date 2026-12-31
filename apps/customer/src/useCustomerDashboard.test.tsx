@@ -79,13 +79,13 @@ describe("useCustomerDashboard", () => {
   });
   it("does not start request loading after the dashboard unmounts", async () => {
     let resolveSession!: (value: null) => void;
-    vi.mocked(restoreSession).mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    vi.mocked(restoreSession).mockReturnValue(new Promise<null>(resolve => { resolveSession = resolve; }));
     const { result, unmount } = renderHook(() => useCustomerDashboard());
     const loadRequests = result.current.loadRequests;
     unmount();
 
     await act(async () => { await loadRequests(); });
-    resolveSession(null);
+    await act(async () => { resolveSession(null); await Promise.resolve(); await Promise.resolve(); });
     expect(api).not.toHaveBeenCalled();
   });
 
