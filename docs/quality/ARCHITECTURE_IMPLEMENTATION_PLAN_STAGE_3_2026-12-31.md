@@ -91,16 +91,18 @@ This is a logical dependency map, not a deployment topology. Exact runtime origi
 - `apps/backend/src/modules/accounts/module.md`
 
 **Order:**
-1. Carry forward the explicit owner decision gate for the Constitution §5.2 cookie/localStorage conflict.
-2. Map browser-visible API origins per app/environment before choosing SameSite.
-3. Design shared Origin/CSRF/Fetch Metadata enforcement and exact CORS header contract.
+1. Resolve C-01/C-02/C-03 using the owner-directed criteria and record the decision in Constitution/ADR.
+2. Confirm the same-origin Pages API proxy topology per app/environment before selecting SameSite.
+3. Enforce Origin on every refresh/logout request and preserve the exact environment allowlist.
 4. Centralize cookie issuance/clearing and session response behavior.
 5. Align password, Google, Facebook, Firebase and handoff issuance flows.
 6. Define refresh rotation, replay, concurrency and logout semantics.
 7. Align frontend credential handling and in-memory access token lifecycle.
 8. Update module/ADR documentation to match the approved implementation.
 
-**Boundary:** no provider activation, secrets, DNS/routes, deployment or remote D1 changes. No auth source changes until the owner decision is explicit.
+**Completed:** items 1–8 are implemented at source/document level by ADR-018 and the Stage 4 report; runtime verification remains unperformed.
+
+**Boundary respected:** no provider activation, secrets, DNS/routes, deployment or remote D1 changes. Authentication source changes were made only after the owner supplied the decision criteria and ADR-018 recorded the resulting contract.
 
 ### WP-2 — Large-file decomposition (Stage 5)
 
@@ -213,7 +215,7 @@ This is a logical dependency map, not a deployment topology. Exact runtime origi
 
 | Stage | Work package | Depends on | Must not do |
 |---|---|---|---|
-| 4 | Auth/security implementation | Stage 2 design; owner transport decision; origin map | No guessed cookie policy or provider activation |
+| 4 | Auth/security implementation | Stage 2 design; ADR-018; same-origin Pages proxy map | No guessed cookie policy or provider activation |
 | 5 | Large-file decomposition | Baseline file responsibility map | No behavior redesign |
 | 6 | Async lifecycle | Stage 5 stable component boundaries; shared action contract | No forced abstraction |
 | 7 | Types and validation | Stable module boundaries and schemas | No blanket casts or API drift |
@@ -232,4 +234,4 @@ Security-critical defects discovered during later source work must be recorded a
 - No code, runtime configuration, database, deployment or secret was changed.
 - No automated checks were executed.
 
-**Stage 3 exit:** satisfied by this document and the separately committed deferred-conflict register. Stage 4 is the next stage, but authentication implementation remains blocked on the explicit decision gate recorded in Stage 2 and C-01/C-02.
+**Stage 3 exit:** satisfied by this document and the separately committed deferred-conflict register. Stage 4 has since been completed at source/document level; see ADR-018 and the Stage 4 report. Runtime verification remains unperformed.
