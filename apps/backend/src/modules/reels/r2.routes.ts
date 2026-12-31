@@ -177,7 +177,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     if (!row) throw new NotFoundError("Ready Reel upload not found");
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     if (bytes.byteLength !== size || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) throw new BadRequestError("Poster is not a valid JPEG image");
-    const posterKey = row.object_key.replace(/\\.mp4$/i, ".jpg");
+    const posterKey = row.object_key.replace(/\.mp4$/i, ".jpg");
     if (posterKey === row.object_key) throw new BadRequestError("Invalid media object key");
     const bucket = requireBucket(c);
     await bucket.put(posterKey, bytes, { httpMetadata: { contentType: "image/jpeg", cacheControl: "public, max-age=60, s-maxage=60" }, customMetadata: { mediaAssetId: id, ownerId: account.user.id, mediaRole: "poster" } });
