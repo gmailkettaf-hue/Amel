@@ -44,6 +44,10 @@ export function hasVerifiedFirebaseEmail(value: FirebaseAuthResult): boolean {
   );
 }
 
+export function isAlgerianPhoneLoginIdentifier(value: string): boolean {
+  return /^(?:\\+213|0)(?:5|6|7)\\d{8}$/.test(value.trim());
+}
+
 const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
 
 async function fetchAuthWithTimeout(url: string, init: RequestInit): Promise<Response> {
@@ -67,6 +71,7 @@ export function EmailPasswordLogin(props: {
   onAuthenticated: (session: AmalSession) => void;
 }) {
   const [email, setEmail] = React.useState("");
+  const [loginIdentifier, setLoginIdentifier] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [mode, setMode] = React.useState<"login" | "register" | "reset">("login");
@@ -126,8 +131,25 @@ export function EmailPasswordLogin(props: {
         setPassword("");
         return;
       }
+      if (isAlgerianPhoneLoginIdentifier(loginIdentifier)) {
+        const response = await fetchAuthWithTimeout(`${API_BASE}/api/v1/accounts/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ phone: loginIdentifier.trim(), password }),
+          credentials: "include",
+        });
+        const payload: unknown = await response.json();
+        if (!response.ok) throw new Error("رقم الهاتف أو كلمة المرور غير صحيحين، أو أن الحساب غير مفعّل.");
+        const session = parseAmalSession(payload);
+        if (!props.roles.every(role => session.user.roles.includes(role))) {
+          throw new Error("هذا الحساب لا يملك صلاحية الدخول إلى هذه المساحة. يحدد المسؤول الأدوار.");
+        }
+        setSession(session);
+        onAuthenticated.current(session);
+        return;
+      }
       const signedIn = await firebaseRequest("accounts:signInWithPassword", {
-        email: normalizedEmail, password, returnSecureToken: true,
+        email: loginIdentifier.trim().toLowerCase(), password, returnSecureToken: true,
       });
       if (typeof signedIn.idToken !== "string" || !signedIn.idToken) throw new Error("لم تُرجع Firebase رمز هوية صالحاً.");
       const accountInfo = await firebaseRequest("accounts:lookup", { idToken: signedIn.idToken });
@@ -170,13 +192,17 @@ export function EmailPasswordLogin(props: {
       mode === "register" ? React.createElement("label", null, "الاسم الظاهر",
         React.createElement("input", { type: "text", value: displayName, maxLength: 120, required: true, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setDisplayName(event.target.value), disabled: busy || props.disabled }),
       ) : null,
-      React.createElement("label", null, "البريد الإلكتروني",
-        React.createElement("input", { type: "email", name: "email", autoComplete: "username", required: true, maxLength: 254, value: email, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEmail(event.target.value), placeholder: "name@example.com", disabled: busy || props.disabled }),
-      ),
+      mode === "login"
+        ? React.createElement("label", null, "البريد الإلكتروني أو رقم الهاتف",
+            React.createElement("input", { type: "text", name: "username", autoComplete: "username", required: true, maxLength: 254, value: loginIdentifier, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setLoginIdentifier(event.target.value), placeholder: "name@example.com أو 0550000000", disabled: busy || props.disabled }),
+          )
+        : React.createElement("label", null, "البريد الإلكتروني",
+            React.createElement("input", { type: "email", name: "email", autoComplete: "username", required: true, maxLength: 254, value: email, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setEmail(event.target.value), placeholder: "name@example.com", disabled: busy || props.disabled }),
+          ),
       mode !== "reset" ? React.createElement("label", null, "كلمة المرور",
         React.createElement("input", { type: "password", name: "password", autoComplete: mode === "register" ? "new-password" : "current-password", required: true, minLength: 8, maxLength: 128, value: password, onChange: (event: React.ChangeEvent<HTMLInputElement>) => setPassword(event.target.value), placeholder: "أدخل كلمة المرور", disabled: busy || props.disabled }),
       ) : null,
-      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !email.trim() || (mode !== "reset" && !password) },
+      React.createElement("button", { type: "submit", className: "primary", disabled: busy || props.disabled || !(mode === "login" ? loginIdentifier.trim() : email.trim()) || (mode !== "reset" && !password) },
         busy ? "جارٍ التنفيذ…" : mode === "register" ? "إنشاء حساب جديد" : mode === "reset" ? "إرسال رابط الاستعادة" : "تسجيل الدخول بالبريد الإلكتروني"),
     ),
     React.createElement("div", { className: "auth-mode-actions" },
