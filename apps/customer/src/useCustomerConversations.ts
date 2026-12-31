@@ -157,7 +157,10 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   }
 
   function clearConversationState() {
+    invalidateConversationRequests();
     setConversations([]);
+    setHiddenConversations([]);
+    setShowHiddenConversations(false);
     setMessages([]);
     setActiveConversation("");
     setMessageBody("");

@@ -66,6 +66,25 @@ describe("useCustomerConversations", () => {
     expect(state.result.current.activeConversation).toBe("");
   });
 
+  it("clears hidden threads and invalidates active conversation state", async () => {
+    const state = setup();
+    await act(async () => {
+      state.result.current.setConversations([{ id: "visible", customer_id: "u1", artisan_id: "a1", request_id: null, last_message_at: 1 }]);
+      state.result.current.setHiddenConversations([{ id: "hidden", customer_id: "u1", artisan_id: "a2", request_id: null, last_message_at: 2 }]);
+      state.result.current.setShowHiddenConversations(true);
+      state.result.current.setActiveConversation("hidden");
+      state.result.current.setMessages([{ id: "m1", conversation_id: "hidden", sender_id: "u1", body: "private", created_at: 1 }]);
+      state.result.current.setMessageBody("draft");
+    });
+    await act(async () => state.result.current.clearConversationState());
+    expect(state.result.current.conversations).toEqual([]);
+    expect(state.result.current.hiddenConversations).toEqual([]);
+    expect(state.result.current.showHiddenConversations).toBe(false);
+    expect(state.result.current.activeConversation).toBe("");
+    expect(state.result.current.messages).toEqual([]);
+    expect(state.result.current.messageBody).toBe("");
+  });
+
   it("hides and restores conversations through their dedicated endpoints", async () => {
     vi.mocked(api).mockResolvedValue({ conversations: [] } as never);
     const state = setup();
