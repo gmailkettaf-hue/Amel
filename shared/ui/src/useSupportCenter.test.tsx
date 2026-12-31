@@ -39,14 +39,10 @@ describe("useSupportCenter", () => {
     expect(result.current.messages.map(message => message.id)).toEqual(["new"]);
   });
 
-  it("invalidates in-flight case loading when the hook unmounts", async () => {
-    let resolveCases!: (value: { cases: [] }) => void;
-    const request = async <T,>(): Promise<T> => new Promise(resolve => {
-      resolveCases = value => resolve(value as T);
-    });
-    const { unmount } = renderHook(() => useSupportCenter(request));
-    unmount();
-    await act(async () => { resolveCases({ cases: [] }); });
-    expect(vi.isMockFunction(request)).toBe(false);
+  it("surfaces case-list loading failures instead of leaving the panel silent", async () => {
+    const request = async <T,>(): Promise<T> => { throw new Error("support unavailable"); };
+    const { result } = renderHook(() => useSupportCenter(request));
+    await waitFor(() => expect(result.current.error).toBe("support unavailable"));
+    expect(result.current.loading).toBe(false);
   });
 });
