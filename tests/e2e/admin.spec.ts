@@ -24,7 +24,7 @@ test("a restored admin session can review and resolve a report", async ({ page }
     updated_at: 1797850000,
     status: reportStatus,
   };
-  await page.addInitScript(() => { localStorage.setItem("amal.refresh.v1", "admin-test-refresh"); localStorage.setItem("amal.core-gateway.v1", "1"); });
+  await page.addInitScript(() => { localStorage.removeItem("amal.refresh.v1"); localStorage.setItem("amal.core-gateway.v1", "1"); });
   await page.route("**/api/v1/**", async route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
