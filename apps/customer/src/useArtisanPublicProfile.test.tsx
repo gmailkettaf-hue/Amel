@@ -94,4 +94,28 @@ describe("useArtisanPublicProfile optional loading", () => {
     expect(warning).toHaveBeenCalledWith("AMAL artisan profile session restoration failed:", "TypeError");
     expect(warning).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("private refresh details"));
   });
+  it("does not let an older artisan profile overwrite a newly selected artisan", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(null);
+    let resolveOld!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(async path => {
+      const url = String(path);
+      if (url.endsWith("/profile") && url.includes("artisan-old")) {
+        return new Promise(resolve => { resolveOld = resolve; }) as never;
+      }
+      if (url.endsWith("/profile")) {
+        return { artisan: { user_id: "artisan-new", display_name: "الجديد", bio: null, commune: "سطيف", years_experience: 1, is_available: 1, is_showcase: 0 }, offerings: [] } as never;
+      }
+      if (url.endsWith("/portfolio")) return { items: [] } as never;
+      if (url.endsWith("/count")) return { count: 2 } as never;
+      return {} as never;
+    });
+    const { result, rerender } = renderHook(({ id }) => useArtisanPublicProfile(id), { initialProps: { id: "artisan-old" } });
+    await waitFor(() => expect(api).toHaveBeenCalled());
+    rerender({ id: "artisan-new" });
+    await waitFor(() => expect(result.current.artisan?.user_id).toBe("artisan-new"));
+    resolveOld({ artisan: { user_id: "artisan-old", display_name: "القديم", bio: null, commune: "العلمة", years_experience: 1, is_available: 1, is_showcase: 0 }, offerings: [] });
+    await Promise.resolve();
+    expect(result.current.artisan?.user_id).toBe("artisan-new");
+  });
+
 });
