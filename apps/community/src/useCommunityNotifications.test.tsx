@@ -119,4 +119,23 @@ describe("community notifications", () => {
     expect(result.current.notifications.every(item => item.read_at !== null)).toBe(true);
   });
 
+  it("sends only one read-all mutation while the first request is pending", async () => {
+    let resolveReadAll!: () => void;
+    vi.mocked(communityRequest).mockImplementation((() =>
+      new Promise<never>(resolve => { resolveReadAll = () => resolve({} as never); })) as typeof communityRequest);
+    const { result, unmount } = renderHook(() => {
+      const [, setError] = useState("");
+      return useCommunityNotifications({ session, setError });
+    });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.readAll();
+      second = result.current.readAll();
+    });
+    expect(communityRequest).toHaveBeenCalledTimes(1);
+    unmount();
+    await act(async () => { resolveReadAll(); await Promise.all([first, second]); });
+  });
+
 });
