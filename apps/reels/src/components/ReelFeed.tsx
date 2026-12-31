@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, type FormEvent } from "react";
 import { API_BASE, safeMediaUrl } from "@amal/ui";
 import type { Reel, ReelComment, SponsoredReelCreative } from "../types";
 import SponsoredReelCard from "./SponsoredReelCard";
@@ -67,8 +67,8 @@ export default function ReelFeed({
         const mediaSource = resolveReelMediaUrl(reel.media_url);
         const sponsored = (index + 1) % 5 === 0 ? sponsoredAds[Math.floor((index + 1) / 5) - 1] : undefined;
         return (
-          <>
-          <article className="reel-card" key={reel.reel_id}>
+          <Fragment key={reel.reel_id}>
+          <article className="reel-card">
             <div className="reel-media">
               {mediaSource ? (
                 <ReelVideo
@@ -115,7 +115,7 @@ export default function ReelFeed({
             </div>
           </article>
           {sponsored && <SponsoredReelCard key={sponsored.creative_id} creative={sponsored} />}
-          </>
+          </Fragment>
         );
       })}
       {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
