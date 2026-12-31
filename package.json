@@ -9,7 +9,7 @@
     "dev:customer": "pnpm --filter @amal/customer dev",
     "dev:artisan": "pnpm --filter @amal/artisan dev",
     "dev:admin": "pnpm --filter @amal/admin dev",
-    "test": "pnpm -r --if-present --no-bail test && pnpm exec vitest run --environment node shared/ui/src/index.test.ts apps/community-backend/src/request-id.test.ts scripts/module-boundaries.test.ts",
+    "test": "pnpm -r --if-present --no-bail test && pnpm exec vitest run --environment node shared/ui/src/index.test.ts shared/logging/src/index.test.ts apps/community-backend/src/request-id.test.ts scripts/module-boundaries.test.ts",
     "test:backend": "pnpm --filter @amal/backend test",
     "test:e2e": "playwright test",
     "lint": "eslint .",
