@@ -40,6 +40,12 @@
 7. **Paddle webhook**
    - Existing source already parses raw JSON as `unknown` and validates it through `paddleEventSchema.safeParse`; no duplicate schema layer was added.
 
+8. **Shared UI API error handling**
+   - Error response JSON is now treated as `unknown`; only non-empty string `detail/title/message` fields are surfaced. Arrays, primitives, and malformed JSON safely retain the existing fallback message.
+
+9. **Organization audit verification**
+   - Existing audit-chain verification already parses stored payload JSON as `unknown`, rejects malformed JSON, and hashes its canonical representation; no redundant cast or parser was added.
+
 ## Deliberately not blanket-converted
 
 - Generic `api<T>` response typing remains a caller-owned contract; replacing it with broad `unknown` everywhere without endpoint DTO schemas would create noise and duplicate types.
