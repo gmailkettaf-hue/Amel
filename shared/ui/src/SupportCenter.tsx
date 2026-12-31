@@ -34,6 +34,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
   const [error, setError] = useState("");
   const [noticeHistory, setNoticeHistory] = useState<Array<{from_status:string;to_status:string;created_at:number}>>([]);
   const mountedRef = useRef(false);
+  const scopeVersionRef = useRef(0);
   const casesRequestRef = useRef(0);
   const messagesRequestRef = useRef(0);
   const historyRequestRef = useRef(0);
@@ -87,10 +88,25 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     };
   }, []);
 
+  useEffect(() => {
+    scopeVersionRef.current += 1;
+    casesRequestRef.current += 1;
+    messagesRequestRef.current += 1;
+    historyRequestRef.current += 1;
+    setCases([]);
+    setActiveId("");
+    setMessages([]);
+    setNoticeHistory([]);
+    setError("");
+    setLoading(false);
+    setBusy(false);
+  }, [base, request]);
+
   useEffect(() => { void loadCases(); }, [loadCases]);
 
   async function createCase(event: FormEvent) {
     event.preventDefault();
+    const scopeVersion = scopeVersionRef.current;
     setBusy(true);
     setError("");
     try {
@@ -98,15 +114,15 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         method: "POST",
         body: JSON.stringify({ subject: subject.trim(), body: body.trim() }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current) return;
       setSubject("");
       setBody("");
       await loadCases();
-      if (mountedRef.current) await openCase(result.id);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current) await openCase(result.id);
     } catch (cause) {
-      if (mountedRef.current) setError(cause instanceof Error ? cause.message : "تعذر إرسال طلب الدعم");
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setError(cause instanceof Error ? cause.message : "تعذر إرسال طلب الدعم");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
     }
   }
 
