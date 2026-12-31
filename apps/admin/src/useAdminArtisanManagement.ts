@@ -75,7 +75,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
             : {}),
         }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNewArtisanName("");
       setNewArtisanBio("");
       setNewArtisanCommune("");
@@ -101,7 +101,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
     setError("");
     try {
       await api("/api/v1/admin/artisans/" + id, { method: "DELETE" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("تمت إزالة الحرفي من الدليل.");
       await reload();
     } catch (error) {
@@ -122,7 +122,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
         method: "PATCH",
         body: JSON.stringify({ decision, reason: decision === "reject" ? artisanReviewReason.trim() : undefined }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setArtisanReviewReason("");
       setNotice(decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.");
       await reload();
