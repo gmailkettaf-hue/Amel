@@ -81,7 +81,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     setError("");
     try {
       await api(`/api/v1/admin/reels/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision }) });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(decision === "approve" ? "تم اعتماد المقطع ونشره." : "تم رفض المقطع.");
       await reload();
     } catch (error) {
@@ -99,7 +99,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     setError("");
     try {
       await api(`/api/v1/admin/reels/reports/${id}/review`, { method: "PATCH", body: JSON.stringify({ status }) });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("تم تحديث بلاغ Reels وتسجيل الإجراء.");
       await reload();
     } catch (error) {
@@ -117,7 +117,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     setError("");
     try {
       await api(`/api/v1/admin/artisan-portfolio/comments/${id}`, { method: "PATCH", body: JSON.stringify({ action }) });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(action === "hide" ? "تم إخفاء التعليق." : action === "restore" ? "تمت استعادة التعليق." : "تم حذف التعليق المخالف.");
       await reload();
     } catch (error) {
