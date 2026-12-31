@@ -63,7 +63,7 @@ export function useReelsLibrary(
         setUploadStatus("");
       }
     } finally {
-      uploadActionPendingRef.current = false;
+      pendingUploadActionsRef.current.delete(actionVersion);
       if (mountedRef.current && actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
@@ -118,7 +118,7 @@ export function useReelsLibrary(
         setUploadStatus("");
       }
     } finally {
-      uploadActionPendingRef.current = false;
+      pendingUploadActionsRef.current.delete(actionVersion);
       if (mountedRef.current && actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
