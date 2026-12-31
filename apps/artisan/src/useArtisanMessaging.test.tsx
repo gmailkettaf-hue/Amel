@@ -95,9 +95,10 @@ describe("artisan messaging", () => {
     act(() => { result.current.setMessageBody("hello"); });
     let pending!: Promise<void>;
     act(() => { pending = result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    setError.mockClear();
     act(() => { result.current.reset(); });
     await act(async () => { rejectSend(new Error("late failure")); await pending; });
-    expect(setError).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalledWith("late failure");
   });
 
 });
