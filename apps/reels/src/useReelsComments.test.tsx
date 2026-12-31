@@ -21,7 +21,7 @@ const session = {
 describe("Reels comments lifecycle", () => {
   it("does not start comment loading after unmount", async () => {
     const { result, unmount } = renderHook(() => useReelsComments(
-      session, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
+      session, false, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
     ));
     unmount();
 
@@ -37,7 +37,7 @@ describe("Reels comments lifecycle", () => {
     }) as never);
     const setError = vi.fn();
     const { result, unmount } = renderHook(() => useReelsComments(
-      session, { current: 0 }, vi.fn(), setError, vi.fn(),
+      session, false, { current: 0 }, vi.fn(), setError, vi.fn(),
     ));
     let pending!: Promise<void>;
     act(() => { pending = result.current.openComments("reel-1"); });
@@ -55,7 +55,7 @@ describe("Reels comments lifecycle", () => {
     vi.mocked(api).mockResolvedValue({ comments: [] } as never);
     vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { finish = resolve; })) as typeof runAction);
     const { result, unmount } = renderHook(() => useReelsComments(
-      session, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
+      session, false, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
     ));
     await act(async () => { await result.current.openComments("reel-1"); });
     act(() => { result.current.setBody("comment text"); });

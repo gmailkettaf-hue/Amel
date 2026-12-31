@@ -18,7 +18,7 @@ const session = {
 };
 
 function setup(sessionActionRef = { current: 0 }) {
-  return renderHook(() => useReelsLibrary(session, sessionActionRef, vi.fn(), vi.fn()));
+  return renderHook(() => useReelsLibrary(session, false, sessionActionRef, vi.fn(), vi.fn()));
 }
 
 describe("Reels library lifecycle", () => {
@@ -90,7 +90,7 @@ describe("Reels library lifecycle", () => {
       return Promise.resolve({}) as never;
     });
     const { result, rerender } = renderHook(({ currentSession }) => useReelsLibrary(
-      currentSession, actionRef, vi.fn(), vi.fn(),
+      currentSession, false, actionRef, vi.fn(), vi.fn(),
     ), { initialProps: { currentSession: session } });
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let oldUpload!: Promise<void>;

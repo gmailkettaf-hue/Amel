@@ -20,7 +20,7 @@ const session = {
 
 function setup() {
   return renderHook(() => useReelsEngagement(
-    session, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
+    session, false, { current: 0 }, vi.fn(), vi.fn(), vi.fn(),
   ));
 }
 
@@ -77,7 +77,7 @@ describe("Reels engagement lifecycle", () => {
     const resolvers: Array<() => void> = [];
     vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { resolvers.push(resolve); })) as typeof runAction);
     const { result, rerender } = renderHook(({ currentSession }) => useReelsEngagement(
-      currentSession, actionRef, vi.fn(), vi.fn(), vi.fn(),
+      currentSession, false, actionRef, vi.fn(), vi.fn(), vi.fn(),
     ), { initialProps: { currentSession: session } });
     act(() => { void result.current.like("reel-1"); });
     actionRef.current += 1;
