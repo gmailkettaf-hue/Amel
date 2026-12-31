@@ -1273,3 +1273,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - No production deployment or environment changes were made.
 
 - Reworked the Admin dashboard sign-out test to make the dashboard's public `load()` operation set the busy state before sign-out, rather than calling a non-existent `setBusy` property. Validation remains pending.
+
+### تنظيف حالة جلسة Artisan عند تسجيل الخروج — 2026-12-31
+
+- كان مسار تسجيل خروج الحرفي يبطل طلب التحميل الجاري ويمسح بيانات الحساب، لكنه لا يعيد `busy` إلى `false` ولا يمسح `error` و`notice`.
+- أصبح تسجيل الخروج يعيد حالة الانشغال إلى الوضع الهادئ ويمسح رسائل الخطأ والإشعار قبل إظهار شاشة الدخول؛ يمنع ذلك بقاء خطأ من الجلسة السابقة على شاشة الدخول أو انتقال حالة تحميل قديمة إلى جلسة لاحقة.
+- أضيف اختبار واجهة يغطي فشل تحديث بيانات الحرفي ثم تسجيل الخروج والتحقق من اختفاء رسالة الخطأ.
+- الاختبار لم يُشغّل؛ التغييرات **IMPLEMENTED — NOT VERIFIED**. لا CI ولا نشر أو تغييرات بنية تحتية.
