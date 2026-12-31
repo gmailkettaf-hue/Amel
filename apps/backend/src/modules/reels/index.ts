@@ -33,3 +33,5 @@ export async function getReelsMetrics(db: D1Database) {
     FROM reels
   `).first<{total:number;published:number;pending:number;watched_seconds:number;completed_views:number;replays:number}>();
 }
+
+export { registerR2ReelManagementRoutes } from "./r2.management.routes";
