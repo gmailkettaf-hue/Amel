@@ -147,6 +147,27 @@ describe("Advertising HTTP routes", () => {
     expect((await jsonRequest(`/api/v1/advertising/campaigns/${campaignId}/submit`, "POST", {}, ownerToken)).status).toBe(409);
   });
 
+  it("keeps a campaign draft when its creatives have mixed review states", async () => {
+    campaignId = await createCampaign();
+    const draftCreativeId = await createCreative(campaignId);
+    const inconsistentCreativeId = await createCreative(campaignId);
+    await env.DB.prepare("UPDATE advertising_creatives SET status='approved' WHERE id=?")
+      .bind(inconsistentCreativeId).run();
+
+    const submit = await jsonRequest(`/api/v1/advertising/campaigns/${campaignId}/submit`, "POST", {}, ownerToken);
+    expect(submit.status).toBe(409);
+
+    const campaign = await env.DB.prepare("SELECT status FROM advertising_campaigns WHERE id=?")
+      .bind(campaignId).first<{ status: string }>();
+    const creatives = await env.DB.prepare("SELECT id,status FROM advertising_creatives WHERE campaign_id=? ORDER BY id")
+      .bind(campaignId).all<{ id: string; status: string }>();
+    expect(campaign?.status).toBe("draft");
+    expect(creatives.results).toEqual(expect.arrayContaining([
+      { id: draftCreativeId, status: "draft" },
+      { id: inconsistentCreativeId, status: "approved" },
+    ]));
+  });
+
   it("requires at least one creative and rejects inactive accounts", async () => {
     const emptyCampaign = await createCampaign();
     const submit = await jsonRequest(`/api/v1/advertising/campaigns/${emptyCampaign}/submit`, "POST", {}, ownerToken);
