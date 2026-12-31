@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { restoreSession } from "@amal/ui";
 import { communityRequest } from "./communityApi";
 import { useCommunityDashboard } from "./useCommunityDashboard";
@@ -58,7 +58,7 @@ describe("community dashboard lifecycle", () => {
     vi.mocked(communityRequest).mockImplementation((() =>
       new Promise(resolve => { resolveFeed = resolve; })) as typeof communityRequest);
     const { unmount } = renderHook(() => useCommunityDashboard());
-    await vi.waitFor(() => expect(communityRequest).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(communityRequest).toHaveBeenCalledTimes(1));
     unmount();
 
     resolveFeed({ items: [], nextCursor: null });

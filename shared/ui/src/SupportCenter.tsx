@@ -61,6 +61,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     historyRequestRef.current += 1;
     setActiveId(id);
     setMessages([]);
+    setNoticeHistory([]);
     setError("");
     try {
       const result = await request<{ messages: SupportMessage[] }>(base + "/" + id + "/messages");

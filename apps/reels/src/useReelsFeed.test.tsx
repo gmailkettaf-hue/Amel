@@ -84,7 +84,7 @@ describe("useReelsFeed unmount lifecycle", () => {
 
   it("ignores a view-tracking response that arrives after unmount", async () => {
     let resolveView!: (value: { recorded: boolean }) => void;
-    vi.mocked(api).mockReturnValue(new Promise(resolve => { resolveView = resolve; }));
+    vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { resolveView = resolve; })) as typeof api);
     const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { result, unmount } = renderHook(() => useReelsFeed(session, vi.fn()));
 
