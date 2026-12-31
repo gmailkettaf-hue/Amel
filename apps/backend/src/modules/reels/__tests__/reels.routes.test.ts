@@ -232,7 +232,7 @@ describe("Reels HTTP routes", () => {
     expect(uploaded.status).toBe(201);
     const asset = await uploaded.json() as { mediaAssetId: string; status: string };
     expect(asset.status).toBe("ready");
-    expect(bucket.put).toHaveBeenCalledTimes(2);
+    expect(bucket.put).toHaveBeenCalledTimes(1);
     const posterBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
     const posterUpload = await app.request("/api/v1/reels/uploads/" + asset.mediaAssetId + "/poster", {
       method: "PUT", headers: { ...headers(adminToken), "Content-Type": "image/jpeg", "Content-Length": String(posterBytes.byteLength) },
