@@ -31,8 +31,9 @@ export function registerAdvertisingCampaignRoutes(app: Hono<AppEnv>, base: strin
       const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
       if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Creatives can only be changed while the campaign is a draft or rejected");
       const v = c.get("validatedInput") as CreativeInput, id = ulid(), now = Date.now();
-      await c.env.DB.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'draft',?,?)")
-        .bind(id, campaignId, c.get("auth").userId, v.title, v.assetId, v.destinationUrl, now, now).run();
+      const inserted = await c.env.DB.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,created_at,updated_at) SELECT ?,?,?,?,?,?,'draft',?,? WHERE EXISTS (SELECT 1 FROM advertising_campaigns WHERE id=? AND owner_id=? AND status IN ('draft','rejected'))")
+        .bind(id, campaignId, c.get("auth").userId, v.title, v.assetId, v.destinationUrl, now, now, campaignId, c.get("auth").userId).run();
+      if (inserted.meta.changes !== 1) throw new ConflictError("Campaign changed while the creative was being added; reload and try again");
       return c.json({ id, status: "draft" }, 201);
     });
     app.get(base + "/campaigns/:id/creatives", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
