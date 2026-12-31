@@ -25,6 +25,10 @@ function decodeBase64Url(value: string): Uint8Array {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
+}
+
 export function constantTimeEqual(left: Uint8Array, right: Uint8Array): boolean {
   let difference = left.length ^ right.length;
   const length = Math.max(left.length, right.length);
@@ -158,8 +162,7 @@ export async function verifyAccessToken(
       sid?: unknown;
     };
     const nowSeconds = Math.floor(now / 1000);
-    if (typeof claims.sub !== "string" || !Array.isArray(claims.roles) ||
-        !claims.roles.every(role => typeof role === "string") ||
+    if (typeof claims.sub !== "string" || !isStringArray(claims.roles) ||
         typeof claims.exp !== "number" || claims.exp <= nowSeconds ||
         typeof claims.iat !== "number" || claims.iat > nowSeconds + 60 ||
         typeof claims.jti !== "string" ||
@@ -167,7 +170,7 @@ export async function verifyAccessToken(
 
     return {
       userId: claims.sub,
-      roles: claims.roles as string[],
+      roles: claims.roles,
       ...(typeof claims.sid === "string" ? { sessionId: claims.sid } : {}),
     };
   } catch {
