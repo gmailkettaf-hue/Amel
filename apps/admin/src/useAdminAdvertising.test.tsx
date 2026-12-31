@@ -181,4 +181,16 @@ describe("useAdminAdvertising", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("ignores campaign review completion after advertising state is cleared", async () => {
+    let resolveReview!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveReview = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.reviewCampaign("campaign-1", "approve"); });
+    act(() => { state.result.current.clearAdvertisingState(); });
+    await act(async () => { resolveReview({}); await pending; });
+    expect(state.setNotice).not.toHaveBeenCalled();
+    expect(state.reload).not.toHaveBeenCalled();
+  });
+
 });
