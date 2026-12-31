@@ -66,7 +66,19 @@ describe("shared API client", () => {
     expect(snapshots[2]?.headers.get("Authorization")).toBe("Bearer new-access-token");
   });
 
-  it("includes cookies only for same-origin API requests", async () => {\n    vi.stubGlobal("localStorage", mockStorage());\n    setSession(oldSession);\n    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));\n    vi.stubGlobal("fetch", fetchMock);\n\n    await api("/api/v1/catalog/categories");\n    await api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed");\n\n    expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe("include");\n    expect(fetchMock.mock.calls[1]?.[1]?.credentials).toBe("omit");\n  });\n  it("times out a stalled API request with clear retry guidance", async () => {
+  it("includes cookies only for same-origin API requests", async () => {
+    vi.stubGlobal("localStorage", mockStorage());
+    setSession(oldSession);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api("/api/v1/catalog/categories");
+    await api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed");
+
+    expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe("include");
+    expect(fetchMock.mock.calls[1]?.[1]?.credentials).toBe("omit");
+  });
+  it("times out a stalled API request with clear retry guidance", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("localStorage", mockStorage());
     const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {

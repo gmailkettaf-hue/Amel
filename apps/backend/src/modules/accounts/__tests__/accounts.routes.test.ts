@@ -112,7 +112,17 @@ describe("Accounts HTTP routes", () => {
     expect((await exchange("https://amal-customer.pages.dev")).status).toBe(401);
   }, 20_000);
 
-  it("allows credentialed CORS only for approved app origins", async () => {\n    const response = await app.request("/api/v1/accounts/refresh", {\n      method: "OPTIONS",\n      headers: { Origin: "https://amal-customer.pages.dev", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" },\n    }, workerEnv);\n    expect(response.status).toBe(204);\n    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://amal-customer.pages.dev");\n    expect(response.headers.get("Access-Control-Allow-Credentials")).toBe("true");\n  });\n\n  it("rotates refresh credentials through an HttpOnly cookie and rejects untrusted cookie origins", async () => {
+  it("allows credentialed CORS only for approved app origins", async () => {
+    const response = await app.request("/api/v1/accounts/refresh", {
+      method: "OPTIONS",
+      headers: { Origin: "https://amal-customer.pages.dev", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" },
+    }, workerEnv);
+    expect(response.status).toBe(204);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://amal-customer.pages.dev");
+    expect(response.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+  });
+
+  it("rotates refresh credentials through an HttpOnly cookie and rejects untrusted cookie origins", async () => {
     const session = await createSession("customer");
     const blocked = await app.request("/api/v1/accounts/refresh", {
       method: "POST",
