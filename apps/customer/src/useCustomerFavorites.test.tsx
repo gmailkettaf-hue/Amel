@@ -55,7 +55,7 @@ describe("useCustomerFavorites", () => {
     act(() => { pending = result.current.toggleFavorite("artisan-1"); });
     unmount();
     await act(async () => { await pending; });
-    expect(vi.mocked(runAction).mock.calls[0]?.[1].shouldUpdate?.()).toBe(false);
+    expect(runAction).not.toHaveBeenCalled();
   });
 
   it("clears favorites and invalidates outstanding loads", async () => {
