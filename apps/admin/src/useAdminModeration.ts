@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, runAction } from "@amal/ui";
 import type { Case } from "./types";
 
 type AdminModerationOptions = {
@@ -22,21 +22,21 @@ export function useAdminModeration({ setBusy, setError, setNotice, reload }: Adm
   }
 
   async function decide(id: string, status: "reviewing" | "resolved" | "dismissed") {
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/admin/moderation/${id}`, {
+    await runAction(
+      () => api(`/api/v1/admin/moderation/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
-      });
-      setNotice("تم تحديث حالة البلاغ وتسجيل الإجراء.");
-      await reload();
-    } catch (error) {
-      if (isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث البلاغ");
-    } finally {
-      setBusy(false);
-    }
+      }),
+      {
+        fallbackError: "تعذر تحديث البلاغ",
+        setBusy,
+        setError,
+        onSuccess: async () => {
+          setNotice("تم تحديث حالة البلاغ وتسجيل الإجراء.");
+          await reload();
+        },
+      },
+    );
   }
 
   const visible = cases.filter(item => {
