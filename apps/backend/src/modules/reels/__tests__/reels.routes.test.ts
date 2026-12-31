@@ -101,6 +101,8 @@ describe("Reels HTTP routes", () => {
     expect((await get("/api/v1/reels/" + publishedReelId)).status).toBe(200);
     expect((await get("/api/v1/reels/" + publishedReelId + "/comments")).status).toBe(200);
     expect((await get("/api/v1/reels/not-a-ulid")).status).toBe(422);
+    expect((await get("/api/v1/reels/feed?cursor=9999999999999999:" + publishedReelId)).status).toBe(422);
+    expect((await get("/api/v1/reels/feed?cursor=1:not-a-ulid")).status).toBe(422);
 
     const liked = await send("/api/v1/reels/" + publishedReelId + "/like", "POST", customerToken, {});
     expect((await liked.json() as { liked: boolean; changed: boolean })).toEqual({ liked: true, changed: true });
