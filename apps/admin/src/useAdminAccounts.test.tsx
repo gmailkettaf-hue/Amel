@@ -1,13 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, StaleSessionRequestError } from "@amal/ui";
 import { useAdminAccounts } from "./useAdminAccounts";
 
-vi.mock("@amal/ui", () => ({ api: vi.fn(), isStaleSessionRequest: vi.fn(() => false) }));
+vi.mock("@amal/ui", async importOriginal => {
+  const actual = await importOriginal<typeof import("@amal/ui")>();
+  return { ...actual, api: vi.fn() };
+});
 
 beforeEach(() => {
   vi.mocked(api).mockReset();
-  vi.mocked(isStaleSessionRequest).mockReturnValue(false);
 });
 
 describe("useAdminAccounts", () => {
@@ -70,7 +72,7 @@ describe("useAdminAccounts", () => {
     vi.mocked(api).mockRejectedValue(new Error("offline"));
     await act(async () => result.current.setUserStatus("u1", "active"));
     expect(setError).toHaveBeenCalledWith("offline");
-    vi.mocked(isStaleSessionRequest).mockReturnValue(true);
+    vi.mocked(api).mockRejectedValue(new StaleSessionRequestError());
     setError.mockClear();
     await act(async () => result.current.setUserRoles("u1", ["customer"]));
     expect(setError).not.toHaveBeenCalled();
