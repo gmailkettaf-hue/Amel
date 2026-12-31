@@ -123,8 +123,8 @@ jobs:
           for app in customer artisan reels advertising admin community; do
             redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$app"
             mkdir -p "$redirect_dir"
-            printf '/* https://staging.amal-core.pages.dev/%s/:splat 302\\n' "$app" > "$redirect_dir/_redirects"
-            printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://staging.amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\\n' "$app" > "$redirect_dir/index.html"
+            printf '/* https://staging.amal-core.pages.dev/%s/:splat 302\n' "$app" > "$redirect_dir/_redirects"
+            printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://staging.amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$app" > "$redirect_dir/index.html"
             pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch staging
           done
 
