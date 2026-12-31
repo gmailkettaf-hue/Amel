@@ -153,14 +153,16 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
   app.delete("/api/v1/reels/uploads/:id", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activePublisher(c), id = requireUlidParam(c, "id");
     const row = await c.env.DB.prepare(
-      "SELECT object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status IN ('ready','errored')",
-    ).bind(id, account.user.id).first<{object_key:string}>();
+      "SELECT object_key,poster_object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status IN ('ready','errored')",
+    ).bind(id, account.user.id).first<{object_key:string;poster_object_key:string|null}>();
     if (!row) throw new NotFoundError("Media upload not found");
     const linked = await c.env.DB.prepare(
       "SELECT 1 AS found FROM reels WHERE media_asset_id=? AND publication_state!='deleted' LIMIT 1",
     ).bind(id).first<{found:number}>();
     if (linked) throw new ConflictError("Media is still attached to a Reel");
-    await requireBucket(c).delete(row.object_key);
+    const bucket = requireBucket(c);
+    await bucket.delete(row.object_key);
+    if (row.poster_object_key) await bucket.delete(row.poster_object_key);
     await c.env.DB.prepare("UPDATE r2_media_assets SET status='deleted',updated_at=? WHERE id=? AND owner_id=?")
       .bind(Date.now(), id, account.user.id).run();
     return c.body(null, 204);
