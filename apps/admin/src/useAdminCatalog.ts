@@ -12,6 +12,7 @@ type AdminCatalogOptions = {
 /** Owns catalog state, loading, and catalog administration mutations. */
 export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminCatalogOptions) {
   const mountedRef = useRef(false);
+  const generationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -50,6 +51,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   }
 
   function clearCatalogState() {
+    generationRef.current += 1;
     setCatalogCategories([]);
     setCatalogItems([]);
     setCategoryNameAr("");
@@ -63,7 +65,8 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
 
   async function createCategory(event: React.FormEvent) {
     event.preventDefault();
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -78,15 +81,16 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice("تمت إضافة التصنيف.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة التصنيف");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function toggleCatalogCategory(item: CatalogCategory) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -98,15 +102,16 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث التصنيف");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function toggleCatalogItem(item: CatalogItem) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -118,16 +123,17 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث الخدمة");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function createCatalogItem(event: React.FormEvent) {
     event.preventDefault();
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -142,10 +148,10 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
       setNotice("تمت إضافة عنصر الكتالوج.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة العنصر");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
