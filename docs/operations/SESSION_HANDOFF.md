@@ -34,17 +34,19 @@
 
 ## Current handoff
 
-- **Updated:** 2026-12-24 19:27 UTC.
-- **Goal:** continue Amel implementation from the canonical roadmap while maintaining evidence-backed validation and release safety.
-- **Repository / branch:** `gmailkettaf-hue/Amel` / `main` only.
-- **Verified source baseline:** `41e81fe16ad2a8264131270b6322064b84c87500`.
-- **CI:** run `51652387905` completed successfully at 2026-12-24 19:26:25 UTC.
-- **Passed:** typecheck, lint, shell/backup self-test, durable-context validation, commercial release-gate validation, architecture validation, unit/integration coverage, Playwright E2E, all-workspace builds and six-app PWA verification.
-- **Tests:** Admin 18/18, Artisan 15/15, Customer 23/23, Backend 90/90; Playwright E2E 14/14. Total: 146 unit/integration plus 14 E2E.
-- **Notable verified fixes:** dashboard handling of partial API payloads; DB-backed role test fixtures and owner-login regression; quote decision idempotency replay under concurrency; atomic blocked-message regression; Reels feed/engagement/moderation/Mux route coverage; browser-generated ULID idempotency headers; customer/artisan E2E mocks and form targeting; frontend coverage gates aligned to measured baselines; PWA verifier now checks the generated registration loader.
-- **Safety:** no remote D1 migration/write, Worker/Pages deployment, paid-resource activation or secret change. Wrangler execution in CI was dry-run build only.
-- **Still open:** branch protection/required checks on `main`; production/staging schema and runtime parity; real-device PWA update/rollback acceptance; provider-dependent SMS/email/media/payment and unresolved product policies.
-- **Next single action:** continue non-provider-dependent roadmap work from `docs/amal-implementation-roadmap.md`, preserving the production/paid/irreversible release gates.
+- **Updated:** 2026-12-31.
+- **Repository / branch:** gmailkettaf-hue/Amel / main only.
+- **Current verified HEAD:** dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d.
+- **Completed source work in this continuation:**
+  - Extracted Accounts refresh-cookie parsing, setting, clearing, Origin validation and session payload construction into apps/backend/src/modules/accounts/refresh-cookie.ts; accounts.routes.ts is now 215 lines.
+  - Split SupportCenter state/actions into shared/ui/src/useSupportCenter.ts (199 lines), leaving SupportCenter.tsx at 66 lines; added focused request-race and loading-error tests.
+  - Split Core sponsored display into apps/core/src/SponsoredDisplay.tsx (55 lines), leaving apps/core/src/App.tsx at 159 lines.
+  - Added a direct lifecycle test for useCustomerDashboardLifecycle.
+- **Static inventory:** 38/38 Hook files have direct test files. Reviewed 52 source/script candidates of at least 6,500 bytes; none exceeded 300 lines. The customer dashboard Hook is 249 lines.
+- **Tests and checks:** no Vitest, TypeScript, ESLint, architecture validation, Build, E2E or CI was run, as explicitly instructed. Added tests are NOT VERIFIED.
+- **Status:** source implementation IMPLEMENTED — NOT VERIFIED. Do not claim test/build success.
+- **Safety:** no deployment, D1 change, Cloudflare configuration change, secret rotation, provider activation or paid resource change.
+- **Next single action:** after the owner authorizes the final validation pass, run the complete agreed validation sequence once against this exact main HEAD and record its results.
 
 ## Continuation checkpoint — 2026-12-24
 
