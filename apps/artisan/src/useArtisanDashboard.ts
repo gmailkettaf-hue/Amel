@@ -32,6 +32,7 @@ export function useArtisanDashboard() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const loadRequestRef = useRef(0);
+  const mountedRef = useRef(false);
   const messaging = useArtisanMessaging({ load, setBusy, setError });
   const notifications = useArtisanNotifications({ setError });
 
@@ -42,6 +43,7 @@ export function useArtisanDashboard() {
   const vc = (target: typeof view) => view === target ? "" : " app-view-hidden";
 
   async function load() {
+    if (!mountedRef.current) return;
     const requestId = ++loadRequestRef.current;
     setBusy(true);
     setError("");
@@ -68,7 +70,7 @@ export function useArtisanDashboard() {
         api<{ items: PortfolioItem[] }>("/api/v1/artisans/me/portfolio"),
       ]);
 
-      if (requestId !== loadRequestRef.current) return;
+      if (!mountedRef.current || requestId !== loadRequestRef.current) return;
       setProfile(nextProfile);
       setOfferings(offeringsResult.offerings);
       setPortfolio(portfolioResult.items ?? []);
@@ -84,17 +86,18 @@ export function useArtisanDashboard() {
       setCommune(nextProfile.commune);
       setYears(String(nextProfile.yearsExperience ?? 0));
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
       if (requestId === loadRequestRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل البيانات");
       }
     } finally {
-      if (requestId === loadRequestRef.current) setBusy(false);
+      if (mountedRef.current && requestId === loadRequestRef.current) setBusy(false);
     }
   }
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
     void restoreSession()
       .then(async (restoredSession) => {
         if (!active || !restoredSession) return;
@@ -112,6 +115,7 @@ export function useArtisanDashboard() {
       });
     return () => {
       active = false;
+      mountedRef.current = false;
       loadRequestRef.current += 1;
     };
   }, []);
@@ -124,10 +128,12 @@ export function useArtisanDashboard() {
   });
 
   async function signOut() {
+    if (!mountedRef.current) return;
     loadRequestRef.current += 1;
     messaging.reset();
     notifications.reset();
     await logout();
+    if (!mountedRef.current) return;
     setSession(null);
     setBusy(false);
     setError("");
