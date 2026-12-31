@@ -53,7 +53,9 @@ self.addEventListener("fetch", event => {
       throw error;
     });
     // Keep the refresh alive after returning the cached shell to the page.
-    event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
+    event.waitUntil(refresh.then(() => undefined).catch(error => {
+      reportBackgroundFailure("navigation-refresh-lifecycle", error);
+    }));
     event.respondWith(caches.open(CACHE_NAME)
       .then(cache => cache.match("/index.html"))
       .then(cached => cached || refresh)
