@@ -85,8 +85,9 @@ export function useCoreApp() {
   useEffect(() => {
     let active = true;
     const restoreGeneration = authGenerationRef.current;
+    let restoreTimeoutId = 0;
     const restoreTimeout = new Promise<null>(resolve => {
-      window.setTimeout(() => resolve(null), 8000);
+      restoreTimeoutId = window.setTimeout(() => resolve(null), 8000);
     });
     const restoreRequest = Promise.resolve().then(() => restoreSession());
     void Promise.race([restoreRequest, restoreTimeout]).then(current => {
@@ -99,7 +100,10 @@ export function useCoreApp() {
         setAuthError(error instanceof Error ? error.message : "تعذر استعادة الجلسة.");
       }
     }).finally(() => { if (active) setAuthLoading(false); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(restoreTimeoutId);
+    };
   }, []);
   useEffect(() => {
     const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
