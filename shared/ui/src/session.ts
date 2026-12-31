@@ -1,4 +1,4 @@
-import { isCoreAuthHost, redirectToCoreAuth } from "./config";
+import { isCoreAuthHost } from "./config";
 
 export type AmalSession = {
   accessToken: string;
@@ -155,7 +155,6 @@ export async function restoreSession(): Promise<AmalSession | null> {
   })();
   if (!gatewaySession) {
     clearSession();
-    redirectToCoreAuth();
     return null;
   }
   if (!refreshInFlight) {
