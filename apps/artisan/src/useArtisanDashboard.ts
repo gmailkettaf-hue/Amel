@@ -129,6 +129,9 @@ export function useArtisanDashboard() {
     notifications.reset();
     await logout();
     setSession(null);
+    setBusy(false);
+    setError("");
+    setNotice("");
     setProfile(null);
     setOfferings([]);
     setPortfolio([]);
