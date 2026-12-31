@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-dev --local && pnpm --filter @amal/backend dev --port 8787",
+      command: "pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-dev --local && pnpm --filter @amal/backend exec wrangler dev --port 8787 --var JWT_SECRET:amal-e2e-jwt-secret-0123456789abcdef --var AUTH_PEPPER:amal-e2e-auth-pepper-0123456789abcdef",
       url: "http://127.0.0.1:8787/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
