@@ -1956,3 +1956,24 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Customer's Vite build now overlays its app-owned public assets into the generated output after the shared root assets are copied. This preserves shared demo media while ensuring the Customer-specific Pages redirect, headers, manifest and icons are present.
 - The unified production workflow now checks each non-Core app's generated `dist/_redirects` file and exact redirect target before uploading, preventing another deploy with a missing redirect configuration.
 - CI caught an implicit-any type error in the new Vite `configResolved` hook; the hook is now explicitly typed as Vite's `ResolvedConfig`. The latest CI run must pass before another production dispatch. No new production deployment was started by this correction.
+
+
+### خطة إغلاق تدقيق الجودة 10/10 — 2026-12-31
+
+**الهدف:** إغلاق الملاحظات المتبقية في تقرير Cloudflare دون إعادة تنفيذ ما ثبت نجاحه، وبأقل تغيير ممكن.
+
+**قواعد التنفيذ:** العمل على `main` فقط؛ لا فروع ولا PRs؛ لا نشر Production؛ لا تشغيل CI يدويًا أو إنشاء commits وهمية. كل دفعة متماسكة تُسجل هنا، وPush إلى `main` هو الذي يشغّل CI تلقائيًا. لا يُعلن الاكتمال قبل نجاح CI على SHA النهائي.
+
+**خط الأساس الذي تم التحقق منه:** CI على HEAD الحالي اجتاز TypeScript وESLint والاختبارات وPlaywright E2E. مسارات refresh/logout تستخدم `HttpOnly` cookie وتتحقق من Origin؛ اختبار الإنتاج يثبت `Secure; SameSite=Lax`. هذا الاختيار مقصود لأن التطبيقات تتصل عبر نفس-origin Pages/API proxy، فلا يُستبدل بـ `SameSite=None` دون حاجة cross-site مثبتة. اختبارات hooks المباشرة موجودة في Customer/Admin/Core، لكن تغطية Core ليست مفروضة بحدود مستقلة بعد.
+
+**خطة التنفيذ المرتبة:**
+1. **تثبيت خط الأساس:** مراجعة HEAD وملفات CSS المستوردة وترتيبها، والتحقق من وجود الاختبارات المباشرة لكل hook؛ عدم لمس auth ما دامت أدلته الحالية مكتملة.
+2. **CSS tokens:** استخراج مجموعة ألوان AMAL المشتركة إلى ملف tokens واحد في `shared/ui`، وربطه بالتطبيقات التي تستخدمها، مع إبقاء ألوان كل هوية تطبيقية كمتغيرات محلية عند الحاجة. إزالة تعريفات `:root` المتكررة والمتعارضة فقط، وعدم تغيير layout أو typography أو المكونات.
+3. **تقليل CSS Customer:** حذف التكرار المؤكد بين طبقات Customer/Admin/Core أو نقل القواعد المشتركة المتطابقة إلى ملف مشترك صغير؛ الحفاظ على ترتيب cascade، وتجنب إعادة كتابة الملفات أو دمجها عشوائيًا. قياس الحجم قبل/بعد وتوثيق صافي الخفض.
+4. **تغطية hooks:** إضافة حدود تغطية Core المناسبة بعد قياس التغطية الفعلية، وعدم خفض الحدود الحالية. سد الفجوات ذات القيمة السلوكية فقط؛ لا اختبارات شكلية لمجرد رفع النسبة.
+5. **التحقق:** Typecheck، lint، جميع unit/integration tests، E2E، build، architecture وbundle/PWA checks عبر CI التلقائي على SHA النهائي. إصلاح أي إخفاق قبل إعلان الإنجاز.
+6. **الإغلاق:** إعادة قراءة diff وroadmap، والتأكد أن التغيير على main فقط، وعدم نشر Production ضمن هذه المهمة.
+
+**معايير القبول:** لا تراجع بصري/وظيفي؛ لا CSS selectors عامة إضافية بلا داعٍ؛ tokens مشتركة فعلية بلا نسخ مكررة؛ Customer CSS أقل حجمًا أو موثقًا لماذا لا يمكن خفضه بأمان؛ تغطية Core مقاسة ومحددة؛ CI أخضر بالكامل على آخر SHA.
+
+**الحالة عند إنشاء الخطة:** PLANNED — لم تُنفذ تغييرات CSS أو تغطية Core في هذه الدفعة بعد.
