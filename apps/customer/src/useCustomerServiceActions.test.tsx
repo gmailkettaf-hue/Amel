@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.mocked(runAction).mockReset();
   vi.mocked(runAction).mockImplementation(async (action, options) => {
     const value = await action();
-    await options.onSuccess?.(value);
+    if (options.shouldUpdate?.() ?? true) await options.onSuccess?.(value);
     return value;
   });
 });
@@ -93,4 +93,20 @@ describe("useCustomerServiceActions", () => {
     await act(async () => result.current.resetQuotes());
     expect(result.current.quotes).toEqual({});
   });
+  it("does not complete a service mutation after customer state is reset", async () => {
+    let resolveRequest!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveRequest = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    act(() => {
+      pending = state.result.current.createRequest({ preventDefault: vi.fn() } as never);
+    });
+    act(() => { state.result.current.resetQuotes(); });
+    await act(async () => { resolveRequest({ id: "late-request" }); await pending; });
+    expect(state.setNotice).not.toHaveBeenCalled();
+    expect(state.setCategoryId).not.toHaveBeenCalled();
+    expect(state.loadRequests).not.toHaveBeenCalled();
+    expect(state.setView).not.toHaveBeenCalled();
+  });
+
 });
