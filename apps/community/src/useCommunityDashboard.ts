@@ -72,8 +72,14 @@ export function useCommunityDashboard() {
         return;
       }
       setSession(current);
-    }).catch(() => {
-      if (live) setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");
+    }).catch(cause => {
+      if (live) {
+        console.warn(
+          "AMAL Community session restoration failed:",
+          cause instanceof Error ? cause.name : "UnknownError",
+        );
+        setError("انتهت الجلسة. أعد تسجيل الدخول من بوابة أمال.");
+      }
     }).finally(() => {
       if (live) setLoading(false);
     });
