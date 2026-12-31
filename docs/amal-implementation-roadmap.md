@@ -1791,3 +1791,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - عُدلت اختبارات Reels لتستخدم حقول `ReelFeedRow` الصحيحة، وأُصلحت أنواع callbacks العامة في اختبارات Artisan وReels.
 - أضيفت ملفات Customer المساعدة المفقودة إلى قائمة ملفات مشروع TypeScript في CORE.
 - لم تُشغّل الاختبارات بعد هذا التعديل؛ الحالة **IMPLEMENTED-NOT-VERIFIED**. تشغيل `workflow_dispatch` غير متاح عبر أدوات GitHub المتصلة في هذه الجلسة.
+
+
+### تشغيل CI والتحقق من قيد أدوات GitHub — 2026-12-31
+
+- كشف البحث في سجل المحادثات أن تشغيل `workflow_dispatch` كان يتم سابقًا من واجهة GitHub، بينما أدوات الربط المتاحة لنا توفر قراءة التشغيل والسجلات وإعادة تشغيل jobs فقط، ولا توفر إجراء dispatch جديدًا. أداة `fetch` المتاحة تقرأ موارد GitHub عبر GET فقط.
+- عُثر على تشغيل فعلي رقم **2685** على `main` وcommit `3c79591` (حدث `workflow_dispatch`). فشل قبل الاختبارات في `pnpm install --frozen-lockfile` بسبب إدخال peer-resolution غير صحيح لتبعية `@testing-library/react` في importer الخاص بـ`shared/ui`.
+- صُحح مرجع lockfile ليطابق peer dependencies الموجودة في importer حزمة Admin، بما فيها `@testing-library/dom@10.4.2`. الإصلاح الجديد على commit **0328ba1**.
+- لم يُعد تشغيل CI على commit الجديد بعد؛ إعادة تشغيل run 2685 ستستخدم SHA القديم، ولذلك لا تعتبر تحققًا من الإصلاح الجديد. الحالة الحالية **IMPLEMENTED-NOT-VERIFIED**.
