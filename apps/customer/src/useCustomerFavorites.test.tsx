@@ -49,7 +49,7 @@ describe("useCustomerFavorites", () => {
     expect(setError).not.toHaveBeenCalled();
   });
 
-  it("disables mutation UI updates after unmount", async () => {
+  it("does not start favorite mutations after unmount", async () => {
     const { result, unmount } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError: vi.fn() }));
     let pending!: Promise<void>;
     act(() => { pending = result.current.toggleFavorite("artisan-1"); });
