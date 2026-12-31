@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { PendingArtisan } from "./types";
 
 type AdminArtisanManagementOptions = {
@@ -55,27 +55,42 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
     setNewArtisanDescription("");
   }
 
+  async function performMutation(
+    action: () => Promise<unknown>,
+    successMessage: string,
+    fallbackError: string,
+    afterSuccess?: () => void,
+  ) {
+    const generation = generationRef.current;
+    await runAction(action, {
+      fallbackError,
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        afterSuccess?.();
+        setNotice(successMessage);
+        await reload();
+      },
+    });
+  }
+
   async function createAdminArtisan(event: Pick<FormEvent, "preventDefault">) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
     event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/admin/artisans", {
-        method: "POST",
-        body: JSON.stringify({
-          displayName: newArtisanName,
-          bio: newArtisanBio || null,
-          commune: newArtisanCommune,
-          addressText: newArtisanAddress.trim() || null,
-          yearsExperience: Number(newArtisanYears),
-          ...(newArtisanCategory && newArtisanService.trim()
-            ? { initialOffering: { categoryId: newArtisanCategory, title: newArtisanService, description: newArtisanDescription || null, priceType: "quote" } }
-            : {}),
-        }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
+    await performMutation(() => api("/api/v1/admin/artisans", {
+      method: "POST",
+      body: JSON.stringify({
+        displayName: newArtisanName,
+        bio: newArtisanBio || null,
+        commune: newArtisanCommune,
+        addressText: newArtisanAddress.trim() || null,
+        yearsExperience: Number(newArtisanYears),
+        ...(newArtisanCategory && newArtisanService.trim()
+          ? { initialOffering: { categoryId: newArtisanCategory, title: newArtisanService, description: newArtisanDescription || null, priceType: "quote" } }
+          : {}),
+      }),
+    }), "تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.", "تعذرت إضافة الحرفي", () => {
       setNewArtisanName("");
       setNewArtisanBio("");
       setNewArtisanCommune("");
@@ -83,56 +98,29 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNewArtisanYears("0");
       setNewArtisanService("");
       setNewArtisanDescription("");
-      setNotice("تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت إضافة الحرفي");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    });
   }
 
   async function deleteAdminArtisan(id: string) {
-    if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    if (!window.confirm("سيُخفى هذا الحرفي من الدليل مع الاحتفاظ بسجلات الطلبات والتقييمات. هل تريد المتابعة؟")) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/admin/artisans/" + id, { method: "DELETE" });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("تمت إزالة الحرفي من الدليل.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت إزالة الحرفي");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    if (!mountedRef.current || !window.confirm("سيُخفى هذا الحرفي من الدليل مع الاحتفاظ بسجلات الطلبات والتقييمات. هل تريد المتابعة؟")) return;
+    await performMutation(
+      () => api(`/api/v1/admin/artisans/${id}`, { method: "DELETE" }),
+      "تمت إزالة الحرفي من الدليل.",
+      "تعذرت إزالة الحرفي",
+    );
   }
 
   async function reviewArtisan(id: string, decision: "approve" | "reject") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/admin/artisans/" + id + "/review", {
-        method: "PATCH",
-        body: JSON.stringify({ decision, reason: decision === "reject" ? artisanReviewReason.trim() : undefined }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
+    const reason = artisanReviewReason.trim();
+    await performMutation(() => api(`/api/v1/admin/artisans/${id}/review`, {
+      method: "PATCH",
+      body: JSON.stringify({ decision, reason: decision === "reject" ? reason : undefined }),
+    }), decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.", "تعذرت مراجعة ملف الحرفي", () => {
       setArtisanReviewReason("");
-      setNotice(decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت مراجعة ملف الحرفي");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    });
   }
+
 
   return {
     artisanReviewQueue, artisanReviewReason,
