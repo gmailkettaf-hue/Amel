@@ -1,6 +1,32 @@
 import { isCoreAuthHost, redirectToCoreAuth } from "./config";
 
-export type AmalSession = { accessToken: string; refreshToken: string; tokenType: "Bearer"; expiresIn: number; user: { id: string; phone: string | null; displayName: string; roles: string[] } };
+export type AmalSession = {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+  user: { id: string; phone: string | null; displayName: string; roles: string[] };
+};
+
+export function isAmalSession(value: unknown): value is AmalSession {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const session = value as Record<string, unknown>;
+  if (typeof session.accessToken !== "string" || !session.accessToken.trim()) return false;
+  if (typeof session.refreshToken !== "string" || !session.refreshToken.trim()) return false;
+  if (session.tokenType !== "Bearer") return false;
+  if (typeof session.expiresIn !== "number" || !Number.isFinite(session.expiresIn) || session.expiresIn <= 0) return false;
+  if (typeof session.user !== "object" || session.user === null || Array.isArray(session.user)) return false;
+  const user = session.user as Record<string, unknown>;
+  return typeof user.id === "string" && user.id.length > 0 &&
+    (typeof user.phone === "string" || user.phone === null) &&
+    typeof user.displayName === "string" &&
+    Array.isArray(user.roles) && user.roles.every(role => typeof role === "string" && role.length > 0);
+}
+
+export function parseAmalSession(value: unknown): AmalSession {
+  if (!isAmalSession(value)) throw new Error("استجابة جلسة الدخول غير صالحة. أعد تسجيل الدخول.");
+  return value;
+}
 export class StaleSessionRequestError extends Error {
   constructor() {
     super("تغيرت الجلسة أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.");
@@ -88,7 +114,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
         body: JSON.stringify({ code: handoffCode }),
       });
       if (!response.ok) throw new Error("انتهت صلاحية رابط الدخول. أعد تسجيل الدخول من بوابة أمال.");
-      const session = await response.json() as AmalSession;
+      const session = parseAmalSession(await response.json());
       setSession(session);
       try { localStorage.setItem(CORE_GATEWAY_KEY, "1"); } catch { /* storage may be unavailable */ }
       return session;
@@ -124,7 +150,7 @@ export async function restoreSession(): Promise<AmalSession | null> {
               ? "خدمة تسجيل الدخول غير متاحة مؤقتاً. ستبقى جلستك محفوظة؛ أعد المحاولة."
               : "تعذر تجديد الجلسة. أعد المحاولة.");
         }
-        const session = await response.json() as AmalSession;
+        const session = parseAmalSession(await response.json());
         if (sessionVersion !== requestVersion || getRefreshToken() !== token) return null;
         setSession(session);
         return session;
@@ -207,7 +233,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return result;
 }
 export async function authenticate(path: "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
-  const session = await api<AmalSession>(path, { method: "POST", body: JSON.stringify(body) });
+  const payload = await api<unknown>(path, { method: "POST", body: JSON.stringify(body) });
+  const session = parseAmalSession(payload);
   setSession(session);
   return session;
 }
