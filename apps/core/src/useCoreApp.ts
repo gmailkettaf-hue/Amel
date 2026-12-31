@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isAdminRole, restoreSession, type AmalSession } from "@amal/ui";
+import { getAmalAppUrl, isAdminRole, navigateToAmalApp, restoreSession, type AmalSession } from "@amal/ui";
 import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
 import { useCoreSponsoredInventory } from "./useCoreSponsoredInventory";
@@ -53,10 +53,14 @@ export function useCoreApp() {
         throw new Error("حسابك لا يملك صلاحية فتح هذه المساحة في أمال.");
       }
 
-      const isCanonicalAppHost = Boolean(hostMatch);
-      const suffix = isCanonicalAppHost
-        ? (destination.pathname === "/" ? "" : destination.pathname)
-        : (pathApp ? destination.pathname.slice(`/${pathApp}`.length) : "");
+      if (targetApp !== "organization") {
+        const appDestination = hostMatch
+          ? destination
+          : new URL(destination.pathname.slice(`/${targetApp}`.length).replace(/^\//, "") + destination.search + destination.hash, getAmalAppUrl(targetApp));
+        await navigateToAmalApp(appDestination.toString());
+        return;
+      }
+      const suffix = pathApp ? destination.pathname.slice(`/${pathApp}`.length) : "";
       navigateToWorkspace(targetApp, suffix, destination.search, destination.hash);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "تعذر فتح المساحة المطلوبة.");
