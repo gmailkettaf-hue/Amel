@@ -26,7 +26,7 @@ describe("advertising campaign action lifecycle", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
-  it("invalidates UI updates for an in-flight campaign mutation after unmount", async () => {
+  it("disables campaign mutation UI updates after unmount", async () => {
     const { result, unmount } = renderHook(() => useAdvertisingCampaignActions({
       selectedCampaign: null,
       selectedIdRef: { current: "" },
