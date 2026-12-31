@@ -136,7 +136,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
       return c.json({ mediaAssetId: id, status: "ready", sizeBytes: size }, 201);
     } catch (error) {
       const errorName = error instanceof Error ? error.name : "UnknownError";
-      const errorMessage = error instanceof Error ? error.message.replace(/[\\r\\n]+/g, " ").slice(0, 200) : "Non-Error rejection";
+      const errorMessage = error instanceof Error ? error.message.replace(/[\r\n]+/g, " ").slice(0, 200) : "Non-Error rejection";
       console.error("AMAL R2 Reel upload failed", { mediaAssetId: id, errorName, errorMessage });
       await bucket.delete(key).catch(cleanupError => {
         console.error("AMAL failed to remove an incomplete Reel object:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
