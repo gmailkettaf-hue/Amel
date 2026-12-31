@@ -53,8 +53,8 @@ function isGoogleClaims(value: Record<string, unknown>): value is GoogleClaims {
     (value.email === undefined || typeof value.email === "string") &&
     (value.email_verified === undefined || typeof value.email_verified === "boolean") &&
     (value.name === undefined || typeof value.name === "string") &&
-    (value.exp === undefined || typeof value.exp === "number") &&
-    (value.iat === undefined || typeof value.iat === "number") &&
+    (value.exp === undefined || (typeof value.exp === "number" && Number.isSafeInteger(value.exp))) &&
+    (value.iat === undefined || (typeof value.iat === "number" && Number.isSafeInteger(value.iat))) &&
     (value.nonce === undefined || typeof value.nonce === "string");
 }
 
@@ -63,14 +63,14 @@ function isFacebookDebugData(value: unknown): value is FacebookDebugData {
     (value.app_id === undefined || typeof value.app_id === "string") &&
     (value.user_id === undefined || typeof value.user_id === "string") &&
     (value.is_valid === undefined || typeof value.is_valid === "boolean") &&
-    (value.expires_at === undefined || typeof value.expires_at === "number");
+    (value.expires_at === undefined || (typeof value.expires_at === "number" && Number.isSafeInteger(value.expires_at)));
 }
 
 function isFacebookProfile(value: unknown): value is FacebookProfile {
   return isRecord(value) &&
-    (value.id === undefined || typeof value.id === "string") &&
-    (value.name === undefined || typeof value.name === "string") &&
-    (value.email === undefined || typeof value.email === "string");
+    (value.id === undefined || (typeof value.id === "string" && value.id.length > 0 && value.id.length <= 128)) &&
+    (value.name === undefined || (typeof value.name === "string" && value.name.length <= 160)) &&
+    (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254));
 }
 let googleJwksCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
 
@@ -143,7 +143,7 @@ export async function verifyGoogleCredential(token: string, expectedNonce: strin
       (audiences.length > 1 && claims.azp !== env.GOOGLE_CLIENT_ID) ||
       (claims.azp !== undefined && claims.azp !== env.GOOGLE_CLIENT_ID) ||
       !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss ?? "") ||
-      !claims.sub || !claims.email || claims.email_verified !== true ||
+      !claims.sub || claims.sub.length > 255 || !claims.email || claims.email.length > 254 || claims.email_verified !== true ||
       !Number.isFinite(claims.exp) || claims.exp! <= now ||
       !Number.isFinite(claims.iat) || claims.iat! > now + 60 ||
       claims.iat! < now - 3600 ||
