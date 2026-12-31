@@ -77,6 +77,7 @@ test("email/password sign-in verifies Firebase and creates an Amal session", asy
 
   await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
   await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("amal.refresh.v1"))).toBeNull();
 });
 
 

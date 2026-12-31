@@ -58,7 +58,7 @@ jobs:
       - name: Deploy the single Core interface
         run: |
           set -Eeuo pipefail
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --cwd ../../apps/core --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
           DEPLOY_URL="$(grep -Eo 'https://[[:alnum:]-]+\.amal-core\.pages\.dev' "$RUNNER_TEMP/pages-deploy.log" | tail -n1)"
           test -n "$DEPLOY_URL" || { echo "::error::Could not identify the immutable Pages deployment URL."; exit 1; }
           echo "PAGES_DEPLOY_URL=$DEPLOY_URL" >> "$GITHUB_ENV"

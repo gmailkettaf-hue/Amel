@@ -147,13 +147,13 @@ jobs:
       - name: Deploy all seven Pages preview environments
         run: |
           set -Eeuo pipefail
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --project-name amal-core --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/customer/dist --project-name amal-customer --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/artisan/dist --project-name amal-artisan --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/reels/dist --project-name amal-reels --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/advertising/dist --project-name amal-advertising --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/admin/dist --project-name amal-admin --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/community/dist --project-name amal-community --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/core/dist --cwd ../../apps/core --project-name amal-core --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/customer/dist --cwd ../../apps/customer --project-name amal-customer --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/artisan/dist --cwd ../../apps/artisan --project-name amal-artisan --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/reels/dist --cwd ../../apps/reels --project-name amal-reels --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/advertising/dist --cwd ../../apps/advertising --project-name amal-advertising --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/admin/dist --cwd ../../apps/admin --project-name amal-admin --branch staging
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/community/dist --cwd ../../apps/community --project-name amal-community --branch staging
 
       - name: Verify all seven staging preview URLs
         run: |
