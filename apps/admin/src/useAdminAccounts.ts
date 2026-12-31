@@ -33,7 +33,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
   }
 
   async function setUserStatus(id: string, status: "active" | "suspended") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -51,7 +51,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
   }
 
   async function setUserRoles(id: string, roles: string[]) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -69,7 +69,7 @@ export function useAdminAccounts({ setBusy, setError, setNotice, reload }: Admin
   }
 
   async function replayDeadLetter(id: string) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
