@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
+import { api, logout, restoreSession, runAction, type AmalSession } from "@amal/ui";
 import { useAdminDashboard } from "./useAdminDashboard";
 
 vi.mock("@amal/ui", () => ({
@@ -86,15 +86,17 @@ describe("useAdminDashboard", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
-  it("clears admin domain state before awaiting logout", async () => {
+  it("invalidates a pending admin mutation before awaiting logout", async () => {
     const { result } = renderHook(() => useAdminDashboard());
-    await act(async () => {
-      result.current.setCases([{ id: "case-1" } as never]);
-      result.current.setUsers([{ id: "user-1" } as never]);
-    });
+    let shouldUpdate: (() => boolean) | undefined;
+    vi.mocked(runAction).mockImplementation((async (_action, options) => {
+      shouldUpdate = options.shouldUpdate;
+      await new Promise<void>(() => undefined);
+    }) as typeof runAction);
+    act(() => { void result.current.decide("case-1", "resolved"); });
+    expect(shouldUpdate?.()).toBe(true);
     vi.mocked(logout).mockImplementation(async () => {
-      expect(result.current.cases).toEqual([]);
-      expect(result.current.users).toEqual([]);
+      expect(shouldUpdate?.()).toBe(false);
     });
     await act(async () => { await result.current.signOut(); });
     expect(logout).toHaveBeenCalledOnce();
