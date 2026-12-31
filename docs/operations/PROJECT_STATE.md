@@ -739,7 +739,7 @@ Real-account sign-in and email verification/reset, human UAT on supported phones
 
 ## Source-quality continuation — 2026-12-31
 
-- Source implementation HEAD before documentation reconciliation: dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d. Current main HEAD after handoff updates: f22d2d6548c0d8fb6efe5ff09011022ce5b03858.
+- Source implementation baseline before documentation reconciliation: dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d. The latest handoff update commit is recorded in SESSION_HANDOFF.md.
 - Source-only refactors: Accounts refresh-cookie extraction; SupportCenter controller/presentation split; Core sponsored display extraction.
 - Added direct lifecycle tests for customer dashboard lifecycle and support center async/error handling.
 - Static inventory: 38/38 Hooks have corresponding direct test files. This is file-presence evidence only.
