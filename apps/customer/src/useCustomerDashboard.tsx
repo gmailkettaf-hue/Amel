@@ -245,5 +245,4 @@ export function useCustomerDashboard() {
     isCustomer,
   };
 }
-
 export type CustomerDashboardState = ReturnType<typeof useCustomerDashboard>;
