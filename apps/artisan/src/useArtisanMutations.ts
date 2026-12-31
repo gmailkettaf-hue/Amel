@@ -94,7 +94,7 @@ export function useArtisanMutations(state: MutationState) {
       onSuccess: async () => {
         setTitle(""); setDescription(""); setPriceMin(""); setPriceMax("");
         await load();
-        setNotice("تم نشر الخدمة.");
+        if (mountedRef.current) setNotice("تم نشر الخدمة.");
       },
     });
   }
