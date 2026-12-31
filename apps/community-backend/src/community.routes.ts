@@ -6,6 +6,17 @@ import { notify } from "./community.notifications";
 
 const postSchema = z.object({ body: z.string().trim().min(1).max(5000), kind: z.enum(["post","question","service","advice","showcase"]).default("post"), mediaUrls: z.array(z.string().url().max(2048).refine(value => value.startsWith("https://"))).max(4).default([]) }).strict();
 const reportSchema = z.object({ reason: z.string().trim().min(3).max(300) }).strict();
+function parseStringArray(value: string, schema: z.ZodType<string[]>): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    const result = schema.safeParse(parsed);
+    return result.success ? result.data : [];
+  } catch {
+    return [];
+  }
+}
+const rolesSchema = z.array(z.string().min(1).max(64)).max(16);
+const mediaUrlsSchema = z.array(z.string().url().max(2048)).max(4);
 export function registerCommunityRoutes(app: Hono<CommunityEnv>) {
 app.get("/api/v1/community/feed",async c=>{const requestedLimit=Number(c.req.query("limit")||15);
   const limit=Number.isFinite(requestedLimit)?Math.min(30,Math.max(1,requestedLimit)):15;
@@ -22,7 +33,7 @@ app.get("/api/v1/community/feed",async c=>{const requestedLimit=Number(c.req.que
   }else{rows=(await c.env.DB.prepare("SELECT p.*, (SELECT COUNT(*) FROM community_reactions r WHERE r.post_id=p.id) like_count,(SELECT COUNT(*) FROM community_comments cm WHERE cm.post_id=p.id AND cm.status='published') comment_count,EXISTS(SELECT 1 FROM community_reactions r WHERE r.post_id=p.id AND r.user_id=?) liked FROM community_posts p WHERE p.status='published' "+(kind?"AND p.kind=? ":"")+"ORDER BY p.created_at DESC,p.id DESC LIMIT ?").bind(c.get("user").id,...(kind?[kind]:[]),limit+1).all<CommunityPostRow>()).results;
   }const more=rows.length>limit;
   if(more)rows=rows.slice(0,limit);
-  const items=rows.map(p=>({...p,author_roles:JSON.parse(p.author_roles),media_urls:JSON.parse(p.media_urls),liked:Boolean(p.liked)}));
+  const items=rows.map(p=>({...p,author_roles:parseStringArray(p.author_roles,rolesSchema),media_urls:parseStringArray(p.media_urls,mediaUrlsSchema),liked:Boolean(p.liked)}));
   const last=rows.at(-1);
   return c.json({items,nextCursor:more&&last?btoa(last.created_at+"|"+last.id):null});
   });
