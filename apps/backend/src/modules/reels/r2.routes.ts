@@ -131,7 +131,9 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
         .bind(stored.size, Date.now(), id, account.user.id).run();
       return c.json({ mediaAssetId: id, status: "ready", sizeBytes: size }, 201);
     } catch (error) {
-      await bucket.delete(key).catch(() => undefined);
+      await bucket.delete(key).catch(cleanupError => {
+        console.error("AMAL failed to remove an incomplete Reel object:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
+      });
       await c.env.DB.prepare("DELETE FROM r2_media_assets WHERE id=? AND owner_id=? AND status='uploading'")
         .bind(id, account.user.id).run();
       if (error instanceof BadRequestError) throw error;
