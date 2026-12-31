@@ -60,14 +60,16 @@ export function useCustomerRequestDraft(userId: string | undefined) {
     }
   }, [userId, draftOwner, draft]);
 
+  const activeDraft = draftOwner === userId ? draft : emptyDraft;
+
   return {
-    categoryId: draft.categoryId,
+    categoryId: activeDraft.categoryId,
     setCategoryId: (categoryId: string) => setDraft(current => ({ ...current, categoryId })),
-    requestTitle: draft.title,
+    requestTitle: activeDraft.title,
     setRequestTitle: (title: string) => setDraft(current => ({ ...current, title })),
-    requestDescription: draft.description,
+    requestDescription: activeDraft.description,
     setRequestDescription: (description: string) => setDraft(current => ({ ...current, description })),
-    requestCommune: draft.commune,
+    requestCommune: activeDraft.commune,
     setRequestCommune: (commune: string) => setDraft(current => ({ ...current, commune })),
     requestDraftOwner: draftOwner,
     setRequestDraftOwner: setDraftOwner,
