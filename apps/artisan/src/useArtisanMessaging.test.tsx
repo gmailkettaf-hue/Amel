@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@amal/ui";
 import { useArtisanMessaging } from "./useArtisanMessaging";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
 }));
