@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { CatalogCategory, CatalogItem } from "./types";
 
@@ -11,6 +11,11 @@ type AdminCatalogOptions = {
 
 /** Owns catalog state, loading, and catalog administration mutations. */
 export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminCatalogOptions) {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [catalogCategories, setCatalogCategories] = useState<CatalogCategory[]>([]);
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
   const [categoryNameAr, setCategoryNameAr] = useState("");
@@ -22,12 +27,13 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   const [itemSlug, setItemSlug] = useState("");
 
   async function loadCatalog(isCurrent: () => boolean, onPartialError: (label: string) => void) {
+    if (!mountedRef.current || !isCurrent()) return;
     try {
       const [categories, items] = await Promise.all([
         api<{ categories: CatalogCategory[] }>("/api/v1/catalog/admin/categories"),
         api<{ items: CatalogItem[] }>("/api/v1/catalog/admin/items"),
       ]);
-      if (!isCurrent()) return;
+      if (!mountedRef.current || !isCurrent()) return;
       setCatalogCategories(categories.categories ?? []);
       setCatalogItems(items.items ?? []);
       setItemCategoryId(current =>
@@ -36,7 +42,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
           : categories.categories?.find(item => item.isActive)?.id || "",
       );
     } catch (error) {
-      if (isStaleSessionRequest(error) || !isCurrent()) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return;
       setCatalogCategories([]);
       setCatalogItems([]);
       onPartialError("الكتالوج");
@@ -57,6 +63,8 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
 
   async function createCategory(event: React.FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -64,20 +72,22 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "POST",
         body: JSON.stringify({ nameAr: categoryNameAr, nameFr: categoryNameFr, slug: categorySlug }),
       });
+      if (!mountedRef.current) return;
       setCategoryNameAr("");
       setCategoryNameFr("");
       setCategorySlug("");
       setNotice("تمت إضافة التصنيف.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إضافة التصنيف");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function toggleCatalogCategory(item: CatalogCategory) {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -85,6 +95,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "PATCH",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
+      if (!mountedRef.current) return;
       setNotice(item.isActive ? "تم إيقاف التصنيف." : "تم تفعيل التصنيف.");
       await reload();
     } catch (error) {
@@ -96,6 +107,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
   }
 
   async function toggleCatalogItem(item: CatalogItem) {
+    if (!mountedRef.current) return;
     setBusy(true);
     setError("");
     try {
@@ -103,6 +115,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "PATCH",
         body: JSON.stringify({ isActive: !item.isActive }),
       });
+      if (!mountedRef.current) return;
       setNotice(item.isActive ? "تم إيقاف الخدمة." : "تم تفعيل الخدمة.");
       await reload();
     } catch (error) {
@@ -122,6 +135,7 @@ export function useAdminCatalog({ setBusy, setError, setNotice, reload }: AdminC
         method: "POST",
         body: JSON.stringify({ categoryId: itemCategoryId, nameAr: itemNameAr, nameFr: itemNameFr, slug: itemSlug }),
       });
+      if (!mountedRef.current) return;
       setItemNameAr("");
       setItemNameFr("");
       setItemSlug("");
