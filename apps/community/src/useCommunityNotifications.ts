@@ -16,12 +16,14 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const sessionTokenRef = useRef(session?.accessToken ?? null);
   const mutationVersionRef = useRef(0);
   const readAllPendingRef = useRef(false);
+  const readAllRequestRef = useRef(0);
   useEffect(() => {
     if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
     sessionTokenRef.current = session?.accessToken ?? null;
     loadVersionRef.current += 1;
     mutationVersionRef.current += 1;
-    pendingReads.current.clear();
+    readAllRequestRef.current += 1;
+    readAllPendingRef.current = false;
     setNotifications([]);
     setUnread(0);
   }, [session?.accessToken]);
@@ -78,6 +80,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const readAll = useCallback(async () => {
     if (!mountedRef.current || !session || readAllPendingRef.current) return;
     readAllPendingRef.current = true;
+    const requestId = ++readAllRequestRef.current;
     const sessionToken = session.accessToken;
     const mutationVersion = ++mutationVersionRef.current;
     try {
@@ -89,12 +92,11 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== mutationVersionRef.current) return;
       setNotifications(items => items.map(item => ({ ...item, read_at: item.read_at ?? Date.now() })));
       setUnread(0);
-      pendingReads.current.clear();
     } catch (cause) {
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعارات");
     } finally {
-      readAllPendingRef.current = false;
+      if (requestId === readAllRequestRef.current) readAllPendingRef.current = false;
     }
   }, [session, setError]);
 
