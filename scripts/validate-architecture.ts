@@ -285,7 +285,8 @@ if (!workspaceUxSource.includes("WorkspaceErrorBoundary") ||
   failures.push("lazy workspace failures must be isolated and retryable without a full reload");
 }
 const customerUxSource = readFileSync(join(root, "apps/customer/src/useCustomerDashboard.tsx"), "utf8");
-if (!customerUxSource.includes("amal.customer.request-draft.v1:") ||
+const customerDraftSource = readFileSync(join(root, "apps/customer/src/useCustomerRequestDraft.ts"), "utf8");
+if (!customerDraftSource.includes("amal.customer.request-draft.v1:") ||
     !customerUxSource.includes("requestDraftOwner")) {
   failures.push("customer service-request drafts must persist locally per account");
 }
