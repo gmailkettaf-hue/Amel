@@ -177,6 +177,36 @@ describe("Accounts HTTP routes", () => {
       .bind(session.sessionId).first<{ count: number }>();
     expect(remaining?.count).toBe(0);
   });
+  it("rejects JSON refresh-token fallback and cookie requests without an allowed Origin", async () => {
+    const session = await createSession("customer");
+    const bodyRefresh = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://amal-customer.pages.dev" },
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+    }, workerEnv);
+    expect(bodyRefresh.status).toBe(400);
+
+    const productionEnv = { ...workerEnv, APP_ENV: "production" as const };
+    const originlessRefresh = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: "amal_refresh=" + session.refreshToken },
+    }, productionEnv);
+    expect(originlessRefresh.status).toBe(401);
+
+    const bodyLogout = await app.request("/api/v1/accounts/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://amal-customer.pages.dev" },
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+    }, workerEnv);
+    expect(bodyLogout.status).toBe(400);
+
+    const originlessLogout = await app.request("/api/v1/accounts/logout", {
+      method: "POST",
+      headers: { Cookie: "amal_refresh=" + session.refreshToken },
+    }, productionEnv);
+    expect(originlessLogout.status).toBe(401);
+  });
+
   it("rejects non-object Firebase and handoff request bodies without throwing", async () => {
     expect((await jsonRequest("/api/v1/accounts/firebase/session", null)).status).toBe(400);
     expect((await jsonRequest("/api/v1/accounts/firebase/session", ["not-an-object"])).status).toBe(400);
