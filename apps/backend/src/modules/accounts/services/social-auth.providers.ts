@@ -20,7 +20,7 @@ export interface VerifiedIdentity {
   displayName: string;
 }
 type GoogleJwk = JsonWebKey & { kid?: string; use?: string };
-type GoogleClaims = {
+type GoogleClaims = Record<string, unknown> & {
   aud?: string | string[];
   azp?: string;
   iss?: string;
