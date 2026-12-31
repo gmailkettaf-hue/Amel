@@ -47,4 +47,28 @@ describe("Reels engagement lifecycle", () => {
     const options = vi.mocked(runAction).mock.calls[0]?.[1];
     expect(options?.shouldUpdate?.()).toBe(false);
   });
+  it("prevents duplicate like requests while the first action is pending", async () => {
+    let finish!: () => void;
+    vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { finish = resolve; })) as typeof runAction);
+    const { result, unmount } = setup();
+
+    act(() => {
+      void result.current.like("reel-1");
+      void result.current.like("reel-1");
+    });
+
+    expect(runAction).toHaveBeenCalledOnce();
+    unmount();
+    finish();
+  });
+
+  it("guards follow mutations against updates after unmount", async () => {
+    const { result, unmount } = setup();
+    await act(async () => { await result.current.toggleFollow("artisan", "artisan-1"); });
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    unmount();
+
+    expect(options?.shouldUpdate?.()).toBe(false);
+  });
+
 });
