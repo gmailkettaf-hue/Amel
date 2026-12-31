@@ -26,6 +26,7 @@ export function useReelsFeed(
       feedRequestRef.current += 1;
       paginationCursorRef.current = null;
       viewedReels.current.clear();
+      setNextCursor(null);
       setLoadingMore(false);
       setFeedLoading(false);
     }
