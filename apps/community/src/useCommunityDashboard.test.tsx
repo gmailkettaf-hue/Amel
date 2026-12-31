@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { restoreSession } from "@amal/ui";
+import { restoreSession, runAction } from "@amal/ui";
 import { communityRequest } from "./communityApi";
 import { useCommunityDashboard } from "./useCommunityDashboard";
 
@@ -50,6 +50,23 @@ describe("community dashboard lifecycle", () => {
     await act(async () => { await load(session); });
 
     expect(communityRequest).not.toHaveBeenCalled();
+  });
+
+  it("does not run mutation UI callbacks after unmount", async () => {
+    vi.mocked(restoreSession).mockResolvedValue(session);
+    vi.mocked(communityRequest).mockResolvedValue({ items: [], nextCursor: null });
+    const { result, unmount } = renderHook(() => useCommunityDashboard());
+    await waitFor(() => expect(result.current.session).toEqual(session));
+    act(() => result.current.setBody("منشور تجريبي"));
+    const publish = result.current.publish;
+    unmount();
+
+    await act(async () => {
+      await publish({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    expect(options?.shouldUpdate?.()).toBe(false);
   });
 
   it("invalidates an in-flight feed request when the hook unmounts", async () => {
