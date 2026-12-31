@@ -1865,3 +1865,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - CI 2707 passed locked dependency installation, dependency audit and TypeScript. ESLint then identified the now-unused `refreshSchema` import after the refresh endpoint was simplified to a cookie-only route with no request-body parser.
 - Removed the obsolete import. Logout continues to validate an empty input using `none` mode.
 - CI 2707 did not reach architecture, unit/integration tests, E2E or builds. Verification remains pending; no production deployment occurred.
+
+
+### CI 2709 test-contract corrections — 2026-12-31
+
+- CI 2709 passed dependency installation, audit, TypeScript, ESLint, D1 backup/shell validation, commercial release-gate self-test, durable context, architecture validation and migration/rollback validation.
+- The previous Core navigation test relied on JSDOM reflecting `history.pushState` into `window.location`; it now asserts the exact complete URL passed to the browser history API and the selected workspace.
+- Cookie-only refresh/logout route handling is now independent of request JSON. The logout test now verifies that a JSON refresh-token body is ignored and cannot revoke the cookie-backed session; an empty logout remains idempotent (204).
+- CI 2709 unit/integration tests still failed on the Core history assertion and the outdated JSON-logout expectation. These test-contract corrections are pending the next run. No production deployment occurred.
