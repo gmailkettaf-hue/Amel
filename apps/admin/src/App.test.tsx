@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { api, logout, restoreSession, type AmalSession } from "@amal/ui";
 import App from "./App";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   getCoreAppUrl: vi.fn(() => "https://amal-core.pages.dev/"),
   AmalAppNavigation: () => null,
   api: vi.fn(),
