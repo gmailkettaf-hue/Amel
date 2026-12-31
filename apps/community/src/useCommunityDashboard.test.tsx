@@ -52,7 +52,7 @@ describe("community dashboard lifecycle", () => {
     expect(communityRequest).not.toHaveBeenCalled();
   });
 
-  it("does not run mutation UI callbacks after unmount", async () => {
+  it("does not start post mutations after unmount", async () => {
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(communityRequest).mockResolvedValue({ items: [], nextCursor: null });
     const { result, unmount } = renderHook(() => useCommunityDashboard());
