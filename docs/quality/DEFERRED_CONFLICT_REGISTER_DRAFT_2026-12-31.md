@@ -6,28 +6,28 @@
 
 This file is a discussion register, not an approval, architecture decision, or authorization to change production behavior.
 
-## C-01 — Refresh-token transport: Constitution versus implementation
+## C-01 — Refresh-token transport: RESOLVED
 
-- **Constitution:** `CONSTITUTION.md` §5.2 states no Cookies in MVP and describes Refresh Token persistence in localStorage.
-- **Current implementation:** `apps/backend/src/modules/accounts/refresh-cookie.ts` issues an HttpOnly `amal_refresh` cookie; `shared/ui/src/session.ts` uses credentialed requests and removes the legacy localStorage key.
-- **Why it matters:** security guarantees, browser compatibility, migration and rollback must follow one authoritative contract.
-- **Deferred decision:** approve HttpOnly-cookie transport and amend §5.2/ADR, or explicitly require another transport.
-- **Safe handling now:** no authentication transport changes until owner approval. Preserve current source behavior; do not reintroduce localStorage persistence.
+- **Decision:** HttpOnly first-party Cookie is the browser contract; Access Token remains in memory. Refresh Token is never exposed in JSON or stored in browser storage.
+- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Implementation:** cookie-only schema and route contract committed on `main`; JSON body fallback removed.
+- **Reason:** one transport is smaller and easier to maintain, avoids persistent JavaScript-readable secrets, and matches the existing session implementation.
+- **Status:** resolved at source/document level; no runtime checks were run.
 
-## C-02 — Cookie SameSite policy and actual API origin topology
+## C-02 — Cookie SameSite policy and API origin topology: RESOLVED
 
-- **Current source:** cookie uses SameSite=Lax and Secure in staging/production.
-- **Unknown requiring a deployment map:** browser-visible API origin for each app and environment, including whether each request is same-origin, same-site cross-origin, or cross-site.
-- **Why it matters:** cross-site fetch cookie delivery can fail under Lax; choosing None requires Secure and robust CSRF defenses.
-- **Deferred decision:** select the stable first-party API hostname/topology and final SameSite policy after mapping actual origins.
-- **Safe handling now:** do not weaken CORS or CSRF controls and do not change routes, DNS or Worker configuration.
+- **Source evidence:** all seven Pages apps have `functions/api/[[path]].ts` same-origin proxies forwarding `/api/*` to the appropriate staging or production Worker. The proxy preserves request headers and forwards the Worker response headers, including Set-Cookie.
+- **Decision:** retain `SameSite=Lax; Secure` in staging/production and host-only cookie scope. Browser requests remain same-origin to Pages; the Pages Function performs the Worker hop server-side.
+- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Status:** resolved at source/configuration level; no Pages deployment or browser verification was performed.
 
-## C-03 — Legacy refresh-token body fallback versus cookie-only browser contract
+## C-03 — Legacy refresh-token body fallback: RESOLVED
 
-- **Current source:** refresh/logout read the cookie but fall back to a refresh token supplied in the JSON body.
-- **Why it matters:** maintaining two transports increases exposure and makes the contract ambiguous.
-- **Deferred decision:** define a bounded compatibility period and retirement date for the body fallback.
-- **Safe handling now:** do not remove the fallback in this task until the owner-approved migration contract is recorded.
+- **Decision:** remove JSON body fallback from refresh/logout. The repository contains web/PWA clients only; source search found no production caller supplying a body token. The only body-based callers were route tests, now rewritten to use cookies.
+- **Implementation:** shared schemas reject the legacy `refreshToken` field; routes require an allowed Origin and read the HttpOnly cookie only.
+- **Future native clients:** require a separate ADR and explicit contract; do not restore a dual-mode endpoint by default.
+- **Authority:** Constitution v6.19 §5.2 and ADR-018.
+- **Status:** source changes committed; tests were updated but not run.
 
 ## C-04 — Reels advertising integration versus Advertising delivery policy
 
