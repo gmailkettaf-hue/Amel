@@ -10,6 +10,30 @@ function isCustomerProfile(value: unknown): value is CustomerProfile {
     (typeof profile.bio === "string" || profile.bio === null);
 }
 
+function isAddress(value: unknown): value is Address {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const address = value as Record<string, unknown>;
+  const validCoordinate = (coordinate: unknown, min: number, max: number) =>
+    coordinate === null || (typeof coordinate === "number" && Number.isFinite(coordinate) && coordinate >= min && coordinate <= max);
+  return typeof address.id === "string" && address.id.length > 0 &&
+    typeof address.label === "string" && typeof address.commune === "string" &&
+    typeof address.addressLine === "string" &&
+    validCoordinate(address.latitude, -90, 90) &&
+    validCoordinate(address.longitude, -180, 180) &&
+    typeof address.isDefault === "boolean";
+}
+
+function parseCustomerAddresses(value: unknown): Address[] {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("استجابة عناوين الحساب غير صالحة.");
+  }
+  const addresses = (value as Record<string, unknown>).addresses;
+  if (!Array.isArray(addresses) || !addresses.every(isAddress)) {
+    throw new Error("استجابة عناوين الحساب غير صالحة.");
+  }
+  return addresses;
+}
+
 type ProfileActions = {
   setBusy: (busy: boolean) => void;
   setError: (message: string) => void;
@@ -46,8 +70,9 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   async function loadAddresses() {
     const requestId = ++addressesLoadRef.current;
     try {
-      const result = await api<{ addresses: Address[] }>("/api/v1/customers/me/addresses");
-      if (requestId === addressesLoadRef.current) setAddresses(result.addresses ?? []);
+      const payload = await api<unknown>("/api/v1/customers/me/addresses");
+      const result = parseCustomerAddresses(payload);
+      if (requestId === addressesLoadRef.current) setAddresses(result);
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
       if (requestId === addressesLoadRef.current) {
