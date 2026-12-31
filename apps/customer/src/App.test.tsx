@@ -9,7 +9,7 @@ const request={id:"r1",title:"إصلاح منزل",description:"تفاصيل ا�
 let failPath="",failWithError=false;
 const quote={id:"q1",artisan_id:"a1",artisan_name:"حرفي",artisan_commune:"سطيف",amount:2500,currency:"DZD",description:"عرض مناسب",estimated_days:3,status:"pending",created_at:1700000000000};
 function workspace(){vi.mocked(api).mockImplementation(async (path, init)=>{const p=String(path);if(failPath&&p.includes(failPath)){if(failWithError)throw new Error(`api failure ${failPath}`);throw "offline";}if(p.includes("/accounts/register"))return {challengeId:"ch1",debugCode:"000000"} as never;if(p.includes("/catalog/categories"))return {categories:[{id:"cat1",nameAr:"كهرباء",nameFr:"Electricité"}]} as never;if(p==="/api/v1/requests/me")return {requests:[request]} as never;if(p==="/api/v1/services/me")return {services:[{id:"s1",request_id:"r1",status:"in_progress",created_at:1700000000000,updated_at:1700000000000},{id:"s2",request_id:"r2",status:"completed",created_at:1700000000000,updated_at:0},{id:"s3",request_id:"r3",status:"completed",created_at:1700000000000,updated_at:1700000000000}]} as never;if(p==="/api/v1/reviews/me")return {reviews:[{id:"rev3",service_id:"s3",rating:5,comment:"ممتاز",created_at:1700000000000}]} as never;if(p.includes("/quotes/request/"))return {quotes:[quote,{id:"q2",artisan_id:"a2",artisan_name:null,artisan_commune:null,amount:1000,currency:"DZD",description:null,estimated_days:null,status:"rejected",created_at:1700000000000}]} as never;if(p==="/api/v1/customers/me/addresses")return {addresses:[]} as never;if(p==="/api/v1/notifications/unread-count")return {count:1} as never;if(p.includes("/conversations/")&&p.includes("/messages"))return {messages:[{id:"m1",conversation_id:"cv1",sender_id:"c1",body:"مرحبا",created_at:1700000000000},{id:"m2",conversation_id:"cv1",sender_id:"a1",body:"أهلاً",created_at:1700000000000}]} as never;if(p==="/api/v1/conversations" && init?.method==="POST")return {id:"cv1"} as never;if(p==="/api/v1/conversations")return {conversations:[{id:"cv1",request_id:"r1",customer_id:"c1",artisan_id:"a1",last_message_at:null}]} as never;if(p==="/api/v1/notifications")return {notifications:[{id:"n1",type:"x",title:"تنبيه",body:"رسالة",read_at:null,created_at:1700000000000},{id:"n2",type:"x",title:"تنبيه مقروء",body:"قديم",read_at:1700000000000,created_at:1700000000000}]} as never;return {id:"new-1"} as never;});}
-beforeEach(()=>{failPath="";failWithError=false;vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(p.includes("/catalog/categories"))return {categories:[]} as never;if(p==="/api/v1/requests/me")return {requests:[]} as never;if(p==="/api/v1/services/me")return {services:[]} as never;if(p==="/api/v1/reviews/me")return {reviews:[]} as never;if(p==="/api/v1/customers/me/addresses")return {addresses:[]} as never;if(p==="/api/v1/customers/me")return {preferredLanguage:"ar",bio:null} as never;if(p==="/api/v1/notifications")return {notifications:[]} as never;if(p==="/api/v1/notifications/unread-count")return {count:0} as never;if(p==="/api/v1/conversations")return {conversations:[]} as never;if(p.includes("/quotes/request/"))return {quotes:[]} as never;if(p.includes("/messages"))return {messages:[]} as never;return {} as never;});});
+beforeEach(()=>{failPath="";failWithError=false;vi.mocked(restoreSession).mockResolvedValue(null);vi.mocked(api).mockImplementation(async path=>{const p=String(path);if(p.includes("/catalog/categories"))return {categories:[]} as never;if(p==="/api/v1/requests/me")return {requests:[]} as never;if(p==="/api/v1/services/me")return {services:[]} as never;if(p==="/api/v1/reviews/me")return {reviews:[]} as never;if(p==="/api/v1/customers/me/addresses")return {addresses:[]} as never;if(p==="/api/v1/customers/me")return {userId:"c1",preferredLanguage:"ar",bio:null} as never;if(p==="/api/v1/notifications")return {notifications:[]} as never;if(p==="/api/v1/notifications/unread-count")return {count:0} as never;if(p==="/api/v1/conversations")return {conversations:[]} as never;if(p.includes("/quotes/request/"))return {quotes:[]} as never;if(p.includes("/messages"))return {messages:[]} as never;return {} as never;});});
 afterEach(()=>cleanup());
 describe("customer DOM",()=>{
 it("renders discovery, request and account areas",async()=>{render(<App/>);expect(await screen.findByRole("heading",{name:"ابحث عن حرفي"})).toBeTruthy();expect(screen.getByRole("heading",{name:"اشرح لنا ما تحتاجه"})).toBeTruthy();});
@@ -149,7 +149,7 @@ it("adds and removes artisan favorites and hides/restores conversations",async()
   if(p==="/api/v1/requests/me")return {requests:[]} as never;
   if(p==="/api/v1/services/me")return {services:[]} as never;
   if(p==="/api/v1/reviews/me")return {reviews:[]} as never;
-  if(p==="/api/v1/customers/me")return {preferredLanguage:"ar",bio:null} as never;
+  if(p==="/api/v1/customers/me")return {userId:"c1",preferredLanguage:"ar",bio:null} as never;
   if(p==="/api/v1/customers/me/addresses")return {addresses:[]} as never;
   if(p==="/api/v1/notifications")return {notifications:[]} as never;
   if(p==="/api/v1/notifications/unread-count")return {count:0} as never;
@@ -276,14 +276,14 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
  const u=userEvent.setup();
  const artisan={user_id:"a1",display_name:"أحمد",bio:"كهربائي",commune:"سطيف",years_experience:4,offering_id:"o1",title:"كهربائي",description:"تركيب الإنارة",price_min:null,price_max:null};
  let addresses=[
-  {id:"addr1",label:"المنزل",commune:"سطيف",addressLine:"وسط المدينة",isDefault:true},
-  {id:"addr2",label:"المكتب",commune:"العلمة",addressLine:"شارع الاستقلال",isDefault:false}
+  {id:"addr1",label:"المنزل",commune:"سطيف",addressLine:"وسط المدينة",latitude:null,longitude:null,isDefault:true},
+  {id:"addr2",label:"المكتب",commune:"العلمة",addressLine:"شارع الاستقلال",latitude:null,longitude:null,isDefault:false}
  ];
  vi.mocked(restoreSession).mockResolvedValue(session);
  vi.mocked(api).mockImplementation(async(path,init)=>{
   const p=String(path);
   if(p==="/api/v1/customers/me"&&init?.method==="PATCH")return {} as never;
-  if(p==="/api/v1/customers/me")return {preferredLanguage:"ar",bio:null} as never;
+  if(p==="/api/v1/customers/me")return {userId:"c1",preferredLanguage:"ar",bio:null} as never;
   if(p==="/api/v1/customers/me/addresses"){
    if(init?.method==="POST"){const body=JSON.parse(String(init.body));addresses.push({id:"addr3",...body});return {id:"addr3"} as never;}
    return {addresses} as never;
