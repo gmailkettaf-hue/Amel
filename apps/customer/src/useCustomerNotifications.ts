@@ -8,6 +8,7 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const loadRequestRef = useRef(0);
   const readRequestsRef = useRef(new Set<string>());
+  const lifecycleVersionRef = useRef(0);
   const notificationsRef = useRef(notifications);
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -15,6 +16,7 @@ export function useCustomerNotifications(onError: (message: string) => void) {
     return () => {
       mountedRef.current = false;
       loadRequestRef.current += 1;
+      lifecycleVersionRef.current += 1;
       readRequestsRef.current.clear();
     };
   }, []);
@@ -41,11 +43,14 @@ export function useCustomerNotifications(onError: (message: string) => void) {
   }
 
   async function markNotificationRead(id: string) {
-    if (!mountedRef.current || readRequestsRef.current.has(id)) return;
-    readRequestsRef.current.add(id);
+    if (!mountedRef.current) return;
+    const lifecycleVersion = lifecycleVersionRef.current;
+    const pendingKey = `${lifecycleVersion}:${id}`;
+    if (readRequestsRef.current.has(pendingKey)) return;
+    readRequestsRef.current.add(pendingKey);
     try {
       await api(`/api/v1/notifications/${id}/read`, { method: "PATCH" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
       const current = notificationsRef.current;
       const wasUnread = current.some((notification) => notification.id === id && !notification.read_at);
       const updated = current.map((notification) =>
@@ -55,15 +60,17 @@ export function useCustomerNotifications(onError: (message: string) => void) {
       setNotifications(updated);
       if (wasUnread) setUnreadNotificationCount((count) => Math.max(0, count - 1));
     } catch (error) {
-      if (mountedRef.current && !isStaleSessionRequest(error)) {
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) {
         onError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
       }
     } finally {
-      readRequestsRef.current.delete(id);
+      readRequestsRef.current.delete(pendingKey);
     }
   }
 
   function clearNotifications() {
+    lifecycleVersionRef.current += 1;
+    readRequestsRef.current.clear();
     loadRequestRef.current += 1;
     notificationsRef.current = [];
     setNotifications([]);
