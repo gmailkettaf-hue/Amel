@@ -1,8 +1,8 @@
 /** Accepts absolute HTTP(S) URLs without embedded credentials; rejects script and data URLs. */
 export function safeHttpUrl(value: string | null | undefined): string | undefined {
-  if (!value) return undefined;
+  if (!value || /[\u0000-\u001f\u007f]/.test(value)) return undefined;
   try {
-    const url = new URL(value);
+    const url = new URL(value.trim());
     if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
       return undefined;
     }

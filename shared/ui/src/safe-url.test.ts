@@ -15,6 +15,8 @@ describe("safeHttpUrl", () => {
   });
   it("rejects URLs containing embedded credentials", () => {
     expect(safeHttpUrl("https://user:password@example.com/")).toBeUndefined();
+    expect(safeHttpUrl("https://example.com/\\npath")).toBe("https://example.com/%5Cnpath");
+    expect(safeHttpUrl("https://example.com/\\u0000path")).toBeUndefined();
   });
 });
 
