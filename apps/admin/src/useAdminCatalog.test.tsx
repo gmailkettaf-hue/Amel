@@ -82,7 +82,7 @@ describe("useAdminCatalog", () => {
       state.result.current.setCategorySlug("plomberie");
     });
     vi.mocked(api).mockResolvedValue({} as never);
-    const event = { preventDefault: vi.fn() } as React.FormEvent;
+    const event = { preventDefault: vi.fn() } as unknown as React.FormEvent;
     await act(async () => state.result.current.createCategory(event));
     expect(event.preventDefault).toHaveBeenCalled();
     expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories", {
