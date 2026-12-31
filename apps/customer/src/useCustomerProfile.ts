@@ -94,6 +94,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
 
   async function saveCustomerProfile(event: FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/customers/me", {
       method: "PATCH",
       body: JSON.stringify({ preferredLanguage, bio: customerBio.trim() || null }),
@@ -106,6 +107,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
 
   async function createAddress(event: FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/customers/me/addresses", {
       method: "POST",
       body: JSON.stringify({
@@ -126,6 +128,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   }
 
   async function setDefaultAddress(id: string) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ isDefault: true }),
@@ -137,6 +140,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   }
 
   async function deleteAddress(id: string) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنوان", setBusy, setError,
       shouldUpdate: () => mountedRef.current,
