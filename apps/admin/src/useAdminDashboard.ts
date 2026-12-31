@@ -27,6 +27,7 @@ import { useAdminAdvertising } from "./useAdminAdvertising";
 export function useAdminDashboard() {
   const [view, setView] = useState<"overview" | "moderation" | "people" | "catalog" | "ops">("overview");
   const loadRequestRef = useRef(0);
+  const mountedRef = useRef(false);
   const [session, setSession] = useState<AmalSession | null>(null);
   const [error, setError] = useState("");
   const [partialErrors, setPartialErrors] = useState<string[]>([]);
@@ -57,6 +58,7 @@ export function useAdminDashboard() {
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
     void restoreSession()
       .then(async (restored) => {
         if (!active || !restored) return;
@@ -74,13 +76,15 @@ export function useAdminDashboard() {
       });
     return () => {
       active = false;
+      mountedRef.current = false;
       loadRequestRef.current += 1;
     };
   }, []);
 
   async function load() {
+    if (!mountedRef.current) return;
     const requestId = ++loadRequestRef.current;
-    const isCurrent = () => requestId === loadRequestRef.current;
+    const isCurrent = () => mountedRef.current && requestId === loadRequestRef.current;
 
     setBusy(true);
     setError("");
@@ -193,6 +197,7 @@ export function useAdminDashboard() {
   async function signOut() {
     loadRequestRef.current += 1;
     await logout();
+    if (!mountedRef.current) return;
 
     setSession(null);
     setBusy(false);
