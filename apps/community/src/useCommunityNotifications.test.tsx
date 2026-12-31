@@ -98,4 +98,24 @@ describe("community notifications", () => {
 
     expect(result.current.unread).toBe(0);
   });
+  it("does not let a pending single-read response override read-all", async () => {
+    let resolveSingle!: () => void;
+    vi.mocked(communityRequest)
+      .mockImplementationOnce((() => new Promise<never>(resolve => { resolveSingle = () => resolve({} as never); })) as typeof communityRequest)
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => {
+      const [, setError] = useState("");
+      return useCommunityNotifications({ session, setError });
+    });
+    await act(async () => result.current.loadNotifications());
+    const notice = { id: "n1", type: "comment" as const, post_id: "p1", comment_id: null, message: "Unread", created_at: 1, read_at: null };
+    let single!: Promise<void>;
+    act(() => { single = result.current.markNotice(notice); });
+    await act(async () => { await result.current.readAll(); });
+    resolveSingle();
+    await act(async () => { await single; });
+    expect(result.current.unread).toBe(0);
+    expect(result.current.notifications.every(item => item.read_at !== null)).toBe(true);
+  });
+
 });
