@@ -1613,3 +1613,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **Commits:** `eba89ec46eb7f8ef1cc4f0493040f96de1271a06` (التنفيذ)، `b17c191d96007db30b5925da4b21bc6729a292aa` (الاختبار).
 - **التحقق:** لم تُشغّل Vitest أو TypeScript أو ESLint أو CI. لذلك لا يُعلن اجتياز الاختبارات. لا تغييرات Backend/API/DB/Cloudflare ولا نشر.
 - **قرار الدفعة:** التنفيذ داخل النطاق اكتمل؛ التحقق الآلي متوقف بانتظار مشغل محلي أو تشغيل CI مصرح به. لا تُضاف تحسينات أخرى لهذه الدفعة.
+
+
+### استكمال مراجعة دفعة جودة الكود — 2026-12-31
+
+- أُعيد جرد ملفات Hooks واختباراتها المباشرة على الفرع main الحالي، بعد تحديثات دورة الحياة التي أضيفت لاحقاً.
+- Customer: توجد ملفات اختبار مباشرة لجميع Hooks التسعة: Bootstrap, Conversations, Dashboard, Favorites, Notifications, Profile, RequestDraft, Search, ServiceActions.
+- Admin: توجد ملفات اختبار مباشرة لجميع Hooks الثمانية: Accounts, Advertising, ArtisanManagement, Catalog, ContentModeration, Dashboard, Moderation, Notifications.
+- Core: توجد ملفات اختبار مباشرة لجميع Hooks الثلاثة: CoreApp, CoreSponsoredInventory, OrganizationWorkspace.
+- النتيجة الحالية للجرد: **20/20 Hook لها ملف اختبار مباشر**. هذا يثبت وجود الاختبارات فقط؛ لا يثبت نجاحها أو اكتمال تغطية كل الفروع والسلوكيات.
+- جرى تنسيق apps/community-backend/src/index.ts وفك الأسطر المضغوطة دون تغيير إعدادات middleware أو CORS أو المسارات؛ commit المصدر: 39f13ebec08b54e93f89f4716b1b25d677eb1d5e.
+- لم تُشغّل Vitest أو Playwright أو TypeScript أو ESLint أو Architecture validation أو Build أو CI، التزاماً بتوجيه تأجيل الفحوصات. الحالة تبقى **SOURCE IMPLEMENTED — NOT VERIFIED**.
