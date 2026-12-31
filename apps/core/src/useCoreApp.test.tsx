@@ -5,6 +5,8 @@ import { useCoreApp } from "./useCoreApp";
 
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
+  getAmalAppUrl: (app: string) => `https://amal-${app}.pages.dev/`,
+  navigateToAmalApp: vi.fn().mockResolvedValue(undefined),
   restoreSession: vi.fn(),
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
 }));
@@ -46,8 +48,9 @@ describe("useCoreApp", () => {
   it("allows an authenticated customer to continue to the customer workspace", async () => {
     const { result } = renderHook(() => useCoreApp());
     await act(async () => result.current.continueToDestination("https://amal-customer.pages.dev/requests", customerSession));
-    expect(result.current.activeApp).toBe("customer");
-    expect(window.location.pathname).toBe("/customer/requests");
+    expect(result.current.activeApp).toBeNull();
+    expect(window.location.pathname).toBe("/");
+    expect(vi.mocked((await import("@amal/ui")).navigateToAmalApp)).toHaveBeenCalledWith("https://amal-customer.pages.dev/requests");
     expect(result.current.authError).toBe("");
   });
 
