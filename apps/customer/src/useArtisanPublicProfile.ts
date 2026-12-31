@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, restoreSession, runAction, type AmalSession } from "@amal/ui";
 import type { Artisan, Offering, PortfolioItem, PortfolioComment } from "./artisanProfileTypes";
 
 function reportOptionalProfileFailure(label: string, cause: unknown): void {
@@ -93,33 +93,35 @@ export function useArtisanPublicProfile(artisanId:string) {
     const version=lifecycleRef.current;
     if(!session){setNotice("سجّل الدخول أولاً لمتابعة الحرفي.");return;}
     if(!session.user.roles.includes("customer")){setNotice("المتابعة متاحة من حساب الزبون.");return;}
-    setBusy(true);setError("");
-    try {
-      await api(`/api/v1/reels/follow/artisan/${encodeURIComponent(artisanId)}`,{method:isFollowing?"DELETE":"POST",...(!isFollowing?{body:"{}"}:{})});
-      if(!mountedRef.current||version!==lifecycleRef.current)return;
-      setIsFollowing(current=>!current);
-      setFollowersCount(current=>Math.max(0,current+(isFollowing?-1:1)));
-    } catch(cause) {
-      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذرت متابعة الحرفي");
-    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
+    await runAction(() => api(`/api/v1/reels/follow/artisan/${encodeURIComponent(artisanId)}`,{method:isFollowing?"DELETE":"POST",...(!isFollowing?{body:"{}"}:{})}), {
+      fallbackError: "تعذرت متابعة الحرفي",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && version === lifecycleRef.current,
+      onSuccess: () => {
+        setIsFollowing(current=>!current);
+        setFollowersCount(current=>Math.max(0,current+(isFollowing?-1:1)));
+      },
+    });
   }
 
   async function toggleLike(item:PortfolioItem) {
     if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     if(!session){setNotice("سجّل الدخول أولاً للإعجاب بالأعمال والتعليق عليها.");return;}
-    setBusy(true);setError("");
     const wasLiked=likedItemIds.includes(item.id);
-    try {
-      const result=await api<{changed:boolean}>(`/api/v1/artisans/portfolio/${encodeURIComponent(item.id)}/like`,{method:wasLiked?"DELETE":"POST",...(wasLiked?{}:{body:"{}"})});
-      if(!mountedRef.current||version!==lifecycleRef.current)return;
-      if(result.changed) {
-        setLikedItemIds(current=>wasLiked?current.filter(id=>id!==item.id):[...current,item.id]);
-        setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,like_count:Math.max(0,entry.like_count+(wasLiked?-1:1))}:entry));
-      }
-    } catch(cause) {
-      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر تحديث الإعجاب");
-    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
+    await runAction(() => api<{changed:boolean}>(`/api/v1/artisans/portfolio/${encodeURIComponent(item.id)}/like`,{method:wasLiked?"DELETE":"POST",...(wasLiked?{}:{body:"{}"})}), {
+      fallbackError: "تعذر تحديث الإعجاب",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && version === lifecycleRef.current,
+      onSuccess: result => {
+        if(result.changed) {
+          setLikedItemIds(current=>wasLiked?current.filter(id=>id!==item.id):[...current,item.id]);
+          setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,like_count:Math.max(0,entry.like_count+(wasLiked?-1:1))}:entry));
+        }
+      },
+    });
   }
 
   async function addComment(item:PortfolioItem) {
@@ -128,30 +130,32 @@ export function useArtisanPublicProfile(artisanId:string) {
     const body=(commentDrafts[item.id]??"").trim();
     if(!body)return;
     if(!session){setNotice("سجّل الدخول أولاً للتعليق على الأعمال.");return;}
-    setBusy(true);setError("");
-    try {
-      await api(`/api/v1/artisans/portfolio/${encodeURIComponent(item.id)}/comments`,{method:"POST",body:JSON.stringify({body})});
-      if(!mountedRef.current||version!==lifecycleRef.current)return;
-      setCommentDrafts(current=>({...current,[item.id]:""}));
-      setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:entry.comment_count+1}:entry));
-      await loadComments(item.id);
-    } catch(cause) {
-      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر نشر التعليق");
-    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
+    await runAction(() => api(`/api/v1/artisans/portfolio/${encodeURIComponent(item.id)}/comments`,{method:"POST",body:JSON.stringify({body})}), {
+      fallbackError: "تعذر نشر التعليق",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && version === lifecycleRef.current,
+      onSuccess: async () => {
+        setCommentDrafts(current=>({...current,[item.id]:""}));
+        setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:entry.comment_count+1}:entry));
+        await loadComments(item.id);
+      },
+    });
   }
 
   async function deleteComment(item:PortfolioItem,commentId:string) {
     if(!mountedRef.current)return;
     const version=lifecycleRef.current;
-    setBusy(true);setError("");
-    try {
-      await api(`/api/v1/artisans/portfolio/comments/${encodeURIComponent(commentId)}`,{method:"DELETE"});
-      if(!mountedRef.current||version!==lifecycleRef.current)return;
-      setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:Math.max(0,entry.comment_count-1)}:entry));
-      await loadComments(item.id);
-    } catch(cause) {
-      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر حذف التعليق");
-    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
+    await runAction(() => api(`/api/v1/artisans/portfolio/comments/${encodeURIComponent(commentId)}`,{method:"DELETE"}), {
+      fallbackError: "تعذر حذف التعليق",
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && version === lifecycleRef.current,
+      onSuccess: async () => {
+        setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:Math.max(0,entry.comment_count-1)}:entry));
+        await loadComments(item.id);
+      },
+    });
   }
 
   async function contact() {
