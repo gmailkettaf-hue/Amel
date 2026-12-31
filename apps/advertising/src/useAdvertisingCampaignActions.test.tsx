@@ -42,4 +42,21 @@ describe("advertising campaign action lifecycle", () => {
     const options = vi.mocked(runAction).mock.calls[0]?.[1];
     expect(options?.shouldUpdate?.()).toBe(false);
   });
+  it("invalidates pending campaign UI updates when the workspace signs out", async () => {
+    const { result } = renderHook(() => useAdvertisingCampaignActions({
+      selectedCampaign: null,
+      selectedIdRef: { current: "" },
+      setBusy: vi.fn(),
+      setError: vi.fn(),
+      setNotice: vi.fn(),
+      loadWorkspace: vi.fn(),
+      loadCreatives: vi.fn(),
+    }));
+    await act(async () => { await result.current.submitCampaign("campaign-1"); });
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    expect(options?.shouldUpdate?.()).toBe(true);
+    act(() => { result.current.invalidatePendingActions(); });
+    expect(options?.shouldUpdate?.()).toBe(false);
+  });
+
 });
