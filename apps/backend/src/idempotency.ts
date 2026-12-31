@@ -10,7 +10,7 @@ const idempotencyRecordSchema = z.object({
   module: z.string(),
   response: z.string(),
   status_code: z.number().int().min(200).max(599),
-  expires_at: z.number().int().safe(),
+  expires_at: z.number().int().refine(Number.isSafeInteger),
 });
 
 export function parseIdempotencyReplay<T>(
