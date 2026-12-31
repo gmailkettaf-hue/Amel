@@ -31,7 +31,7 @@ export default function ArtisanProfilePage() {
               item.media_type === "video" ? (
                 <video controls preload="metadata" playsInline src={mediaUrl}>متصفحك لا يدعم تشغيل الفيديو.</video>
               ) : (
-                <a className="artisan-portfolio-item" href={mediaUrl} target="_blank" rel="noreferrer">
+                <a className="artisan-portfolio-item" href={mediaUrl} target="_blank" rel="noopener noreferrer">
                   <img src={mediaUrl} alt={`عمل للحرفي ${item.position}`} loading="lazy" decoding="async" />
                 </a>
               )
