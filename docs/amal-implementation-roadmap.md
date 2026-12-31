@@ -1841,3 +1841,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Corrected the Reels service delegation test fixtures so each repository method returns the shape its corresponding assertion expects.
 - Corrected Customer favorites/profile test synchronization and assertions: mutation refreshes issue a subsequent GET, and an unmount guard is tested by invoking the action after unmount.
 - Other CI 2691 failures remain to be investigated and fixed; this batch is not yet verified. No deployment was performed.
+
+- Additional CI 2691 failures still outstanding: lifecycle/test-contract mismatches were reported in Community, Artisan, Admin, CORE and Reels, including stale request counters, stale-session error handling, browser-history assertions, a missing mocked `safeHttpUrl` export, portfolio media URL rejection, and view-count isolation. These are explicitly pending investigation; no green test status is claimed.
