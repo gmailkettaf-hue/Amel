@@ -1410,3 +1410,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Customer sign-out: أضيف اختباران مستقلان لمنع بدء تسجيل الخروج بعد unmount ولمنع تحديث الحالة إذا اكتمل logout بعد إزالة المكوّن.
 - تم الحفاظ على حدود API والـ payloads وسلوك الصلاحيات الحالي؛ التعديلات تخص دورة حياة الواجهة فقط.
 - التغييرات على `main` فقط. لم تُشغّل الاختبارات أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ الحالة **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+
+### اختبارات حواجز التحميل بعد إزالة Customer وAdmin — 2026-12-31
+
+- أضيف اختبار إلى Customer dashboard يثبت أن `loadRequests` لا يبدأ أي طلب API إذا استُدعي بعد إزالة اللوحة، مع انتظار اكتمال callback استعادة الجلسة بعد unmount للتحقق من عدم بدء تحميل الكتالوج أيضاً.
+- أضيف اختبار إلى Admin dashboard يثبت أن استدعاء `load` المحفوظ بعد unmount لا يبدأ أي طلب API.
+- الاختبارات مضافة ولم تُشغّل بعد؛ لا تُعد هذه الإضافة دليلاً على نجاحها. ما زالت دفعة الفحوص النهائية مؤجلة إلى ما بعد إكمال المراجعة والإصلاحات المتفق عليها.
