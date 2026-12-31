@@ -56,7 +56,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function createAdminArtisan(event: Pick<FormEvent, "preventDefault">) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     event.preventDefault();
     setBusy(true);
@@ -94,7 +94,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function deleteAdminArtisan(id: string) {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     if (!window.confirm("سيُخفى هذا الحرفي من الدليل مع الاحتفاظ بسجلات الطلبات والتقييمات. هل تريد المتابعة؟")) return;
     setBusy(true);
@@ -113,7 +113,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }
 
   async function reviewArtisan(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
