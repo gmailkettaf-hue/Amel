@@ -22,6 +22,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
       mountedRef.current = false;
       requestVersionRef.current += 1;
       lifecycleVersionRef.current += 1;
+      pendingSendsRef.current.clear();
     };
   }, []);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -100,6 +101,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
 
   function reset() {
     lifecycleVersionRef.current += 1;
+    pendingSendsRef.current.clear();
     requestVersionRef.current += 1;
     activeConversationRef.current = "";
     messageDraftVersionRef.current += 1;
