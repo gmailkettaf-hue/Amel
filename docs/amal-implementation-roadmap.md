@@ -1569,3 +1569,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **اختبارات الانحدار:** أضيفت اختبارات لتبديل جلسة تتبع المشاهدة، ولإهمال صفحة pagination قديمة بعد refresh، ولمنع إرسال حملة بمواد ذات حالات مختلطة، ولرفض cursors غير الصالحة أو غير الآمنة عددياً. كما أضيف اختبار إلى `apps/customer/src/SupportCenter.test.tsx` يثبت عزل بيانات العميل والاستجابات المتأخرة عند الانتقال إلى نطاق الإدارة.
 - **Commits على main:** `0d7e8210e05b60e295a45e894e6eafea7e211c46`، `0bb7c7f566a658b21e5a72724fed8ac1b3be01e5`، `79f45e76b4dc7247ce9925f2971c030c6807b890`، `569a731dd963702e28c7a697904804431a218680`، `e41794b070db85452dcf29a61f740412ec18d467`، `ab8e535d4ce0c5ea2598c9abb2b736ebe9376864`، `1350e66db97fc52273001f2656ffee3c8bee23cf`، `3c14753cbb8fb5eb4cf1e984b800ba4d47b11724`، `866bdc36bdf733df1f1b68db566550706f6afab3`، `78f3c39675698a8843cf8919795a0eae6482afc8`.
 - **حدود التحقق:** أُضيفت اختبارات المصدر ولم تُشغّل بعد. لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI، ولم يحدث نشر أو تغيير Cloudflare/D1. الحالة **IMPLEMENTED — NOT VERIFIED**.
+
+
+### دفعة استكمال: إبطال طلبات الجلسات وحماية أخطاء ملف الحرفي — 2026-12-31
+
+- **Reels feed session isolation:** لم يقتصر عزل الجلسات على طلبات تسجيل المشاهدة؛ أصبحت استجابات تحميل الموجز والصفحات اللاحقة تُرفض إذا تغيّر رمز الجلسة أثناء الطلب. تبديل الجلسة يبطل رقم طلب الموجز، يلغي cursor القديم، يمسح deduplication الخاص بالمشاهدات، ويعيد حالات التحميل إلى وضع غير عالق. أضيف اختبار لانحدار استجابة موجز متأخرة من الحساب السابق.
+- **Customer search lifecycle:** إصلاح import ناقص لـ `useEffect` كان سيؤدي إلى فشل TypeScript/Build عند ترجمة hook البحث.
+- **Artisan public profile lifecycle:** جميع عمليات التحميل والتفاعل (follow/like/comment/delete/contact) لا تبدأ بعد unmount، ولا تسمح لمسارات catch المتأخرة من جيل سابق بتحديث رسالة الخطأ بعد unmount أو تغيير الحرفي.
+- **اختبارات:** اختبار Reels يغطي استجابة feed قديمة بعد تبديل الحساب. اختبارات SupportCenter وReels وAdvertising المضافة في الدفعة السابقة ما زالت غير مشغّلة.
+- **Commits:** `bf84dff6a1cad79db4c7e2d633ceaab4c9b16cc9`، `ac524871a71a385f5e248ab4966397cca36f3065`، `db653702b9d2766726f99018de4ce35bd35abfa9`، `8f1588b22a3f3d9c5ec141cf8d81e6e1d1e002db`، `670024c64a68e8bb43810a6eda8376e3e9d33ad1`.
+- **حدود التحقق:** التغييرات محفوظة على `main`، لكن لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI. لم يحدث نشر أو تعديل بيئة. الحالة **IMPLEMENTED — NOT VERIFIED**.
