@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { View, Conversation, Message } from "./types";
 
@@ -15,6 +15,17 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   const messageDraftVersionRef = useRef(0);
   const conversationsLoadRef = useRef(0);
   const hiddenConversationsLoadRef = useRef(0);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      conversationsLoadRef.current += 1;
+      hiddenConversationsLoadRef.current += 1;
+      conversationRequestRef.current += 1;
+      activeConversationRef.current = "";
+    };
+  }, []);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [hiddenConversations, setHiddenConversations] = useState<Conversation[]>([]);
   const [showHiddenConversations, setShowHiddenConversations] = useState(false);
@@ -23,32 +34,36 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   const [messageBody, setMessageBody] = useState("");
 
   async function loadConversations() {
+    if (!mountedRef.current) return;
     const requestId = ++conversationsLoadRef.current;
     try {
       const result = await api<{ conversations: Conversation[] }>("/api/v1/conversations");
-      if (requestId === conversationsLoadRef.current) setConversations(result.conversations ?? []);
+      if (mountedRef.current && requestId === conversationsLoadRef.current) setConversations(result.conversations ?? []);
     } catch (error) {
-      if (isStaleSessionRequest(error) || requestId !== conversationsLoadRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || requestId !== conversationsLoadRef.current) return;
       onError(error instanceof Error ? error.message : "تعذر تحميل المحادثات");
     }
   }
 
   async function loadHiddenConversations() {
+    if (!mountedRef.current) return;
     const requestId = ++hiddenConversationsLoadRef.current;
     try {
       const result = await api<{ conversations: Conversation[] }>("/api/v1/conversations/hidden");
-      if (requestId === hiddenConversationsLoadRef.current) setHiddenConversations(result.conversations ?? []);
+      if (mountedRef.current && requestId === hiddenConversationsLoadRef.current) setHiddenConversations(result.conversations ?? []);
     } catch (error) {
-      if (isStaleSessionRequest(error) || requestId !== hiddenConversationsLoadRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || requestId !== hiddenConversationsLoadRef.current) return;
       onError(error instanceof Error ? error.message : "تعذر تحميل المحادثات المخفية");
     }
   }
 
   async function hideConversation(id: string) {
+    if (!mountedRef.current) return;
     setBusy(true);
     onError("");
     try {
       await api("/api/v1/conversations/" + id + "/hide", { method: "POST", body: "{}" });
+      if (!mountedRef.current) return;
       if (activeConversationRef.current === id) {
         conversationRequestRef.current += 1;
         activeConversationRef.current = "";
@@ -59,32 +74,36 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
       }
       await loadConversations();
     } catch (error) {
-      if (!isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إخفاء المحادثة");
+      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إخفاء المحادثة");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function restoreConversation(id: string) {
+    if (!mountedRef.current) return;
     setBusy(true);
     onError("");
     try {
       await api("/api/v1/conversations/" + id + "/hide", { method: "DELETE" });
+      if (!mountedRef.current) return;
       await loadHiddenConversations();
-      await loadConversations();
+      if (mountedRef.current) await loadConversations();
     } catch (error) {
-      if (!isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر استعادة المحادثة");
+      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر استعادة المحادثة");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function toggleHiddenConversationView() {
+    if (!mountedRef.current) return;
     if (!showHiddenConversations) await loadHiddenConversations();
     setShowHiddenConversations(value => !value);
   }
 
   async function startConversation(requestId: string) {
+    if (!mountedRef.current) return;
     setBusy(true);
     onError("");
     try {
@@ -92,17 +111,20 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         method: "POST",
         body: JSON.stringify({ requestId }),
       });
+      if (!mountedRef.current) return;
       await loadConversations();
+      if (!mountedRef.current) return;
       await openConversation(result.id);
-      setView("messages");
+      if (mountedRef.current) setView("messages");
     } catch (error) {
-      if (!isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر فتح المحادثة");
+      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر فتح المحادثة");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
   async function openConversation(id: string) {
+    if (!mountedRef.current) return;
     const requestId = ++conversationRequestRef.current;
     if (activeConversationRef.current !== id) {
       messageDraftVersionRef.current += 1;
@@ -113,11 +135,11 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     setMessages([]);
     try {
       const result = await api<{ messages: Message[] }>(`/api/v1/conversations/${id}/messages`);
-      if (requestId === conversationRequestRef.current && activeConversationRef.current === id) {
+      if (mountedRef.current && requestId === conversationRequestRef.current && activeConversationRef.current === id) {
         setMessages(result.messages ?? []);
       }
     } catch (error) {
-      if (isStaleSessionRequest(error) || requestId !== conversationRequestRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(error) || requestId !== conversationRequestRef.current) return;
       onError(error instanceof Error ? error.message : "تعذر تحميل الرسائل");
     }
   }
@@ -127,7 +149,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     const targetConversationId = activeConversationRef.current;
     const messageToSend = messageBody.trim();
     const draftVersion = messageDraftVersionRef.current;
-    if (!targetConversationId || !messageToSend) return;
+    if (!mountedRef.current || !targetConversationId || !messageToSend) return;
     setBusy(true);
     onError("");
     try {
@@ -135,6 +157,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         method: "POST",
         body: JSON.stringify({ body: messageToSend }),
       });
+      if (!mountedRef.current) return;
       if (activeConversationRef.current === targetConversationId) {
         if (messageDraftVersionRef.current === draftVersion) {
           messageDraftVersionRef.current += 1;
@@ -142,11 +165,11 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
         }
         await openConversation(targetConversationId);
       }
-      await loadConversations();
+      if (mountedRef.current) await loadConversations();
     } catch (error) {
-      if (!isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
+      if (mountedRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
