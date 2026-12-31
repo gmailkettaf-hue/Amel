@@ -1383,3 +1383,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Admin notifications: أضيف إبطال قراءة الإشعارات عند unmount.
 - أضيف اختبار يمنع بدء كل مجموعة من إجراءات الإدارة بعد إزالة hook.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التغييرات **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+
+### إصلاح أخطاء TypeScript المكتشفة في تشغيل CI — 2026-12-31
+
+- عولج خطأ `mountedRef` غير المعرّف في `useAdminModeration` بإضافة مرجع دورة حياة وحارس تنظيف عند إزالة hook.
+- أضيف ملفا `useCustomerBootstrap.ts` و`customerSignOut.ts` إلى قائمة ملفات مشروع TypeScript الذي يضم واجهة Core ويستورد لوحة Customer.
+- صُححت أنواع أحداث النماذج في اختبارات Customer وAdmin باستخدام تحويل صريح عبر `unknown` لأن الاختبارات تمرر كائنات أحداث جزئية.
+- صُححت deferred promises في اختبارات Community لتكون متوافقة مع دالة API العامة ذات النوع generic.
+- هذه الإصلاحات مستندة إلى أخطاء تشغيل AMAL CI رقم 2678 على commit `4fd6d52e5cfe30fcffb58e727329703637e752bc`. لم تُثبت بعد؛ يلزم تشغيل CI جديد على أحدث commit للتحقق من TypeScript ثم إكمال بقية المراحل.
+- لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
