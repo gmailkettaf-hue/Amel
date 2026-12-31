@@ -1881,3 +1881,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - All application test suites passed, including Core navigation and Backend cookie-only refresh/logout. One shared UI API-client test failed because its fetch mock reused the same already-consumed `Response` instance for two requests.
 - Changed the mock to construct a fresh `Response` for every fetch call. This corrects the test fixture without changing production request behavior.
 - E2E, build, bundle-budget and PWA verification remain pending until unit/integration tests pass. No production deployment occurred.
+
+
+### CI 2714 E2E environment correction — 2026-12-31
+
+- CI 2714 passed all unit/integration suites and all preceding gates, but Playwright E2E failed across multiple apps because Vite proxies `/api` to `127.0.0.1:8787` while the Playwright `webServer` list started only the six frontends. The backend was therefore unreachable (`ECONNREFUSED 127.0.0.1:8787`), producing cascading UI assertions/timeouts.
+- Added the local Wrangler backend to Playwright `webServer`, applying the `amal-dev` D1 migrations locally before startup and waiting for `/health` on port 8787. This is an isolated local test database; no remote D1 or deployment is involved.
+- E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
