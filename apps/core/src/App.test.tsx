@@ -28,4 +28,13 @@ describe("Core session recovery", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("refresh unavailable");
   });
+
+  it("keeps the public Reels workspace accessible without signing in", async () => {
+    window.history.replaceState({}, "", "/reels/");
+    vi.mocked(restoreSession).mockResolvedValue(null);
+    vi.mocked(api).mockResolvedValue({ items: [] } as never);
+    render(<App />);
+    expect(await screen.findByText("منصة واحدة · تجربة متصلة")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "مرحباً بك في أمال" })).toBeNull();
+  });
 });

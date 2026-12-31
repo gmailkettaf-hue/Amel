@@ -20,7 +20,9 @@ export default function App() {
     : activeApp === "admin" ? isAdmin
     : Boolean(activeApp && roles.length > 0);
 
-  if (activeApp && session && activeAppAllowed) {
+  const isPublicWorkspace = activeApp === "reels";
+
+  if (activeApp && ((session && activeAppAllowed) || isPublicWorkspace)) {
     return (
       <main className="amal-home amal-workspace-home" dir="rtl">
         <header className="amal-unified-header">
@@ -29,7 +31,7 @@ export default function App() {
             <span>أمال</span>
           </a>
           <span className="amal-unified-caption">منصة واحدة · تجربة متصلة</span>
-          <button type="button" className="amal-unified-logout" onClick={() => { void logout(); }}>تسجيل الخروج</button>
+          {session ? <button type="button" className="amal-unified-logout" onClick={() => { void logout(); }}>تسجيل الخروج</button> : <button type="button" className="amal-unified-logout" onClick={() => navigateToWorkspace(null)}>الرئيسية</button>}
         </header>
         <AmalAppNavigation currentApp={activeApp} roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
         <UnifiedWorkspace appId={activeApp} onNavigate={(url) => { void continueToDestination(url, session); }} />
@@ -89,6 +91,7 @@ export default function App() {
               {authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
               <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
               <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={onAuthenticated} />
+              <a className="public-reels-link" href="/reels/" onClick={(event) => { event.preventDefault(); navigateToWorkspace("reels"); }}>مشاهدة Reels دون تسجيل الدخول</a>
               
             </div>
           ) : (

@@ -162,7 +162,7 @@ export function validateFrontendArchitecture(
   }
   const independentAppsE2eSource = readFileSync(join(root, "tests/e2e/core.spec.ts"), "utf8");
   for (const scenario of [
-    "Core transfers an authenticated customer session to the independent Reels app",
+    "Core opens Reels on the same origin without exchanging a session handoff",
     "Core home explains restricted customer artisan and admin workspaces",
     "customer service request draft survives reload and is scoped to the signed-in account",
   ]) {
