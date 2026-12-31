@@ -176,4 +176,27 @@ describe("community notifications", () => {
     expect(setError).not.toHaveBeenCalled();
   });
 
+  it("keeps same-token notice locks isolated across logout and login", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(communityRequest).mockImplementation(() =>
+      new Promise<never>(resolve => { resolvers.push(() => resolve({} as never)); }),
+    );
+    const { result, rerender } = renderHook(({ currentSession }) => {
+      const [, setError] = useState("");
+      return useCommunityNotifications({ session: currentSession, setError });
+    }, { initialProps: { currentSession: session as typeof session | null } });
+    const notice = { id: "same-notice", type: "comment", post_id: "p1", comment_id: null, message: "Unread", created_at: 1, read_at: null };
+    let oldRead!: Promise<void>;
+    act(() => { oldRead = result.current.markNotice(notice); });
+    rerender({ currentSession: null });
+    rerender({ currentSession: session });
+    let currentRead!: Promise<void>;
+    act(() => { currentRead = result.current.markNotice(notice); });
+    await act(async () => { resolvers[0](); await oldRead; });
+    let duplicate!: Promise<void>;
+    act(() => { duplicate = result.current.markNotice(notice); });
+    expect(communityRequest).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[1](); await Promise.all([currentRead, duplicate]); });
+  });
+
 });
