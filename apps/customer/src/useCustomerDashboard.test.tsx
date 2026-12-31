@@ -47,8 +47,13 @@ describe("useCustomerDashboard", () => {
       result.current.setServices([{ id: "s1", request_id: "r1", status: "active", created_at: 1, updated_at: 1 }]);
       result.current.setReviews([{ id: "rev1", service_id: "s1", rating: 5, comment: null, created_at: 1 }]);
     });
-    await act(async () => result.current.signOut());
+    await act(async () => {
+      result.current.setBusy(true);
+      await result.current.signOut();
+    });
     expect(logout).toHaveBeenCalledOnce();
+    expect(result.current.busy).toBe(false);
+    expect(result.current.error).toBe("");
     expect(result.current.session).toBeNull();
     expect(result.current.requests).toEqual([]);
     expect(result.current.services).toEqual([]);

@@ -158,6 +158,8 @@ export function useCustomerDashboard() {
     await logout();
 
     setSession(null);
+    setBusy(false);
+    setError("");
     setRequests([]);
     profile.reset();
     favorites.clearFavorites();

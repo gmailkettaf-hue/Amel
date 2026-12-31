@@ -57,6 +57,16 @@ describe("useAdminDashboard", () => {
     expect(logout).not.toHaveBeenCalled();
   });
 
+  it("clears busy and partial-error state when signing out", async () => {
+    const { result } = renderHook(() => useAdminDashboard());
+    await act(async () => {
+      result.current.setBusy(true);
+      await result.current.signOut();
+    });
+    expect(result.current.busy).toBe(false);
+    expect(result.current.partialErrors).toEqual([]);
+  });
+
   it("navigates between admin sections and computes section visibility", async () => {
     const { result } = renderHook(() => useAdminDashboard());
     await act(async () => result.current.go("catalog"));

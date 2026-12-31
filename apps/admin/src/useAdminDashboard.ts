@@ -195,6 +195,8 @@ export function useAdminDashboard() {
     await logout();
 
     setSession(null);
+    setBusy(false);
+    setPartialErrors([]);
     moderation.clearModerationState();
     adminNotifications.clearNotifications();
     artisans.clearArtisanState();
