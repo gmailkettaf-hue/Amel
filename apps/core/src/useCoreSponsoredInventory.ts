@@ -30,10 +30,13 @@ export function useCoreSponsoredInventory() {
           void api("/api/v1/advertising/events", {
             method: "POST",
             body: JSON.stringify({ trackingToken: first.impressionToken }),
-          }).catch(() => undefined);
+          }).catch(error => {
+            console.error("AMAL sponsored impression tracking failed:", error instanceof Error ? error.name : "UnknownError");
+          });
         }
       })
-      .catch(() => {
+      .catch(error => {
+        console.error("AMAL sponsored inventory request failed:", error instanceof Error ? error.name : "UnknownError");
         if (requestVersion === requestVersionRef.current) setSponsored([]);
       });
 
