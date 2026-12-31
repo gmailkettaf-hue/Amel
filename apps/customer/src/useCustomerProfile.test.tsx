@@ -51,3 +51,54 @@ describe("useCustomerProfile runtime validation", () => {
     expect(result.current.customerBio).toBe("");
   });
 });
+
+describe("useCustomerProfile address response validation", () => {
+  it("accepts a valid address collection", async () => {
+    vi.mocked(api).mockResolvedValue({
+      addresses: [{
+        id: "address-1",
+        label: "المنزل",
+        commune: "سطيف",
+        addressLine: "شارع رئيسي، رقم 12",
+        latitude: 36.19,
+        longitude: 5.41,
+        isDefault: true,
+      }],
+    });
+    const { result } = renderHook(() => useCustomerProfile({
+      setBusy: vi.fn(),
+      setError: vi.fn(),
+      setNotice: vi.fn(),
+    }));
+
+    await result.current.loadAddresses();
+
+    expect(result.current.addresses).toHaveLength(1);
+    expect(result.current.addresses[0]?.id).toBe("address-1");
+  });
+
+  it("rejects malformed address collections instead of storing unchecked values", async () => {
+    vi.mocked(api).mockResolvedValue({
+      addresses: [{
+        id: "address-1",
+        label: "المنزل",
+        commune: "سطيف",
+        addressLine: "شارع رئيسي",
+        latitude: 120,
+        longitude: 5.41,
+        isDefault: "yes",
+      }],
+    });
+    const setError = vi.fn();
+    const { result } = renderHook(() => useCustomerProfile({
+      setBusy: vi.fn(),
+      setError,
+      setNotice: vi.fn(),
+    }));
+
+    await result.current.loadAddresses();
+
+    await waitFor(() => expect(setError).toHaveBeenCalledWith("استجابة عناوين الحساب غير صالحة."));
+    expect(result.current.addresses).toEqual([]);
+  });
+});
