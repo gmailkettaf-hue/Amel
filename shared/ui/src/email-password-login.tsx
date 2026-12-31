@@ -17,11 +17,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function parseFirebaseAuthResult(value: unknown): FirebaseAuthResult {
   if (!isRecord(value)) throw new Error("استجابة Firebase غير صالحة.");
+
+  for (const field of ["idToken", "email", "localId"] as const) {
+    const fieldValue = value[field];
+    if (fieldValue !== undefined && (typeof fieldValue !== "string" || !fieldValue.trim())) {
+      throw new Error("استجابة Firebase غير صالحة.");
+    }
+  }
+
   const error = value.error;
   if (error !== undefined && error !== null &&
       (!isRecord(error) || (error.message !== undefined && typeof error.message !== "string"))) {
     throw new Error("استجابة Firebase غير صالحة.");
   }
+
+  if (value.users !== undefined && !Array.isArray(value.users)) {
+    throw new Error("استجابة Firebase غير صالحة.");
+  }
+
   return value as FirebaseAuthResult;
 }
 
@@ -99,11 +112,14 @@ export function EmailPasswordLogin(props: {
         const created = await firebaseRequest("accounts:signUp", {
           email: normalizedEmail, password, returnSecureToken: true,
         });
+        if (typeof created.idToken !== "string" || !created.idToken) {
+          throw new Error("لم تُرجع Firebase رمز هوية صالحاً بعد إنشاء الحساب.");
+        }
         const profile = await firebaseRequest("accounts:update", {
           idToken: created.idToken, displayName: displayName.trim(), returnSecureToken: true,
         });
         await firebaseRequest("accounts:sendOobCode", {
-          requestType: "VERIFY_EMAIL", idToken: profile.idToken ?? created.idToken,
+          requestType: "VERIFY_EMAIL", idToken: typeof profile.idToken === "string" ? profile.idToken : created.idToken,
         });
         setMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني عبر رابط التفعيل، ثم سجّل الدخول.");
         setMode("login");
