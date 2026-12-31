@@ -91,4 +91,20 @@ describe("useCustomerSearch", () => {
     expect(setError).toHaveBeenCalledWith("");
     expect(setError).toHaveBeenCalledTimes(1);
   });
+  it("does not update busy state after the search hook unmounts", async () => {
+    let resolveSearch!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveSearch = resolve; }) as never);
+    const setBusy = vi.fn();
+    const { result, unmount } = renderHook(() => useCustomerSearch({ setBusy, setError: vi.fn() }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.search(); });
+    unmount();
+    await act(async () => {
+      resolveSearch({ artisans: [] });
+      await pending;
+    });
+    expect(setBusy).toHaveBeenCalledTimes(1);
+    expect(setBusy).toHaveBeenCalledWith(true);
+  });
+
 });
