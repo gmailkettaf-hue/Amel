@@ -35,15 +35,15 @@
 ## Current handoff
 
 - **Updated:** 2026-12-31.
-- **Repository:** gmailkettaf-hue/Amel; **branch:** main only.
-- **Current HEAD before this handoff documentation update:** 5959ddff95792134cdf018d12d65676665e9b557.
-- **Source work in this continuation:** centralized admin account mutations and catalog mutations through shared `runAction`; preserved mounted/generation stale-screen guards and existing API payloads. Updated corresponding hook tests to use the real action runner and stale-session error class.
-- **Previously completed source refactors:** Accounts refresh-cookie extraction; SupportCenter state/presentation split; Core sponsored-display extraction; customer dashboard lifecycle test.
-- **Static inventory recorded earlier:** 38/38 hooks have matching direct test files; 52 large source/script candidates reviewed; no test was executed.
-- **Open architecture conflict:** Constitution §5.2 says no Cookies in MVP, while current source implements HttpOnly refresh cookies. Do not alter auth or constitution until the owner approves a coherent ADR/decision.
-- **Checks:** no Vitest, TypeScript, ESLint, architecture validation, Build, E2E or CI run under the owner's explicit hold. All new/changed source is IMPLEMENTED — NOT VERIFIED.
+- **Repository / branch:** gmailkettaf-hue/Amel / main only.
+- **Source baseline before this handoff update:** 8f640b6fd7c7f8b32e618dbe1717d426827f7b1b.
+- **Completed source refactors:** extracted Accounts refresh-cookie helpers; split SupportCenter controller/presentation; extracted Core sponsored display; added customer lifecycle and support-center tests; centralized admin mutation lifecycle through `runAction` in five hooks: Accounts, Catalog, Advertising, Artisan Management, and Content Moderation.
+- **Preserved safeguards:** mounted/generation guards remain active for all refactored admin mutations; API paths, request payloads, and destructive-action confirmations remain unchanged. Partial queue loads retain their explicit partial-error behavior.
+- **Static inventory recorded earlier:** 38/38 hooks have direct test files; 52 large source/script candidates reviewed. This is not test execution evidence.
+- **Open architecture conflict:** `CONSTITUTION.md` §5.2 says no Cookies in MVP, while current source uses HttpOnly refresh cookies. Do not alter auth transport or constitution until an approved ADR/decision resolves the conflict.
+- **Checks:** no Vitest, TypeScript, ESLint, architecture validation, Build, E2E, or CI run under the owner's explicit hold. Changed source and tests are IMPLEMENTED — NOT VERIFIED.
 - **No production deployment, D1 mutation, Cloudflare configuration change, secret rotation, or paid provider activation.**
-- **Next action:** after the owner lifts the test hold and resolves the auth transport decision, run the agreed verification suite once on the then-current main HEAD and record exact results.
+- **Next action:** continue source-only review/refactoring without running checks; final verification remains held until explicit owner authorization.
 
 ## Continuation checkpoint — 2026-12-24
 
