@@ -1873,3 +1873,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - The previous Core navigation test relied on JSDOM reflecting `history.pushState` into `window.location`; it now asserts the exact complete URL passed to the browser history API and the selected workspace.
 - Cookie-only refresh/logout route handling is now independent of request JSON. The logout test now verifies that a JSON refresh-token body is ignored and cannot revoke the cookie-backed session; an empty logout remains idempotent (204).
 - CI 2709 unit/integration tests still failed on the Core history assertion and the outdated JSON-logout expectation. These test-contract corrections are pending the next run. No production deployment occurred.
+
+
+### CI 2712 test-fixture correction — 2026-12-31
+
+- CI 2712 passed dependency installation, audit, TypeScript, ESLint, D1 backup/shell validation, commercial release-gate self-test, durable context, architecture validation and migration/rollback validation.
+- All application test suites passed, including Core navigation and Backend cookie-only refresh/logout. One shared UI API-client test failed because its fetch mock reused the same already-consumed `Response` instance for two requests.
+- Changed the mock to construct a fresh `Response` for every fetch call. This corrects the test fixture without changing production request behavior.
+- E2E, build, bundle-budget and PWA verification remain pending until unit/integration tests pass. No production deployment occurred.
