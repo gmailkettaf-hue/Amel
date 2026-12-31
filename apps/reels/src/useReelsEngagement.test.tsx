@@ -49,7 +49,7 @@ describe("Reels engagement lifecycle", () => {
   });
   it("prevents duplicate like requests while the first action is pending", async () => {
     let finish!: () => void;
-    vi.mocked(runAction).mockImplementation((() => new Promise<void>(resolve => { finish = resolve; })) as typeof runAction);
+    vi.mocked(runAction).mockImplementationOnce((() => new Promise<void>(resolve => { finish = resolve; })) as typeof runAction);
     const { result, unmount } = setup();
 
     act(() => {
