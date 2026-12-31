@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import { useAdminAdvertising } from "./useAdminAdvertising";
 
-vi.mock("@amal/ui", () => ({
-  api: vi.fn(),
-  isStaleSessionRequest: vi.fn(() => false),
-}));
+vi.mock("@amal/ui", async importOriginal => {
+  const actual = await importOriginal<typeof import("@amal/ui")>();
+  return { ...actual, api: vi.fn(), isStaleSessionRequest: vi.fn(actual.isStaleSessionRequest) };
+});
 
 const campaigns = [
   { id: "campaign-1", name: "حملة", status: "pending", budget_minor: 10000, starts_at: 1700000000000, ends_at: 1800000000000 },
