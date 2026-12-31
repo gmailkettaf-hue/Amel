@@ -3,11 +3,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
@@ -39,6 +35,7 @@
     "../customer/src/screens/CustomerHomeSections.tsx",
     "../customer/src/components/CustomerArtisanCard.tsx",
     "../customer/src/ArtisanProfilePage.tsx",
+    "../customer/src/ArtisanProfileHeader.tsx",
     "../artisan/src/App.tsx",
     "../artisan/src/useArtisanDashboard.ts",
     "../artisan/src/screens/ArtisanDashboardView.tsx",

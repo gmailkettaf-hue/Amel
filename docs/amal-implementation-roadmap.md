@@ -1824,3 +1824,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Extracted the Customer artisan-profile top bar into a focused component so the page remains below its structural entry-point budget.
 - Added a required Community production restore-drill run ID to the manual Community deploy workflow and a fail-closed check requiring a successful `workflow_dispatch` restore drill on `main` for the exact deployment SHA. This does not run or authorize deployment.
 - CI 2689 had passed durable context validation; architecture validation identified these three issues. Tests, architecture validation and builds remain pending until the next CI run.
+
+
+### CI 2690 TypeScript project-file correction — 2026-12-31
+
+- CI 2690 reached TypeScript after dependency installation and security audit succeeded, then failed with TS6307: `ArtisanProfilePage.tsx` imports the extracted `ArtisanProfileHeader.tsx`, but the composite CORE TypeScript project maintains an explicit file list and did not include the new file.
+- Added `apps/customer/src/ArtisanProfileHeader.tsx` to `apps/core/tsconfig.json` alongside its page entry. This preserves the focused component extraction and keeps the composite project file graph explicit.
+- CI 2690 did not reach lint, architecture validation, unit/integration tests, E2E or builds. The correction remains **IMPLEMENTED-NOT-VERIFIED** pending the next run.
