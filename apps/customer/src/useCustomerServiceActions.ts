@@ -28,6 +28,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
   } = options;
   const quotesLoadRef = useRef<Record<string, number>>({});
   const mountedRef = useRef(false);
+  const actionGenerationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -56,11 +57,12 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
 
   async function completeService(serviceId: string) {
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api(`/api/v1/services/${serviceId}/status`, {
       method: "PATCH", body: JSON.stringify({ status: "completed" }),
     }), {
       fallbackError: "تعذر إتمام الخدمة", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async () => { setNotice("تم تأكيد إتمام الخدمة."); await loadRequests(); },
     });
   }
@@ -68,6 +70,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
   async function submitReview(event: FormEvent, serviceId: string) {
     event.preventDefault();
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api("/api/v1/reviews", {
       method: "POST",
       body: JSON.stringify({
@@ -77,18 +80,19 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
       }),
     }), {
       fallbackError: "تعذر إرسال التقييم", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async () => { setNotice("شكراً لك، تم إرسال تقييمك."); await loadRequests(); },
     });
   }
 
   async function decide(quoteId: string, decision: "accepted" | "rejected") {
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api(`/api/v1/quotes/${quoteId}/decision`, {
       method: "PATCH", body: JSON.stringify({ decision }),
     }), {
       fallbackError: "تعذر اتخاذ القرار", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async () => {
         setNotice(decision === "accepted" ? "تم قبول العرض وإنشاء طلب الخدمة." : "تم رفض العرض.");
         await loadRequests();
@@ -99,6 +103,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
   async function createRequest(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api<{ id: string }>("/api/v1/requests", {
       method: "POST",
       body: JSON.stringify({
@@ -109,7 +114,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
       }),
     }), {
       fallbackError: "تعذر إرسال الطلب", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async result => {
         setNotice(`تم إرسال طلبك بنجاح: ${result.id}`);
         setCategoryId("");
@@ -117,12 +122,13 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
         setRequestDescription("");
         setRequestCommune("");
         await loadRequests();
-        if (mountedRef.current) setView("home");
+        if (mountedRef.current && generation === actionGenerationRef.current) setView("home");
       },
     });
   }
 
   function resetQuotes() {
+    actionGenerationRef.current += 1;
     quotesLoadRef.current = {};
     setQuotes({});
   }
