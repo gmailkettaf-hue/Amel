@@ -169,6 +169,7 @@ describe("runtime session validation", () => {
     expect(() => parseAmalSession({ ...oldSession, accessToken: "" })).toThrow("استجابة جلسة الدخول غير صالحة");
     expect(() => parseAmalSession({ ...oldSession, refreshToken: null })).toThrow("استجابة جلسة الدخول غير صالحة");
     expect(() => parseAmalSession({ ...oldSession, expiresIn: Number.NaN })).toThrow("استجابة جلسة الدخول غير صالحة");
+    expect(() => parseAmalSession({ ...oldSession, user: { ...oldSession.user, roles: [] } })).toThrow("استجابة جلسة الدخول غير صالحة");
     expect(() => parseAmalSession({ ...oldSession, user: { ...oldSession.user, roles: ["customer", 7] } }))
       .toThrow("استجابة جلسة الدخول غير صالحة");
   });
