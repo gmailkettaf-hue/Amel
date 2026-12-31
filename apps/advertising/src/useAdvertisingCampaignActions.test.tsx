@@ -1,0 +1,45 @@
+import { renderHook, act } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, runAction } from "@amal/ui";
+import { useAdvertisingCampaignActions } from "./useAdvertisingCampaignActions";
+
+vi.mock("@amal/ui", () => ({ api: vi.fn(), runAction: vi.fn() }));
+
+afterEach(() => vi.clearAllMocks());
+
+describe("advertising campaign action lifecycle", () => {
+  it("does not start a campaign mutation after unmount", async () => {
+    const { result, unmount } = renderHook(() => useAdvertisingCampaignActions({
+      selectedCampaign: null,
+      selectedIdRef: { current: "" },
+      setBusy: vi.fn(),
+      setError: vi.fn(),
+      setNotice: vi.fn(),
+      loadWorkspace: vi.fn(),
+      loadCreatives: vi.fn(),
+    }));
+    unmount();
+
+    await act(async () => { await result.current.submitCampaign("campaign-1"); });
+
+    expect(runAction).not.toHaveBeenCalled();
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("invalidates UI updates for an in-flight campaign mutation after unmount", async () => {
+    const { result, unmount } = renderHook(() => useAdvertisingCampaignActions({
+      selectedCampaign: null,
+      selectedIdRef: { current: "" },
+      setBusy: vi.fn(),
+      setError: vi.fn(),
+      setNotice: vi.fn(),
+      loadWorkspace: vi.fn(),
+      loadCreatives: vi.fn(),
+    }));
+    await act(async () => { await result.current.submitCampaign("campaign-1"); });
+    unmount();
+
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    expect(options?.shouldUpdate?.()).toBe(false);
+  });
+});
