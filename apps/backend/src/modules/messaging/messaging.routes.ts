@@ -1,5 +1,5 @@
 import { executeMessagingBatch } from "./services/transaction.service";
-import { findIdempotencyReplay, idempotencyInsertIfChanged, readIdempotencyKey } from "../../idempotency";
+import { findIdempotencyReplay, idempotencyInsertIfChanged, parseIdempotencyReplay, readIdempotencyKey } from "../../idempotency";
 import { Hono } from "hono";
 import { z } from "zod";
 import { ulid } from "ulid";
@@ -11,6 +11,7 @@ import { getServiceForConversation } from "../services";
 import type { AppEnv } from "../../types";
 
 const directConversationCreateSchema = z.object({ artisanId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) }).strict();
+const messageReplaySchema = z.object({ id: z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/) }).strict();
 
 type ConversationParticipants = { customer_id: string; artisan_id: string };
 
@@ -123,7 +124,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
     const key = readIdempotencyKey(c.req.header("Idempotency-Key"));
     const payload = { conversationId: id, body };
     const replay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "messaging.send:" + id, payload });
-    if (replay) return c.json(JSON.parse(replay.response), replay.statusCode as 201);
+    if (replay) return c.json(parseIdempotencyReplay(replay, messageReplaySchema, 201), 201);
     const messageId = ulid();
     const now = Date.now();
     let results: D1Result[];
@@ -136,7 +137,7 @@ export function registerMessagingRoutes(app: Hono<AppEnv>) {
       ]);
     } catch (error) {
       const concurrentReplay = await findIdempotencyReplay(c.env.DB, { key, userId, module: "messaging.send:" + id, payload });
-      if (concurrentReplay) return c.json(JSON.parse(concurrentReplay.response), concurrentReplay.statusCode as 201);
+      if (concurrentReplay) return c.json(parseIdempotencyReplay(concurrentReplay, messageReplaySchema, 201), 201);
       throw error;
     }
     if (results[0].meta.changes !== 1) return c.json({ status: 403, title: "Messaging unavailable" }, 403);
