@@ -29,6 +29,7 @@ jobs:
       VITE_REELS_APP_URL: https://staging.amal-reels.pages.dev
       VITE_ADVERTISING_APP_URL: https://staging.amal-advertising.pages.dev
       VITE_ADMIN_APP_URL: https://staging.amal-admin.pages.dev
+      VITE_COMMUNITY_APP_URL: https://staging.amal-community.pages.dev
       VITE_CORE_APP_URL: https://staging.amal-core.pages.dev
     steps:
       - name: Checkout the exact commit whose staging backend passed
