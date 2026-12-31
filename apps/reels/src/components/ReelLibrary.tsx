@@ -4,9 +4,9 @@ import type { LibraryReel } from "../types";
 type Props = {
   isAuthenticated: boolean;
   sessionLoading: boolean;
-  canPublish: boolean;
+  canPublish: boolean;\n  isAdmin: boolean;
   library: LibraryReel[];
-  uploadBusy: boolean;
+  uploadBusy: boolean;\n  uploadProgress: number;
   selectedVideo: File | null;
   uploadCaption: string;
   uploadStatus: string;
@@ -18,7 +18,7 @@ type Props = {
 };
 
 export default function ReelLibrary({
-  isAuthenticated, sessionLoading, canPublish, library, uploadBusy, selectedVideo, uploadCaption,
+  isAuthenticated, sessionLoading, canPublish, isAdmin, library, uploadBusy, uploadProgress, selectedVideo, uploadCaption,
   uploadStatus, onLogin, onUpload, onVideoChange, onCaptionChange, onSubmitReel,
 }: Props) {
   return (
@@ -28,7 +28,7 @@ export default function ReelLibrary({
         <label>ملف الفيديو<input type="file" accept="video/mp4" required disabled={uploadBusy} onChange={event => onVideoChange(event.target.files?.[0] ?? null)} /></label>
         <label>وصف المقطع<input value={uploadCaption} maxLength={2200} disabled={uploadBusy} onChange={event => onCaptionChange(event.target.value)} placeholder="اكتب وصفاً للمقطع (اختياري)" /></label>
         <button type="submit" disabled={uploadBusy || !selectedVideo}>{uploadBusy ? "جارٍ الرفع إلى التخزين…" : "رفع الفيديو وحفظه كمسودة"}</button>
-        {uploadStatus && <p role="status">{uploadStatus}</p>}
+        {uploadBusy && <div className="upload-progress" role="status" aria-live="polite"><div className="upload-progress-track" role="progressbar" aria-label="نسبة رفع الفيديو" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress}><span style={{ width: `${uploadProgress}%` }} /></div><strong>{uploadProgress}٪</strong><small>لا تغلق الصفحة حتى يكتمل الرفع والحفظ.</small></div>}\n        {uploadStatus && <p role="status">{uploadStatus}</p>}
       </form>}
       {!isAuthenticated && sessionLoading ? (
         <div className="empty-state" role="status" aria-live="polite"><h3>جارٍ استعادة الجلسة</h3><p>ننتظر التحقق من حسابك قبل عرض المكتبة.</p></div>
@@ -37,8 +37,8 @@ export default function ReelLibrary({
       ) : canPublish ? library.length ? library.map((item, index) => (
         <article className="library-item" key={item.id ?? index}>
           <div><strong>{item.caption || "مقطع دون وصف"}</strong><small>الحالة: {item.publication_state} · التوزيع: {item.distribution_state}</small></div>
-          <span>{item.is_free ? "مجاني" : "مدفوع"}</span>
-          {(item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => onSubmitReel(item.id)}>إرسال للمراجعة</button>}
+          <span>{item.is_free ? "مجاني" : "مدفوع"}</span>\n          {isAdmin && item.publication_state === "published" && <small>نُشر مباشرة بواسطة الإدارة</small>}
+          {!isAdmin && (item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => onSubmitReel(item.id)}>إرسال للمراجعة الإدارية</button>}
         </article>
       )) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
         <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
