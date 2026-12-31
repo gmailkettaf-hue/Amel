@@ -57,6 +57,31 @@ describe("SupportCenter", () => {
     ));
   });
 
+  it("isolates customer data and pending responses when switching to the admin scope", async () => {
+    const user = userEvent.setup();
+    let resolveCustomerCases!: (value: { cases: typeof supportCase[] }) => void;
+    const customerPending = new Promise<{ cases: typeof supportCase[] }>(resolve => { resolveCustomerCases = resolve; });
+    const customerRequest = vi.fn(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/support/cases") return customerPending as Promise<T>;
+      return {} as T;
+    });
+    const adminCase = { ...supportCase, id: "01ARZ3NDEKTSV4RRFFQ69G5FD5", subject: "طلب الإدارة" };
+    const adminRequest = vi.fn(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/admin/support/cases") return { cases: [adminCase] } as T;
+      return {} as T;
+    });
+    const view = render(<SupportCenter request={customerRequest as SupportRequest} />);
+    await user.type(screen.getByLabelText("عنوان الطلب"), "مسودة خاصة بالعميل");
+    await user.type(screen.getByLabelText("اشرح المشكلة"), "تفاصيل خاصة");
+    view.rerender(<SupportCenter request={adminRequest as SupportRequest} admin />);
+
+    expect(await screen.findByText("طلب الإدارة")).toBeTruthy();
+    expect(screen.queryByLabelText("عنوان الطلب")).toBeNull();
+    resolveCustomerCases({ cases: [{ ...supportCase, subject: "طلب العميل القديم" }] });
+    await waitFor(() => expect(screen.queryByText("طلب العميل القديم")).toBeNull());
+    expect(screen.getByText("طلب الإدارة")).toBeTruthy();
+  });
+
   it("keeps the selected case messages when requests finish out of order", async () => {
     const user = userEvent.setup();
     const secondCase = { ...supportCase, id: "01ARZ3NDEKTSV4RRFFQ69G5FD3", subject: "طلب ثانٍ", status: "closed" as const };
