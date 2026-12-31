@@ -1,6 +1,6 @@
 # AMAL Security Design — Stage 2
 
-**Status:** Stage 2 design completed; implementation not started.
+**Status:** Stage 2 design completed; initial decision gates were resolved and implemented at source level by ADR-018 / Stage 4. Runtime verification remains intentionally unperformed.
 **Date:** 2026-12-31
 **Repository baseline:** `main` at `d5e087ff6beb8f836ed32093bc087e1655ebebda` (the Stage 1 inventory commit).
 **Authority:** `CONSTITUTION.md`, accepted ADR-010 and ADR-013, current source inspection, and the owner-approved ten-stage quality plan.
@@ -183,3 +183,16 @@ The proposed fixed custom header is a CSRF signal, not a secret token. The secur
 **Not performed:** source changes, tests, typecheck, lint, architecture validation, build, E2E, CI, deployment, D1 mutation, secret changes, DNS/routes/CORS environment changes, or provider activation.
 
 **Next stage:** Stage 3 — detailed architecture and file-level implementation plan. Stage 3 must carry these two gates forward and must not modify authentication until the decision is approved.
+
+
+## 14. Resolution update — 31 December 2026
+
+The earlier decision gates in Sections 3, 7 and 10 were resolved after the owner supplied the controlling engineering criteria: application lightness, maintainability and code quality.
+
+- **C-01:** the browser contract is Access Token in memory and Refresh Token in a host-only HttpOnly Cookie; JSON/localStorage refresh transport is not supported.
+- **C-02:** source inspection confirmed same-origin `/api/*` Pages Functions in all seven Pages apps. The Pages Function forwards the request to the environment-matched Worker and returns Set-Cookie to the browser. `SameSite=Lax; Secure` is retained; no third-party cookie dependency or new domain is required.
+- **C-03:** the JSON body fallback was removed. Refresh/logout require an allowed Origin and read the cookie only.
+- **Authority:** `CONSTITUTION.md` v6.19 §5.2 and `docs/decisions/ADR-018-first-party-refresh-cookie.md`.
+- **Implementation evidence:** `docs/quality/SECURITY_HARDENING_STAGE_4_2026-12-31.md`.
+
+The original threat model, CSRF considerations, session lifecycle and acceptance criteria remain applicable. The earlier "decision not silently made" paragraphs describe the state at the time of Stage 2 and are superseded by this dated resolution. No provider was activated, no secret or DNS/Worker route was changed, and no deployment or runtime verification was performed.
