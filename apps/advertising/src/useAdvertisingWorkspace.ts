@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, restoreSession, type AmalSession } from "@amal/ui";
 import type { Campaign, Creative, Report, ReviewCampaign, Section } from "./types";
+import { useAdvertisingCampaignActions } from "./useAdvertisingCampaignActions";
 
 export function useAdvertisingWorkspace() {
 
@@ -94,35 +95,6 @@ export function useAdvertisingWorkspace() {
     await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
     setError(""); setNotice(""); setApiReady(null); setSection("overview");
   }
-  async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const formElement = event.currentTarget; const form = new FormData(formElement);
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const startsAt = new Date(String(form.get("startsAt"))).getTime();
-      const endsAt = new Date(String(form.get("endsAt"))).getTime();
-      await api("/api/v1/advertising/campaigns", { method: "POST", body: JSON.stringify({
-        name: String(form.get("name")), objective: String(form.get("objective")),
-        budgetMinor: Math.round(Number(form.get("budget")) * 100), startsAt, endsAt,
-      }) });
-      formElement.reset(); setNotice("تم إنشاء طلب الإعلان كمسودة. أضف مادته ثم أرسله للمراجعة."); await loadWorkspace();
-    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إنشاء الحملة"); }
-    finally { setBusy(false); }
-  }
-  async function addCreative(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!selectedCampaign) return;
-    const targetCampaignId = selectedCampaign.id;
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement); setBusy(true); setError(""); setNotice("");
-    try {
-      await api(`/api/v1/advertising/campaigns/${selectedCampaign.id}/creatives`, {
-        method: "POST", body: JSON.stringify({ title: String(form.get("title")), assetId: String(form.get("assetId")), destinationUrl: String(form.get("destinationUrl")) }),
-      });
-      formElement.reset(); setNotice("تمت إضافة مادة إلى الطلب الإعلاني.");
-      if (selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
-      await loadWorkspace();
-    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذرت إضافة المادة"); }
-    finally { setBusy(false); }
-  }
   async function loadCreatives(id: string) {
     const requestId = ++creativesRequestRef.current;
     updateSelectedId(id);
@@ -135,25 +107,18 @@ export function useAdvertisingWorkspace() {
       if (requestId === creativesRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد");
     }
   }
-  async function submitCampaign(id: string) {
-    setBusy(true); setError(""); setNotice("");
-    try { await api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }); setNotice("تم إرسال طلب الإعلان إلى الإدارة للمراجعة."); await loadWorkspace(); }
-    catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذر إرسال الحملة"); }
-    finally { setBusy(false); }
-  }
-  async function reviewCampaign(id: string, decision: "approve" | "reject") {
-    const note = decision === "reject" ? window.prompt("سبب الرفض (اختياري):") ?? "" : "";
-    setBusy(true); setError(""); setNotice("");
-    try {
-      await api(`/api/v1/advertising/admin/campaigns/${id}/review`, { method: "PATCH", body: JSON.stringify({ decision, ...(note ? { note } : {}) }) });
-      setNotice(decision === "approve" ? "تمت الموافقة على الحملة." : "تم رفض الحملة."); await loadWorkspace();
-    } catch (cause) { if (isStaleSessionRequest(cause)) return; setError(cause instanceof Error ? cause.message : "تعذرت مراجعة الحملة"); }
-    finally { setBusy(false); }
-  }
+  const campaignActions = useAdvertisingCampaignActions({
+    selectedCampaign,
+    selectedIdRef,
+    setBusy,
+    setError,
+    setNotice,
+    loadWorkspace,
+    loadCreatives,
+  });
 
   return {
     session,section,setSection,campaigns,reviewQueue,selectedId,creatives,reports,busy,loading,error,notice,apiReady,isAdmin,
-    selectedCampaign,selectedReport,totals,signOut,createCampaign,addCreative,loadWorkspace,loadCreatives,
-    submitCampaign,reviewCampaign,updateSelectedId,
+    selectedCampaign,selectedReport,totals,signOut,...campaignActions,loadWorkspace,loadCreatives,updateSelectedId,
   };
 }
