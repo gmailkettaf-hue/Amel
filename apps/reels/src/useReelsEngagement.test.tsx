@@ -39,7 +39,7 @@ describe("Reels engagement lifecycle", () => {
     expect(runAction).not.toHaveBeenCalled();
   });
 
-  it("invalidates mutation UI updates after unmount", async () => {
+  it("disables engagement mutation UI updates after unmount", async () => {
     const { result, unmount } = setup();
     await act(async () => { await result.current.like("reel-1"); });
     unmount();
