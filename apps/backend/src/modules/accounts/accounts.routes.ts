@@ -154,7 +154,7 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
     }), 200);
   });
 
-  app.post(`${base}/refresh`, validateInput(refreshSchema), async context => {
+  app.post(`${base}/refresh`, validateInput(refreshSchema, "none"), async context => {
     if (!cookieOriginAllowed(context)) {
       throw new UnauthorizedError("Refresh request origin is not allowed");
     }

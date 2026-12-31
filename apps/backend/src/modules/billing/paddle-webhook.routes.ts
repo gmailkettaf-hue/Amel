@@ -26,7 +26,7 @@ const paddleSubscriptionSchema = z.object({
     price: z.object({
       id: z.string().trim().min(1).optional(),
       unit_price: z.object({
-        amount: z.string().regex(/^\\d+$/).optional(),
+        amount: z.string().regex(/^\d+$/).optional(),
         currency_code: z.string().regex(/^[A-Z]{3}$/).optional(),
       }).optional(),
       billing_cycle: z.object({

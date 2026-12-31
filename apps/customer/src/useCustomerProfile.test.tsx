@@ -27,7 +27,7 @@ describe("useCustomerProfile runtime validation", () => {
       setNotice: vi.fn(),
     }));
 
-    await result.current.loadProfile();
+    await act(async () => { await result.current.loadProfile(); });
 
     expect(result.current.preferredLanguage).toBe("fr");
     expect(result.current.customerBio).toBe("Plombier");
@@ -87,7 +87,7 @@ describe("useCustomerProfile address response validation", () => {
       setNotice: vi.fn(),
     }));
 
-    await result.current.loadAddresses();
+    await act(async () => { await result.current.loadAddresses(); });
 
     expect(result.current.addresses).toHaveLength(1);
     expect(result.current.addresses[0]?.id).toBe("address-1");

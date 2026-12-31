@@ -1831,3 +1831,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - CI 2690 reached TypeScript after dependency installation and security audit succeeded, then failed with TS6307: `ArtisanProfilePage.tsx` imports the extracted `ArtisanProfileHeader.tsx`, but the composite CORE TypeScript project maintains an explicit file list and did not include the new file.
 - Added `apps/customer/src/ArtisanProfileHeader.tsx` to `apps/core/tsconfig.json` alongside its page entry. This preserves the focused component extraction and keeps the composite project file graph explicit.
 - CI 2690 did not reach lint, architecture validation, unit/integration tests, E2E or builds. The correction remains **IMPLEMENTED-NOT-VERIFIED** pending the next run.
+
+
+### CI 2691 test-failure corrections — 2026-12-31
+
+- CI 2691 passed install, dependency audit, TypeScript, lint, durable-context, architecture and migration validation, then exposed failures in the workspace unit/integration test stage. Production deployment remains blocked until the full required pipeline succeeds.
+- Corrected Paddle webhook amount validation: the decimal-digit regular expression was double-escaped and rejected valid numeric amounts, causing valid signed subscription events to return HTTP 400.
+- Refresh requests are cookie-only by design. The route now validates an empty input in `none` mode so an absent request body does not fail before cookie-origin and session checks.
+- Corrected the Reels service delegation test fixtures so each repository method returns the shape its corresponding assertion expects.
+- Corrected Customer favorites/profile test synchronization and assertions: mutation refreshes issue a subsequent GET, and an unmount guard is tested by invoking the action after unmount.
+- Other CI 2691 failures remain to be investigated and fixed; this batch is not yet verified. No deployment was performed.

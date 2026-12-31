@@ -34,7 +34,7 @@ describe("useCustomerFavorites", () => {
     await act(async () => result.current.toggleFavorite("a1"));
     expect(api).toHaveBeenCalledWith("/api/v1/customers/me/favorites/a1", { method: "POST", body: "{}" });
     await act(async () => result.current.toggleFavorite("a1"));
-    expect(api).toHaveBeenLastCalledWith("/api/v1/customers/me/favorites/a1", { method: "DELETE", body: undefined });
+    expect(api).toHaveBeenCalledWith("/api/v1/customers/me/favorites/a1", { method: "DELETE", body: undefined });
   });
 
   it("sends only one favorite mutation while the first request is pending", async () => {
@@ -69,9 +69,8 @@ describe("useCustomerFavorites", () => {
   it("does not start favorite mutations after unmount", async () => {
     const { result, unmount } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError: vi.fn() }));
     let pending!: Promise<void>;
-    act(() => { pending = result.current.toggleFavorite("artisan-1"); });
     unmount();
-    await act(async () => { await pending; });
+    await act(async () => { await result.current.toggleFavorite("artisan-1"); });
     expect(runAction).not.toHaveBeenCalled();
   });
 

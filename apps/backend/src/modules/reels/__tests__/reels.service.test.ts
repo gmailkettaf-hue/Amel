@@ -7,10 +7,10 @@ describe("ReelsService", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(ReelsRepository.prototype, "createDraft").mockResolvedValue("reel-id");
-    vi.spyOn(ReelsRepository.prototype, "listOwnerLibrary").mockResolvedValue([{ id: "reel-id" }] as never);
+    vi.spyOn(ReelsRepository.prototype, "listOwnerLibrary").mockResolvedValue([{ reel_id: "reel-id", published_at: 1 }] as never);
     vi.spyOn(ReelsRepository.prototype, "getById").mockResolvedValue({ id: "reel-id" } as never);
-    vi.spyOn(ReelsRepository.prototype, "getFeed").mockResolvedValue([{ reel_id: "reel-id", published_at: 1 }]);
-    vi.spyOn(ReelsRepository.prototype, "getPublic").mockResolvedValue({ reel_id: "reel-id", published_at: 1 });
+    vi.spyOn(ReelsRepository.prototype, "getFeed").mockResolvedValue([{ id: "reel-id" }] as never);
+    vi.spyOn(ReelsRepository.prototype, "getPublic").mockResolvedValue({ id: "reel-id" } as never);
     vi.spyOn(ReelsRepository.prototype, "like").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "unlike").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "recordView").mockResolvedValue(true);
