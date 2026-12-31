@@ -22,6 +22,19 @@ export function useCommunityComments({
   const activePostId = useRef<string | null>(null);
   const requestVersion = useRef(0);
   const mountedRef = useRef(false);
+  const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const pendingPostsRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
+    sessionTokenRef.current = session?.accessToken ?? null;
+    requestVersion.current += 1;
+    activePostId.current = null;
+    setActiveComments(null);
+    setComments([]);
+    setReplyTo(null);
+    setCommentBody("");
+  }, [session?.accessToken]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -35,12 +48,13 @@ export function useCommunityComments({
   const loadComments = useCallback(async (postId: string) => {
     if (!mountedRef.current || !session || activePostId.current !== postId) return;
     const version = ++requestVersion.current;
+    const sessionToken = session.accessToken;
     try {
       const result = await request<{ items: CommunityComment[] }>(
         `/api/v1/community/posts/${postId}/comments`,
         session.accessToken,
       );
-      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId) {
+      if (mountedRef.current && requestVersion.current === version && activePostId.current === postId && sessionTokenRef.current === sessionToken) {
         setComments(result.items);
       }
     } catch (cause) {
@@ -73,7 +87,10 @@ export function useCommunityComments({
     event.preventDefault();
     const postId = activePostId.current;
     const body = commentBody.trim();
-    if (!mountedRef.current || !session || !postId || !body) return;
+    if (!mountedRef.current || !session || !postId || !body || pendingPostsRef.current.has(postId)) return;
+    const sessionToken = session.accessToken;
+    const mutationVersion = requestVersion.current;
+    pendingPostsRef.current.add(postId);
     try {
       await request(
         `/api/v1/community/posts/${postId}/comments`,
@@ -83,18 +100,20 @@ export function useCommunityComments({
           body: JSON.stringify({ body, ...(replyTo ? { replyToId: replyTo.id } : {}) }),
         },
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== requestVersion.current) return;
       if (activePostId.current === postId) {
         setCommentBody("");
         setReplyTo(null);
         await loadComments(postId);
       }
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== requestVersion.current) return;
       await reloadFeed();
-      if (mountedRef.current) await refreshNotifications();
+      if (mountedRef.current && sessionTokenRef.current === sessionToken && mutationVersion === requestVersion.current) await refreshNotifications();
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر إضافة التعليق");
+    } finally {
+      pendingPostsRef.current.delete(postId);
     }
   }, [session, commentBody, replyTo, loadComments, reloadFeed, refreshNotifications, setError]);
 
