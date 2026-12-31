@@ -26,6 +26,10 @@ import { ulid } from "ulid";
 
 const authHandoffSchema = z.object({ targetUrl: z.string().url().max(2048) }).strict();
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function requestMeta(context: Context<AppEnv>) {
   const clientIp = context.req.header("CF-Connecting-IP")?.trim();
   return {
@@ -64,10 +68,10 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   });
 
   app.post(`${base}/firebase/session`, async context => {
-    let body: { idToken?: unknown };
-    try { body = await context.req.json() as { idToken?: unknown }; }
+    let body: unknown;
+    try { body = await context.req.json(); }
     catch { return context.json({ message: "Invalid request body" }, 400); }
-    if (typeof body.idToken !== "string" || body.idToken.length < 100 || body.idToken.length > 12000) {
+    if (!isRecord(body) || typeof body.idToken !== "string" || body.idToken.length < 100 || body.idToken.length > 12000) {
       return context.json({ message: "A valid Firebase ID token is required" }, 400);
     }
     const result = await new FirebaseAuthService(context.env.DB, context.env)
@@ -105,9 +109,10 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   });
 
   app.post(`${base}/handoff/exchange`, async context => {
-    let body: { code?: unknown };
-    try { body = await context.req.json() as { code?: unknown }; }
+    let body: unknown;
+    try { body = await context.req.json(); }
     catch { return context.json({ message: "Invalid request body" }, 400); }
+    if (!isRecord(body)) return context.json({ message: "Invalid request body" }, 400);
     const code = typeof body.code === "string" ? body.code : "";
     const origin = context.req.header("Origin") ?? "";
     const allowedOrigins = (context.env.CORS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean);
