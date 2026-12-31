@@ -69,7 +69,7 @@ describe("useAdminArtisanManagement", () => {
       state.result.current.setNewArtisanDescription("تفصيل أثاث");
     });
     vi.mocked(api).mockResolvedValue({} as never);
-    const event = { preventDefault: vi.fn() } as React.FormEvent;
+    const event = { preventDefault: vi.fn() };
     await act(async () => state.result.current.createAdminArtisan(event));
     expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans", {
       method: "POST",

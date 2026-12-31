@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { PendingArtisan } from "./types";
 
@@ -47,7 +47,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
     setNewArtisanDescription("");
   }
 
-  async function createAdminArtisan(event: React.FormEvent) {
+  async function createAdminArtisan(event: Pick<FormEvent, "preventDefault">) {
     event.preventDefault();
     setBusy(true);
     setError("");
