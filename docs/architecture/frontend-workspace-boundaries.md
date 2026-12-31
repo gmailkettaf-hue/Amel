@@ -4,7 +4,7 @@ This repository uses independent Vite workspaces with a shared Core entry point.
 
 ## Application ownership
 
-- `apps/core`: authentication/session restoration, workspace routing, app discovery, and sponsored inventory. `useCoreApp` owns state and server-facing actions; `core-routing` owns path-to-workspace resolution.
+- `apps/core`: authentication/session restoration and workspace routing are coordinated by `useCoreApp`; sponsored inventory and impression tracking are isolated in `useCoreSponsoredInventory`; app discovery remains in the app configuration; `core-routing` owns path-to-workspace resolution.
 - `apps/customer`: customer dashboard state stays in `useCustomerDashboard`. The dashboard view composes focused home, discovery, request, communication, and account sections.
 - `apps/artisan`: artisan dashboard state stays in `useArtisanDashboard`; portfolio, requests, and notifications are separate screens.
 - `apps/admin`: admin state is composed from focused catalog, moderation, artisan-management, account, advertising, and notification hooks. Dashboard sections are separate components.
