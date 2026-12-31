@@ -13,10 +13,12 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
   const mountedRef = useRef(false);
   const requestVersionRef = useRef(0);
   const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const sessionVersionRef = useRef(0);
   const pendingReportsRef = useRef(new Set<string>());
   useEffect(() => {
     if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
     sessionTokenRef.current = session?.accessToken ?? null;
+    sessionVersionRef.current += 1;
     requestVersionRef.current += 1;
     pendingReportsRef.current.clear();
     setReports([]);
@@ -51,7 +53,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
   ) => {
     if (!mountedRef.current || !session || pendingReportsRef.current.has(id)) return;
     const sessionToken = session.accessToken;
-    const requestVersion = requestVersionRef.current;
+    const sessionVersion = sessionVersionRef.current;
     pendingReportsRef.current.add(id);
     try {
       if (postId && status === "resolved") {
@@ -60,7 +62,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
           session.accessToken,
           { method: "PATCH", body: JSON.stringify({ status: "hidden" }) },
         );
-        if (!mountedRef.current || sessionTokenRef.current !== sessionToken || requestVersion !== requestVersionRef.current) return;
+        if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current) return;
       }
       await request(
         `/api/v1/community/admin/reports/${id}`,
