@@ -15,6 +15,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const loadVersionRef = useRef(0);
   const sessionTokenRef = useRef(session?.accessToken ?? null);
   const mutationVersionRef = useRef(0);
+  const readAllPendingRef = useRef(false);
   useEffect(() => {
     if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
     sessionTokenRef.current = session?.accessToken ?? null;
@@ -75,7 +76,8 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   }, [session, setError]);
 
   const readAll = useCallback(async () => {
-    if (!mountedRef.current || !session) return;
+    if (!mountedRef.current || !session || readAllPendingRef.current) return;
+    readAllPendingRef.current = true;
     const sessionToken = session.accessToken;
     const mutationVersion = ++mutationVersionRef.current;
     try {
@@ -91,6 +93,8 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
     } catch (cause) {
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعارات");
+    } finally {
+      readAllPendingRef.current = false;
     }
   }, [session, setError]);
 
