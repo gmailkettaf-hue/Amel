@@ -39,7 +39,11 @@ export function safeMediaUrl(value: string | null | undefined): string | undefin
     return undefined;
   }
 
-  if (decodedPath.split("/").some(segment => segment === "." || segment === "..")) {
+  if (
+    decodedPath.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(decodedPath) ||
+    decodedPath.split("/").some(segment => segment === "." || segment === "..")
+  ) {
     return undefined;
   }
 
