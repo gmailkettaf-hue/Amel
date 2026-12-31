@@ -79,7 +79,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
         setPosts(items => items.filter(item => item.id !== postId));
       }
     } catch (cause) {
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تنفيذ إجراء الإشراف");
     } finally {
       pendingReportsRef.current.delete(pendingKey);
