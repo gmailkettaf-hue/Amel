@@ -15,7 +15,7 @@ export function useCoreApp() {
 
   function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
     const pathname = appId ? `/${appId}${suffix}` : "/";
-    window.history.pushState({}, "", `${pathname}${search}${hash}`);
+    window.history.pushState({}, "", new URL(`${pathname}${search}${hash}`, window.location.origin));
     window.dispatchEvent(new PopStateEvent("popstate"));
     setActiveApp(appId);
     setAuthError("");
