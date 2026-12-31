@@ -1,5 +1,4 @@
 import { Hono, type Context } from "hono";
-import { clearRefreshCookie, cookieOriginAllowed, readRefreshCookie, sessionPayload } from "./refresh-cookie";
 import { z } from "zod";
 
 import {
@@ -25,6 +24,7 @@ import { FirebaseAuthService } from "./services/firebase-auth.service";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./services/crypto";
 import { ulid } from "ulid";
 import { UnauthorizedError } from "@amal/errors";
+import { clearRefreshCookie, cookieOriginAllowed, readRefreshCookie, sessionPayload } from "./refresh-cookie";
 
 const authHandoffSchema = z.object({ targetUrl: z.string().url().max(2048) }).strict();
 
