@@ -8,7 +8,7 @@ vi.mock("@amal/ui", () => ({
   isStaleSessionRequest: vi.fn(() => false),
 }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 const session = {
   accessToken: "access-token",
@@ -78,6 +78,7 @@ describe("Reels library lifecycle", () => {
   });
 
   it("allows a new session generation to upload while an older upload is pending", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
     const actionRef = { current: 0 };
     const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "artisan-2" } };
     const uploadResolvers: Array<(value: { mediaAssetId: string; status: string }) => void> = [];
