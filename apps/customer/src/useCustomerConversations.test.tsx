@@ -181,4 +181,32 @@ describe("useCustomerConversations", () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
+  it("allows a new lifecycle to send while an old lifecycle send is still pending", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    vi.mocked(api).mockImplementation((path, init) => {
+      if (String(path).includes("/messages") && init?.method === "POST") {
+        return new Promise(resolve => { resolvers.push(resolve); }) as never;
+      }
+      return Promise.resolve({ messages: [], conversations: [] }) as never;
+    });
+    const state = setup();
+    act(() => {
+      state.result.current.setActiveConversation("c1");
+      state.result.current.setMessageBody("old session");
+    });
+    let oldSend!: Promise<void>;
+    act(() => { oldSend = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    act(() => { state.result.current.clearConversationState(); });
+    act(() => {
+      state.result.current.setActiveConversation("c1");
+      state.result.current.setMessageBody("new session");
+    });
+    let newSend!: Promise<void>;
+    act(() => { newSend = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    expect(api).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0]({}); await oldSend; });
+    await act(async () => { resolvers[1]({}); await newSend; });
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+
 });
