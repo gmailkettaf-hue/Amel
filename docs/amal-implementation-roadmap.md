@@ -1735,3 +1735,30 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - التقرير النهائي: `docs/quality/FINAL_SOURCE_REVIEW_STAGE_10_2026-12-31.md`.
 - لم تُشغّل اختبارات أو TypeScript أو ESLint أو Architecture validation أو Build أو E2E أو CI، ولم يحدث نشر أو تعديل Cloudflare أو D1 أو أسرار أو DNS.
 - النتيجة النهائية للمهمة: **SOURCE REVIEW COMPLETE — NOT VERIFIED**. أُغلقت المراحل العشر ضمن القيود، ولا يُدّعى نجاح البناء أو الاختبارات أو الجاهزية الإنتاجية.
+
+---
+
+## مهمة جودة الكود ذات المراحل العشر — 2026-12-31
+
+**مرجع الحالة الحالي:** هذا القسم هو سجل حالة المراحل العشر وفق دستور الهندسة؛ وثائق `docs/quality/` أدلة تفصيلية وليست قائمة مهام موازية.
+
+| المرحلة | الحالة | دليل الإغلاق |
+|---|---|---|
+| 1. جرد الوضع الحالي وتثبيت خط الأساس | IMPLEMENTED | [جرد الجودة](quality/CODE_QUALITY_INVENTORY_2026-12-31.md) |
+| 2. التصميم الأمني قبل التنفيذ | IMPLEMENTED | [التصميم الأمني](quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md) |
+| 3. التصميم المعماري وخطة التعديل | IMPLEMENTED | [خطة التنفيذ](quality/ARCHITECTURE_IMPLEMENTATION_PLAN_STAGE_3_2026-12-31.md) |
+| 4. إصلاحات المصادقة والأمان | IMPLEMENTED | [تقوية الأمان](quality/SECURITY_HARDENING_STAGE_4_2026-12-31.md) و[ADR-018](decisions/ADR-018-first-party-refresh-cookie.md) |
+| 5. تفكيك الملفات وتحسين الهيكل | IMPLEMENTED | [تقرير التفكيك](quality/CODE_DECOMPOSITION_STAGE_5_2026-12-31.md) |
+| 6. توحيد العمليات غير المتزامنة | IMPLEMENTED | [تقرير دورة العمليات](quality/ASYNC_LIFECYCLE_STAGE_6_2026-12-31.md) |
+| 7. تقوية الأنواع والتحقق من البيانات | IMPLEMENTED | [تقرير الأنواع](quality/TYPE_SAFETY_STAGE_7_2026-12-31.md) |
+| 8. حماية الروابط وتوحيد ملكية الأنماط | IMPLEMENTED | [تقرير الروابط وCSS](quality/URL_CSS_STAGE_8_2026-12-31.md) |
+| 9. مراجعة الاختبارات وتغطية السلوك | IMPLEMENTED | [تقرير مصدر الاختبارات](quality/TEST_SOURCE_STAGE_9_2026-12-31.md) |
+| 10. المراجعة النهائية للمصدر والوثائق | IMPLEMENTED | [المراجعة النهائية](quality/FINAL_SOURCE_REVIEW_STAGE_10_2026-12-31.md) |
+
+**قيد التحقق:** لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture Validation أو Build أو E2E أو CI. لذلك حالات المراحل أعلاه تعني تنفيذ ومراجعة المصدر والوثائق فقط، ولا تعني VERIFIED أو نجاحاً وقت التشغيل أو جاهزية إنتاجية.
+
+**القيود المحترمة:** العمل على `main` فقط؛ لم تُنشأ فروع أو PRs؛ لم تُشغّل Actions أو اختبارات؛ لم يحدث نشر أو تغيير Cloudflare/D1/DNS أو أسرار أو مزودي خدمات.
+
+**قرارات مؤجلة:** C-01 إلى C-03 حُسمت عبر Constitution v6.20 §5.2 وADR-018. تبقى C-04 إلى C-10 مسجلة للنقاش اللاحق في [سجل التعارضات](quality/DEFERRED_CONFLICT_REGISTER_DRAFT_2026-12-31.md)، ولا توقف إغلاق النطاق المصدرّي الحالي.
+
+**معيار الترجيح الهندسي:** خفة التطبيق، ثم سهولة الصيانة، ثم جودة الكود؛ موثق في Constitution v6.20 §0.1. الأمان الضروري وسلامة البيانات حد أدنى لا يُخفض بحجة الخفة.
