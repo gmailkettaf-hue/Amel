@@ -79,4 +79,23 @@ describe("artisan messaging", () => {
     expect(vi.mocked(api).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
   });
 
+  it("does not report a send failure after the messaging state is reset", async () => {
+    let rejectSend!: (error: Error) => void;
+    const setError = vi.fn();
+    vi.mocked(api).mockImplementation(() =>
+      new Promise((_, reject) => { rejectSend = reject; }) as never,
+    );
+    const { result } = renderHook(() => useArtisanMessaging({
+      load: vi.fn(), setBusy: vi.fn(), setError,
+    }));
+    await act(async () => { await result.current.openConversation("conversation-1"); });
+    vi.mocked(api).mockClear();
+    act(() => { result.current.setMessageBody("hello"); });
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    act(() => { result.current.reset(); });
+    await act(async () => { rejectSend(new Error("late failure")); await pending; });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
 });
