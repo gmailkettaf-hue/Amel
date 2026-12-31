@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Notification } from "./types";
 
@@ -13,10 +13,20 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
   notificationsRef.current = notifications;
   const pendingReadsRef = useRef(new Set<string>());
   const lifecycleVersionRef = useRef(0);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      lifecycleVersionRef.current += 1;
+      pendingReadsRef.current.clear();
+    };
+  }, []);
 
   async function markNotificationRead(id: string) {
     const notification = notifications.find((item) => item.id === id);
-    if (!notification || notification.read_at || pendingReadsRef.current.has(`${lifecycleVersionRef.current}:${id}`)) {
+    if (!mountedRef.current || !notification || notification.read_at || pendingReadsRef.current.has(`${lifecycleVersionRef.current}:${id}`)) {
       return;
     }
 
@@ -40,16 +50,17 @@ export function useArtisanNotifications({ setError }: NotificationOptions) {
         setUnreadNotificationCount((count) => Math.max(0, count - 1));
       }
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث الإشعار");
     } finally {
-      if (lifecycleVersion === lifecycleVersionRef.current) {
+      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) {
         pendingReadsRef.current.delete(pendingKey);
       }
     }
   }
 
   function reset() {
+    if (!mountedRef.current) return;
     lifecycleVersionRef.current += 1;
     pendingReadsRef.current.clear();
     setNotifications([]);
