@@ -946,3 +946,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Reels URL tests use the real shared `safeHttpUrl` implementation rather than a simplified mock.
 - Confirmed source changes only; no test suite, typecheck, lint, architecture validator, build, CI, or deployment was executed. Do not treat the test fixture updates as evidence that the tests pass.
 - Latest commit before this roadmap update: `0616c3fc7eaede6afe76acaed9d92314e2d92ee7`.
+
+### Shared media URL boundary and authentication hardening — 2026-12-31
+
+- Added `safeMediaUrl` to `shared/ui`: accepts absolute HTTP(S) URLs without credentials and safe root-relative application media paths; rejects script/data schemes, protocol-relative URLs, backslashes, control characters, malformed percent encoding, and decoded dot-segment traversal.
+- Fixed a real compatibility regression in Customer artisan portfolio rendering: portfolio media is stored as same-origin `/artisans/...` paths, which `safeHttpUrl` intentionally rejects. Customer now uses the media-specific validator and displays an explicit unavailable state for rejected values. Added gallery assertions for image and video source paths.
+- Reels now reuses the shared media URL policy and prefixes validated API-relative media paths with the configured API base. This removes duplicate validation rules between apps.
+- Strengthened Firebase response parsing for identity token, email, local user ID, and users collection fields. Registration now checks for a valid ID token before issuing follow-up Firebase requests. Added malformed-field regression assertions.
+- Updated the frontend workspace-boundary documentation to distinguish external destination validation from same-origin media validation.
+- Changes are on `main`; no other branch was created, merged, or deleted. No production/staging deployment, migration, secret change, or paid-service activation occurred.
+- No tests, typecheck, lint, architecture validation, or build were run; all new and adjusted tests remain unexecuted. CI and CodeQL were not manually dispatched.
+- The P0 refresh-token exposure is still open: `shared/ui/src/session.ts` continues to persist refresh tokens in browser localStorage. End-to-end HttpOnly cookie migration remains unimplemented and must include same-origin routing, Worker cookie issuance/rotation, CSRF enforcement, and coordinated frontend updates.
