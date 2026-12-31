@@ -1,7 +1,7 @@
 import React from "react";
 import { api } from "./session";
 import { isAdminRole } from "./roles";
-import { CORE_APP_URL } from "./config";
+import { CORE_APP_URL, getAmalAppUrl } from "./config";
 
 export type AmalAppId = "core" | "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
 type AmalAppNavigationProps = {
@@ -11,16 +11,16 @@ type AmalAppNavigationProps = {
 };
 
 const workspaceUrl = (path: string): string => new URL(path, CORE_APP_URL).toString();
-const configuredAppUrl = (path: string): string => workspaceUrl(path);
+const configuredAppUrl = (app: Exclude<AmalAppId, "core">): string => app === "organization" ? workspaceUrl("organization/") : getAmalAppUrl(app);
 const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string | null; icon: string; role?: string }> = [
   { id: "core", title: "الرئيسية", href: CORE_APP_URL, icon: "⌂" },
-  { id: "customer", title: "الزبائن", href: configuredAppUrl("customer/"), icon: "⌕", role: "customer" },
-  { id: "artisan", title: "الحرفي", href: configuredAppUrl("artisan/"), icon: "⌑", role: "artisan" },
-  { id: "organization", title: "المؤسسات", href: configuredAppUrl("organization/"), icon: "▦" },
-  { id: "reels", title: "Reels", href: configuredAppUrl("reels/"), icon: "▶" },
-  { id: "community", title: "المنشورات", href: configuredAppUrl("community/"), icon: "▤" },
-  { id: "advertising", title: "الإعلانات", href: configuredAppUrl("advertising/"), icon: "◈" },
-  { id: "admin", title: "الإدارة", href: configuredAppUrl("admin/"), icon: "⚙", role: "admin" },
+  { id: "customer", title: "الزبائن", href: configuredAppUrl("customer"), icon: "⌕", role: "customer" },
+  { id: "artisan", title: "الحرفي", href: configuredAppUrl("artisan"), icon: "⌑", role: "artisan" },
+  { id: "organization", title: "المؤسسات", href: configuredAppUrl("organization"), icon: "▦" },
+  { id: "reels", title: "Reels", href: configuredAppUrl("reels"), icon: "▶" },
+  { id: "community", title: "المنشورات", href: configuredAppUrl("community"), icon: "▤" },
+  { id: "advertising", title: "الإعلانات", href: configuredAppUrl("advertising"), icon: "◈" },
+  { id: "admin", title: "الإدارة", href: configuredAppUrl("admin"), icon: "⚙", role: "admin" },
 ];
 
 export async function navigateToAmalApp(targetUrl: string): Promise<void> {
