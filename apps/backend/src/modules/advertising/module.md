@@ -36,3 +36,9 @@ Advertising owns `advertising_campaigns`, `advertising_creatives`, `advertising_
 - Migration `0037_advertising_admin_activation.sql` adds nullable `activated_at`. Existing approved campaigns remain hidden until Admin explicitly activates them.
 - Admin can create a campaign and creative together, inspect all campaigns, schedule/reschedule, activate, pause, reactivate, and delete.
 - The Core homepage remains the only paid placement. Reels inventory returns no ads.
+
+
+## Admin review boundary — 2026-12-31
+
+- Campaign review state changes are exposed as prepared statements through the public Advertising module API. Admin orchestrates the transaction and owns the admin action-log write.
+- Advertising does not query or mutate Admin-owned tables.

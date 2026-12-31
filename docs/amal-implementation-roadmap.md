@@ -2054,3 +2054,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - ملاحظة: هذه دفعة تنظيم وصيانة، ولا تُعد إثباتاً لاكتمال تدفقات الحسابات أو Reels أو Advertising أو Admin أو AMAL PAY والتوظيف. لا تغيير في Production ولا في حماية الفروع.
 
 - [x] إصلاح مخالفة ملكية الجداول: إزالة كتابة سجل `admin_actions_log` المكرر من Advertising؛ يبقى `audit_events` هو سجل التدقيق المشترك الموثوق، وتبقى ملكية جدول إجراءات Admin داخل Admin.
+
+- [x] استعادة سجل قرار مراجعة الإعلان إلى ملكية Admin الصحيحة: Admin ينسق تحديثات Advertising عبر API عام محضّر، ويكتب admin_actions_log في نفس D1 batch؛ احتُفظ بمسار API الحالي وبسبب الرفض في سجل التدقيق.

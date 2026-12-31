@@ -36,41 +36,24 @@ export class AdvertisingService {
     ]);
     return results[0]?.meta.changes === 1;
   }
-  async reviewCampaign(
-    campaignId: string,
-    adminId: string,
-    status: "approved" | "rejected",
-    note: string | null,
-    now = Date.now(),
-    requestId = "unknown",
-  ): Promise<boolean> {
-    const results = await this.db.batch([
+  prepareCampaignReviewStatements(input: {
+    campaignId: string; adminId: string; status: "approved" | "rejected"; note: string | null; now: number; requestId: string;
+  }): D1PreparedStatement[] {
+    const { campaignId, adminId, status, note, now, requestId } = input;
+    return [
       this.db.prepare("UPDATE advertising_campaigns SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending_review' AND EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status='pending_review') AND NOT EXISTS (SELECT 1 FROM advertising_creatives WHERE campaign_id=? AND status!='pending_review')")
         .bind(status, note, adminId, now, now, campaignId, campaignId, campaignId),
       this.db.prepare("UPDATE advertising_creatives SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE campaign_id=? AND status='pending_review' AND changes()=1")
         .bind(status, note, adminId, now, now, campaignId),
       ...publishOutboxIfChanged(this.db, {
-        id: ulid(),
-        aggregateId: campaignId,
-        aggregateType: "AdvertisingCampaign",
-        eventType: "Advertising.CampaignReviewed",
-        schemaVersion: 1,
-        partitionKey: campaignId,
-        payload: { campaignId, status, adminId },
-        createdAt: now,
+        id: ulid(), aggregateId: campaignId, aggregateType: "AdvertisingCampaign", eventType: "Advertising.CampaignReviewed",
+        schemaVersion: 1, partitionKey: campaignId, payload: { campaignId, status, adminId }, createdAt: now,
       }),
       prepareAuditEvent(this.db, {
-        actorUserId: adminId,
-        action: "advertising.campaign.reviewed",
-        targetType: "advertising_campaign",
-        targetId: campaignId,
-        requestId,
-        metadata: { status },
-        createdAt: now,
-        onlyIfPreviousChanged: true,
+        actorUserId: adminId, action: "advertising.campaign.reviewed", targetType: "advertising_campaign",
+        targetId: campaignId, requestId, metadata: { status, reason: note }, createdAt: now, onlyIfPreviousChanged: true,
       }),
-    ]);
-    return results[0]?.meta.changes === 1;
+    ];
   }
 
   async recordEvent(input: {

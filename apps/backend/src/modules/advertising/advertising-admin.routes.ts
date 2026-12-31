@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
-import { ConflictError, NotFoundError } from "@amal/errors";
+import { NotFoundError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
 import { AdvertisingService } from "./services/advertising.service";
 import { idParam } from "./advertising.helpers";
-import { advertisingAdminCreateInputSchema, advertisingReviewInputSchema, advertisingScheduleInputSchema } from "./advertising.schemas";
+import { advertisingAdminCreateInputSchema, advertisingScheduleInputSchema } from "./advertising.schemas";
 
 export function registerAdvertisingAdminRoutes(app: Hono<AppEnv>, base: string): void {
   const auth = accountsAuth.requireAuth();
@@ -39,16 +39,6 @@ export function registerAdvertisingAdminRoutes(app: Hono<AppEnv>, base: string):
           creatives: creativesByCampaign.get(campaign.id) ?? [],
         })),
       });
-    });
-    app.patch(base + "/admin/campaigns/:id/review", auth, admin, moderate, validateInput(advertisingReviewInputSchema), async c => {
-      const id = idParam(c), v = c.get("validatedInput") as z.infer<typeof advertisingReviewInputSchema>, now = Date.now(), adminId = c.get("auth").userId;
-      const current = await c.env.DB.prepare("SELECT status FROM advertising_campaigns WHERE id=?").bind(id).first<{status:string}>();
-      if (!current) throw new NotFoundError("Campaign not found");
-      if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
-      const status = v.decision === "approve" ? "approved" : "rejected";
-      const reviewed = await new AdvertisingService(c.env.DB).reviewCampaign(id, adminId, status, v.note ?? null, now, c.get("requestId"));
-      if (!reviewed) throw new ConflictError("Campaign or creatives changed concurrently; reload and try again");
-      return c.json({ id, status });
     });
     app.get(base + "/admin/campaigns", auth, admin, manageCampaigns, validateInput(emptyInputSchema, "none"), async c => {
       const rows = await c.env.DB.prepare("SELECT id,owner_id,name,objective,budget_minor,starts_at,ends_at,status,activated_at,review_note,created_at FROM advertising_campaigns ORDER BY created_at DESC LIMIT 200").all<Record<string, unknown>>();
