@@ -26,11 +26,11 @@ export function useAdvertisingWorkspace() {
   const loadReviewQueue = useCallback(async (requestId: number) => {
     if (!mountedRef.current) return;
     if (!isAdmin) {
-      if (requestId === workspaceRequestRef.current) setReviewQueue([]);
+      if (mountedRef.current && requestId === workspaceRequestRef.current) setReviewQueue([]);
       return;
     }
     const result = await api<{ campaigns: ReviewCampaign[] }>("/api/v1/advertising/admin/pending");
-    if (requestId === workspaceRequestRef.current) setReviewQueue(result.campaigns);
+    if (mountedRef.current && requestId === workspaceRequestRef.current) setReviewQueue(result.campaigns);
   }, [isAdmin]);
 
   const loadReports = useCallback(async (items: Campaign[], requestId: number) => {
@@ -41,7 +41,7 @@ export function useAdvertisingWorkspace() {
         return null;
       })
     ));
-    if (requestId === workspaceRequestRef.current) {
+    if (mountedRef.current && requestId === workspaceRequestRef.current) {
       setReports(result.filter((item): item is Report => item !== null));
       if (result.some(item => item === null)) setError("تعذر تحميل نتائج بعض الحملات؛ أعد تحديث مساحة الإعلانات.");
     }
@@ -54,21 +54,21 @@ export function useAdvertisingWorkspace() {
     try {
       if (isAdmin) {
         await loadReviewQueue(requestId);
-        if (requestId === workspaceRequestRef.current) { setCampaigns([]); setReports([]); setApiReady(true); }
+        if (mountedRef.current && requestId === workspaceRequestRef.current) { setCampaigns([]); setReports([]); setApiReady(true); }
         return;
       }
       const result = await api<{ campaigns: Campaign[] }>("/api/v1/advertising/campaigns/me");
-      if (requestId !== workspaceRequestRef.current) return;
+      if (!mountedRef.current || requestId !== workspaceRequestRef.current) return;
       setCampaigns(result.campaigns);
       await Promise.all([loadReviewQueue(requestId), loadReports(result.campaigns, requestId)]);
-      if (requestId === workspaceRequestRef.current) setApiReady(true);
+      if (mountedRef.current && requestId === workspaceRequestRef.current) setApiReady(true);
     } catch (cause) { if (isStaleSessionRequest(cause)) return;
-      if (requestId === workspaceRequestRef.current) {
+      if (mountedRef.current && requestId === workspaceRequestRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل بيانات الإعلانات");
         setApiReady(false);
       }
     } finally {
-      if (requestId === workspaceRequestRef.current) setLoading(false);
+      if (mountedRef.current && requestId === workspaceRequestRef.current) setLoading(false);
     }
   }, [isAdmin, loadReviewQueue, loadReports]);
 
