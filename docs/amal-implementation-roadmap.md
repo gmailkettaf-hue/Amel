@@ -1111,3 +1111,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أزيل refresh token من fixture في اختبار Core E2E.
 - جرى توضيح ملاحظات الحالة التاريخية في هذا المستند حتى لا تتعارض مع إغلاق ترحيل HttpOnly اللاحق.
 - لم تُشغّل الاختبارات أو الفحوص الثابتة أو CI؛ هذه تغييرات مصدر غير متحققة بعد.
+
+
+### إصلاح حدود TypeScript وتحديث اعتماد WebSocket — 2026-12-31
+
+- طُبق إصلاح استيراد `money` الناقص في شاشة مراجعة الإعلانات.
+- اكتملت قائمة ملفات TypeScript التابعة لتطبيقات Admin وAdvertising وArtisan وCommunity وCustomer ضمن مشروع Core المركب، بما يطابق الاعتماد الفعلي في الـ unified workspace.
+- صُححت أنواع `initialProps` في اختبارات مسودة طلب العميل لتبقى آمنة عند إعادة التصيير بقيمة مستخدم غير معرّفة.
+- ثُبّت override للاعتماد الانتقالي `ws` على `^8.23.4` وحدّث `pnpm-lock.yaml` إلى الإصدار المطابق.
+- نُقلت الإصلاحات مباشرة إلى `main` دون دمج فروع أو تشغيل CI. لم يتم تشغيل frozen install أو audit أو typecheck؛ لذلك لا تزال هذه التغييرات غير متحققة تنفيذياً.
