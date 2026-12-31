@@ -2234,3 +2234,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لم تُضف بعد استهدافات حسب الحملة/السطح أو احتساب إنفاق الميزانية والفوترة أو رفع وفحص ملفات المواد الإعلانية؛ لا يُدّعى تفعيل هذه القدرات.
 - أزيل إسقاط SQL مكرر لحقل poster_url في مسار pagination ذي cursor.
 - الحالة: **IMPLEMENTED — NOT VERIFIED**. لم تكتمل دورة CI الحالية بعد؛ لم يُنشر Staging ولم تُختبر بيانات إعلان حقيقية أو رحلة النقر على Staging. لا Production.
+
+
+### التحقق الآلي من تكامل الإعلانات الممولة داخل Reels — 2026-12-31
+
+- اكتمل تشغيل AMAL CI رقم 53034540878 على commit `c134b66ac5030d00b9bd0dcc785066ef9db3ac66` بنتيجة `success`.
+- نجحت جميع خطوات وظيفة `verify`: تدقيق الاعتماديات، TypeScript، Lint، التحقق المعماري والمهاجرات، اختبارات Unit/Integration مع التغطية، اختبارات E2E، بناء جميع workspaces، ميزانيات JavaScript، والتحقق من manifests وPWA update workers.
+- بذلك انتقلت حالة تكامل Reels Advertising من **IMPLEMENTED — NOT VERIFIED** إلى **IMPLEMENTED — CI VERIFIED; STAGING NOT VERIFIED**.
+- هذا إثبات آلي للكود والاختبارات فقط؛ لا يثبت تطبيق migrations أو اختبار مخزون وإعلانات فعلية على Staging. لم يبدأ نشر Staging أو Production في هذه الدفعة، ولم يُجرَ أي نشر Production.
