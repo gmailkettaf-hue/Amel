@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { api, type AmalSession } from "@amal/ui";
 import { useReelsFeed } from "./useReelsFeed";
@@ -16,6 +16,15 @@ const session: AmalSession = {
   user: { id: "customer-1", phone: null, displayName: "Customer", roles: ["customer"] },
 };
 
+const inventoryPath = "/api/v1/advertising/inventory?surface=reels";
+const reelApiCalls = () => vi.mocked(api).mock.calls.filter(([path]) => String(path).startsWith("/api/v1/reels/"));
+
+beforeEach(() => {
+  vi.mocked(api).mockImplementation(((path: string) => path === inventoryPath
+    ? Promise.resolve({ items: [] })
+    : Promise.resolve({ items: [], nextCursor: null })) as typeof api);
+});
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -23,7 +32,7 @@ afterEach(() => {
 
 describe("useReelsFeed view tracking", () => {
   it("increments the view count once after a successful view request", async () => {
-    vi.mocked(api).mockResolvedValue({ recorded: true });
+    vi.mocked(api).mockImplementation(((path: string) => path === inventoryPath ? Promise.resolve({ items: [] }) : Promise.resolve({ recorded: true })) as typeof api);
     const setError = vi.fn();
     const { result } = renderHook(() => useReelsFeed(session, setError));
     act(() => {
@@ -42,12 +51,17 @@ describe("useReelsFeed view tracking", () => {
       result.current.recordReelView("reel-1");
     });
     await waitFor(() => expect(result.current.feed[0].view_count).toBe(5));
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(reelApiCalls()).toHaveLength(1);
   });
 
   it("logs only the error class and allows retry after a failed view request", async () => {
     const failure = new TypeError("private network detail");
-    vi.mocked(api).mockRejectedValueOnce(failure).mockResolvedValueOnce({ recorded: true });
+    let viewAttempts = 0;
+    vi.mocked(api).mockImplementation(((path: string) => {
+      if (path === inventoryPath) return Promise.resolve({ items: [] });
+      viewAttempts += 1;
+      return viewAttempts === 1 ? Promise.reject(failure) : Promise.resolve({ recorded: true });
+    }) as typeof api);
     const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { result } = renderHook(() => useReelsFeed(session, vi.fn()));
     act(() => {
@@ -68,7 +82,7 @@ describe("useReelsFeed view tracking", () => {
     expect(warning).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("private network detail"));
     act(() => result.current.recordReelView("reel-1"));
     await waitFor(() => expect(result.current.feed[0].view_count).toBe(5));
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(reelApiCalls()).toHaveLength(2);
   });
 });
 
@@ -80,12 +94,14 @@ describe("useReelsFeed unmount lifecycle", () => {
 
     act(() => result.current.recordReelView("reel-after-unmount"));
 
-    expect(api).not.toHaveBeenCalled();
+    expect(reelApiCalls()).toHaveLength(0);
   });
 
   it("discards an in-flight older pagination page when a fresh feed load starts", async () => {
     const pending: Array<(value: { items: Reel[]; nextCursor: string | null }) => void> = [];
-    vi.mocked(api).mockImplementation((() => new Promise(resolve => { pending.push(resolve as (value: { items: Reel[]; nextCursor: string | null }) => void); })) as typeof api);
+    vi.mocked(api).mockImplementation(((path: string) => path === inventoryPath
+      ? Promise.resolve({ items: [] })
+      : new Promise(resolve => { pending.push(resolve as (value: { items: Reel[]; nextCursor: string | null }) => void); })) as typeof api);
     const { result } = renderHook(() => useReelsFeed(session, vi.fn()));
     const reel = (id: string) => ({
       reel_id: id,
@@ -159,9 +175,9 @@ describe("useReelsFeed unmount lifecycle", () => {
 
   it("ignores an in-flight feed response after the account session changes", async () => {
     let resolveFeed!: (value: { items: Reel[]; nextCursor: string | null }) => void;
-    vi.mocked(api).mockImplementation(<T,>(_path: string) => new Promise<T>(resolve => {
-      resolveFeed = value => resolve(value as T);
-    }));
+    vi.mocked(api).mockImplementation(<T,>(path: string) => path === inventoryPath
+      ? Promise.resolve({ items: [] }) as T
+      : new Promise<T>(resolve => { resolveFeed = value => resolve(value as T); }));
     const { result, rerender } = renderHook(
       ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
       { initialProps: { activeSession: session } },
@@ -198,7 +214,9 @@ describe("useReelsFeed unmount lifecycle", () => {
 
   it("isolates view deduplication and late responses across account sessions", async () => {
     const pending: Array<(value: { recorded: boolean }) => void> = [];
-    vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { pending.push(resolve); })) as typeof api);
+    vi.mocked(api).mockImplementation(((path: string) => path === inventoryPath
+      ? Promise.resolve({ items: [] })
+      : new Promise<{ recorded: boolean }>(resolve => { pending.push(resolve); })) as typeof api);
     const { result, rerender } = renderHook(
       ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
       { initialProps: { activeSession: session } },
@@ -241,7 +259,9 @@ describe("useReelsFeed unmount lifecycle", () => {
 
   it("ignores a view-tracking response that arrives after unmount", async () => {
     let resolveView!: (value: { recorded: boolean }) => void;
-    vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { resolveView = resolve; })) as typeof api);
+    vi.mocked(api).mockImplementation(((path: string) => path === inventoryPath
+      ? Promise.resolve({ items: [] })
+      : new Promise<{ recorded: boolean }>(resolve => { resolveView = resolve; })) as typeof api);
     const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { result, unmount } = renderHook(() => useReelsFeed(session, vi.fn()));
 
