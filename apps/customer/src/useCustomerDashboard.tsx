@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
 import { useCustomerBootstrap } from "./useCustomerBootstrap";
+import { createCustomerSignOut } from "./customerSignOut";
 import { useCustomerConversations } from "./useCustomerConversations";
 import { useCustomerFavorites } from "./useCustomerFavorites";
 import { useCustomerNotifications } from "./useCustomerNotifications";
@@ -106,37 +107,38 @@ export function useCustomerDashboard() {
 
   useCustomerBootstrap({ loadRequests, setCategories, setError, setSession });
 
-  async function signOut() {
-    requestsLoadRef.current += 1;
-    setRequestsLoading(false);
-    profile.invalidateRequests();
-    conversations.invalidateConversationRequests();
-    searchState.invalidateSearch();
-    serviceActions.resetQuotes();
-
-    await logout();
-
-    setSession(null);
-    setBusy(false);
-    setError("");
-    setRequests([]);
-    setReviewRatings({});
-    setReviewComments({});
-    searchState.setItems([]);
-    searchState.setQuery("");
-    searchState.setCommune("");
-    searchState.setSearchCategoryId("");
-    searchState.setDirectoryCategoryId("");
-    searchState.setHasSearched(false);
-    profile.reset();
-    favorites.clearFavorites();
-    notifications.clearNotifications();
-    conversations.clearConversationState();
-    setServices([]);
-    setReviews([]);
-    setNotice("تم تسجيل الخروج.");
-    setView("home");
-  }
+  const signOut = createCustomerSignOut({
+    invalidateRequests: () => {
+      requestsLoadRef.current += 1;
+      setRequestsLoading(false);
+      profile.invalidateRequests();
+      conversations.invalidateConversationRequests();
+      searchState.invalidateSearch();
+      serviceActions.resetQuotes();
+    },
+    clearFeatureState: () => {
+      setReviewRatings({});
+      setReviewComments({});
+      searchState.setItems([]);
+      searchState.setQuery("");
+      searchState.setCommune("");
+      searchState.setSearchCategoryId("");
+      searchState.setDirectoryCategoryId("");
+      searchState.setHasSearched(false);
+      profile.reset();
+      favorites.clearFavorites();
+      notifications.clearNotifications();
+      conversations.clearConversationState();
+    },
+    setSession,
+    setBusy,
+    setError,
+    setRequests,
+    setServices,
+    setReviews,
+    setNotice,
+    setView,
+  });
 
   function go(next: View) {
     setView(next);
