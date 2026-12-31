@@ -78,6 +78,7 @@ export function useArtisanPublicProfile(artisanId:string) {
   },[artisanId]);
 
   async function loadComments(id:string) {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     try {
       const result=await api<{comments:PortfolioComment[]}>(`/api/v1/artisans/portfolio/${encodeURIComponent(id)}/comments`);
@@ -88,6 +89,7 @@ export function useArtisanPublicProfile(artisanId:string) {
   }
 
   async function toggleFollow() {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     if(!session){setNotice("سجّل الدخول أولاً لمتابعة الحرفي.");return;}
     if(!session.user.roles.includes("customer")){setNotice("المتابعة متاحة من حساب الزبون.");return;}
@@ -103,6 +105,7 @@ export function useArtisanPublicProfile(artisanId:string) {
   }
 
   async function toggleLike(item:PortfolioItem) {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     if(!session){setNotice("سجّل الدخول أولاً للإعجاب بالأعمال والتعليق عليها.");return;}
     setBusy(true);setError("");
@@ -115,11 +118,12 @@ export function useArtisanPublicProfile(artisanId:string) {
         setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,like_count:Math.max(0,entry.like_count+(wasLiked?-1:1))}:entry));
       }
     } catch(cause) {
-      if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر تحديث الإعجاب");
+      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر تحديث الإعجاب");
     } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function addComment(item:PortfolioItem) {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     const body=(commentDrafts[item.id]??"").trim();
     if(!body)return;
@@ -132,11 +136,12 @@ export function useArtisanPublicProfile(artisanId:string) {
       setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:entry.comment_count+1}:entry));
       await loadComments(item.id);
     } catch(cause) {
-      if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر نشر التعليق");
+      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر نشر التعليق");
     } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function deleteComment(item:PortfolioItem,commentId:string) {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     setBusy(true);setError("");
     try {
@@ -145,11 +150,12 @@ export function useArtisanPublicProfile(artisanId:string) {
       setPortfolio(current=>current.map(entry=>entry.id===item.id?{...entry,comment_count:Math.max(0,entry.comment_count-1)}:entry));
       await loadComments(item.id);
     } catch(cause) {
-      if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر حذف التعليق");
+      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر حذف التعليق");
     } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function contact() {
+    if(!mountedRef.current)return;
     const version=lifecycleRef.current;
     setBusy(true);setError("");setNotice("");
     try {
@@ -161,7 +167,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       if(!mountedRef.current||version!==lifecycleRef.current)return;
       setNotice("تم إنشاء المحادثة. افتح الرسائل من الصفحة الرئيسية لمتابعة التواصل.");
     } catch(cause) {
-      if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر بدء المحادثة");
+      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر بدء المحادثة");
     } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
