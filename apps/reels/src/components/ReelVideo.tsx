@@ -2,12 +2,13 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 
 type Props = {
   src: string;
+  poster?: string | null;
   title: string;
   activeVideoRef: MutableRefObject<HTMLVideoElement | null>;
   onPlay: () => void;
 };
 
-export default function ReelVideo({ src, title, activeVideoRef, onPlay }: Props) {
+export default function ReelVideo({ src, poster, title, activeVideoRef, onPlay }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -78,6 +79,7 @@ export default function ReelVideo({ src, title, activeVideoRef, onPlay }: Props)
       ref={videoRef}
       className="reel-video"
       src={src}
+      poster={poster || undefined}
       title={title}
       aria-label={title}
       controls

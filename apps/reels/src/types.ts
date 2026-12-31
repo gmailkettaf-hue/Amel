@@ -9,6 +9,7 @@ export type Reel = {
   view_count: number;
   comment_count: number;
   media_url?: string | null;
+  poster_url?: string | null;
 };
 
 export type ReelComment = { id: string; user_id: string; body: string; created_at: number };

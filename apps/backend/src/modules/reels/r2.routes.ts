@@ -166,6 +166,34 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     return c.body(null, 204);
   });
 
+  app.put("/api/v1/reels/uploads/:id/poster", auth, publisher, publish, async c => {
+    const account = await activePublisher(c), id = requireUlidParam(c, "id");
+    const contentType = (c.req.header("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
+    const size = Number(c.req.header("Content-Length"));
+    if (contentType !== "image/jpeg" || !Number.isSafeInteger(size) || size < 4 || size > 300 * 1024) throw new BadRequestError("Poster must be a JPEG image no larger than 300 KiB");
+    const row = await c.env.DB.prepare("SELECT object_key FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(id, account.user.id).first<{object_key:string}>();
+    if (!row) throw new NotFoundError("Ready Reel upload not found");
+    const bytes = new Uint8Array(await c.req.arrayBuffer());
+    if (bytes.byteLength !== size || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) throw new BadRequestError("Poster is not a valid JPEG image");
+    const posterKey = row.object_key.replace(/\\.mp4$/i, ".jpg");
+    if (posterKey === row.object_key) throw new BadRequestError("Invalid media object key");
+    const bucket = requireBucket(c);
+    await bucket.put(posterKey, bytes, { httpMetadata: { contentType: "image/jpeg", cacheControl: "public, max-age=60, s-maxage=60" }, customMetadata: { mediaAssetId: id, ownerId: account.user.id, mediaRole: "poster" } });
+    const updated = await c.env.DB.prepare("UPDATE r2_media_assets SET poster_object_key=?,updated_at=? WHERE id=? AND owner_id=? AND status='ready'").bind(posterKey, Date.now(), id, account.user.id).run();
+    if (updated.meta.changes !== 1) { await bucket.delete(posterKey); throw new ConflictError("Reel upload changed while saving its poster"); }
+    return c.json({ saved: true }, 200);
+  });
+
+  app.get("/api/v1/reels/media/:id/poster", async c => {
+    const id = requireUlidParam(c, "id");
+    const row = await c.env.DB.prepare("SELECT m.poster_object_key FROM r2_media_assets m JOIN reels r ON r.media_asset_id=m.id WHERE m.id=? AND m.status='ready' AND m.poster_object_key IS NOT NULL AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (r.distribution_ends_at IS NULL OR r.distribution_ends_at>?) LIMIT 1").bind(id, Date.now()).first<{poster_object_key:string}>();
+    if (!row) throw new NotFoundError("Poster not found");
+    const object = await requireBucket(c).get(row.poster_object_key);
+    if (!object || !("body" in object)) throw new NotFoundError("Poster not found");
+    const headers = new Headers(); object.writeHttpMetadata(headers); headers.set("Content-Type", "image/jpeg"); headers.set("Cache-Control", "public, max-age=60, s-maxage=60"); headers.set("X-Content-Type-Options", "nosniff");
+    return new Response(object.body, { headers });
+  });
+
   app.get("/api/v1/reels/media/:id", async c => {
     const id = requireUlidParam(c, "id");
     const row = await c.env.DB.prepare(`

@@ -68,6 +68,24 @@ export function useReelsLibrary(
     }
   }
 
+  async function createPoster(file: File): Promise<Blob | null> {
+    const source = URL.createObjectURL(file), video = document.createElement("video");
+    video.muted = true; video.preload = "metadata"; video.src = source;
+    try {
+      await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("Video metadata unavailable")); });
+      const targetTime = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(1, video.duration / 2) : 0;
+      if (targetTime > 0) await new Promise<void>((resolve, reject) => { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Video frame unavailable")); video.currentTime = targetTime; });
+      const width = video.videoWidth, height = video.videoHeight;
+      if (!width || !height) return null;
+      const scale = Math.min(1, 720 / width, 1280 / height), canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d"); if (!context) return null;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
+    } catch { return null; }
+    finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(source); }
+  }
+
   async function uploadVideo(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
@@ -97,6 +115,11 @@ export function useReelsLibrary(
       }
       if (created.status !== "ready") throw new Error("لم يكتمل حفظ الفيديو في R2");
       setUploadStatus("تم حفظ الفيديو في التخزين الآمن…");
+      const poster = await createPoster(selectedVideo);
+      if (poster && poster.size <= 300 * 1024) {
+        try { await api("/api/v1/reels/uploads/" + created.mediaAssetId + "/poster", { method: "PUT", body: poster, headers: { "Content-Type": "image/jpeg" } }); }
+        catch (posterError) { console.warn("AMAL Reel poster upload skipped:", posterError instanceof Error ? posterError.name : "UnknownError"); }
+      }
       await api("/api/v1/reels/drafts", {
         method: "POST",
         body: JSON.stringify({ mediaAssetId: created.mediaAssetId, caption: uploadCaption.trim() || null }),

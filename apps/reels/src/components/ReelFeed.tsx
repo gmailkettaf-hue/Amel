@@ -69,6 +69,7 @@ export default function ReelFeed({
               {mediaSource ? (
                 <ReelVideo
                   src={mediaSource}
+                  poster={reel.poster_url ? resolveReelMediaUrl(reel.poster_url) : undefined}
                   title={reel.caption?.trim() || "مقطع من مجتمع أمال"}
                   activeVideoRef={activeVideoRef}
                   onPlay={() => onView(reel.reel_id)}
