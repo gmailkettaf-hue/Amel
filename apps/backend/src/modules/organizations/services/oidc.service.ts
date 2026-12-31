@@ -114,7 +114,7 @@ async function discovery(issuer: string): Promise<DiscoveryDocument> {
   });
   if (!response.ok) throw new UnauthorizedError("OIDC provider discovery failed");
   const data: unknown = await response.json();
-  if (!isRecord(data) || data.issuer !== normalizedIssuer ||
+  if (!isRecord(data) || typeof data.issuer !== "string" || data.issuer !== normalizedIssuer ||
       typeof data.authorization_endpoint !== "string" ||
       typeof data.token_endpoint !== "string" || typeof data.jwks_uri !== "string") {
     throw new UnauthorizedError("OIDC discovery metadata is invalid");
@@ -239,13 +239,13 @@ export async function exchangeAndVerifyOidcCode(input: {
       (claims.azp !== undefined && claims.azp !== input.provider.client_id) ||
       (audiences.length > 1 && claims.azp !== input.provider.client_id) ||
       typeof claims.sub !== "string" || claims.sub.length < 1 || claims.sub.length > 255 ||
-      typeof claims.exp !== "number" || claims.exp <= now ||
-      typeof claims.iat !== "number" || claims.iat > now + 60 ||
-      (typeof claims.nbf === "number" && claims.nbf > now + 60) ||
+      typeof claims.exp !== "number" || !Number.isSafeInteger(claims.exp) || claims.exp <= now ||
+      typeof claims.iat !== "number" || !Number.isSafeInteger(claims.iat) || claims.iat > now + 60 ||
+      (claims.nbf !== undefined && (typeof claims.nbf !== "number" || !Number.isSafeInteger(claims.nbf) || claims.nbf > now + 60)) ||
       claims.nonce !== input.nonce) {
     throw new UnauthorizedError("OIDC ID token validation failed");
   }
-  const email = typeof claims.email === "string" ? claims.email.toLowerCase() : null;
+  const email = typeof claims.email === "string" && claims.email.length <= 254 ? claims.email.trim().toLowerCase() : null;
   const emailVerified = claims.email_verified === true;
   return {
     issuer:input.provider.issuer,
