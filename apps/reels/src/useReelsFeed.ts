@@ -119,7 +119,7 @@ export function useReelsFeed(
   }
 
   return {
-    feed, setFeed, feedLoading, setFeedLoading, feedLoadFailed, setFeedLoadFailed,
+    feed, setFeed, sponsoredAds, feedLoading, setFeedLoading, feedLoadFailed, setFeedLoadFailed,
     feedRequestRef, nextCursor, setNextCursor, loadingMore, setLoadingMore,
     paginationCursorRef, viewedReels, loadFeed, loadMoreFeed, recordReelView,
   };
