@@ -488,10 +488,13 @@ describe("Accounts HTTP routes", () => {
     expect(profile.id).toBe(session.user.id);
     expect(profile.phone).toBeNull();
 
-    const refresh = await jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken });
+    const refresh = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: `amal_refresh=${session.refreshToken}`, Origin: "https://amal-customer.pages.dev" },
+    }, workerEnv);
     expect(refresh.status).toBe(200);
-    const rotated = await refresh.json() as { accessToken:string; refreshToken: string };
-    expect(rotated.refreshToken).not.toBe(session.refreshToken);
+    const rotated = await refresh.json() as { accessToken: string };
+    expect(refresh.headers.get("Set-Cookie")).toContain("amal_refresh=");
     expect((await app.request("/api/v1/accounts/me", {
       headers:{Authorization:`Bearer ${session.accessToken}`},
     },workerEnv)).status).toBe(401);
@@ -499,27 +502,35 @@ describe("Accounts HTTP routes", () => {
       headers:{Authorization:`Bearer ${rotated.accessToken}`},
     },workerEnv)).status).toBe(200);
 
-    const logout = await jsonRequest("/api/v1/accounts/logout", { refreshToken: rotated.refreshToken });
+    const rotatedCookie = refresh.headers.get("Set-Cookie")?.match(/amal_refresh=([^;]+)/)?.[1];
+    expect(rotatedCookie).toBeTruthy();
+    const logout = await app.request("/api/v1/accounts/logout", {
+      method: "POST",
+      headers: { Cookie: `amal_refresh=${rotatedCookie}`, Origin: "https://amal-customer.pages.dev" },
+    }, workerEnv);
     expect(logout.status).toBe(204);
     const revokedAccess = await app.request("/api/v1/accounts/me", {
       headers:{Authorization:`Bearer ${rotated.accessToken}`},
     },workerEnv);
     expect(revokedAccess.status).toBe(401);
-    const reused = await jsonRequest("/api/v1/accounts/refresh", { refreshToken: rotated.refreshToken });
+    const reused = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: `amal_refresh=${rotatedCookie}`, Origin: "https://amal-customer.pages.dev" },
+    }, workerEnv);
     expect(reused.status).toBe(401);
   }, 20_000);
 
   it("allows only one concurrent refresh rotation for the same token", async () => {
     const session = await createSession();
-    const attempts = await Promise.all([
-      jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken }),
-      jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken }),
-    ]);
+    const refreshWithCookie = () => app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: `amal_refresh=${session.refreshToken}`, Origin: "https://amal-customer.pages.dev" },
+    }, workerEnv);
+    const attempts = await Promise.all([refreshWithCookie(), refreshWithCookie()]);
     expect(attempts.map(response => response.status).sort()).toEqual([200, 401]);
     const winner = attempts.find(response => response.status === 200)!;
-    const rotated = await winner.json() as { refreshToken: string };
-    expect(rotated.refreshToken).not.toBe(session.refreshToken);
-    expect((await jsonRequest("/api/v1/accounts/refresh", { refreshToken: session.refreshToken })).status).toBe(401);
+    expect(winner.headers.get("Set-Cookie")).toContain("amal_refresh=");
+    expect((await refreshWithCookie()).status).toBe(401);
   }, 20_000);
 
   it("enforces authentication, role guards and user block permissions", async () => {
