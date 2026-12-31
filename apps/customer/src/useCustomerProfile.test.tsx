@@ -32,6 +32,21 @@ describe("useCustomerProfile runtime validation", () => {
     expect(result.current.customerBio).toBe("Plombier");
   });
 
+  it("ignores a profile response that arrives after unmount", async () => {
+    let resolveProfile!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveProfile = resolve; }) as never);
+    const setError = vi.fn();
+    const { result, unmount } = renderHook(() => useCustomerProfile({ setBusy: vi.fn(), setError, setNotice: vi.fn() }));
+    let pending!: Promise<void>;
+    await act(async () => { pending = result.current.loadProfile(); });
+    unmount();
+    await act(async () => {
+      resolveProfile({ userId: "customer-1", preferredLanguage: "fr", bio: "late" });
+      await pending;
+    });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
   it("rejects a malformed profile response and reports a useful error", async () => {
     vi.mocked(api).mockResolvedValue({
       userId: "customer-1",
