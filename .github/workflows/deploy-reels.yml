@@ -36,7 +36,7 @@ jobs:
       - name: Build Reels frontend
         run: pnpm --filter @amal/reels build
       - name: Deploy independent Reels frontend
-        run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/reels/dist --cwd ../../apps/reels --project-name amal-reels --branch main
+        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/reels --project-name amal-reels --branch main
       - name: Verify Reels frontend
         run: |
           set -Eeuo pipefail

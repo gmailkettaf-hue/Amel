@@ -33,7 +33,7 @@ jobs:
       - name: Build Advertising
         run: pnpm --filter @amal/advertising build
       - name: Deploy Advertising
-        run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/advertising/dist --cwd ../../apps/advertising --project-name amal-advertising --branch main
+        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/advertising --project-name amal-advertising --branch main
       - name: Verify Advertising
         run: |
           set -Eeuo pipefail
@@ -60,7 +60,7 @@ jobs:
       - name: Build Admin
         run: pnpm --filter @amal/admin build
       - name: Deploy Admin
-        run: pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/admin/dist --cwd ../../apps/admin --project-name amal-admin --branch main
+        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/admin --project-name amal-admin --branch main
       - name: Verify Admin
         run: |
           set -Eeuo pipefail

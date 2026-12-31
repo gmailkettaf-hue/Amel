@@ -58,7 +58,7 @@ jobs:
       - name: Build Community frontend
         run: pnpm --filter @amal/community build
       - name: Deploy Community Pages
-        run: pnpm --filter @amal/community-backend exec wrangler pages deploy ../../apps/community/dist --cwd ../../apps/community --project-name amal-community --branch main
+        run: pnpm --filter @amal/community-backend exec wrangler pages deploy dist --cwd ../../apps/community --project-name amal-community --branch main
       - name: Require Core public authentication configuration
         env:
           VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}

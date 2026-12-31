@@ -132,7 +132,7 @@ jobs:
                 else
                   pnpm --filter "@amal/$app" build
                 fi
-                pnpm --filter @amal/backend exec wrangler pages deploy "../../apps/$app/dist" --cwd "../../apps/$app" --project-name "amal-$app" --branch main
+                pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd "../../apps/$app" --project-name "amal-$app" --branch main
                 echo "::endgroup::"
                 ;;
             esac
