@@ -9,8 +9,8 @@ describe("ReelsService", () => {
     vi.spyOn(ReelsRepository.prototype, "createDraft").mockResolvedValue("reel-id");
     vi.spyOn(ReelsRepository.prototype, "listOwnerLibrary").mockResolvedValue([{ id: "reel-id" }] as never);
     vi.spyOn(ReelsRepository.prototype, "getById").mockResolvedValue({ id: "reel-id" } as never);
-    vi.spyOn(ReelsRepository.prototype, "getFeed").mockResolvedValue([{ id: "reel-id" }]);
-    vi.spyOn(ReelsRepository.prototype, "getPublic").mockResolvedValue({ id: "reel-id" });
+    vi.spyOn(ReelsRepository.prototype, "getFeed").mockResolvedValue([{ reel_id: "reel-id", published_at: 1 }]);
+    vi.spyOn(ReelsRepository.prototype, "getPublic").mockResolvedValue({ reel_id: "reel-id", published_at: 1 });
     vi.spyOn(ReelsRepository.prototype, "like").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "unlike").mockResolvedValue(true);
     vi.spyOn(ReelsRepository.prototype, "recordView").mockResolvedValue(true);
@@ -36,7 +36,7 @@ describe("ReelsService", () => {
     const service = new ReelsService({} as D1Database);
     const draft = { publisherType: "admin" as const, publisherId: "owner", createdBy: "owner", mediaAssetId: "asset", isFree: true };
     await expect(service.createDraft(draft)).resolves.toEqual({ id: "reel-id" });
-    await expect(service.listOwnerLibrary("admin", "owner")).resolves.toEqual([{ id: "reel-id" }]);
+    await expect(service.listOwnerLibrary("admin", "owner")).resolves.toEqual([{ reel_id: "reel-id", published_at: 1 }]);
     await expect(service.getById("reel-id")).resolves.toEqual({ id: "reel-id" });
     await expect(service.getFeed(undefined, 8)).resolves.toEqual([{ id: "reel-id" }]);
     await expect(service.getPublic("reel-id")).resolves.toEqual({ id: "reel-id" });
