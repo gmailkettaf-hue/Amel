@@ -30,7 +30,7 @@ export function useArtisanPublicProfile(artisanId:string) {
     void (async()=>{
       try {
         const currentSession=await restoreSession().catch(cause=>{
-          if(!isStaleSessionRequest(cause)) {
+          if(active&&!isStaleSessionRequest(cause)) {
             reportOptionalProfileFailure("session restoration",cause);
             setError(cause instanceof Error?cause.message:"تعذر استعادة جلسة الدخول.");
           }
