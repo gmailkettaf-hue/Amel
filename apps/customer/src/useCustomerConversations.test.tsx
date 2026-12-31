@@ -198,10 +198,10 @@ describe("useCustomerConversations", () => {
     act(() => { state.result.current.setMessageBody("new session"); });
     let newSend!: Promise<void>;
     act(() => { newSend = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
-    expect(api.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
+    expect(vi.mocked(api).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
     await act(async () => { resolvers[0]({}); await oldSend; });
     await act(async () => { resolvers[1]({}); await newSend; });
-    expect(api.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
+    expect(vi.mocked(api).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
   });
 
 });
