@@ -198,7 +198,10 @@ describe("Accounts HTTP routes", () => {
       headers: { "Content-Type": "application/json", Origin: "https://amal-customer.pages.dev" },
       body: JSON.stringify({ refreshToken: session.refreshToken }),
     }, workerEnv);
-    expect(bodyLogout.status).not.toBe(204);
+    expect(bodyLogout.status).toBe(204);
+    const unrevoked = await env.DB.prepare("SELECT COUNT(*) AS count FROM sessions WHERE id = ?")
+      .bind(session.sessionId).first<{ count: number }>();
+    expect(unrevoked?.count).toBe(1);
 
     const originlessLogout = await app.request("/api/v1/accounts/logout", {
       method: "POST",
