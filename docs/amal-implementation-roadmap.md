@@ -852,3 +852,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes committed directly to `main`; latest commit: `c2fd344bdfbfcf75310f6c3fb9c527a79e50cf8b`.
 - No tests, typecheck, lint, architecture validation, build, workflow dispatch, or deployment was run. No production resources or data were changed.
 - Remaining in this maintainability pass: continue inspecting only proven complexity hotspots; shared session/request handling remains security-sensitive and should not be mechanically split.
+
+
+### Frontend maintainability continuation — 2026-12-31
+
+- Completed the current continuation across Customer, Advertising, and Core:
+  - Customer request draft lifecycle is isolated and covered by new focused tests; search duplication was removed; favorites now invalidate stale reads and mutations after reset; service actions were reformatted into explicit typed flows; the dashboard retains its existing flat consumer contract.
+  - Advertising campaign/creative mutations were extracted from the workspace coordinator while preserving existing API paths, payloads, and action names.
+  - Core sponsored inventory and impression tracking were extracted from authentication/routing orchestration; destination and role checks remain in Core.
+- Updated the frontend workspace boundary document so future contributors and coding agents can identify the current ownership of these hooks without repeating discovery.
+- Latest HEAD: `d975c4166c37008c4b283e7f94c5c64b377e4314`. All changes were made directly on `main`; no alternate branch was created or merged.
+- No CI workflow was manually dispatched and no tests, typecheck, lint, architecture checks, or builds were run. Tests added in this batch remain unexecuted. No staging or production deployment or remote resource change occurred.
+- Maintainability is not declared complete: the shared API/session module and several backend domain files remain intentionally intact because they enforce security-sensitive or cohesive responsibilities. Further reduction requires tracing call sites and adding regression coverage before changing those boundaries.
