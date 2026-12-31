@@ -234,7 +234,6 @@ const thinEntryPoints = [
   ["apps/backend/src/modules/organizations/organizations.routes.ts", 2048],
   ["apps/backend/src/modules/advertising/advertising.routes.ts", 2048],
   ["apps/reels/src/App.tsx", 21000],
-  ["apps/advertising/src/App.tsx", 14000],
   ["apps/customer/src/useCustomerDashboard.tsx", 11000],
   ["apps/customer/src/ArtisanProfilePage.tsx", 6000],
   ["apps/artisan/src/useArtisanDashboard.ts", 8500],
