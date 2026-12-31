@@ -16,12 +16,18 @@ export function registerReelPublishingRoutes(app:Hono<AppEnv>){
   const v=c.get("validatedInput") as ReelDraftInput;
   const media = await c.env.DB.prepare("SELECT id FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(v.mediaAssetId,a.user.id).first<{id:string}>();
   if(!media)throw new ForbiddenError("A completed video upload owned by this account is required");
-  return c.json(await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true}),201);
+  const draft=await service(c).createDraft({publisherType,publisherId:a.user.id,createdBy:a.user.id,mediaAssetId:v.mediaAssetId,caption:v.caption,isFree:true});
+  if(publisherType==="admin"){
+   await service(c).transitionPublication(draft.id,"draft","published",a.user.id);
+   return c.json({id:draft.id,state:"published"},201);
+  }
+  return c.json({id:draft.id,state:"draft"},201);
  });
  app.get("/api/v1/reels/me/library",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{const a=await activeAccount(c);const publisherType:ReelPublisherType=a.roles.includes("artisan")?"artisan":"admin";return c.json({items:await service(c).listOwnerLibrary(publisherType,a.user.id)});});
  app.post("/api/v1/reels/:id/submit",auth,publisher,publish,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c);
   const id=reelId(c),r=await ensureOwner(c,id);
+  if(r.publisher_type!=="artisan")throw new ConflictError("Administrator Reels are published directly and do not enter artisan review");
   if(r.publication_state!=="draft"&&r.publication_state!=="processing")throw new ConflictError("Reel is not eligible for review");
   const media=await c.env.DB.prepare("SELECT id FROM r2_media_assets WHERE id=? AND owner_id=? AND media_type='reel_video' AND status='ready' LIMIT 1").bind(r.media_asset_id,c.get("auth").userId).first<{id:string}>();
   if(!media)throw new ConflictError("A completed video upload is required before review");
