@@ -1888,3 +1888,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - CI 2714 passed all unit/integration suites and all preceding gates, but Playwright E2E failed across multiple apps because Vite proxies `/api` to `127.0.0.1:8787` while the Playwright `webServer` list started only the six frontends. The backend was therefore unreachable (`ECONNREFUSED 127.0.0.1:8787`), producing cascading UI assertions/timeouts.
 - Added the local Wrangler backend to Playwright `webServer`, applying the `amal-dev` D1 migrations locally before startup and waiting for `/health` on port 8787. This is an isolated local test database; no remote D1 or deployment is involved.
 - E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
+
+
+### CI 2716 E2E local-auth configuration correction — 2026-12-31
+
+- CI 2716 confirmed the local backend starts and the `/health` readiness check succeeds; the previous ECONNREFUSED failure is eliminated.
+- E2E still failed because the local backend had no `JWT_SECRET`, so the public advertising inventory endpoint returned 503 (`Advertising tracking is not configured`). This prevented app shells from completing their expected initial state and caused cascading UI assertions. The local backend also needs a deterministic `AUTH_PEPPER` for auth-related test paths.
+- Added isolated test-only Wrangler `--var` values for `JWT_SECRET` and `AUTH_PEPPER` to the Playwright backend process. They are not written to Wrangler production/staging config or deployed environments.
+- E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
