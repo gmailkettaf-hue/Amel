@@ -38,7 +38,9 @@ describe("Reels session recovery", () => {
     });
     await Promise.resolve();
     await Promise.resolve();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(api).toHaveBeenCalledWith("/api/v1/advertising/inventory?surface=reels");
+    expect(api).toHaveBeenCalledWith(expect.stringMatching("/api/v1/reels/feed"));
   });
 
   it("clears a feed error when the viewer signs out", async () => {
