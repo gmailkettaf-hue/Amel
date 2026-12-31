@@ -244,8 +244,9 @@ export async function logout(): Promise<void> {
   if (token) {
     try {
       await fetchApiResponse(`${API_BASE}/api/v1/accounts/logout`, { method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": createRequestId() }, body: JSON.stringify({ refreshToken: token }) });
-    } catch {
-      // Local credentials are already cleared; a network failure must not block local sign-out.
+    } catch (error) {
+      // Local credentials are already cleared; report only the error class, never request data or tokens.
+      console.warn("AMAL remote sign-out could not be confirmed:", error instanceof Error ? error.name : "UnknownError");
     }
   }
 }
