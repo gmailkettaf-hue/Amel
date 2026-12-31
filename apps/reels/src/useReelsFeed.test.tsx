@@ -159,7 +159,9 @@ describe("useReelsFeed unmount lifecycle", () => {
 
   it("ignores an in-flight feed response after the account session changes", async () => {
     let resolveFeed!: (value: { items: Reel[]; nextCursor: string | null }) => void;
-    vi.mocked(api).mockImplementation((() => new Promise(resolve => { resolveFeed = resolve; })) as typeof api);
+    vi.mocked(api).mockImplementation(<T,>(_path: string) => new Promise<T>(resolve => {
+      resolveFeed = value => resolve(value as T);
+    }));
     const { result, rerender } = renderHook(
       ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
       { initialProps: { activeSession: session } },
