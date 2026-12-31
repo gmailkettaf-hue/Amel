@@ -75,7 +75,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   }
 
   async function reviewReel(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -93,7 +93,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   }
 
   async function reviewReelReport(id: string, status: "reviewing" | "resolved" | "dismissed") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
@@ -111,7 +111,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   }
 
   async function reviewPortfolioComment(id: string, action: "hide" | "restore" | "delete") {
-    if (!mountedRef.current || generation !== generationRef.current) return;
+    if (!mountedRef.current) return;
     const generation = generationRef.current;
     setBusy(true);
     setError("");
