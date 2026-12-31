@@ -881,3 +881,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+### PWA background refresh error visibility — 2026-12-31
+
+- Replaced the silent background navigation refresh rejection handler with a warning that identifies the cached-shell fallback behavior.
+- Added a warning when both the network refresh and cached shell lookup fail, while preserving the existing `Response.error()` fallback.
+- No service-worker cache naming, precache list, route behavior, or deployment configuration changed. Automated checks have not been run.
