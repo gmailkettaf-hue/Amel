@@ -16,14 +16,20 @@ export function useAdvertisingCampaignActions({
   selectedCampaign, selectedIdRef, setBusy, setError, setNotice, loadWorkspace, loadCreatives,
 }: CampaignActions) {
   const mountedRef = useRef(false);
+  const generationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
 
+  function invalidatePendingActions() {
+    generationRef.current += 1;
+  }
+
   async function createCampaign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!mountedRef.current) return;
+    const generation = generationRef.current;
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     setNotice("");
@@ -42,7 +48,7 @@ export function useAdvertisingCampaignActions({
       });
     }, {
       fallbackError: "تعذر إنشاء الحملة", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
       onSuccess: async () => {
         formElement.reset();
         setNotice("تم إنشاء طلب الإعلان كمسودة. أضف مادته ثم أرسله للمراجعة.");
@@ -67,22 +73,23 @@ export function useAdvertisingCampaignActions({
       }),
     }), {
       fallbackError: "تعذرت إضافة المادة", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
       onSuccess: async () => {
         formElement.reset();
         setNotice("تمت إضافة مادة إلى الطلب الإعلاني.");
-        if (selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
-        if (mountedRef.current) await loadWorkspace();
+        if (mountedRef.current && generation === generationRef.current && selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
+        if (mountedRef.current && generation === generationRef.current) await loadWorkspace();
       },
     });
   }
 
   async function submitCampaign(id: string) {
     if (!mountedRef.current) return;
+    const generation = generationRef.current;
     setNotice("");
     await runAction(() => api(`/api/v1/advertising/campaigns/${id}/submit`, { method: "POST" }), {
       fallbackError: "تعذر إرسال الحملة", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
       onSuccess: async () => {
         setNotice("تم إرسال طلب الإعلان إلى الإدارة للمراجعة.");
         await loadWorkspace();
@@ -92,6 +99,7 @@ export function useAdvertisingCampaignActions({
 
   async function reviewCampaign(id: string, decision: "approve" | "reject") {
     if (!mountedRef.current) return;
+    const generation = generationRef.current;
     const note = decision === "reject" ? window.prompt("سبب الرفض (اختياري):") ?? "" : "";
     setNotice("");
     await runAction(() => api(`/api/v1/advertising/admin/campaigns/${id}/review`, {
@@ -99,7 +107,7 @@ export function useAdvertisingCampaignActions({
       body: JSON.stringify({ decision, ...(note ? { note } : {}) }),
     }), {
       fallbackError: "تعذرت مراجعة الحملة", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
       onSuccess: async () => {
         setNotice(decision === "approve" ? "تمت الموافقة على الحملة." : "تم رفض الحملة.");
         await loadWorkspace();
@@ -107,5 +115,5 @@ export function useAdvertisingCampaignActions({
     });
   }
 
-  return { createCampaign, addCreative, submitCampaign, reviewCampaign };
+  return { createCampaign, addCreative, submitCampaign, reviewCampaign, invalidatePendingActions };
 }
