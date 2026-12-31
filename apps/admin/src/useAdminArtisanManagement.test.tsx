@@ -87,7 +87,7 @@ describe("useAdminArtisanManagement", () => {
   it("creates a profile without optional offering and handles failures", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("create failed"));
-    const event = { preventDefault: vi.fn() } as React.FormEvent;
+    const event = { preventDefault: vi.fn() };
     await act(async () => state.result.current.createAdminArtisan(event));
     expect(state.setError).toHaveBeenCalledWith("create failed");
     expect(state.setBusy).toHaveBeenLastCalledWith(false);
