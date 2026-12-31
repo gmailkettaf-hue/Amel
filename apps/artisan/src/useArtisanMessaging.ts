@@ -91,7 +91,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
       }
       if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await load();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
       pendingSendsRef.current.delete(pendingKey);
