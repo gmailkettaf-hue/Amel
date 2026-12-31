@@ -38,7 +38,7 @@ describe("community comments", () => {
 
     vi.mocked(communityRequest).mockImplementation(((path: string) => {
       if (path.includes("/post-1/comments")) {
-        return new Promise(resolve => { resolveFirst = resolve; });
+        return new Promise<{ items: ReturnType<typeof comment>[] }>(resolve => { resolveFirst = resolve; });
       }
       return Promise.resolve({ items: [comment("post-2-comment")] });
     }) as typeof communityRequest);
@@ -66,7 +66,7 @@ describe("community comments", () => {
   it("clears comments and invalidates an in-flight request when the panel closes", async () => {
     let resolveRequest!: (value: { items: ReturnType<typeof comment>[] }) => void;
     vi.mocked(communityRequest).mockImplementation((() =>
-      new Promise(resolve => { resolveRequest = resolve; })) as typeof communityRequest);
+      new Promise<{ items: ReturnType<typeof comment>[] }>(resolve => { resolveRequest = resolve; })) as typeof communityRequest);
 
     const { result } = renderHook(() => useCommunityComments({
       session,
