@@ -1724,3 +1724,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - الفجوات المتبقية موثقة: تغطية malformed Google JWK/claims وFacebook profile fields ليست شاملة table-driven، كما لا توجد نسبة تغطية تشغيلية.
 - التقرير: `docs/quality/TEST_SOURCE_STAGE_9_2026-12-31.md`.
 - لم تُشغّل Vitest أو Playwright أو TypeScript أو ESLint أو Architecture validation أو Build أو CI. لا نشر أو تغييرات بنية تحتية. الحالة **SOURCE REVIEW COMPLETE — NOT EXECUTED / NOT VERIFIED**.
+
+### الإغلاق النهائي — المرحلة العاشرة من عشر مراحل — 2026-12-31
+
+- الحالة: **مكتملة على مستوى مراجعة المصدر والتوثيق فقط؛ غير متحقق آلياً أو تشغيلياً**.
+- تمت مراجعة تقارير المراحل السابقة، خارطة التنفيذ، الدستور v6.19، دستور الحوكمة الهندسية v1.1، ADR-018، سجل التعارضات، وعينات المصدر المحورية للمصادقة والجلسات وJWT وrunAction والروابط والإعلانات.
+- لقطة جرد `main` عند `9eec240bd72fc3c4c2695bd835ebb79a59257306`: 880 مدخلاً في الشجرة، 727 blob، 479 ملفاً بامتدادات المصدر المحددة، 100 ملف test/spec، و3 load-test scripts منفصلة. هذه أعداد ملفات وليست نسبة تغطية.
+- لم يظهر في المراجعة النهائية عيب إضافي مثبت يبرر تعديل مصدر خارج النطاق أو حسم قرار منتج/معمارية مؤجل؛ لذلك لم تُجرَ إعادة هيكلة تخمينية.
+- C-01 إلى C-03 موثقة كمحسومة عبر Constitution v6.19 وADR-018. تبقى C-04 إلى C-10 في سجل النقاش المؤجل دون حسم نيابة عن المالك.
+- التقرير النهائي: `docs/quality/FINAL_SOURCE_REVIEW_STAGE_10_2026-12-31.md`.
+- لم تُشغّل اختبارات أو TypeScript أو ESLint أو Architecture validation أو Build أو E2E أو CI، ولم يحدث نشر أو تعديل Cloudflare أو D1 أو أسرار أو DNS.
+- النتيجة النهائية للمهمة: **SOURCE REVIEW COMPLETE — NOT VERIFIED**. أُغلقت المراحل العشر ضمن القيود، ولا يُدّعى نجاح البناء أو الاختبارات أو الجاهزية الإنتاجية.
