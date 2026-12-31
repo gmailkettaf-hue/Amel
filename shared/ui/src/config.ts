@@ -51,10 +51,7 @@ export function getAmalAppUrl(app: "customer" | "artisan" | "reels" | "community
   if (env) {
     try {
       const url = new URL(env);
-      const canonicalPagesOrigin = url.protocol === "https:" && !url.port && expectedHosts.has(url.hostname);
-      const localDevelopmentOrigin = isDevelopment && url.protocol === "http:" &&
-        (url.hostname === "localhost" || url.hostname === "127.0.0.1");
-      if ((canonicalPagesOrigin || localDevelopmentOrigin) &&
+      if (url.protocol === "https:" && !url.port && expectedHosts.has(url.hostname) &&
         (url.pathname === "/" || url.pathname === "") && !url.search && !url.hash) return url.toString();
     } catch { /* use the environment-matched canonical fallback */ }
   }

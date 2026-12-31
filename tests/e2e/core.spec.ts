@@ -322,7 +322,7 @@ test("Core transfers an authenticated customer session to the independent Reels 
   const reelsLink = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" });
   await expect(reelsLink).toHaveAttribute("href", "http://127.0.0.1:4177/");
   await reelsLink.click();
-  await expect(page).toHaveURL(/amal-reels\.pages\.dev\/#amal_handoff=e2e-one-time-handoff-code-0123456789abcdef0123456789abcdef$/);
+  await expect(page).toHaveURL(/127\\.0\\.0\\.1:4177\\/#amal_handoff=e2e-one-time-handoff-code-0123456789abcdef0123456789abcdef$/);
 });
 
 
