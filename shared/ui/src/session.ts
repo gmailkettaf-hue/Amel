@@ -71,7 +71,7 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   }, timeoutMs);
 
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    return await fetch(input, { credentials: "include", ...init, signal: controller.signal });
   } catch (error) {
     if (timedOut) throw new ApiRequestTimeoutError();
     throw error;
