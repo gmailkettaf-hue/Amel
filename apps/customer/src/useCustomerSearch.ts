@@ -9,6 +9,14 @@ type SearchActions = {
 
 export function useCustomerSearch({ setBusy, setError }: SearchActions) {
   const searchRequestRef = useRef(0);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      searchRequestRef.current += 1;
+    };
+  }, []);
   const [items, setItems] = useState<Artisan[]>([]);
   const [query, setQuery] = useState("");
   const [commune, setCommune] = useState("");
@@ -17,6 +25,7 @@ export function useCustomerSearch({ setBusy, setError }: SearchActions) {
   const [hasSearched, setHasSearched] = useState(false);
 
   async function runSearch(categoryId: string, fallbackMessage: string) {
+    if (!mountedRef.current) return;
     const requestId = ++searchRequestRef.current;
     setBusy(true);
     setError("");
@@ -29,15 +38,15 @@ export function useCustomerSearch({ setBusy, setError }: SearchActions) {
       params.set("limit", "30");
 
       const result = await api<{ artisans: Artisan[] }>(`/api/v1/artisans?${params}`);
-      if (requestId !== searchRequestRef.current) return;
+      if (!mountedRef.current || requestId !== searchRequestRef.current) return;
 
       setItems(result.artisans ?? []);
       setHasSearched(true);
     } catch (cause) {
-      if (isStaleSessionRequest(cause) || requestId !== searchRequestRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause) || requestId !== searchRequestRef.current) return;
       setError(cause instanceof Error ? cause.message : fallbackMessage);
     } finally {
-      if (requestId === searchRequestRef.current) setBusy(false);
+      if (mountedRef.current && requestId === searchRequestRef.current) setBusy(false);
     }
   }
 
