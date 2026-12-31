@@ -9,11 +9,15 @@ import type { AppEnv } from "../../types";
 
 type OutboxEvent = { id: string; event_type: string; payload: string; metadata: string | null; created_at: number };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function outboxRequestId(metadata: string | null): string | null {
   if (!metadata) return null;
   try {
-    const value = JSON.parse(metadata) as { requestId?: unknown };
-    return typeof value.requestId === "string" ? value.requestId : null;
+    const value: unknown = JSON.parse(metadata);
+    return isRecord(value) && typeof value.requestId === "string" ? value.requestId : null;
   } catch {
     return null;
   }
@@ -26,7 +30,9 @@ export async function consumeOutboxNotifications(db: D1Database, now = Date.now(
 
   for (const event of rows.results) {
     try {
-      const payload = JSON.parse(event.payload) as Record<string, unknown>;
+      const parsedPayload: unknown = JSON.parse(event.payload);
+      if (!isRecord(parsedPayload)) throw new Error("Invalid outbox payload shape");
+      const payload = parsedPayload;
       // Only events with an explicit recipient are user-facing. Conversation creation
       // is the sole derived-recipient case: notify the participant who did not create it.
       const recipient = typeof payload.recipientId === "string" && payload.recipientId.length > 0
