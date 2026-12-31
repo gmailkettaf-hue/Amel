@@ -2,6 +2,7 @@ import { api, safeHttpUrl } from "@amal/ui";
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 export function SponsoredDisplay({ creative }: { creative?: SponsoredCreative }) {
+  const destinationUrl = safeHttpUrl(creative?.destination_url);
   return (
     <section className="ad-space" aria-labelledby="ad-heading">
       <div className="ad-header">
@@ -22,8 +23,8 @@ export function SponsoredDisplay({ creative }: { creative?: SponsoredCreative })
           <span className="art-word">AMAL</span>
         </div>
         <div className="ad-copy">
-          {creative ? (
-            <a href={safeHttpUrl(creative.destination_url)} target="_blank" rel="noopener noreferrer" onClick={() => {
+          {creative && destinationUrl ? (
+            <a href={destinationUrl} target="_blank" rel="noopener noreferrer" onClick={() => {
               void api("/api/v1/advertising/events", {
                 method: "POST",
                 body: JSON.stringify({ trackingToken: creative.clickToken }),
@@ -35,6 +36,12 @@ export function SponsoredDisplay({ creative }: { creative?: SponsoredCreative })
               <h3>{creative.title}</h3>
               <p>اكتشف العرض من المعلن مباشرة.</p>
             </a>
+          ) : creative ? (
+            <div>
+              <span className="ad-overline">إعلان ممول · حملة معتمدة</span>
+              <h3>{creative.title}</h3>
+              <p>رابط الوجهة غير متاح حالياً.</p>
+            </div>
           ) : (
             <>
               <span className="ad-overline">مساحة مخصصة للحملات</span>
