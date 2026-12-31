@@ -1366,3 +1366,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Community dashboard وCustomer favorites: عُدّلت اختبارات دورة الحياة لتتحقق من أن الإجراء لا يبدأ إطلاقاً بعد unmount، بدلاً من فحص callback لا يتم إنشاؤه أصلاً.
 - أضيف اختبار لإبطال طلبات Reels comments، وتمت مراجعة تحديثات الاختبارات السابقة وتصحيح استدعاء مرجع completeService.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التنفيذ **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
+
+### إغلاق فجوات إضافية في Reels وCommunity — 2026-12-31
+
+- Reels engagement: أضيف حارس mount إلى تحميل المتابعات والإعجاب والمتابعة، مع إبطال الطلبات ومنع تحديث الحالة بعد unmount؛ أضيفت اختبارات منع بدء الإجراءات بعد الإزالة وإبطال تحديثات العمليات الجارية.
+- Reels library: أضيف حارس دورة حياة مستقل لتحميل المكتبة وإرسال المقطع ورفع الفيديو؛ لا تبدأ طلبات بعد الإزالة ولا تُحدّث مؤشرات الرفع أو الأخطاء بعد unmount.
+- أصلح رفع Reels حالة ملف يتيم محتملة: إذا اكتمل إنشاء أصل الرفع بعد مغادرة الشاشة أو تغير الجلسة، يُحذف الأصل من التخزين بدلاً من تركه بلا مسودة؛ أضيف اختبار لهذا السيناريو.
+- Community notifications: أضيف حارس mount وإبطال تحميل الإشعارات وعمليات القراءة وقراءة الكل؛ أضيف اختبار لمنع بدء الطلبات بعد الإزالة.
+- Community moderation: أضيف حارس mount لقراءة البلاغات ومعالجتها، مع منع تنفيذ تحديث البلاغ بعد انتهاء إجراء إخفاء المنشور إذا أزيل المكوّن؛ أضيف اختبار لهذا التسلسل.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التنفيذ **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
