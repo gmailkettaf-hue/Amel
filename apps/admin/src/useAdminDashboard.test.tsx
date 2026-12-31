@@ -1,0 +1,55 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logout, restoreSession, type AmalSession } from "@amal/ui";
+import { useAdminDashboard } from "./useAdminDashboard";
+
+vi.mock("@amal/ui", () => ({
+  api: vi.fn(),
+  logout: vi.fn(),
+  restoreSession: vi.fn(),
+  isStaleSessionRequest: vi.fn(() => false),
+  runAction: vi.fn(),
+}));
+
+const adminSession: AmalSession = {
+  accessToken: "access",
+  tokenType: "Bearer",
+  expiresIn: 900,
+  user: { id: "admin-1", phone: "0550000000", displayName: "مشرف", roles: ["admin"] },
+};
+
+beforeEach(() => {
+  vi.mocked(logout).mockReset();
+  vi.mocked(restoreSession).mockResolvedValue(null);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("useAdminDashboard", () => {
+  it("keeps an unauthenticated dashboard signed out", async () => {
+    const { result } = renderHook(() => useAdminDashboard());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(result.current.session).toBeNull();
+    expect(result.current.error).toBe("");
+    expect(result.current.view).toBe("overview");
+  });
+
+  it("rejects a restored non-admin account", async () => {
+    vi.mocked(restoreSession).mockResolvedValue({
+      ...adminSession,
+      user: { ...adminSession.user, roles: ["customer"] },
+    });
+    renderHook(() => useAdminDashboard());
+    await waitFor(() => expect(logout).toHaveBeenCalledOnce());
+  });
+
+  it("navigates between admin sections and computes section visibility", async () => {
+    const { result } = renderHook(() => useAdminDashboard());
+    await act(async () => result.current.go("catalog"));
+    expect(result.current.view).toBe("catalog");
+    expect(result.current.vc("catalog")).toBe("");
+    expect(result.current.vc("ops")).toBe(" app-view-hidden");
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  });
+});

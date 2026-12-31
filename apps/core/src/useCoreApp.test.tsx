@@ -1,0 +1,60 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api, restoreSession, type AmalSession } from "@amal/ui";
+import { useCoreApp } from "./useCoreApp";
+
+vi.mock("@amal/ui", () => ({
+  api: vi.fn(),
+  restoreSession: vi.fn(),
+  isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
+}));
+
+const customerSession: AmalSession = {
+  accessToken: "access",
+  tokenType: "Bearer",
+  expiresIn: 900,
+  user: { id: "customer-1", phone: "0550000000", displayName: "زبون", roles: ["customer"] },
+};
+
+beforeEach(() => {
+  window.history.replaceState({}, "", "/");
+  vi.mocked(restoreSession).mockResolvedValue(null);
+  vi.mocked(api).mockResolvedValue({ items: [] } as never);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("useCoreApp", () => {
+  it("restores a session and derives the current workspace from the URL", async () => {
+    window.history.replaceState({}, "", "/customer");
+    vi.mocked(restoreSession).mockResolvedValue(customerSession);
+    const { result } = renderHook(() => useCoreApp());
+    await waitFor(() => expect(result.current.session).toEqual(customerSession));
+    expect(result.current.activeApp).toBe("customer");
+    expect(result.current.authLoading).toBe(false);
+  });
+
+  it("navigates to a workspace and synchronizes browser history", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.navigateToWorkspace("artisan", "/profile", "?tab=work", "#top"));
+    expect(result.current.activeApp).toBe("artisan");
+    expect(window.location.pathname).toBe("/artisan/profile");
+    expect(window.location.search).toBe("?tab=work");
+    expect(window.location.hash).toBe("#top");
+  });
+
+  it("allows an authenticated customer to continue to the customer workspace", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("https://amal-customer.pages.dev/requests", customerSession));
+    expect(result.current.activeApp).toBe("customer");
+    expect(window.location.pathname).toBe("/customer/requests");
+    expect(result.current.authError).toBe("");
+  });
+
+  it("rejects an insecure external destination and reports a permission error", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("http://amal-customer.pages.dev/", customerSession));
+    expect(result.current.authError).toContain("لا يملك صلاحية");
+    expect(result.current.activeApp).toBeNull();
+  });
+});
