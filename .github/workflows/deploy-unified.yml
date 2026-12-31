@@ -187,6 +187,11 @@ jobs:
                 else
                   pnpm --filter "@amal/$app" build
                 fi
+                if [[ "$app" != "core" ]]; then
+                  redirect_file="apps/$app/dist/_redirects"
+                  test -s "$redirect_file" || { echo "::error::$app build is missing its Pages _redirects file."; exit 1; }
+                  grep -Fq "https://amal-core.pages.dev/$app/:splat 302" "$redirect_file" || { echo "::error::$app Pages redirect target is missing or incorrect."; exit 1; }
+                fi
                 pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd "../../apps/$app" --project-name "amal-$app" --branch main
                 echo "::endgroup::"
                 ;;
