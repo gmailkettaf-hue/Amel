@@ -1038,3 +1038,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - The Library task file `prompt-amal-10-10.md` was located and used as the requested checklist. Work continues against the repository's current source rather than assuming the file's historical line counts remain current.
 - No install, typecheck, lint, tests, architecture validation, CI dispatch, staging deployment, or production deployment was run.
 - Refresh-token cookie migration remains the main unresolved security item; current frontend session handling still stores a refresh token in localStorage. No incomplete client-only cookie change was made.
+### JWT role-claim type safety — 2026-12-31
+
+- Replaced the unchecked `claims.roles as string[]` assertion in `verifyAccessToken` with a narrow runtime type guard that accepts only arrays containing strings.
+- Added a regression test that signs a token containing a non-string role and verifies that token validation rejects it.
+- This is a focused code-safety improvement; it does not change token format or authorization policy.
+- The code and test were committed to `main` in `c05cfe9` and `73ba541`. Tests, typecheck, lint, and CI were not run; status: **IMPLEMENTED-NOT-VERIFIED**.
