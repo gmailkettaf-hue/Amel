@@ -918,3 +918,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Community read flows and feed pagination retain their existing request-version guards and error behavior.
 - Updated the frontend boundary document to include Community in the shared helper adoption.
 - Validation was not run. CI and CodeQL remain manual-only, and no workflow dispatch or deployment occurred.
+
+### Runtime payload validation — 2026-12-31
+
+- Shared authentication now validates the runtime shape of session responses before accepting or storing them. Validation covers non-empty access/refresh tokens, Bearer token type, finite positive expiry, user identity, nullable phone, display name, and non-empty string roles. Applied to social authentication, handoff exchange, and refresh responses.
+- Customer profile and address reads now validate unknown API payloads before updating UI state. Address validation checks identity/text fields, nullable finite latitude/longitude within geographic ranges, and boolean default status.
+- Added focused tests for valid and malformed session, profile, and address payloads. These tests are present but have not been executed.
+- Changes were committed directly to `main`; latest implementation commit at this update: `e2dc80518c1075958116f038054799e2fa94a3c0`.
+- No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. Automatic CI/CodeQL remains paused per the current execution rule.
+- This does not close the P0 refresh-token storage issue: refresh tokens remain in localStorage. The HttpOnly-cookie migration still requires an end-to-end same-origin gateway/proxy, Worker cookie issuance and rotation, CSRF protection, and coordinated frontend changes; no partial cookie migration was attempted.
