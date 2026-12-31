@@ -43,6 +43,49 @@ describe("useCustomerSearch", () => {
     expect(result.current.searchCategoryId).toBe("painting");
   });
 
+  it("applies only the newest result when searches finish out of order", async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolvers.push(resolve); }) as never);
+    const { result } = renderHook(() => useCustomerSearch({ setBusy: vi.fn(), setError: vi.fn() }));
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    await act(async () => {
+      result.current.setQuery("first");
+      first = result.current.search();
+    });
+    await act(async () => {
+      result.current.setQuery("second");
+      second = result.current.search();
+    });
+    await act(async () => {
+      resolvers[1]({ artisans: [{ user_id: "new", display_name: "Newest" }] });
+      await second;
+    });
+    await act(async () => {
+      resolvers[0]({ artisans: [{ user_id: "old", display_name: "Older" }] });
+      await first;
+    });
+    expect(result.current.items).toEqual([{ user_id: "new", display_name: "Newest" }]);
+  });
+
+  it("ignores invalidated search results after the customer session ends", async () => {
+    let resolveSearch!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveSearch = resolve; }) as never);
+    const setBusy = vi.fn();
+    const { result } = renderHook(() => useCustomerSearch({ setBusy, setError: vi.fn() }));
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.search();
+      result.current.invalidateSearch();
+    });
+    await act(async () => {
+      resolveSearch({ artisans: [{ user_id: "late", display_name: "Late" }] });
+      await pending;
+    });
+    expect(result.current.items).toEqual([]);
+    expect(result.current.hasSearched).toBe(false);
+  });
+
   it("ignores stale-session failures and invalidated results", async () => {
     vi.mocked(api).mockRejectedValue(new Error("expired"));
     vi.mocked(isStaleSessionRequest).mockReturnValue(true);
