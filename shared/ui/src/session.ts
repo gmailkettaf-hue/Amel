@@ -295,6 +295,7 @@ export async function uploadApiWithProgress<T>(
   onProgress: (percent: number) => void,
 ): Promise<T> {
   const requestVersion = sessionVersion;
+  let expectedSessionVersion = requestVersion;
   const send = (token: string | null) => new Promise<{ status: number; text: string }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", path.startsWith("/") ? path : `${API_BASE}/${path}`);
@@ -319,9 +320,9 @@ export async function uploadApiWithProgress<T>(
   let response = await send(accessToken);
   if (response.status === 401 && requestVersion === sessionVersion && hasSession()) {
     const session = await restoreSession();
-    if (session) response = await send(session.accessToken);
+    if (session) { expectedSessionVersion = sessionVersion; response = await send(session.accessToken); }
   }
-  if (sessionVersion !== requestVersion && response.status !== 401) throw new StaleSessionRequestError();
+  if (sessionVersion !== expectedSessionVersion && response.status !== 401) throw new StaleSessionRequestError();
   let payload: unknown = null;
   try { payload = response.text ? JSON.parse(response.text) : null; } catch { /* handled as HTTP error below */ }
   if (response.status < 200 || response.status >= 300) {
@@ -335,7 +336,7 @@ export async function uploadApiWithProgress<T>(
       : response.status >= 500 ? "الخادم غير متاح مؤقتاً. احتفظ بمدخلاتك وأعد المحاولة بعد قليل."
       : `تعذر إكمال الطلب (${response.status})`));
   }
-  if (sessionVersion !== requestVersion) throw new StaleSessionRequestError();
+  if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
   onProgress(100);
   return payload as T;
 }
@@ -344,7 +345,8 @@ export async function uploadApiWithProgress<T>(
 /** Downloads a private media response with the same bearer-session handling as api(). */
 export async function downloadApiBlob(path: string): Promise<Blob> {
   const requestVersion = sessionVersion;
-  const send = (token: string | null) => new Promise<{status:number;body:Blob;message:string}>((resolve,reject) => {
+  let expectedSessionVersion = requestVersion;
+  const send = (token: string | null) => new Promise<{status:number;body:Blob}>((resolve,reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("GET", path);
     xhr.withCredentials = true;
@@ -352,7 +354,7 @@ export async function downloadApiBlob(path: string): Promise<Blob> {
     xhr.timeout = 300_000;
     xhr.setRequestHeader("Accept", "video/mp4, application/json");
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.onload = () => resolve({status:xhr.status,body:xhr.response as Blob,message:xhr.response instanceof Blob ? "" : xhr.responseText});
+    xhr.onload = () => resolve({status:xhr.status,body:xhr.response as Blob});
     xhr.onerror = () => reject(new Error("تعذر الاتصال بالخادم."));
     xhr.ontimeout = () => reject(new Error("انتهت مهلة تحميل معاينة الفيديو."));
     xhr.send();
@@ -360,9 +362,9 @@ export async function downloadApiBlob(path: string): Promise<Blob> {
   let result = await send(accessToken);
   if (result.status === 401 && requestVersion === sessionVersion && hasSession()) {
     const session = await restoreSession();
-    if (session) result = await send(session.accessToken);
+    if (session) { expectedSessionVersion = sessionVersion; result = await send(session.accessToken); }
   }
-  if (sessionVersion !== requestVersion) throw new StaleSessionRequestError();
+  if (sessionVersion !== expectedSessionVersion) throw new StaleSessionRequestError();
   if (result.status < 200 || result.status >= 300) {
     let message = result.status >= 500 ? "خدمة معاينة الفيديو غير متاحة." : "تعذر تحميل معاينة الفيديو.";
     try {
