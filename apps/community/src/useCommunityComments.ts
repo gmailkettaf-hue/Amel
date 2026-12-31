@@ -109,7 +109,7 @@ export function useCommunityComments({
         setReplyTo(null);
         await loadComments(postId);
       }
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== requestVersion.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current) return;
       await reloadFeed();
       if (mountedRef.current && sessionTokenRef.current === sessionToken && sessionVersion === sessionVersionRef.current) await refreshNotifications();
     } catch (cause) {
