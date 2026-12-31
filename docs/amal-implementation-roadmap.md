@@ -1903,3 +1903,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - CI 2718 confirmed the local backend now has test-only JWT/AUTH secrets and no longer returns 503 for advertising inventory. However, E2E still failed because `restoreSession()` automatically navigated every unauthenticated non-Core workspace to Core on page load. That contradicted the app shells and E2E contract, which keep each independent workspace visible and direct the user to Core only through its explicit sign-in link.
 - Removed the automatic `redirectToCoreAuth()` side effect from the no-gateway-session branch. It now clears any stale local session and returns `null`; the explicit sign-in links continue to target Core. This preserves independent app entry points and avoids an unsolicited cross-origin redirect.
 - E2E, build, bundle-budget and PWA checks remain pending until the next CI run. No production deployment occurred.
+
+
+### CI 2720 Reels anonymous-feed session-race correction — 2026-12-31
+
+- CI 2720 passed all static checks and unit/integration suites; E2E narrowed the remaining failures to Reels public-feed cases.
+- Root cause: `useReelsDashboard` starts the public feed request and session restoration concurrently. When no Core gateway session existed, `restoreSession()` called `clearSession()` unconditionally, incrementing the shared session version and marking the anonymous feed request stale before it could commit its successful response.
+- Changed the no-gateway-session path to clear session state only when an access token actually exists; otherwise it only removes any legacy refresh-token storage and returns `null` without invalidating unrelated public requests.
+- Added a shared UI regression test that starts a public feed request concurrently with empty-session restoration and asserts that the request succeeds. E2E/build/bundle/PWA verification remain pending until the next run. No production deployment occurred.
