@@ -94,10 +94,10 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر إنشاء الإعلان");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
