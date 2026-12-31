@@ -1,6 +1,7 @@
 import { useEffect, useRef, type FormEvent } from "react";
 import { API_BASE, safeMediaUrl } from "@amal/ui";
-import type { Reel, ReelComment } from "../types";
+import type { Reel, ReelComment, SponsoredReelCreative } from "../types";
+import SponsoredReelCard from "./SponsoredReelCard";
 import ReelVideo from "./ReelVideo";
 
 function resolveReelMediaUrl(value: string | null | undefined): string | undefined {
@@ -13,6 +14,7 @@ export { resolveReelMediaUrl };
 
 type Props = {
   feed: Reel[];
+  sponsoredAds: SponsoredReelCreative[];
   feedLoading: boolean;
   feedLoadFailed: boolean;
   nextCursor: string | null;
@@ -37,7 +39,7 @@ type Props = {
 };
 
 export default function ReelFeed({
-  feed, feedLoading, feedLoadFailed, nextCursor, loadingMore, active,
+  feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, active,
   comments, commentsLoading, commentsLoadFailed, likedReels, followedPublishers,
   isAuthenticated, body, onView, onLike, onToggleFollow, onOpenComments,
   onRetryComments, onComment, onBodyChange, onRetryFeed, onLoadMore,
@@ -63,7 +65,9 @@ export default function ReelFeed({
     <section className="feed" aria-label="مقاطع أمال">
       {feed.map((reel, index) => {
         const mediaSource = resolveReelMediaUrl(reel.media_url);
+        const sponsored = (index + 1) % 5 === 0 ? sponsoredAds[Math.floor((index + 1) / 5) - 1] : undefined;
         return (
+          <>
           <article className="reel-card" key={reel.reel_id}>
             <div className="reel-media">
               {mediaSource ? (
@@ -110,6 +114,8 @@ export default function ReelFeed({
               )}
             </div>
           </article>
+          {sponsored && <SponsoredReelCard key={sponsored.creative_id} creative={sponsored} />}
+          </>
         );
       })}
       {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
