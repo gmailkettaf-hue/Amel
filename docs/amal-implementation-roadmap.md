@@ -1850,3 +1850,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - CI 2693 passed dependency installation, security audit and TypeScript; ESLint then failed on one unused `pending` variable left behind when the Customer favorites unmount test was corrected.
 - Removed the unused declaration. The test still invokes the mutation after unmount and asserts that no mutation action starts.
 - CI 2693 did not reach architecture validation, unit/integration tests, E2E or builds. Verification remains pending; no production deployment was performed.
+
+
+### CI 2704 test corrections — 2026-12-31
+
+- CI 2704 passed dependency installation, audit, TypeScript, ESLint, D1 backup/shell validation, commercial release-gate self-test, durable context, architecture validation and additive migration/rollback validation.
+- The Community duplicate feed-load lifecycle, Artisan messaging reset assertion, portfolio media assertion, Admin stale-load assertions, Core safe URL mock, and Reels media/session-view test corrections were applied. Community, Artisan, Admin, Reels, Customer and Advertising test suites passed in CI 2704.
+- Remaining CI 2704 failures were isolated to Core workspace-history navigation and Backend cookie-only account routes. The refresh route no longer parses a body at all; logout now validates an empty input without requiring JSON. Workspace history URLs are now resolved against the current origin.
+- E2E, build, bundle-budget and PWA verification did not run because unit/integration tests failed. No production deployment occurred.
