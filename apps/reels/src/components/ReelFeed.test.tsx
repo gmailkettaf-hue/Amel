@@ -1,17 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@amal/ui", () => ({
-  API_BASE: "https://amal-backend.example",
-  safeHttpUrl: (value: string | null | undefined) => {
-    if (!value) return undefined;
-    try {
-      const url = new URL(value);
-      return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : undefined;
-    } catch {
-      return undefined;
-    }
-  },
-}));
+import { API_BASE } from "@amal/ui";
+import { describe, expect, it } from "vitest";
 
 import { resolveReelMediaUrl } from "./ReelFeed";
 
@@ -22,7 +10,7 @@ describe("resolveReelMediaUrl", () => {
   });
 
   it("resolves only root-relative API media paths", () => {
-    expect(resolveReelMediaUrl("/api/v1/reels/media/abc")).toBe("https://amal-backend.example/api/v1/reels/media/abc");
+    expect(resolveReelMediaUrl("/api/v1/reels/media/abc")).toBe(`${API_BASE}/api/v1/reels/media/abc`);
   });
 
   it("rejects protocol-relative, script, and malformed media paths", () => {
