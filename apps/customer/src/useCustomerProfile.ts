@@ -2,6 +2,14 @@ import { useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import type { Address, CustomerProfile } from "./types";
 
+function isCustomerProfile(value: unknown): value is CustomerProfile {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const profile = value as Record<string, unknown>;
+  return typeof profile.userId === "string" && profile.userId.length > 0 &&
+    (profile.preferredLanguage === "ar" || profile.preferredLanguage === "fr") &&
+    (typeof profile.bio === "string" || profile.bio === null);
+}
+
 type ProfileActions = {
   setBusy: (busy: boolean) => void;
   setError: (message: string) => void;
@@ -21,8 +29,10 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   async function loadProfile() {
     const requestId = ++profileLoadRef.current;
     try {
-      const profile = await api<CustomerProfile>("/api/v1/customers/me");
+      const payload = await api<unknown>("/api/v1/customers/me");
+      if (!isCustomerProfile(payload)) throw new Error("استجابة الملف الشخصي غير صالحة.");
       if (requestId !== profileLoadRef.current) return;
+      const profile = payload;
       setPreferredLanguage(profile.preferredLanguage);
       setCustomerBio(profile.bio ?? "");
     } catch (cause) {
