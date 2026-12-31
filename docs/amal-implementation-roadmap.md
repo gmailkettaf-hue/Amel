@@ -1816,3 +1816,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - The CI run 2688 passed install, high/critical audit, TypeScript, ESLint, D1 backup validation and commercial release self-test, then failed context validation because SESSION_HANDOFF lacked required markers.
 - The handoff was updated with the exact required markers. Unit/integration tests, architecture validation, E2E and builds remain unverified until the next run.
 - **Status:** IMPLEMENTED-NOT-VERIFIED.
+
+
+### CI 2689 architecture-gate remediation — 2026-12-31
+
+- Corrected the frontend architecture validator to inspect `apps/core/src/workspace-loader.tsx`, the actual owner of lazy screen and scoped-style imports, rather than `UnifiedWorkspace.tsx`.
+- Extracted the Customer artisan-profile top bar into a focused component so the page remains below its structural entry-point budget.
+- Added a required Community production restore-drill run ID to the manual Community deploy workflow and a fail-closed check requiring a successful `workflow_dispatch` restore drill on `main` for the exact deployment SHA. This does not run or authorize deployment.
+- CI 2689 had passed durable context validation; architecture validation identified these three issues. Tests, architecture validation and builds remain pending until the next CI run.

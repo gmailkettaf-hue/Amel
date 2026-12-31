@@ -1,6 +1,7 @@
 import { safeMediaUrl } from "@amal/ui";
 import { Link, useParams } from "react-router-dom";
 import { useArtisanPublicProfile } from "./useArtisanPublicProfile";
+import ArtisanProfileHeader from "./ArtisanProfileHeader";
 
 export default function ArtisanProfilePage() {
   const { artisanId = "" } = useParams();
@@ -10,7 +11,7 @@ export default function ArtisanProfilePage() {
   } = useArtisanPublicProfile(artisanId);
 
   return <main className="amal artisan-public-page" dir="rtl">
-    <header className="topbar"><Link className="brand" to="/">أمال<span>.</span></Link><nav><Link to="/">اكتشف الحرفيين</Link><a href="/#request">اطلب خدمة</a></nav><span className="location">سطيف، الجزائر</span></header>
+    <ArtisanProfileHeader />
     <div className="artisan-profile-shell">
       <Link className="ghost back-link" to="/">← العودة إلى الحرفيين</Link>
       {loading ? <div className="empty" role="status">جارٍ تحميل ملف الحرفي…</div> : error && !artisan ? <div className="error" role="alert">{error}</div> : !artisan ? <div className="empty">لم يتم العثور على ملف الحرفي.</div> : <>

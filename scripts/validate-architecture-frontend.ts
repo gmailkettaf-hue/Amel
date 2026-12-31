@@ -14,11 +14,14 @@ export function validateFrontendArchitecture(
   if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
     failures.push("unified Amal SPA shell is missing");
   } else {
-    const workspaceSource = readFileSync(unifiedWorkspacePath, "utf8");
+    const workspaceLoaderPath = join(root, "apps/core/src/workspace-loader.tsx");
+    const workspaceLoaderSource = existsSync(workspaceLoaderPath)
+      ? readFileSync(workspaceLoaderPath, "utf8")
+      : "";
     const coreSource = readFileSync(coreAppPath, "utf8");
     for (const app of unifiedApps) {
-      if (!workspaceSource.includes(`../../${app}/src/App`) ||
-          !workspaceSource.includes(`../../${app}/src/style.css?inline`)) {
+      if (!workspaceLoaderSource.includes(`../../${app}/src/App`) ||
+          !workspaceLoaderSource.includes(`../../${app}/src/style.css?inline`)) {
         failures.push(`unified workspace is missing lazy screen or scoped style loading for ${app}`);
       }
       const appEntry = join(root, `apps/${app}/src/App.tsx`);
