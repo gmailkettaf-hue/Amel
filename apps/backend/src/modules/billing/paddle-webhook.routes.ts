@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { getAccountById, hashOpaqueToken } from "../accounts";
 import { persistPaddleSubscription } from "./repositories/paddle.repository";
 import type { AppEnv } from "../../types";
+import { z } from "zod";
 
 const MAX_CLOCK_SKEW_SECONDS = 5;
 const SUPPORTED_EVENTS = new Set([
@@ -16,22 +17,42 @@ const SUPPORTED_EVENTS = new Set([
   "subscription.trialing",
 ]);
 
-type PaddleSubscription = {
-  id?: string;
-  status?: string;
-  customer_id?: string;
-  custom_data?: { user_id?: string; [key: string]: unknown } | null;
-  items?: Array<{ price?: { id?: string; unit_price?: { amount?: string; currency_code?: string }; billing_cycle?: { interval?: string; frequency?: number } } }>;
-  current_billing_period?: { starts_at?: string | null; ends_at?: string | null } | null;
-  scheduled_change?: { action?: string | null; effective_at?: string | null } | null;
-};
+const paddleSubscriptionSchema = z.object({
+  id: z.string().trim().min(1),
+  status: z.string().optional(),
+  customer_id: z.string().trim().min(1).optional(),
+  custom_data: z.object({ user_id: z.string().trim().min(1).optional() }).passthrough().nullable().optional(),
+  items: z.array(z.object({
+    price: z.object({
+      id: z.string().trim().min(1).optional(),
+      unit_price: z.object({
+        amount: z.string().regex(/^\\d+$/).optional(),
+        currency_code: z.string().regex(/^[A-Z]{3}$/).optional(),
+      }).optional(),
+      billing_cycle: z.object({
+        interval: z.string().trim().min(1).optional(),
+        frequency: z.number().int().positive().optional(),
+      }).optional(),
+    }).optional(),
+  })).optional(),
+  current_billing_period: z.object({
+    starts_at: z.string().datetime().nullable().optional(),
+    ends_at: z.string().datetime().nullable().optional(),
+  }).nullable().optional(),
+  scheduled_change: z.object({
+    action: z.string().trim().min(1).nullable().optional(),
+    effective_at: z.string().datetime().nullable().optional(),
+  }).nullable().optional(),
+}).passthrough();
 
-type PaddleEvent = {
-  event_id?: string;
-  event_type?: string;
-  occurred_at?: string;
-  data?: PaddleSubscription;
-};
+const paddleEventSchema = z.object({
+  event_id: z.string().trim().min(1).max(256),
+  event_type: z.string().trim().min(1).max(128),
+  occurred_at: z.string().datetime(),
+  data: paddleSubscriptionSchema,
+}).passthrough();
+
+type PaddleEvent = z.infer<typeof paddleEventSchema>;
 
 function safeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -105,16 +126,17 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
     return c.json({ error: "Invalid webhook signature" }, 401);
   }
 
-  let event: PaddleEvent;
+  let payload: unknown;
   try {
-    event = JSON.parse(rawBody) as PaddleEvent;
+    payload = JSON.parse(rawBody);
   } catch {
     return c.json({ error: "Invalid JSON payload" }, 400);
   }
-
-  if (!event.event_id || !event.event_type || !event.occurred_at || !event.data?.id) {
-    return c.json({ error: "Required Paddle event fields are missing" }, 400);
+  const parsedEvent = paddleEventSchema.safeParse(payload);
+  if (!parsedEvent.success) {
+    return c.json({ error: "Invalid Paddle event shape" }, 400);
   }
+  const event: PaddleEvent = parsedEvent.data;
   if (!SUPPORTED_EVENTS.has(event.event_type)) return c.json({ received: true, ignored: true });
   if (!c.env.PADDLE_PROFESSIONAL_PRICE_ID?.trim() || !c.env.PADDLE_PREMIUM_PRICE_ID?.trim()) {
     return c.json({ error: "Paddle price IDs are not configured for this environment" }, 503);
@@ -146,7 +168,7 @@ async function receivePaddleWebhook(c: Context<AppEnv>) {
   const inserted = await persistPaddleSubscription(c.env.DB, {
     eventId: event.event_id,
     eventType: event.event_type,
-    subscriptionId: subscription.id!,
+    subscriptionId: subscription.id,
     occurredAt: event.occurred_at,
     receivedAt: Date.now(),
     artisanId: userId,
