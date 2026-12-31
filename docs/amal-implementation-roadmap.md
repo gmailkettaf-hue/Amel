@@ -971,3 +971,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Switched Community post media rendering from external-only `safeHttpUrl` to `safeMediaUrl`, so valid same-origin media paths and absolute HTTP(S) media are supported while protocol-relative and unsafe paths remain rejected.
 - Updated the frontend boundary documentation to record shared media URL validation across Community and Reels, in addition to Customer and Artisan portfolio views.
 - No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. Shared URL validator tests exist but remain unexecuted.
+
+
+### Explicit failure reporting and repository decomposition — 2026-12-31
+
+- Replaced silent best-effort cleanup catches in Reels upload rollback and R2 object cleanup with redacted error-class diagnostics. Cleanup remains best-effort and does not replace the original upload failure.
+- Core sponsored inventory loading and impression tracking now report failed requests explicitly while preserving the existing empty-inventory fallback and display behavior.
+- PWA background navigation refresh lifecycle failures now use the existing redacted diagnostic helper instead of silently swallowing the rejection.
+- Remote logout failures now report only the error class; local credentials are still cleared before the network request and sign-out remains non-blocking.
+- Confirmed that `shared/ui/src/run-action.ts` and its focused tests already exist on `main`; no duplicate helper was introduced. The accounts repository entry point is already a small facade, with session and social responsibilities split into separate repository files.
+- These are source changes only. Tests, typecheck, lint, architecture validation, frozen install, and builds were not run. No CI workflow was dispatched and no environment was deployed.
+- P0 remains open: `shared/ui/src/session.ts` still stores the refresh token in browser localStorage. The cross-app same-origin gateway, Worker cookie lifecycle, CSRF checks, and auth-flow migration have not been implemented.
