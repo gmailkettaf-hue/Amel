@@ -36,8 +36,14 @@ export async function auth(c: Context<CommunityEnv>, next: Next) {
         "X-Request-Id": c.get("requestId"),
       },
     });
-    if (!response.ok) {
+    if (response.status === 401) {
       return c.json({ message: "الجلسة غير صالحة. سجّل الدخول مجدداً." }, 401);
+    }
+    if (response.status === 403) {
+      return c.json({ message: "الحساب غير نشط أو بلا صلاحية." }, 403);
+    }
+    if (!response.ok) {
+      return c.json({ message: "خدمة التحقق من حساب أمال غير متاحة أو أن مسارها غير منشور." }, 503);
     }
 
     const payload: unknown = await response.json();
