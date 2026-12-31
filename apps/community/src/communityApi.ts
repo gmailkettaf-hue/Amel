@@ -12,7 +12,7 @@ function safeCommunityApiUrl(value: string | undefined): string | undefined {
   const safe = safeHttpUrl(value?.trim());
   if (!safe) return undefined;
   const url = new URL(safe);
-  const knownWorker = url.protocol === "https:" && (
+  const knownWorker = url.protocol === "https:" && url.port === "" && (
     url.hostname === "amal-community-backend.wissal-algeria.workers.dev" ||
     url.hostname === "amal-community-backend-staging.wissal-algeria.workers.dev"
   );
