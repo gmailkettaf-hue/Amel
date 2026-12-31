@@ -7,7 +7,6 @@ import {
   socialAuthSchema,
   socialNonceSchema,
   logoutSchema,
-  refreshSchema,
   loginSchema,
   type LoginInput,
   type BlockUserInput,
