@@ -101,10 +101,10 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice("تمت إزالة الحرفي من الدليل.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت إزالة الحرفي");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
