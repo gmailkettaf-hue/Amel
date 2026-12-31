@@ -14,15 +14,25 @@ describe("runAction", () => {
     expect(onSuccess).toHaveBeenCalledWith("saved");
   });
 
-  it("reports failures and skips the success callback", async () => {
+  it("reports failures, resets busy state, and skips the success callback", async () => {
+    const setBusy = vi.fn();
     const setError = vi.fn();
     const onSuccess = vi.fn();
     const result = await runAction(async () => { throw new Error("network failure"); }, {
-      fallbackError: "تعذر الحفظ", setError, onSuccess,
+      fallbackError: "تعذر الحفظ", setBusy, setError, onSuccess,
     });
     expect(result).toBeUndefined();
+    expect(setBusy.mock.calls).toEqual([[true], [false]]);
     expect(setError).toHaveBeenLastCalledWith("network failure");
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("uses the fallback message for non-Error failures", async () => {
+    const setError = vi.fn();
+    await runAction(async () => { throw { reason: "untrusted" }; }, {
+      fallbackError: "تعذر الحفظ", setError,
+    });
+    expect(setError).toHaveBeenLastCalledWith("تعذر الحفظ");
   });
 
   it("reports a safe diagnostic when no UI error handler is provided", async () => {
@@ -31,6 +41,7 @@ describe("runAction", () => {
     await runAction(async () => { throw error; }, { fallbackError: "تعذر الحفظ" });
     expect(consoleError).toHaveBeenCalledWith("AMAL action failed:", "TypeError");
     expect(consoleError).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("sensitive"));
+    consoleError.mockRestore();
   });
 
   it("keeps stale-session failures silent", async () => {
