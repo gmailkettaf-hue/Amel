@@ -46,11 +46,11 @@ export function useArtisanPublicProfile(artisanId:string) {
         const [profile,gallery,followers]=await Promise.all([
           api<{artisan:Artisan;offerings:Offering[]}>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/profile`),
           api<{items:PortfolioItem[]}>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(cause=>{
-            if(!isStaleSessionRequest(cause))reportOptionalProfileFailure("portfolio loading",cause);
+            if(active&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))reportOptionalProfileFailure("portfolio loading",cause);
             return {items:[]};
           }),
           api<{count:number}>(`/api/v1/reels/followers/artisan/${encodeURIComponent(artisanId)}/count`).catch(cause=>{
-            if(!isStaleSessionRequest(cause))reportOptionalProfileFailure("follower count loading",cause);
+            if(active&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))reportOptionalProfileFailure("follower count loading",cause);
             return {count:0};
           }),
         ]);
@@ -74,7 +74,7 @@ export function useArtisanPublicProfile(artisanId:string) {
         if(active&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر تحميل ملف الحرفي");
       } finally {if(active&&version===lifecycleRef.current)setLoading(false);}
     })();
-    return()=>{active=false;lifecycleRef.current+=1;};
+    return()=>{active=false;mountedRef.current=false;lifecycleRef.current+=1;};
   },[artisanId]);
 
   async function loadComments(id:string) {
@@ -98,7 +98,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       setIsFollowing(current=>!current);
       setFollowersCount(current=>Math.max(0,current+(isFollowing?-1:1)));
     } catch(cause) {
-      if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذرت متابعة الحرفي");
+      if(mountedRef.current&&version===lifecycleRef.current&&!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذرت متابعة الحرفي");
     } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
@@ -116,7 +116,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       }
     } catch(cause) {
       if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر تحديث الإعجاب");
-    } finally {setBusy(false);}
+    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function addComment(item:PortfolioItem) {
