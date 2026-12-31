@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { api, isStaleSessionRequest, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction, type AmalSession } from "@amal/ui";
 import type { ReelComment } from "./types";
 
 export function useReelsComments(
@@ -54,24 +54,23 @@ export function useReelsComments(
     const requestVersion = commentsRequestRef.current;
     const commentToSend = body.trim();
     if (!targetReelId || !commentToSend) return;
-    try {
-      await api(`/api/v1/reels/${targetReelId}/comments`, {
-        method: "POST",
-        body: JSON.stringify({ body: commentToSend }),
-      });
-      if (actionVersion !== sessionActionRef.current) return;
-      if (requestVersion === commentsRequestRef.current) {
-        setBody(current => current === body ? "" : current);
-        await loadComments(targetReelId);
-      }
-      await loadFeed();
-    } catch (cause) {
-      if (!isStaleSessionRequest(cause) &&
-          actionVersion === sessionActionRef.current &&
-          requestVersion === commentsRequestRef.current) {
-        setError(cause instanceof Error ? cause.message : "تعذر نشر التعليق");
-      }
-    }
+
+    await runAction(() => api(`/api/v1/reels/${targetReelId}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body: commentToSend }),
+    }), {
+      fallbackError: "تعذر نشر التعليق",
+      setError,
+      shouldUpdate: () => actionVersion === sessionActionRef.current &&
+        requestVersion === commentsRequestRef.current,
+      onSuccess: async () => {
+        if (requestVersion === commentsRequestRef.current) {
+          setBody(current => current === body ? "" : current);
+          await loadComments(targetReelId);
+        }
+        await loadFeed();
+      },
+    });
   }
 
   return {
