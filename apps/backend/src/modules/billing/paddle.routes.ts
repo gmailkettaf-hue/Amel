@@ -16,9 +16,13 @@ const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,128}$/;
 const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
 const paddleCheckoutResponseSchema = z.object({
   data: z.object({
-    id: z.string().min(1).optional(),
+    id: z.string().trim().min(1).optional(),
     checkout: z.object({
-      url: z.string().url().refine(value => new URL(value).protocol === "https:").nullable().optional(),
+      url: z.string().url().refine(value => {
+        const url = new URL(value);
+        return url.protocol === "https:" && !url.username && !url.password &&
+          (url.hostname === "paddle.com" || url.hostname.endsWith(".paddle.com"));
+      }).nullable().optional(),
     }).passthrough().optional(),
   }).passthrough().optional(),
   error: z.object({ code: z.string().optional() }).passthrough().optional(),
