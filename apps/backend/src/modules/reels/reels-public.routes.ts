@@ -10,8 +10,8 @@ export function registerPublicReelsRoutes(app:Hono<AppEnv>){
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
   const q=c.get("validatedInput") as ReelsFeedQuery,parts=q.cursor?.split(":");
   const rows=await service(c).getFeed(parts?{publishedAt:Number(parts[0]),id:parts[1]}:undefined,q.limit+1);
-  const more=rows.length>q.limit,items=more?rows.slice(0,q.limit):rows,last=items[items.length-1] as Record<string,unknown>|undefined;
-  return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+String(last.reel_id):null});
+  const more=rows.length>q.limit,items=more?rows.slice(0,q.limit):rows,last=items[items.length-1];
+  return c.json({items,nextCursor:more&&last?String(last.published_at)+":"+last.reel_id:null});
  });
  app.get("/api/v1/reels/following",auth,interactionRoles,interact,validateInput(emptyInputSchema,"none"),async c=>{await activeAccount(c);return c.json({items:await service(c).listFollowing(c.get("auth").userId)});});
  app.get("/api/v1/reels/followers/artisan/:id/count",validateInput(emptyInputSchema,"none"),async c=>{
