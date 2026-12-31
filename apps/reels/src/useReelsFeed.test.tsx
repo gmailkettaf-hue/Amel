@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { api, type AmalSession } from "@amal/ui";
 import { useReelsFeed } from "./useReelsFeed";
+import type { Reel } from "./types";
 
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
@@ -83,8 +84,8 @@ describe("useReelsFeed unmount lifecycle", () => {
   });
 
   it("discards an in-flight older pagination page when a fresh feed load starts", async () => {
-    const pending: Array<(value: { items: never[]; nextCursor: string | null }) => void> = [];
-    vi.mocked(api).mockImplementation((() => new Promise(resolve => { pending.push(resolve as (value: { items: never[]; nextCursor: string | null }) => void); })) as typeof api);
+    const pending: Array<(value: { items: Reel[]; nextCursor: string | null }) => void> = [];
+    vi.mocked(api).mockImplementation((() => new Promise(resolve => { pending.push(resolve as (value: { items: Reel[]; nextCursor: string | null }) => void); })) as typeof api);
     const { result } = renderHook(() => useReelsFeed(session, vi.fn()));
     const reel = (id: string) => ({
       reel_id: id,
@@ -101,7 +102,7 @@ describe("useReelsFeed unmount lifecycle", () => {
     let initial!: Promise<void>;
     act(() => { initial = result.current.loadFeed(); });
     await act(async () => {
-      pending[0]!({ items: [reel("initial")] as never[], nextCursor: "cursor-old" });
+      pending[0]!({ items: [reel("initial")], nextCursor: "cursor-old" });
       await initial;
     });
 
@@ -115,7 +116,7 @@ describe("useReelsFeed unmount lifecycle", () => {
     expect(result.current.nextCursor).toBeNull();
 
     await act(async () => {
-      pending[2]!({ items: [reel("fresh")] as never[], nextCursor: "cursor-fresh" });
+      pending[2]!({ items: [reel("fresh")], nextCursor: "cursor-fresh" });
       await freshLoad;
     });
     await act(async () => {
@@ -157,7 +158,7 @@ describe("useReelsFeed unmount lifecycle", () => {
   });
 
   it("ignores an in-flight feed response after the account session changes", async () => {
-    let resolveFeed!: (value: { items: Array<{ reel_id: string }>; nextCursor: string | null }) => void;
+    let resolveFeed!: (value: { items: Reel[]; nextCursor: string | null }) => void;
     vi.mocked(api).mockImplementation((() => new Promise(resolve => { resolveFeed = resolve; })) as typeof api);
     const { result, rerender } = renderHook(
       ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
