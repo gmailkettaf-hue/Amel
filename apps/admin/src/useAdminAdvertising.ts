@@ -59,7 +59,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
       await api(`/api/v1/advertising/admin/campaigns/${id}/review`, {
         method: "PATCH", body: JSON.stringify({ decision }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(decision === "approve" ? "تم اعتماد الحملة الإعلانية." : "تم رفض الحملة الإعلانية.");
       await reload();
     } catch (error) {
@@ -93,7 +93,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
           destinationUrl: String(form.get("destinationUrl")),
         }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       formElement.reset();
       setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");
       await reload();
@@ -120,7 +120,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
           endsAt: new Date(String(form.get("endsAt"))).getTime(),
         }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("تم تحديث موعد الإعلان.");
       await reload();
     } catch (error) {
@@ -138,7 +138,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
     setError("");
     try {
       await api("/api/v1/advertising/admin/campaigns/" + id + "/" + (active ? "activate" : "pause"), { method: "POST" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice(active ? "تم تفعيل الإعلان." : "تم إيقاف الإعلان.");
       await reload();
     } catch (error) {
@@ -157,7 +157,7 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
     setError("");
     try {
       await api("/api/v1/advertising/admin/campaigns/" + id, { method: "DELETE" });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setNotice("تم حذف الإعلان.");
       await reload();
     } catch (error) {
