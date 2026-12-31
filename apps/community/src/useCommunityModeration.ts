@@ -12,6 +12,15 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
   const [reports, setReports] = useState<Report[]>([]);
   const mountedRef = useRef(false);
   const requestVersionRef = useRef(0);
+  const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const pendingReportsRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (sessionTokenRef.current === (session?.accessToken ?? null)) return;
+    sessionTokenRef.current = session?.accessToken ?? null;
+    requestVersionRef.current += 1;
+    pendingReportsRef.current.clear();
+    setReports([]);
+  }, [session?.accessToken]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -23,12 +32,13 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
   const loadReports = useCallback(async () => {
     if (!mountedRef.current || !session) return;
     const requestVersion = ++requestVersionRef.current;
+    const sessionToken = session.accessToken;
     try {
       const result = await request<{ items: Report[] }>(
         "/api/v1/community/admin/reports",
         session.accessToken,
       );
-      if (mountedRef.current && requestVersion === requestVersionRef.current) setReports(result.items);
+      if (mountedRef.current && requestVersion === requestVersionRef.current && sessionTokenRef.current === sessionToken) setReports(result.items);
     } catch {
       // Non-admin sessions are rejected by the server.
     }
@@ -39,7 +49,10 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
     status: "resolved" | "dismissed",
     postId?: string,
   ) => {
-    if (!mountedRef.current || !session) return;
+    if (!mountedRef.current || !session || pendingReportsRef.current.has(id)) return;
+    const sessionToken = session.accessToken;
+    const requestVersion = requestVersionRef.current;
+    pendingReportsRef.current.add(id);
     try {
       if (postId && status === "resolved") {
         await request(
@@ -47,21 +60,23 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
           session.accessToken,
           { method: "PATCH", body: JSON.stringify({ status: "hidden" }) },
         );
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || sessionTokenRef.current !== sessionToken || requestVersion !== requestVersionRef.current) return;
       }
       await request(
         `/api/v1/community/admin/reports/${id}`,
         session.accessToken,
         { method: "PATCH", body: JSON.stringify({ status }) },
       );
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || requestVersion !== requestVersionRef.current) return;
       setReports(items => items.filter(item => item.id !== id));
       if (postId && status === "resolved") {
         setPosts(items => items.filter(item => item.id !== postId));
       }
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تنفيذ إجراء الإشراف");
+    } finally {
+      pendingReportsRef.current.delete(id);
     }
   }, [session, setError, setPosts]);
 
