@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isAdminRole, restoreSession, type AmalSession } from "@amal/ui";
+import { isAdminRole, restoreSession, type AmalSession } from "@amal/ui";
 import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
-
-type SponsoredCreative = { campaign_id: string; creative_id: string; title: string; destination_url: string; impressionToken: string; clickToken: string };
+import { useCoreSponsoredInventory } from "./useCoreSponsoredInventory";
 
 /** Owns Core authentication, routing, session restoration and sponsored inventory. */
 export function useCoreApp() {
-  const [sponsored, setSponsored] = useState<SponsoredCreative[]>([]);
+  const sponsoredInventory = useCoreSponsoredInventory();
   const [session, setSession] = useState<AmalSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
@@ -132,28 +131,5 @@ export function useCoreApp() {
     }
   }, [session, activeApp]);
 
-  const sponsoredRequestRef = useRef(0);
-  const impressionTokenRef = useRef("");
-  useEffect(() => {
-    const requestId = ++sponsoredRequestRef.current;
-    void api<{ items: SponsoredCreative[] }>("/api/v1/advertising/inventory?surface=core")
-      .then(result => {
-        if (requestId !== sponsoredRequestRef.current) return;
-        setSponsored(result.items);
-        const first = result.items[0];
-        if (first && impressionTokenRef.current !== first.impressionToken) {
-          impressionTokenRef.current = first.impressionToken;
-          void api("/api/v1/advertising/events", {
-            method: "POST",
-            body: JSON.stringify({ trackingToken: first.impressionToken }),
-          }).catch(() => undefined);
-        }
-      })
-      .catch(() => {
-        if (requestId === sponsoredRequestRef.current) setSponsored([]);
-      });
-    return () => { sponsoredRequestRef.current += 1; };
-  }, []);
-
-  return { sponsored, setSponsored, session, setSession, authLoading, setAuthLoading, authError, setAuthError, authGenerationRef, activeApp, setActiveApp, navigateToWorkspace, continueToDestination, consumeReturnTo, onAuthenticated, sponsoredRequestRef, impressionTokenRef };
+  return { ...sponsoredInventory, session, setSession, authLoading, setAuthLoading, authError, setAuthError, authGenerationRef, activeApp, setActiveApp, navigateToWorkspace, continueToDestination, consumeReturnTo, onAuthenticated };
 }
