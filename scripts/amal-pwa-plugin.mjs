@@ -32,6 +32,10 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
   await Promise.all(names.slice(2).map(name => caches.delete(name)));
   await self.clients.claim();
 })()));
+function reportBackgroundFailure(label, error) {
+  const errorName = error instanceof Error ? error.name : "UnknownError";
+  console.error("AMAL PWA background task failed:", label, errorName);
+}
 self.addEventListener("fetch", event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
@@ -44,19 +48,25 @@ self.addEventListener("fetch", event => {
         await cache.put("/index.html", response.clone());
       }
       return response;
+    }).catch(error => {
+      reportBackgroundFailure("navigation-refresh", error);
+      throw error;
     });
     // Keep the refresh alive after returning the cached shell to the page.
     event.waitUntil(refresh.then(() => undefined).catch(() => undefined));
     event.respondWith(caches.open(CACHE_NAME)
       .then(cache => cache.match("/index.html"))
       .then(cached => cached || refresh)
-      .catch(() => refresh.catch(() => Response.error())));
+      .catch(error => {
+        reportBackgroundFailure("navigation-cache-read", error);
+        return refresh.catch(() => Response.error());
+      }));
     return;
   }
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/")) event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)));
 });`;
       await mkdir(outDir, { recursive: true });
-      const registration = `if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error)); }); }`;
+      const registration = `if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error instanceof Error ? error.name : "UnknownError")); }); }`;
       await writeFile(resolve(outDir, "pwa-register.js"), registration, "utf8");
       await writeFile(resolve(outDir, "sw.js"), source, "utf8");
     }
