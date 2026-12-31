@@ -14,7 +14,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
   const activeConversationRef = useRef("");
   const messageDraftVersionRef = useRef(0);
   const mountedRef = useRef(false);
-  const sendPendingRef = useRef(false);
+  const pendingSendsRef = useRef(new Set<string>());
 
   useEffect(() => {
     mountedRef.current = true;
@@ -67,8 +67,9 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
     const draftVersion = messageDraftVersionRef.current;
     const lifecycleVersion = lifecycleVersionRef.current;
 
-    if (!mountedRef.current || !targetConversationId || !messageToSend || sendPendingRef.current) return;
-    sendPendingRef.current = true;
+    const pendingKey = `${lifecycleVersion}:${targetConversationId}`;
+    if (!mountedRef.current || !targetConversationId || !messageToSend || pendingSendsRef.current.has(pendingKey)) return;
+    pendingSendsRef.current.add(pendingKey);
 
     setBusy(true);
     setError("");
@@ -92,7 +93,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
       if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
-      sendPendingRef.current = false;
+      pendingSendsRef.current.delete(pendingKey);
       if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
