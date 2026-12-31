@@ -42,6 +42,17 @@ describe("useAdminModeration", () => {
     expect(result.current.query).toBe("");
   });
 
+  it("does not keep a moderation mutation active after unmount", async () => {
+    vi.mocked(runAction).mockImplementation(async () => undefined);
+    const { result, unmount } = renderHook(() => useAdminModeration({
+      setBusy: vi.fn(), setError: vi.fn(), setNotice: vi.fn(), reload: vi.fn(),
+    }));
+    await act(async () => result.current.decide("case-1", "resolved"));
+    unmount();
+    const options = vi.mocked(runAction).mock.calls[0]?.[1];
+    expect(options?.shouldUpdate?.()).toBe(false);
+  });
+
   it("submits a decision and reloads after success", async () => {
     const reload = vi.fn().mockResolvedValue(undefined);
     const setNotice = vi.fn();
