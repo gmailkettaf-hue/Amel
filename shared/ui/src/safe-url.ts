@@ -1,9 +1,12 @@
-/** Returns the URL only when it is an absolute http(s) URL; otherwise undefined. */
+/** Accepts absolute HTTP(S) URLs without embedded credentials; rejects script and data URLs. */
 export function safeHttpUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : undefined;
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
+      return undefined;
+    }
+    return url.toString();
   } catch {
     return undefined;
   }
