@@ -35,6 +35,8 @@ describe("safeMediaUrl", () => {
     expect(safeMediaUrl("/media/../private.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/%2e%2e/private.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/%E0%A4%A")).toBeUndefined();
+    expect(safeMediaUrl("/media/%5c%5cprivate.webp")).toBeUndefined();
+    expect(safeMediaUrl("/media/%00photo.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/\u0000photo.webp")).toBeUndefined();
     expect(safeMediaUrl(undefined)).toBeUndefined();
   });
