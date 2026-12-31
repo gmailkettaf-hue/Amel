@@ -21,7 +21,6 @@
   },
   "include": [
     "src",
-    "../core/src",
     "../customer/src",
     "../artisan/src",
     "../admin/src",

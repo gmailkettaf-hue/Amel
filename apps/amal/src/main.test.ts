@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workspaceAppFromPath } from "../../core/src/core-routing";
+import { workspaceAppFromPath } from "./core-routing";
 
 describe("unified workspace routes", () => {
   it.each([
