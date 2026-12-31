@@ -57,8 +57,24 @@ async function verifyFirebaseIdToken(token: string, projectId: string): Promise<
   let header: { alg?: string; kid?: string };
   let claims: FirebaseClaims;
   try {
-    header = JSON.parse(new TextDecoder().decode(decode(parts[0])));
-    claims = JSON.parse(new TextDecoder().decode(decode(parts[1])));
+    const parsedHeader: unknown = JSON.parse(new TextDecoder().decode(decode(parts[0])));
+    const parsedClaims: unknown = JSON.parse(new TextDecoder().decode(decode(parts[1])));
+    if (!isRecord(parsedHeader) || !isRecord(parsedClaims) ||
+        typeof parsedHeader.alg !== "string" || typeof parsedHeader.kid !== "string" ||
+        (parsedClaims.aud !== undefined && typeof parsedClaims.aud !== "string") ||
+        (parsedClaims.iss !== undefined && typeof parsedClaims.iss !== "string") ||
+        (parsedClaims.sub !== undefined && typeof parsedClaims.sub !== "string") ||
+        (parsedClaims.user_id !== undefined && typeof parsedClaims.user_id !== "string") ||
+        (parsedClaims.email !== undefined && typeof parsedClaims.email !== "string") ||
+        (parsedClaims.email_verified !== undefined && typeof parsedClaims.email_verified !== "boolean") ||
+        (parsedClaims.name !== undefined && typeof parsedClaims.name !== "string") ||
+        (parsedClaims.exp !== undefined && typeof parsedClaims.exp !== "number") ||
+        (parsedClaims.iat !== undefined && typeof parsedClaims.iat !== "number") ||
+        (parsedClaims.auth_time !== undefined && typeof parsedClaims.auth_time !== "number")) {
+      throw new Error("Invalid Firebase token shape");
+    }
+    header = { alg: parsedHeader.alg, kid: parsedHeader.kid };
+    claims = parsedClaims as FirebaseClaims;
   } catch (error) {
     if (error instanceof UnauthorizedError) throw error;
     throw new UnauthorizedError("Malformed Firebase ID token");
@@ -84,9 +100,9 @@ async function verifyFirebaseIdToken(token: string, projectId: string): Promise<
   if (claims.aud !== projectId || claims.iss !== `https://securetoken.google.com/${projectId}` ||
       !claims.sub || claims.sub.length > 128 || claims.sub !== claims.user_id ||
       !claims.email || claims.email.length > 254 || claims.email_verified !== true ||
-      typeof claims.exp !== "number" || claims.exp <= now || claims.exp - now > 3600 + 60 ||
-      typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < now - 3600 - 60 ||
-      typeof claims.auth_time !== "number" || claims.auth_time > now + 60 || claims.auth_time < 0) {
+      typeof claims.exp !== "number" || !Number.isSafeInteger(claims.exp) || claims.exp <= now || claims.exp - now > 3600 + 60 ||
+      typeof claims.iat !== "number" || !Number.isSafeInteger(claims.iat) || claims.iat > now + 60 || claims.iat < now - 3600 - 60 ||
+      typeof claims.auth_time !== "number" || !Number.isSafeInteger(claims.auth_time) || claims.auth_time > now + 60 || claims.auth_time < 0) {
     throw new UnauthorizedError("Firebase identity must have a valid, verified email address");
   }
   return claims;
