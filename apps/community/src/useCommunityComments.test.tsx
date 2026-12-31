@@ -106,4 +106,43 @@ describe("community comments", () => {
     expect(result.current.activeComments).toBeNull();
     expect(result.current.comments).toEqual([]);
   });
+  it("sends only one comment mutation while the first submit is pending", async () => {
+    let resolveComment!: () => void;
+    vi.mocked(communityRequest).mockImplementation(((path: string, _token: string, init?: RequestInit) => {
+      if (init?.method === "POST") return new Promise<never>(resolve => { resolveComment = () => resolve({} as never); });
+      return Promise.resolve({ items: [] });
+    }) as typeof communityRequest);
+    const { result, unmount } = renderHook(() => useCommunityComments({
+      session, reloadFeed: vi.fn().mockResolvedValue(undefined),
+      refreshNotifications: vi.fn().mockResolvedValue(undefined), setError: vi.fn(),
+    }));
+    await act(async () => { await result.current.showComments("post-1"); });
+    act(() => { result.current.setCommentBody("تعليق"); });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.addComment({ preventDefault: vi.fn() } as never);
+      second = result.current.addComment({ preventDefault: vi.fn() } as never);
+    });
+    expect(communityRequest).toHaveBeenCalledTimes(2);
+    unmount();
+    await act(async () => { resolveComment(); await Promise.all([first, second]); });
+  });
+
+  it("ignores comments loaded under a previous account session", async () => {
+    let resolveComments!: (value: { items: ReturnType<typeof comment>[] }) => void;
+    vi.mocked(communityRequest).mockImplementation((() =>
+      new Promise<{ items: ReturnType<typeof comment>[] }>(resolve => { resolveComments = resolve; })) as typeof communityRequest);
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "user-2" } };
+    const { result, rerender } = renderHook(({ currentSession }) => useCommunityComments({
+      session: currentSession, reloadFeed: async () => undefined,
+      refreshNotifications: async () => undefined, setError: vi.fn(),
+    }), { initialProps: { currentSession: session } });
+    act(() => { void result.current.showComments("post-1"); });
+    rerender({ currentSession: nextSession });
+    await act(async () => { resolveComments({ items: [comment("old-account-comment")] }); await Promise.resolve(); });
+    expect(result.current.comments).toEqual([]);
+    expect(result.current.activeComments).toBeNull();
+  });
+
 });
