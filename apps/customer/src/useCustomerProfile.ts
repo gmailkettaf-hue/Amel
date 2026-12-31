@@ -44,6 +44,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   const profileLoadRef = useRef(0);
   const addressesLoadRef = useRef(0);
   const mountedRef = useRef(false);
+  const actionGenerationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -95,12 +96,13 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   async function saveCustomerProfile(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api("/api/v1/customers/me", {
       method: "PATCH",
       body: JSON.stringify({ preferredLanguage, bio: customerBio.trim() || null }),
     }), {
       fallbackError: "تعذر حفظ الملف الشخصي", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: () => setNotice("تم حفظ تفضيلات حسابك."),
     });
   }
@@ -108,6 +110,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   async function createAddress(event: FormEvent) {
     event.preventDefault();
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api("/api/v1/customers/me/addresses", {
       method: "POST",
       body: JSON.stringify({
@@ -118,40 +121,43 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
       }),
     }), {
       fallbackError: "تعذر حفظ العنوان", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async () => {
         setAddressLine("");
         await loadAddresses();
-        if (mountedRef.current) setNotice("تم حفظ العنوان.");
+        if (mountedRef.current && generation === actionGenerationRef.current) setNotice("تم حفظ العنوان.");
       },
     });
   }
 
   async function setDefaultAddress(id: string) {
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ isDefault: true }),
     }), {
       fallbackError: "تعذر تعيين العنوان الافتراضي", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
-      onSuccess: loadAddresses,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
+      onSuccess: async () => { if (mountedRef.current && generation === actionGenerationRef.current) await loadAddresses(); },
     });
   }
 
   async function deleteAddress(id: string) {
     if (!mountedRef.current) return;
+    const generation = actionGenerationRef.current;
     await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنوان", setBusy, setError,
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && generation === actionGenerationRef.current,
       onSuccess: async () => {
         await loadAddresses();
-        if (mountedRef.current) setNotice("تم حذف العنوان.");
+        if (mountedRef.current && generation === actionGenerationRef.current) setNotice("تم حذف العنوان.");
       },
     });
   }
 
   function invalidateRequests() {
+    actionGenerationRef.current += 1;
     profileLoadRef.current += 1;
     addressesLoadRef.current += 1;
   }
