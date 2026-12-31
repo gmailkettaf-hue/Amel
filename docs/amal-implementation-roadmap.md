@@ -2135,3 +2135,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - تحقق CI على `main`، commit `60815a688d17627dc3a8bf1f07b7a6b8d040c323`: نجح تشغيل AMAL CI رقم 53019058473 بالكامل، ونجح اختبار E2E الحاسم لنقل الجلسة إلى Reels (25/25 اختباراً ناجحاً).
 - نشر Staging لم يبدأ: مسارا AMAL Staging Deploy وPages Preview Deploy كانا بحالة `skipped` لهذا التشغيل. لذلك هذا إغلاق مثبت للاختبار الآلي، وليس ادعاءً بأن النسخة منشورة أو جرى اختبارها على Staging/Production.
 - لم يتم نشر Production أو تغيير إعدادات حمايته.
+
+
+### إصلاح إعداد رابط Community المستقل في نشر Pages — 2026-12-31
+
+- كشف سجل تشغيل `53019997937` أن فشل النشر وقع في خطوة `Verify independent app destinations and Core backlinks` قبل النشر.
+- السبب الجذري: خطوة التحقق تشترط وجود `staging.amal-community.pages.dev` حرفياً داخل حزمة Core، لكن Workflow لم يكن يمرر `VITE_COMMUNITY_APP_URL` إلى عملية بناء Core؛ كان الرابط يُشتق ديناميكياً من fallback، لذلك لا يظهر النص الحرفي الذي يفحصه الشرط.
+- أضيف `VITE_COMMUNITY_APP_URL=https://staging.amal-community.pages.dev` إلى بيئة Workflow `.github/workflows/deploy-staging-pages.yml` على `main` في commit `245bc664`.
+- هذا إصلاح للإعداد الذي يسبب فشل الفحص، وليس إثباتاً لنجاح البناء أو النشر بعد. يلزم تشغيل Workflow على commit الإصلاح والتحقق من اجتياز الفحص ونشر التطبيقات السبعة.
+- Production لم يُنشر.
