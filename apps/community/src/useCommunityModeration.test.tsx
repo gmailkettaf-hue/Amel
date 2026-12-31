@@ -97,7 +97,7 @@ describe("community moderation lifecycle", () => {
     act(() => { load = result.current.loadReports(); });
     await act(async () => { await result.current.moderateReport("report-1", "dismissed"); });
     await act(async () => {
-      resolveList({ items: [{ id: "report-1", post_id: "post-1", status: "open", reason: "spam", post_body: "body", author_name: "user", created_at: 1 }] });
+      resolveList({ items: [{ id: "report-1", post_id: "post-1", reason: "spam", post_body: "body", author_name: "user", created_at: 1 }] });
       await load;
     });
     expect(result.current.reports).toEqual([]);
