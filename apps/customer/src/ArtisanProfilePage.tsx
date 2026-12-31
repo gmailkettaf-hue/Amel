@@ -27,7 +27,19 @@ export default function ArtisanProfilePage() {
           <div className="artisan-portfolio-grid">{portfolio.map(item => {
             const mediaUrl = safeMediaUrl(item.media_url);
             return <article className="artisan-portfolio-card" key={item.id}>
-            {item.media_type === "video" ? <video controls preload="metadata" playsInline src={mediaUrl}>متصفحك لا يدعم تشغيل الفيديو.</video> : <a className="artisan-portfolio-item" href={mediaUrl} target="_blank" rel="noreferrer"><img src={mediaUrl} alt={`عمل للحرفي ${item.position}`} loading="lazy" decoding="async" /></a>}
+            {mediaUrl ? (
+              item.media_type === "video" ? (
+                <video controls preload="metadata" playsInline src={mediaUrl}>متصفحك لا يدعم تشغيل الفيديو.</video>
+              ) : (
+                <a className="artisan-portfolio-item" href={mediaUrl} target="_blank" rel="noreferrer">
+                  <img src={mediaUrl} alt={`عمل للحرفي ${item.position}`} loading="lazy" decoding="async" />
+                </a>
+              )
+            ) : (
+              <div className="artisan-portfolio-item media-unavailable" role="img" aria-label="الوسيط غير متاح">
+                الوسيط غير متاح
+              </div>
+            )}
             <div className="portfolio-actions"><button type="button" className={likedItemIds.includes(item.id) ? "ghost active" : "ghost"} disabled={busy} onClick={() => void toggleLike(item)}>{likedItemIds.includes(item.id) ? "أعجبني" : "إعجاب"} · {item.like_count}</button><button type="button" className="ghost" onClick={() => void loadComments(item.id)}>التعليقات · {item.comment_count}</button></div>
             {comments[item.id] && <div className="portfolio-comments"><div className="portfolio-comment-list">{comments[item.id].map(comment => <article className="portfolio-comment" key={comment.id}><div><b>{comment.display_name}</b><p>{comment.body}</p></div>{session?.user.id === comment.user_id && <button type="button" className="danger" disabled={busy} onClick={() => void deleteComment(item, comment.id)}>حذف</button>}</article>)}</div>{session ? <form onSubmit={event => { event.preventDefault(); void addComment(item); }}><input aria-label="اكتب تعليقاً" maxLength={1000} value={commentDrafts[item.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [item.id]: event.target.value }))} placeholder="اكتب تعليقاً على العمل…" /><button type="submit" className="primary small" disabled={busy || !(commentDrafts[item.id] ?? "").trim()}>نشر</button></form> : <p className="muted">سجّل الدخول لإضافة تعليق.</p>}</div>}
           </article>;
