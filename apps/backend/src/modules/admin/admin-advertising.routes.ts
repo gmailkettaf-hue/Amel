@@ -5,7 +5,7 @@ import { ConflictError, NotFoundError } from "@amal/errors";
 import { validateInput, requireUlidParam } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth } from "../accounts";
-import { advertisingReviewInputSchema, prepareCampaignReviewStatements } from "../advertising";
+import { advertisingReviewInputSchema, getCampaignReviewStatus, prepareCampaignReviewStatements } from "../advertising";
 import { executeAdminBatch } from "./services/transaction.service";
 
 export function registerAdminAdvertisingRoutes(app: Hono<AppEnv>): void {
@@ -19,8 +19,7 @@ export function registerAdminAdvertisingRoutes(app: Hono<AppEnv>): void {
       const campaignId = requireUlidParam(c, "id");
       const input = c.get("validatedInput") as z.infer<typeof advertisingReviewInputSchema>;
       const adminId = c.get("auth").userId;
-      const current = await c.env.DB.prepare("SELECT status FROM advertising_campaigns WHERE id=?")
-        .bind(campaignId).first<{ status: string }>();
+      const current = await getCampaignReviewStatus(c.env.DB, campaignId);
       if (!current) throw new NotFoundError("Campaign not found");
       if (current.status !== "pending_review") throw new ConflictError("Campaign is not pending review");
 

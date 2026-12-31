@@ -16,3 +16,7 @@ export function prepareCampaignReviewStatements(db: D1Database, input: {
 }) {
   return new AdvertisingService(db).prepareCampaignReviewStatements(input);
 }
+
+export async function getCampaignReviewStatus(db: D1Database, campaignId: string) {
+  return db.prepare("SELECT status FROM advertising_campaigns WHERE id=?").bind(campaignId).first<{ status: string }>();
+}
