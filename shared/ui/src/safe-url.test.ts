@@ -34,6 +34,8 @@ describe("safeMediaUrl", () => {
   it("rejects traversal, malformed encoding, and control characters", () => {
     expect(safeMediaUrl("/media/../private.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/%2e%2e/private.webp")).toBeUndefined();
+    expect(safeMediaUrl("/media/%252e%252e/private.webp")).toBeUndefined();
+    expect(safeMediaUrl("/media/%252f%252fprivate.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/%E0%A4%A")).toBeUndefined();
     expect(safeMediaUrl("/media/%5c%5cprivate.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/%00photo.webp")).toBeUndefined();
