@@ -2,7 +2,6 @@ import { isCoreAuthHost, redirectToCoreAuth } from "./config";
 
 export type AmalSession = {
   accessToken: string;
-  refreshToken?: string;
   tokenType: "Bearer";
   expiresIn: number;
   user: { id: string; phone: string | null; displayName: string; roles: string[] };
