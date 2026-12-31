@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api, runAction } from "@amal/ui";
 
 export type OrganizationWorkspaceTab = "overview" | "members" | "work-orders" | "invoices";
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "تعذر إتمام العملية. حاول مجدداً.";
+}
+
 type Organization = { id:string; name:string; slug:string; status:string; role:string };
 type Member = { user_id:string; display_name:string; role:string; status:string; created_at:number };
 type WorkOrder = { id:string; reference:string; title:string; description:string; status:string; priority:string; due_at:number|null; created_at:number };
@@ -100,7 +104,7 @@ export function useOrganizationWorkspace() {
     };
   },[selectedId,refreshWorkspace]);
 
-  async function perform(action:()=>Promise<void>,successMessage:string) {
+  async function perform(action:()=>Promise<void>,successMessage:string,onSuccess?:()=>void) {
     if(!mountedRef.current)return;
     const operationVersion=operationVersionRef.current;
     setNotice("");
@@ -109,7 +113,10 @@ export function useOrganizationWorkspace() {
       setBusy,
       setError,
       shouldUpdate: () => mountedRef.current && operationVersion === operationVersionRef.current,
-      onSuccess: () => setNotice(successMessage),
+      onSuccess: () => {
+        onSuccess?.();
+        setNotice(successMessage);
+      },
     });
   }
 
@@ -118,8 +125,9 @@ export function useOrganizationWorkspace() {
     await perform(async()=>{
       const result=await api<{id:string}>("/api/v1/organizations",{method:"POST",body:JSON.stringify({name:organizationName.trim(),slug:organizationSlug.trim().toLowerCase()})});
       await refreshOrganizations(result.id);
+    },"تم إنشاء المؤسسة.",()=>{
       setOrganizationName("");setOrganizationSlug("");setShowCreateForm(false);
-    },"تم إنشاء المؤسسة.");
+    });
   }
 
   async function addMember(event:FormEvent<HTMLFormElement>) {
@@ -127,8 +135,10 @@ export function useOrganizationWorkspace() {
     if(!selected)return;
     await perform(async()=>{
       await api(`/api/v1/organizations/${selected.id}/members`,{method:"POST",body:JSON.stringify({email:memberEmail.trim(),role:memberRole})});
-      await refreshWorkspace(selected.id);setMemberEmail("");setMemberRole("member");
-    },"تمت إضافة العضو.");
+      await refreshWorkspace(selected.id);
+    },"تمت إضافة العضو.",()=>{
+      setMemberEmail("");setMemberRole("member");
+    });
   }
 
   async function createWorkOrder(event:FormEvent<HTMLFormElement>) {
@@ -136,8 +146,10 @@ export function useOrganizationWorkspace() {
     if(!selected)return;
     await perform(async()=>{
       await api(`/api/v1/organizations/${selected.id}/work-orders`,{method:"POST",body:JSON.stringify({title:workTitle.trim(),description:workDescription.trim(),priority:workPriority})});
-      await refreshWorkspace(selected.id);setWorkTitle("");setWorkDescription("");setWorkPriority("normal");
-    },"تم إنشاء أمر العمل.");
+      await refreshWorkspace(selected.id);
+    },"تم إنشاء أمر العمل.",()=>{
+      setWorkTitle("");setWorkDescription("");setWorkPriority("normal");
+    });
   }
 
   async function createInvoice(event:FormEvent<HTMLFormElement>) {
@@ -150,8 +162,10 @@ export function useOrganizationWorkspace() {
         currency:invoiceCurrency,taxBasisPoints:0,
         lines:[{description:invoiceDescription.trim(),quantityMilli:1000,unitPriceMinor:Math.round(amount*100)}],
       })});
-      await refreshWorkspace(selected.id);setInvoiceDescription("");setInvoiceAmount("");
-    },"تم إنشاء مسودة الفاتورة.");
+      await refreshWorkspace(selected.id);
+    },"تم إنشاء مسودة الفاتورة.",()=>{
+      setInvoiceDescription("");setInvoiceAmount("");
+    });
   }
 
   async function updateWorkOrderStatus(order:WorkOrder,status:string) {
