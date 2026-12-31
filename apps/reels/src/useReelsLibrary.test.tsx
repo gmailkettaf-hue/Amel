@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "@amal/ui";
+import { api, uploadApiWithProgress } from "@amal/ui";
 import { useReelsLibrary } from "./useReelsLibrary";
 
 vi.mock("@amal/ui", () => ({
-  api: vi.fn(),
+  api: vi.fn(),\n  uploadApiWithProgress: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
 }));
 
