@@ -113,6 +113,18 @@ jobs:
           pnpm --filter @amal/admin build
           pnpm --filter @amal/community build
 
+      - name: Point non-Core app redirects to the staging Core
+        run: |
+          set -Eeuo pipefail
+          for app in customer artisan reels advertising admin community; do
+            redirects="apps/$app/dist/_redirects"
+            test -s "$redirects"
+            grep -F -q "https://amal-core.pages.dev/$app/:splat" "$redirects"
+            sed -i 's#https://amal-core.pages.dev/#https://staging.amal-core.pages.dev/#g' "$redirects"
+            grep -F -q "https://staging.amal-core.pages.dev/$app/:splat" "$redirects"
+            echo "Configured $app redirect for staging Core /$app/"
+          done
+
       - name: Verify Firebase configuration is embedded in Core only
         run: |
           set -Eeuo pipefail

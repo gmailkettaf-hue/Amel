@@ -2005,3 +2005,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أضيف إلى `.github/workflows/deploy-staging-pages.yml` فحص HTTP صريح لكل من Customer وArtisan وReels وAdvertising وAdmin وCommunity: يجب أن تكون الاستجابة 302 وأن يشير ترويسة `Location` إلى قسم التطبيق الصحيح على `https://staging.amal-core.pages.dev/`.
 - هذا يغلق فجوة تحقق مهمة ظهرت سابقًا في مسار Customer، دون تغيير سلوك التطبيق أو وجهات التحويل أو أي إعداد Production.
 - **الحالة: IMPLEMENTED — CI/STAGING VERIFICATION PENDING** على SHA الجديد. يجب أن ينجح CI ثم نشر Pages التجريبي وأن تظهر نتيجة فحص التحويلات الستة قبل اعتبار الدفعة مغلقة.
+
+### تصحيح تحويلات تطبيقات Staging إلى Core التجريبي — 2026-12-31
+
+- نجح CI على SHA `0ecb32f36c142c9c4bd2c878126dad302192facd`، كما نجح نشر Worker التجريبي وتدريب الاستعادة ونُشرت واجهات Pages السبع.
+- كشف فحص التحويلات أن ملفات `_redirects` الستة في المصدر تشير عمدًا إلى `https://amal-core.pages.dev/` (وجهة Production)، بينما يجب أن تستخدم معاينات Staging `https://staging.amal-core.pages.dev/`.
+- السبب ليس غياب التحويل؛ الاستجابة الفعلية كانت HTTP 302 لكن إلى Core الإنتاجي. لذلك فشل الفحص الجديد بشكل صحيح ومنع اعتبار المعاينة التجريبية معزولة عن Production.
+- أضيفت خطوة إلى Workflow Pages التجريبي تعدّل ملفات `dist/_redirects` بعد البناء فقط، وتحوّل الوجهات الست إلى نطاق Staging مع التحقق من كل مسار قبل الرفع. ملفات المصدر وإعدادات Production لا تتغير.
+- **الحالة: IMPLEMENTED — CI/STAGING RE-RUN PENDING.** يلزم نجاح CI ثم إعادة نشر Pages التجريبي وإثبات تحويل التطبيقات الستة إلى Core Staging.
