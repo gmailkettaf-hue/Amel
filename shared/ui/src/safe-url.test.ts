@@ -12,6 +12,7 @@ describe("safeHttpUrl", () => {
     expect(safeHttpUrl("/relative/path")).toBeUndefined();
     expect(safeHttpUrl("not a URL")).toBeUndefined();
     expect(safeHttpUrl(null)).toBeUndefined();
+    expect(safeHttpUrl(42 as unknown as string)).toBeUndefined();
   });
   it("rejects URLs containing embedded credentials", () => {
     expect(safeHttpUrl("https://user:password@example.com/")).toBeUndefined();
@@ -43,5 +44,6 @@ describe("safeMediaUrl", () => {
     expect(safeMediaUrl("/media/%00photo.webp")).toBeUndefined();
     expect(safeMediaUrl("/media/\u0000photo.webp")).toBeUndefined();
     expect(safeMediaUrl(undefined)).toBeUndefined();
+    expect(safeMediaUrl(42 as unknown as string)).toBeUndefined();
   });
 });
