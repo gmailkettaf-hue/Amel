@@ -197,10 +197,6 @@ export function useAdminDashboard() {
   async function signOut() {
     if (!mountedRef.current) return;
     loadRequestRef.current += 1;
-    await logout();
-    if (!mountedRef.current) return;
-
-    setSession(null);
     setBusy(false);
     setPartialErrors([]);
     moderation.clearModerationState();
@@ -212,6 +208,10 @@ export function useAdminDashboard() {
     catalog.clearCatalogState();
     setError("");
     setNotice("");
+
+    await logout();
+    if (!mountedRef.current) return;
+    setSession(null);
   }
 
   return {
