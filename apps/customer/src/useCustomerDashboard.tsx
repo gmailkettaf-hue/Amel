@@ -108,28 +108,16 @@ export function useCustomerDashboard() {
   useCustomerBootstrap({ loadRequests, setCategories, setError, setSession });
 
   const signOut = createCustomerSignOut({
-    invalidateRequests: () => {
-      requestsLoadRef.current += 1;
-      setRequestsLoading(false);
-      profile.invalidateRequests();
-      conversations.invalidateConversationRequests();
-      searchState.invalidateSearch();
-      serviceActions.resetQuotes();
-    },
-    clearFeatureState: () => {
-      setReviewRatings({});
-      setReviewComments({});
-      searchState.setItems([]);
-      searchState.setQuery("");
-      searchState.setCommune("");
-      searchState.setSearchCategoryId("");
-      searchState.setDirectoryCategoryId("");
-      searchState.setHasSearched(false);
-      profile.reset();
-      favorites.clearFavorites();
-      notifications.clearNotifications();
-      conversations.clearConversationState();
-    },
+    requestsLoadRef,
+    setRequestsLoading,
+    profile,
+    conversations,
+    searchState,
+    serviceActions,
+    favorites,
+    notifications,
+    setReviewRatings,
+    setReviewComments,
     setSession,
     setBusy,
     setError,
