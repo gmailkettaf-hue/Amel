@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, logout, restoreSession } from "@amal/ui";
 import { useCustomerDashboard } from "./useCustomerDashboard";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   api: vi.fn(),
   logout: vi.fn(),
   restoreSession: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
-  runAction: vi.fn(),
 }));
 
 beforeEach(() => {
