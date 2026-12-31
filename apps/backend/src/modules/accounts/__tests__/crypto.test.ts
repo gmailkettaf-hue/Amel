@@ -11,6 +11,25 @@ import {
   verifyPassword,
 } from "../services/crypto";
 
+
+async function signClaims(claims: Record<string, unknown>, secret: string): Promise<string> {
+  const encode = (value: string) => btoa(value).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = encode(JSON.stringify(claims));
+  const input = `${header}.${payload}`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input));
+  const bytes = new Uint8Array(signature);
+  const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join("");
+  return `${input}.${encode(binary)}`;
+}
+
 describe("Accounts cryptography", () => {
   const pepper = "unit-test-auth-pepper-with-at-least-32-characters";
 
@@ -61,6 +80,21 @@ describe("Accounts cryptography", () => {
     const parts = token.split(".");
     parts[1] = parts[1].slice(0, -1) + (parts[1].endsWith("a") ? "b" : "a");
     expect(await verifyAccessToken(parts.join("."), "unit-test-jwt-secret-with-at-least-32-characters", now)).toBeNull();
+  });
+
+
+  it("rejects signed tokens whose role claims contain non-string values", async () => {
+    const secret = "unit-test-jwt-secret-with-at-least-32-characters";
+    const now = 1_800_000_000_000;
+    const token = await signClaims({
+      sub: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      roles: ["customer", 7],
+      iat: Math.floor(now / 1000),
+      exp: Math.floor(now / 1000) + 900,
+      jti: "token-test-id",
+    }, secret);
+
+    expect(await verifyAccessToken(token, secret, now)).toBeNull();
   });
 
   it("compares byte arrays without early length-based equality", () => {
