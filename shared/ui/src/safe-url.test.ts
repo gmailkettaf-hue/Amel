@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeHttpUrl } from "./safe-url";
+import { safeHttpUrl, safeMediaUrl } from "./safe-url";
 
 describe("safeHttpUrl", () => {
   it("normalizes absolute HTTP and HTTPS URLs", () => {
@@ -15,5 +15,27 @@ describe("safeHttpUrl", () => {
   });
   it("rejects URLs containing embedded credentials", () => {
     expect(safeHttpUrl("https://user:password@example.com/")).toBeUndefined();
+  });
+});
+
+describe("safeMediaUrl", () => {
+  it("accepts absolute HTTP(S) URLs and safe root-relative media paths", () => {
+    expect(safeMediaUrl("https://cdn.example.com/reel.mp4")).toBe("https://cdn.example.com/reel.mp4");
+    expect(safeMediaUrl("/api/v1/reels/media/01JABC")).toBe("/api/v1/reels/media/01JABC");
+    expect(safeMediaUrl("/media/photo.webp?width=640")).toBe("/media/photo.webp?width=640");
+  });
+
+  it("rejects protocol-relative, non-root-relative, and backslash paths", () => {
+    expect(safeMediaUrl("//evil.example/image.svg")).toBeUndefined();
+    expect(safeMediaUrl("media/photo.webp")).toBeUndefined();
+    expect(safeMediaUrl("\\\\evil.example\\image.svg")).toBeUndefined();
+  });
+
+  it("rejects traversal, malformed encoding, and control characters", () => {
+    expect(safeMediaUrl("/media/../private.webp")).toBeUndefined();
+    expect(safeMediaUrl("/media/%2e%2e/private.webp")).toBeUndefined();
+    expect(safeMediaUrl("/media/%E0%A4%A")).toBeUndefined();
+    expect(safeMediaUrl("/media/\u0000photo.webp")).toBeUndefined();
+    expect(safeMediaUrl(undefined)).toBeUndefined();
   });
 });
