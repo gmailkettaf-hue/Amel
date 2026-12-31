@@ -12,6 +12,7 @@ type AdminModerationOptions = {
 /** Owns moderation cases, filters, counters, and case decisions. */
 export function useAdminModeration({ setBusy, setError, setNotice, reload }: AdminModerationOptions) {
   const mountedRef = useRef(true);
+  const generationRef = useRef(0);
   const [cases, setCases] = useState<Case[]>([]);
   const [filter, setFilter] = useState("open");
   const [query, setQuery] = useState("");
@@ -24,6 +25,7 @@ export function useAdminModeration({ setBusy, setError, setNotice, reload }: Adm
   }, []);
 
   function clearModerationState() {
+    generationRef.current += 1;
     setCases([]);
     setFilter("open");
     setQuery("");
@@ -31,6 +33,7 @@ export function useAdminModeration({ setBusy, setError, setNotice, reload }: Adm
 
   async function decide(id: string, status: "reviewing" | "resolved" | "dismissed") {
     if (!mountedRef.current) return;
+    const generation = generationRef.current;
     await runAction(
       () => api(`/api/v1/admin/moderation/${id}`, {
         method: "PATCH",
@@ -40,8 +43,9 @@ export function useAdminModeration({ setBusy, setError, setNotice, reload }: Adm
         fallbackError: "تعذر تحديث البلاغ",
         setBusy,
         setError,
-        shouldUpdate: () => mountedRef.current,
+        shouldUpdate: () => mountedRef.current && generation === generationRef.current,
         onSuccess: async () => {
+          if (!mountedRef.current || generation !== generationRef.current) return;
           setNotice("تم تحديث حالة البلاغ وتسجيل الإجراء.");
           await reload();
         },
