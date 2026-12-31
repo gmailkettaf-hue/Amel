@@ -86,8 +86,12 @@ function sessionPayload(context: Context<AppEnv>, session: {
   user: { id: string; phone: string | null; displayName: string; roles: string[] };
 }) {
   setRefreshCookie(context, session.refreshToken);
-  const { refreshToken: _refreshToken, ...publicSession } = session;
-  return publicSession;
+  return {
+    accessToken: session.accessToken,
+    tokenType: session.tokenType,
+    expiresIn: session.expiresIn,
+    user: session.user,
+  };
 }
 
 function cookieOriginAllowed(context: Context<AppEnv>): boolean {
