@@ -54,9 +54,11 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   }, [session]);
 
   const markNotice = useCallback(async (notice: Notice) => {
-    if (!mountedRef.current || !session || notice.read_at || pendingReads.current.has(notice.id)) return;
-    pendingReads.current.add(notice.id);
+    if (!mountedRef.current || !session || notice.read_at) return;
     const sessionToken = session.accessToken;
+    const pendingKey = `${sessionToken}:${notice.id}`;
+    if (pendingReads.current.has(pendingKey)) return;
+    pendingReads.current.add(pendingKey);
     const mutationVersion = mutationVersionRef.current;
     try {
       await request(
@@ -73,7 +75,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعار");
     } finally {
-      pendingReads.current.delete(notice.id);
+      pendingReads.current.delete(pendingKey);
     }
   }, [session, setError]);
 
