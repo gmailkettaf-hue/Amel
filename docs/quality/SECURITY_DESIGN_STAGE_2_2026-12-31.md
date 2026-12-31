@@ -178,7 +178,7 @@ The proposed fixed custom header is a CSRF signal, not a secret token. The secur
 
 **Completed:** current auth transport inspection; Constitution/ADR conflict analysis; threat model; target cookie contract; full auth-flow matrix; CSRF/Origin/Fetch Metadata policy; CORS and origin-topology requirements; session lifecycle/concurrency policy; data/privacy constraints; Stage 4 implementation order; rollback strategy; and acceptance criteria.
 
-**Decision not silently made:** the proposed HttpOnly-cookie target still requires the owner's explicit constitutional/ADR approval because current §5.2 contradicts it. The API origin topology must also be confirmed before choosing Lax versus None. These are recorded decision gates, not reasons to start coding prematurely.
+**Decision not silently made at the time of this design:** the proposed HttpOnly-cookie target required the owner's explicit constitutional/ADR approval because the then-current §5.2 contradicted it. The API origin topology also had to be confirmed before choosing Lax versus None. Both gates were subsequently resolved in Section 14.
 
 **Not performed:** source changes, tests, typecheck, lint, architecture validation, build, E2E, CI, deployment, D1 mutation, secret changes, DNS/routes/CORS environment changes, or provider activation.
 
