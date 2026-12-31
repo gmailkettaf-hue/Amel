@@ -1,6 +1,6 @@
 # Reels Module
 
-**Status:** Reels schema, publication policy, repository, service, and HTTP API are present on `main`. This is a source-presence statement only: current-main tests/build/CI are paused and the media pipeline and standalone frontend are not release-ready.
+**Status:** Reels schema, publication policy, repository, service, HTTP API, R2 upload/playback, optional poster, server-side watch sessions, and signed sponsored-feed consumer are present on `main`. Source presence does not establish Staging acceptance; the full media pipeline and commercial release remain gated.
 
 ## Public module API
 - `registerReelsRoutes(app)`
@@ -31,7 +31,7 @@ Accounts owns identity; Artisans owns professional profiles; Admin owns administ
 R2 video upload and private playback routes are implemented with MP4 signature checks, a 50 MiB per-file cap, one active Reel asset per account, a 7 GiB production plus 1 GiB non-production application storage reservation ceiling, owner checks, and publication-gated playback. R2 does not transcode video; upload accepts MP4 files directly. Reel posters are optional client-extracted JPEG frames stored as separate private R2 objects; generation is best-effort and uses no transcoding service. Image portfolio uploads, deletion/retention automation, media scanning, and full CI verification remain separate release blockers.
 
 ## Verification checkpoint
-Historical checkpoint: feature-branch head `d7a08ec31c67b23cb234f846bfdac2249f678cd1` passed CI run `51108254836` (typecheck, lint, architecture validation, unit/integration tests, E2E, workspace build). That result does not validate the current `main` head or later changes. Current-main automated validation remains paused by owner instruction.
+Historical checkpoints do not validate the current `main` head. Each current change requires a matching successful CI run and Staging verification before it can be considered commercially accepted.
 
 ## Remaining blockers
 A provider-neutral media contract plus approved storage/transcoding provider, upload authorization and scanning, trusted processing worker, playable delivery, retention/deletion and monitoring remain unimplemented. A complete vertical-video client remains release work. Report triage and report-review audit are implemented; media-linked moderation remains blocked by the deferred media pipeline. No paid provider or production resource may be activated without explicit approval.
