@@ -88,6 +88,21 @@
     "../customer/src/useCustomerFavorites.ts",
     "../customer/src/useCustomerServiceActions.ts",
     "../customer/src/artisanProfileTypes.ts",
-    "../customer/src/useArtisanPublicProfile.ts"
+    "../customer/src/useArtisanPublicProfile.ts",
+    "../admin/src/screens/AdminReelModerationSections.tsx",
+    "../admin/src/screens/AdminArtisanReviewSection.tsx",
+    "../admin/src/screens/AdminModerationSection.tsx",
+    "../advertising/src/components/CampaignTable.tsx",
+    "../advertising/src/components/advertisingFormatters.ts",
+    "../advertising/src/useAdvertisingCampaignActions.ts",
+    "../artisan/src/useArtisanMessaging.ts",
+    "../artisan/src/useArtisanNotifications.ts",
+    "../community/src/useCommunityComments.ts",
+    "../community/src/useCommunityModeration.ts",
+    "../community/src/useCommunityNotifications.ts",
+    "../customer/src/categoryPhotoPosition.ts",
+    "../customer/src/useCustomerRequestDraft.ts",
+    "../customer/src/useCustomerSession.ts",
+    "../customer/src/useCustomerCatalog.ts"
   ]
 }
