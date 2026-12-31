@@ -43,6 +43,10 @@ export default function ReelVideo({ src, title, activeVideoRef, onPlay }: Props)
 
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") releasePlayback();
+      else {
+        observer.unobserve(video);
+        observer.observe(video);
+      }
     };
 
     observer.observe(video);

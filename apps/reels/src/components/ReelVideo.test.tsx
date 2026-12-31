@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
-import { createRef } from "react";
 import ReelVideo from "./ReelVideo";
 
 type ObserverCallback = IntersectionObserverCallback;
@@ -43,7 +42,7 @@ describe("ReelVideo playback", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
 
-    const activeVideoRef = createRef<HTMLVideoElement>();
+    const activeVideoRef = { current: null as HTMLVideoElement | null };
     const { container } = render(
       <ReelVideo src="https://cdn.example/reel.mp4" title="Reel" activeVideoRef={activeVideoRef} onPlay={vi.fn()} />,
     );
@@ -66,7 +65,7 @@ describe("ReelVideo playback", () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
 
-    const activeVideoRef = createRef<HTMLVideoElement>();
+    const activeVideoRef = { current: null as HTMLVideoElement | null };
     const { container } = render(
       <ReelVideo src="https://cdn.example/reel.mp4" title="Reel" activeVideoRef={activeVideoRef} onPlay={vi.fn()} />,
     );
@@ -84,7 +83,7 @@ describe("ReelVideo playback", () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
 
-    const activeVideoRef = createRef<HTMLVideoElement>();
+    const activeVideoRef = { current: null as HTMLVideoElement | null };
     const { container } = render(
       <ReelVideo src="https://cdn.example/reel.mp4" title="Reel" activeVideoRef={activeVideoRef} onPlay={vi.fn()} />,
     );

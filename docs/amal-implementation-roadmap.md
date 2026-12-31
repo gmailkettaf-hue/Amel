@@ -2179,3 +2179,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - راجعت وثائق React useEffect الرسمية ونمط cleanup، ووثائق MDN لـ IntersectionObserver ووسم الفيديو؛ التنفيذ يستخدم observer لكل عنصر مع cleanup صريح وعتبة ظهور، وتشغيل الفيديو يبدأ muted لتوافق سياسات autoplay.
 - Context7 MCP غير متصل في بيئة التنفيذ الحالية، ولم أضف إعداداً أو مفتاح API مفترضاً. تمت مراجعة الوثائق العامة الرسمية كبديل، ولم يُدّعَ تنفيذ استعلام Context7 مباشر.
 - لم تُشغّل الاختبارات أو CI أو البناء أو النشر في هذه الدفعة؛ التغييرات IMPLEMENTED — NOT VERIFIED. لا Production.
+
+- تحسين استئناف التقييم بعد عودة التبويب إلى الواجهة، وإبقاء شارة رقم المقطع فوق طبقة التدرج البصري. تم تعديل اختبار المكوّن لتستخدم ref قابلاً للتغيير متوافقاً مع عقد React 18.
