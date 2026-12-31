@@ -20,9 +20,11 @@ export function useAdvertisingWorkspace() {
   const [notice, setNotice] = useState("");
   const [apiReady, setApiReady] = useState<boolean | null>(null);
   const workspaceRequestRef = useRef(0);
+  const mountedRef = useRef(false);
   const isAdmin = Boolean(session?.user.roles.some(role => role === "admin" || role === "super_admin"));
 
   const loadReviewQueue = useCallback(async (requestId: number) => {
+    if (!mountedRef.current) return;
     if (!isAdmin) {
       if (requestId === workspaceRequestRef.current) setReviewQueue([]);
       return;
@@ -32,6 +34,7 @@ export function useAdvertisingWorkspace() {
   }, [isAdmin]);
 
   const loadReports = useCallback(async (items: Campaign[], requestId: number) => {
+    if (!mountedRef.current) return;
     const result = await Promise.all(items.map(item =>
       api<Report>(`/api/v1/advertising/campaigns/${item.id}/report`).catch(cause => {
         if (isStaleSessionRequest(cause)) throw cause;
@@ -45,6 +48,7 @@ export function useAdvertisingWorkspace() {
   }, []);
 
   const loadWorkspace = useCallback(async () => {
+    if (!mountedRef.current) return;
     const requestId = ++workspaceRequestRef.current;
     setLoading(true); setError("");
     try {
@@ -70,6 +74,7 @@ export function useAdvertisingWorkspace() {
 
   useEffect(() => {
     let active = true;
+    mountedRef.current = true;
     void restoreSession()
       .then(current => {
         if (active && current) setSession(current);
@@ -81,6 +86,7 @@ export function useAdvertisingWorkspace() {
       });
     return () => {
       active = false;
+      mountedRef.current = false;
       workspaceRequestRef.current += 1;
       creativesRequestRef.current += 1;
     };
@@ -103,24 +109,28 @@ export function useAdvertisingWorkspace() {
   }
 
   async function signOut() {
+    if (!mountedRef.current) return;
     workspaceRequestRef.current += 1;
     creativesRequestRef.current += 1;
     updateSelectedId("");
     setBusy(false);
     setLoading(false);
-    await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
+    await logout();
+    if (!mountedRef.current) return;
+    setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
     setError(""); setNotice(""); setApiReady(null); setSection("overview");
   }
   async function loadCreatives(id: string) {
+    if (!mountedRef.current) return;
     const requestId = ++creativesRequestRef.current;
     updateSelectedId(id);
     setCreatives([]);
     if (!id) return;
     try {
       const result = await api<{ creatives: Creative[] }>(`/api/v1/advertising/campaigns/${id}/creatives`);
-      if (requestId === creativesRequestRef.current) setCreatives(result.creatives);
+      if (mountedRef.current && requestId === creativesRequestRef.current) setCreatives(result.creatives);
     } catch (cause) { if (isStaleSessionRequest(cause)) return;
-      if (requestId === creativesRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد");
+      if (mountedRef.current && requestId === creativesRequestRef.current) setError(cause instanceof Error ? cause.message : "تعذر تحميل المواد");
     }
   }
   const campaignActions = useAdvertisingCampaignActions({
