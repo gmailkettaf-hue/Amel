@@ -29,7 +29,7 @@ function formEvent(values: Record<string, string>) {
     input.value = value;
     form.append(input);
   }
-  return { form, event: { preventDefault: vi.fn(), currentTarget: form } as React.FormEvent<HTMLFormElement> };
+  return { form, event: { preventDefault: vi.fn(), currentTarget: form } as unknown as React.FormEvent<HTMLFormElement> };
 }
 
 beforeEach(() => {
