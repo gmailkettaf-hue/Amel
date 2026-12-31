@@ -965,3 +965,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Updated the frontend boundary document to record that Artisan portfolio previews use the shared media validator.
 - Tests remain unexecuted; no typecheck, lint, architecture validation, build, manual CI dispatch, or deployment was run. No staging/production resources were changed.
 - The P0 refresh-token localStorage exposure remains open; no partial cookie migration was attempted.
+
+### Community media URL compatibility — 2026-12-31
+
+- Switched Community post media rendering from external-only `safeHttpUrl` to `safeMediaUrl`, so valid same-origin media paths and absolute HTTP(S) media are supported while protocol-relative and unsafe paths remain rejected.
+- Updated the frontend boundary documentation to record shared media URL validation across Community and Reels, in addition to Customer and Artisan portfolio views.
+- No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. Shared URL validator tests exist but remain unexecuted.
