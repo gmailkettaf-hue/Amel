@@ -180,4 +180,11 @@ describe("useAdminCatalog", () => {
     expect(state.result.current.itemNameFr).toBe("");
     expect(state.result.current.itemSlug).toBe("");
   });
+  it("does not start catalog mutations after unmount", async () => {
+    const state = setup();
+    state.unmount();
+    await act(async () => state.result.current.createCategory({ preventDefault: vi.fn() } as never));
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
