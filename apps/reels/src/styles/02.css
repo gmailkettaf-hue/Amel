@@ -8,3 +8,11 @@
 @media(max-width:390px){.topbar{padding:0 9px}.brand{font-size:13px}.brand b{display:none}.topbar nav button,.account-button{padding:7px 8px;font-size:10px}.reel-media{min-height:330px;height:70dvh}.publisher{gap:8px}.publisher strong{font-size:12px}.follow-button{padding:6px 10px;font-size:10px}}
 @media(min-width:761px) and (max-width:980px){.reel-card{grid-template-columns:minmax(230px,320px) minmax(0,1fr)}.reel-info{padding:22px}.intro{padding-top:48px}}
 @media(prefers-reduced-motion:reduce){.reel-card{transition:none}}
+
+/* Immersive playback polish */
+.reel-media{isolation:isolate}
+.reel-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(18,12,22,.16),transparent 22%,transparent 72%,rgba(18,12,22,.22))}
+.reel-media .reel-video{position:relative;z-index:0;display:block;width:100%;height:100%;min-height:440px;object-fit:cover;background:#17131b}
+.reel-media:focus-within{outline:3px solid #a985a0;outline-offset:3px}
+.reel-media .reel-video:focus-visible{outline:3px solid #e8d6e8;outline-offset:-5px}
+@media(max-width:760px){.reel-media .reel-video{height:100%;min-height:0;aspect-ratio:auto}}
