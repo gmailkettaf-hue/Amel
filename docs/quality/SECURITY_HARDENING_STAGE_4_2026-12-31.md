@@ -45,17 +45,12 @@ Observed protections retained:
 
 ## Explicitly not changed
 
-The following require owner decisions already recorded in the deferred conflict register:
-- refresh-token transport and Constitution §5.2 (C-01);
-- final SameSite policy and actual app/API origin topology (C-02);
-- removal of refresh-token body compatibility fallback (C-03);
-- CORS, routes, DNS, Worker configuration, and deployment topology.
+- No provider was activated and no external provider secret was changed.
+- No DNS, custom domain, Worker route, Pages deployment, Worker deployment, remote D1, or CORS environment secret was changed.
+- No native/mobile client contract was introduced; a future native client requires a separate ADR.
+- No runtime/browser verification was performed.
 
-No speculative changes were made to these contracts.
-
-## Stage exit
-
-The independent JWT claim-validation hardening is committed. Stage 4 as a whole is **not closed**: its authentication-contract work is blocked on C-01/C-02/C-03 owner decisions. This is not a claim of complete authentication security or runtime correctness.
+C-01, C-02 and C-03 were resolved under the owner-directed engineering criteria and recorded in Constitution v6.19 / ADR-018. The source changes are described in the resolution section below.
 
 ## Verification
 
@@ -74,3 +69,8 @@ Source changes committed on main:
 - Deferred conflicts C-01, C-02 and C-03 marked resolved with source-level evidence.
 
 Remaining verification limitation: no automated checks, browser tests, Pages deployment, Worker deployment, D1 operations, or live cookie-flow verification were performed. Stage 4 source scope is complete; runtime acceptance remains unverified by instruction.
+
+
+## Final Stage 4 exit
+
+**Stage 4 is closed at source level.** The JWT claim validation, cookie-only browser session contract, first-party Pages proxy topology, Origin checks, shared schemas, and route tests are aligned with Constitution v6.19 and ADR-018. No automated check or live flow was executed; runtime acceptance remains unverified.
