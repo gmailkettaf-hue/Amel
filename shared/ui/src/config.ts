@@ -2,7 +2,7 @@ import { safeHttpUrl } from "./safe-url";
 
 export const socialEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
 
-function safeCoreAppUrl(value: string | null | undefined, development: boolean): string | undefined {
+export function safeCoreAppUrl(value: string | null | undefined, development: boolean): string | undefined {
   const safe = safeHttpUrl(value);
   if (!safe) return undefined;
   const url = new URL(safe);
