@@ -190,7 +190,6 @@ test("Firebase refuses an unverified email before creating an Amal session", asy
 async function mockUnifiedCustomerSession(page: import("@playwright/test").Page, roles = ["customer"]) {
   const session = {
     accessToken: "e2e-access-token",
-    refreshToken: "e2e-refresh-token",
     tokenType: "Bearer",
     expiresIn: 900,
     user: {

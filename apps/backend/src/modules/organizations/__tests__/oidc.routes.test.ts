@@ -119,11 +119,13 @@ describe("Organization OIDC routes",()=>{
       Origin:"https://amal-core.pages.dev",
     });
     expect(exchange.status).toBe(200);
-    const session=await exchange.json() as {user:{id:string;roles:string[]};accessToken:string;refreshToken:string};
+    const session=await exchange.json() as {user:{id:string;roles:string[]};accessToken:string;refreshToken?:string};
     expect(session.user.id).toBe(owner.id);
     expect(session.user.roles).toEqual(["customer"]);
     expect(session.accessToken).toBeTruthy();
-    expect(session.refreshToken).toBeTruthy();
+    expect(session.refreshToken).toBeUndefined();
+    expect(exchange.headers.get("Set-Cookie")).toContain("HttpOnly");
+    expect(exchange.headers.get("Set-Cookie")).toContain("amal_refresh=");
   },30_000);
   it("atomically caps concurrent OIDC authorization starts at twenty per IP window",async()=>{
     const owner=await createOwner();
