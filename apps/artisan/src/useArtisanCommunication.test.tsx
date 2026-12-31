@@ -117,6 +117,20 @@ describe("artisan communication hooks", () => {
     expect(result.current.unreadNotificationCount).toBe(0);
   });
 
+  it("ignores a conversation response that arrives after unmount", async () => {
+    let resolveMessages!: (value: { messages: [] }) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveMessages = resolve; }) as never);
+    const setError = vi.fn();
+    const { result, unmount } = renderHook(() => useArtisanMessaging({
+      load: vi.fn(), setBusy: vi.fn(), setError,
+    }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.openConversation("conversation-1"); });
+    unmount();
+    await act(async () => { resolveMessages({ messages: [] }); await pending; });
+    expect(setError).not.toHaveBeenCalled();
+  });
+
   it("does not refresh a signed-out conversation after a pending send", async () => {
     let resolveSend!: () => void;
     vi.mocked(api).mockImplementation((path, init) => {
