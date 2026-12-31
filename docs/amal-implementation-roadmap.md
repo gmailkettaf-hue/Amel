@@ -881,3 +881,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+### Runtime validation for authentication sessions — 2026-12-31
+
+- Added a dependency-free runtime guard and parser for `AmalSession` payloads. It validates access/refresh tokens, token type, positive expiry, and required user identity/role fields.
+- Applied runtime parsing to social authentication, handoff exchange, and refresh responses before the session is accepted or stored.
+- Added tests for valid sessions and malformed/missing token, expiry, and role fields.
+- No API route, response field, dependency, database migration, or deployment behavior was changed.
+- Tests, typecheck, lint, architecture validation, and build have not yet been run.
