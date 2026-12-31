@@ -102,14 +102,47 @@ describe("Accounts HTTP routes", () => {
     expect((await exchange("https://amal-artisan.pages.dev")).status).toBe(401);
     const accepted = await exchange("https://amal-customer.pages.dev");
     expect(accepted.status).toBe(200);
-    const returned = await accepted.json() as { accessToken: string; refreshToken: string; user: { id: string; roles: string[] } };
+    const returned = await accepted.json() as { accessToken: string; refreshToken?: string; user: { id: string; roles: string[] } };
     expect(returned.accessToken).toBeTruthy();
-    expect(returned.refreshToken).toBeTruthy();
+    expect(returned.refreshToken).toBeUndefined();
+    expect(accepted.headers.get("Set-Cookie")).toContain("HttpOnly");
+    expect(accepted.headers.get("Set-Cookie")).toContain("amal_refresh=");
     expect(returned.user.id).toBe(session.user.id);
     expect(returned.user.roles).toEqual(["customer"]);
     expect((await exchange("https://amal-customer.pages.dev")).status).toBe(401);
   }, 20_000);
 
+  it("rotates refresh credentials through an HttpOnly cookie and rejects untrusted cookie origins", async () => {
+    const session = await createSession("customer");
+    const blocked = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: "amal_refresh=" + session.refreshToken, Origin: "https://evil.example" },
+    }, workerEnv);
+    expect(blocked.status).toBe(401);
+
+    const refreshed = await app.request("/api/v1/accounts/refresh", {
+      method: "POST",
+      headers: { Cookie: "amal_refresh=" + session.refreshToken, Origin: "https://amal-customer.pages.dev" },
+    }, workerEnv);
+    expect(refreshed.status).toBe(200);
+    const payload = await refreshed.json() as { accessToken: string; refreshToken?: string };
+    expect(payload.accessToken).toBeTruthy();
+    expect(payload.refreshToken).toBeUndefined();
+    const cookie = refreshed.headers.get("Set-Cookie") ?? "";
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("amal_refresh=");
+    expect(cookie).toContain("SameSite=Lax");
+  });
+
+  it("clears the refresh cookie during logout", async () => {
+    const response = await app.request("/api/v1/accounts/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }, workerEnv);
+    expect(response.status).toBe(204);
+    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
+  });
   it("rejects non-object Firebase and handoff request bodies without throwing", async () => {
     expect((await jsonRequest("/api/v1/accounts/firebase/session", null)).status).toBe(400);
     expect((await jsonRequest("/api/v1/accounts/firebase/session", ["not-an-object"])).status).toBe(400);
