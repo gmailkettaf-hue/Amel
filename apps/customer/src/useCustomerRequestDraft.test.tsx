@@ -42,9 +42,10 @@ describe("useCustomerRequestDraft", () => {
       JSON.stringify({ title: "Second customer draft" }),
     );
 
+    const initialProps: { userId: string | undefined } = { userId: "customer-1" };
     const { result, rerender } = renderHook(
-      ({ userId }: { userId: string | undefined }) => useCustomerRequestDraft(userId),
-      { initialProps: { userId: "customer-1" } },
+      ({ userId }) => useCustomerRequestDraft(userId),
+      { initialProps },
     );
 
     expect(result.current.requestTitle).toBe("First customer draft");
