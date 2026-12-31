@@ -4,7 +4,8 @@ import { api, uploadApiWithProgress } from "@amal/ui";
 import { useReelsLibrary } from "./useReelsLibrary";
 
 vi.mock("@amal/ui", () => ({
-  api: vi.fn(),\n  uploadApiWithProgress: vi.fn(),
+  api: vi.fn(),
+  uploadApiWithProgress: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
 }));
 
