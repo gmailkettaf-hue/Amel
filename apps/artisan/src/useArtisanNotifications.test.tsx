@@ -71,4 +71,36 @@ describe("useArtisanNotifications", () => {
     });
     expect(api).not.toHaveBeenCalled();
   });
+  it("allows a new lifecycle to read the same notice while an old read is pending", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(api).mockImplementation(() =>
+      new Promise(resolve => { resolvers.push(() => resolve({})); }) as never,
+    );
+    const { result } = renderHook(() => useArtisanNotifications({ setError: vi.fn() }));
+    act(() => {
+      result.current.setNotifications([{
+        id: "notice-3", type: "request", title: "طلب", body: "طلب جديد",
+        read_at: null, created_at: 1,
+      }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    let oldRead!: Promise<void>;
+    act(() => { oldRead = result.current.markNotificationRead("notice-3"); });
+    act(() => { result.current.reset(); });
+    act(() => {
+      result.current.setNotifications([{
+        id: "notice-3", type: "request", title: "طلب", body: "طلب جديد",
+        read_at: null, created_at: 2,
+      }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    let newRead!: Promise<void>;
+    act(() => { newRead = result.current.markNotificationRead("notice-3"); });
+    expect(api).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0](); await oldRead; });
+    await act(async () => { resolvers[1](); await newRead; });
+    expect(result.current.unreadNotificationCount).toBe(0);
+    expect(result.current.notifications[0].read_at).not.toBeNull();
+  });
+
 });
