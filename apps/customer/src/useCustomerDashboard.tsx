@@ -1,12 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  api,
-  isStaleSessionRequest,
-  logout,
-  restoreSession,
-  type AmalSession,
-} from "@amal/ui";
+import { useRef, useState } from "react";
+import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
+import { useCustomerBootstrap } from "./useCustomerBootstrap";
 import { useCustomerConversations } from "./useCustomerConversations";
 import { useCustomerFavorites } from "./useCustomerFavorites";
 import { useCustomerNotifications } from "./useCustomerNotifications";
@@ -109,43 +104,7 @@ export function useCustomerDashboard() {
     loadRequests,
   });
 
-  useEffect(() => {
-    let active = true;
-
-    void restoreSession()
-      .then(async restored => {
-        if (!active || !restored) return;
-
-        if (restored.user.roles.includes("customer")) {
-          setSession(restored);
-          void loadRequests();
-        } else {
-          await logout();
-        }
-      })
-      .catch(cause => {
-        if (active && !isStaleSessionRequest(cause)) {
-          setError(cause instanceof Error ? cause.message : "تعذر استعادة الجلسة. أعد المحاولة.");
-        }
-      })
-      .finally(() => {
-        if (!active) return;
-
-        void api<{ categories: Category[] }>("/api/v1/catalog/categories")
-          .then(result => {
-            if (active) setCategories(result.categories ?? []);
-          })
-          .catch(cause => {
-            if (active && !isStaleSessionRequest(cause)) {
-              setError(cause instanceof Error ? cause.message : "تعذر تحميل التخصصات");
-            }
-          });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  useCustomerBootstrap({ loadRequests, setCategories, setError, setSession });
 
   async function signOut() {
     requestsLoadRef.current += 1;
