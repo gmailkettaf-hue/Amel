@@ -1987,3 +1987,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - تأكدت قائمة المستودع من وجود اختبارات مباشرة للـ hooks الرئيسية في Customer/Admin/Core، وكذلك `shared/ui/src/session.test.ts`. لا تُدّعى نسبة تغطية فعلية قبل ظهور تقرير CI.
 - الملفات المعدلة في commit `df5b81dc10bfdbec9af83cc2e70fe47b33ccf949` على `main` فقط (12 ملفًا). لم تُنشأ فروع أو PRs، ولم يحدث نشر Production.
 - **الحالة: IMPLEMENTED — CI PENDING.** يلزم CI على HEAD النهائي للتحقق من TypeScript/lint/tests/coverage/build/E2E. إذا فشلت حدود Core coverage، تُعاير بعد قراءة تقرير التغطية وإضافة اختبارات سلوكية حقيقية، لا بخفض الحدود عشوائيًا.
+
+- تصحيح ترتيب CSS بعد مراجعة الـ cascade: استيراد `amal-design-tokens.css` أصبح بعد آخر stylesheet محلي في كل تطبيق، كي تحتفظ قيم الخطوط/الخلفية المشتركة بأولوية التصميم المقصودة كما كانت قبل إزالة تعريفات الجذر المتكررة. سُجل التصحيح في `8b5f3028b5af56605ae5684b6e59c5e34285dcbc`؛ CI النهائي يجب أن يغطي هذا الترتيب.
