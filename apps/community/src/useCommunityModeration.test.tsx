@@ -85,4 +85,22 @@ describe("community moderation lifecycle", () => {
     await act(async () => { resolvers[1](); await newAction; });
   });
 
+  it("does not let an older report list restore a report after moderation", async () => {
+    let resolveList!: (value: { items: Array<{ id: string; post_id: string; status: string }> }) => void;
+    vi.mocked(communityRequest)
+      .mockImplementationOnce((() => new Promise(resolve => { resolveList = resolve; })) as typeof communityRequest)
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useCommunityModeration({
+      session, setError: vi.fn(), setPosts: vi.fn(),
+    }));
+    let load!: Promise<void>;
+    act(() => { load = result.current.loadReports(); });
+    await act(async () => { await result.current.moderateReport("report-1", "dismissed"); });
+    await act(async () => {
+      resolveList({ items: [{ id: "report-1", post_id: "post-1", status: "open" }] });
+      await load;
+    });
+    expect(result.current.reports).toEqual([]);
+  });
+
 });
