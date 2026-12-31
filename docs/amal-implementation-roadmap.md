@@ -1131,3 +1131,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - فُحصت المسارات المعروفة لـ`as unknown as` و`@ts-ignore` و`as any` و`.catch(() => undefined)` ولم يبقَ منها استخدام في الملفات التي تمت مراجعتها. إعداد ESLint يفرض منع `any` الصريح.
 - **حالة التحقق:** لم تُشغّل Vitest أو Playwright أو frozen install أو typecheck أو lint أو `validate:arch` أو build أو CI؛ لا توجد نتيجة checks على رأس `main` الحالي. لذلك الإغلاق هنا **تنفيذ مصدر فقط — غير متحقق آلياً**، ولا يُدّعى نجاح الفحوص.
 - **البيئة:** لم يحدث نشر إلى Staging/Production ولم تُعدّل إعدادات Cloudflare أو الأسرار أو قواعد البيانات.
+
+
+### تدقيق تغطية Hooks وحدود الملفات — 2026-12-31
+
+- أُعيد فحص شجرة main الحالية، لا الاعتماد على أعداد الملفات التاريخية في قائمة المهمة.
+- في التطبيقات المستهدفة لتغطية الـ hooks (customer, admin, core) وُجد 20 hook: Customer (9)، Admin (8)، Core (3).
+- توجد ملفات اختبار مسماة مباشرة باسم hook لـ 10 منها: Customer (3/9)، Admin (5/8)، Core (2/3). قد تغطي اختبارات App أو التكامل أجزاءً أخرى؛ لذلك هذا جرد لملفات الاختبار المباشرة فقط وليس حكماً على نسبة التغطية الفعلية.
+- فُحصت أكبر 12 ملف إنتاج من حيث حجم الملف في شجرة Git. أعلى أحجام الأسطر المقاسة ضمن هذه العينة: shared/ui/src/session.ts (289)، apps/backend/src/modules/accounts/accounts.routes.ts (278)، apps/backend/src/modules/accounts/services/firebase-auth.service.ts (214)، shared/ui/src/email-password-login.tsx (194). هذه عينة مرتبة بالحجم وليست مسحاً كاملاً لكل ملفات المصدر وفق عدد الأسطر.
+- بقيت اختبارات الوظائف وTypeScript وLint وArchitecture validation وBuild غير منفذة؛ لا يجوز تحويل هذا الجرد البنيوي إلى ادعاء بأن المشروع اجتاز معايير القبول.
+- لا CI، ولا نشر Staging/Production، ولا تغيير في Cloudflare أو قواعد البيانات.
+- الخطوة المفتوحة: استكمال اختبارات hooks التي لا تملك اختبارات مباشرة، ثم تنفيذ التحقق المحلي الكامل عندما تتوفر بيئة checkout وتبعيات المشروع، مع إبقاء CI متوقفاً وفق توجيه المستخدم.
