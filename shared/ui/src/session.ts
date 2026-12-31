@@ -154,7 +154,8 @@ export async function restoreSession(): Promise<AmalSession | null> {
     try { return localStorage.getItem(CORE_GATEWAY_KEY) === "1"; } catch { return false; }
   })();
   if (!gatewaySession) {
-    clearSession();
+    if (accessToken) clearSession();
+    else getRefreshToken();
     return null;
   }
   if (!refreshInFlight) {
