@@ -72,7 +72,7 @@ describe("community dashboard lifecycle", () => {
     let resolveFeed!: (value: { items: []; nextCursor: null }) => void;
     vi.mocked(restoreSession).mockResolvedValue(session);
     vi.mocked(communityRequest).mockImplementation((() =>
-      new Promise(resolve => { resolveFeed = resolve; })) as typeof communityRequest);
+      new Promise<never>(resolve => { resolveFeed = () => resolve({ items: [], nextCursor: null } as never); })) as typeof communityRequest);
     const { unmount } = renderHook(() => useCommunityDashboard());
     await waitFor(() => expect(communityRequest).toHaveBeenCalledTimes(1));
     unmount();
