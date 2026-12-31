@@ -73,7 +73,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
       );
       setUnread(value => Math.max(0, value - 1));
     } catch (cause) {
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || mutationVersion !== mutationVersionRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعار");
     } finally {
       pendingReads.current.delete(pendingKey);
@@ -96,7 +96,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
       setNotifications(items => items.map(item => ({ ...item, read_at: item.read_at ?? Date.now() })));
       setUnread(0);
     } catch (cause) {
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || requestId !== readAllRequestRef.current || mutationVersion !== mutationVersionRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعارات");
     } finally {
       if (requestId === readAllRequestRef.current) readAllPendingRef.current = false;
