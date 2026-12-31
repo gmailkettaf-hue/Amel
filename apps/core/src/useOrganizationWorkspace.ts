@@ -48,13 +48,14 @@ export function useOrganizationWorkspace() {
 
   const selected=useMemo(()=>organizations.find(item=>item.id===selectedId)??null,[organizations,selectedId]);
 
-  const refreshOrganizations=useCallback(async (preferredId?:string) => {
+  const refreshOrganizations=useCallback(async (preferredId?:string,shouldApply:()=>boolean=()=>true) => {
     const requestId=++organizationsRequestRef.current;
     const result=await api<{items:Organization[]}>("/api/v1/organizations");
-    if(!mountedRef.current||requestId!==organizationsRequestRef.current)return [];
+    if(!mountedRef.current||requestId!==organizationsRequestRef.current||!shouldApply())return [];
     const items=result.items??[];
     setOrganizations(items);
     setSelectedId(current=>{
+      if(!shouldApply())return current;
       if(preferredId&&items.some(item=>item.id===preferredId))return preferredId;
       if(current&&items.some(item=>item.id===current))return current;
       return items[0]?.id??"";
@@ -105,30 +106,35 @@ export function useOrganizationWorkspace() {
     };
   },[selectedId,refreshWorkspace]);
 
-  async function perform(action:()=>Promise<void>,successMessage:string,onSuccess?:()=>void) {
+  async function perform<T>(action:()=>Promise<T>,successMessage:string,onSuccess?:(result:T,isCurrent:()=>boolean)=>void|Promise<void>) {
     if(!mountedRef.current)return;
     const operationVersion=operationVersionRef.current;
+    const isCurrent=()=>mountedRef.current&&operationVersion===operationVersionRef.current;
     setNotice("");
     await runAction(action, {
       fallbackError: "تعذر إتمام العملية. حاول مجدداً.",
       setBusy,
       setError,
-      shouldUpdate: () => mountedRef.current && operationVersion === operationVersionRef.current,
-      onSuccess: () => {
-        onSuccess?.();
-        setNotice(successMessage);
+      shouldUpdate: isCurrent,
+      onSuccess: async result => {
+        if(!isCurrent())return;
+        await onSuccess?.(result,isCurrent);
+        if(isCurrent())setNotice(successMessage);
       },
     });
   }
 
   async function createOrganization(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await perform(async()=>{
-      const result=await api<{id:string}>("/api/v1/organizations",{method:"POST",body:JSON.stringify({name:organizationName.trim(),slug:organizationSlug.trim().toLowerCase()})});
-      await refreshOrganizations(result.id);
-    },"تم إنشاء المؤسسة.",()=>{
-      setOrganizationName("");setOrganizationSlug("");setShowCreateForm(false);
-    });
+    await perform(
+      ()=>api<{id:string}>("/api/v1/organizations",{method:"POST",body:JSON.stringify({name:organizationName.trim(),slug:organizationSlug.trim().toLowerCase()})}),
+      "تم إنشاء المؤسسة.",
+      async (result,isCurrent)=>{
+        if(!isCurrent())return;
+        setOrganizationName("");setOrganizationSlug("");setShowCreateForm(false);
+        await refreshOrganizations(result.id,isCurrent);
+      },
+    );
   }
 
   async function addMember(event:FormEvent<HTMLFormElement>) {
