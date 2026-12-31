@@ -302,7 +302,7 @@ export async function uploadApiWithProgress<T>(
     xhr.withCredentials = true;
     xhr.timeout = 300_000;
     xhr.setRequestHeader("Accept", "application/json");
-    xhr.setRequestHeader("Content-Type", body.type || "application/octet-stream");
+    xhr.setRequestHeader("Content-Type", body.type || "video/mp4");
     xhr.setRequestHeader("X-Request-Id", createRequestId());
     xhr.setRequestHeader("Idempotency-Key", createIdempotencyKey());
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
