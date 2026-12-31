@@ -17,7 +17,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   const hiddenConversationsLoadRef = useRef(0);
   const lifecycleVersionRef = useRef(0);
   const mountedRef = useRef(false);
-  const sendPendingRef = useRef(false);
+  const pendingSendsRef = useRef(new Set<string>());
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -157,8 +157,9 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     const messageToSend = messageBody.trim();
     const draftVersion = messageDraftVersionRef.current;
     const lifecycleVersion = lifecycleVersionRef.current;
-    if (!mountedRef.current || !targetConversationId || !messageToSend || sendPendingRef.current) return;
-    sendPendingRef.current = true;
+    const pendingKey = `${lifecycleVersion}:${targetConversationId}`;
+    if (!mountedRef.current || !targetConversationId || !messageToSend || pendingSendsRef.current.has(pendingKey)) return;
+    pendingSendsRef.current.add(pendingKey);
     setBusy(true);
     onError("");
     try {
@@ -178,7 +179,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     } catch (error) {
       if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
-      sendPendingRef.current = false;
+      pendingSendsRef.current.delete(pendingKey);
       if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
