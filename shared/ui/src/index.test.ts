@@ -3,7 +3,6 @@ import { api, clearSession, parseAmalSession, safeMediaUrl, setSession, type Ama
 
 const oldSession: AmalSession = {
   accessToken: "old-access-token",
-  refreshToken: "old-refresh-token",
   tokenType: "Bearer",
   expiresIn: 300,
   user: { id: "01ARZ3NDEKTSV4RRFFQ69G5FC1", phone: null, displayName: "Test", roles: ["customer"] },
@@ -11,12 +10,11 @@ const oldSession: AmalSession = {
 const newSession: AmalSession = {
   ...oldSession,
   accessToken: "new-access-token",
-  refreshToken: "new-refresh-token",
 };
 
 function mockStorage() {
   const values = new Map<string, string>([
-    ["amal.refresh.v1", "old-refresh-token"],
+    ["amal.refresh.v1", "legacy-refresh-token-to-remove"],
     ["amal.core-gateway.v1", "1"],
   ]);
   return {
@@ -128,7 +126,7 @@ describe("shared API client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("preserves the refresh token when the auth service returns a transient 5xx", async () => {
+  it("never persists a refresh token when the auth service returns a transient 5xx", async () => {
     const storage = mockStorage();
     vi.stubGlobal("localStorage", storage);
     setSession(oldSession);
@@ -139,11 +137,11 @@ describe("shared API client", () => {
 
     await expect(api("https://amal-community-backend.wissal-algeria.workers.dev/api/v1/community/feed"))
       .rejects.toThrow("خدمة تسجيل الدخول غير متاحة مؤقتاً");
-    expect(storage.getItem("amal.refresh.v1")).toBe("old-refresh-token");
+    expect(storage.getItem("amal.refresh.v1")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("preserves the refresh token when session refresh fails because the network is offline", async () => {
+  it("never persists a refresh token when session refresh fails because the network is offline", async () => {
     const storage = mockStorage();
     vi.stubGlobal("localStorage", storage);
     setSession(oldSession);
