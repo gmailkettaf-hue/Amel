@@ -218,6 +218,11 @@ describe("useReelsFeed unmount lifecycle", () => {
       result.current.recordReelView("reel-session");
     });
     rerender({ activeSession: { ...session, accessToken: "next-account-token", user: { ...session.user, id: "customer-2" } } });
+    act(() => result.current.setFeed([{
+      reel_id: "reel-session", publisher_id: "artisan-1", publisher_type: "artisan",
+      media_asset_id: "asset-1", caption: null, published_at: 1,
+      like_count: 0, view_count: 4, comment_count: 0,
+    }]));
     act(() => result.current.recordReelView("reel-session"));
     expect(api).toHaveBeenCalledTimes(2);
 
