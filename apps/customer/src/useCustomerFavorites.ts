@@ -46,19 +46,19 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
     const isFavorite = favoriteArtisanIds.includes(artisanId);
     try {
       await runAction(
-      () => api(`/api/v1/customers/me/favorites/${artisanId}`, {
-        method: isFavorite ? "DELETE" : "POST",
-        body: isFavorite ? undefined : "{}",
-      }),
-      {
-        fallbackError: "تعذر تحديث المفضّلة",
-        setBusy,
-        setError,
-        shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
-        onSuccess: async () => {
-          if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
+        () => api(`/api/v1/customers/me/favorites/${artisanId}`, {
+          method: isFavorite ? "DELETE" : "POST",
+          body: isFavorite ? undefined : "{}",
+        }),
+        {
+          fallbackError: "تعذر تحديث المفضّلة",
+          setBusy,
+          setError,
+          shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+          onSuccess: async () => {
+            if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
+          },
         },
-      },
       );
     } finally {
       pendingMutationsRef.current.delete(pendingKey);
