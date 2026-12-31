@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@amal/ui";
 import { useOrganizationWorkspace } from "./useOrganizationWorkspace";
 
-vi.mock("@amal/ui", () => ({ api: vi.fn() }));
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
+  api: vi.fn(),
+}));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
