@@ -14,6 +14,15 @@ const CHECKOUT_COOLDOWN_MS = 15 * 60_000;
 const CHECKOUT_IDEMPOTENCY_RETENTION_MS = 30 * 24 * 60 * 60_000;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,128}$/;
 const checkoutSchema = z.object({ plan: z.enum(["professional", "premium"]) }).strict();
+const paddleCheckoutResponseSchema = z.object({
+  data: z.object({
+    id: z.string().min(1),
+    checkout: z.object({
+      url: z.string().url().refine(value => new URL(value).protocol === "https:"),
+    }).passthrough().optional(),
+  }).passthrough().optional(),
+  error: z.object({ code: z.string().optional() }).passthrough().optional(),
+}).passthrough();
 
 async function createArtisanCheckout(c: Context<AppEnv>) {
   const apiKey = c.env.PADDLE_API_KEY;
@@ -166,12 +175,12 @@ async function createArtisanCheckout(c: Context<AppEnv>) {
     return c.json({ error: "Paddle checkout outcome is unknown; do not retry with a new key" }, 502);
   }
 
-  let payload: {
-    data?: { id?: string; checkout?: { url?: string | null } };
-    error?: { code?: string };
-  };
+  let payload: z.infer<typeof paddleCheckoutResponseSchema>;
   try {
-    payload = await response.json() as typeof payload;
+    const rawPayload: unknown = await response.json();
+    const parsedPayload = paddleCheckoutResponseSchema.safeParse(rawPayload);
+    if (!parsedPayload.success) throw new Error("Invalid Paddle response shape");
+    payload = parsedPayload.data;
   } catch {
     await c.env.DB.prepare(
       "UPDATE paddle_checkout_requests SET status='failed',updated_at=? WHERE artisan_id=? AND idempotency_key_hash=? AND status='pending'",
