@@ -163,7 +163,9 @@ export default function App() {
                   void api("/api/v1/advertising/events", {
                     method: "POST",
                     body: JSON.stringify({ trackingToken: sponsored[0].clickToken }),
-                  }).catch(() => undefined);
+                  }).catch(error => {
+                    console.error("AMAL sponsored click tracking failed:", error instanceof Error ? error.name : "UnknownError");
+                  });
                 }}>
                   <span className="ad-overline">إعلان ممول · حملة معتمدة</span>
                   <h3>{sponsored[0].title}</h3>
