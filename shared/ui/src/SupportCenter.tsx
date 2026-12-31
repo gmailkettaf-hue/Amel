@@ -128,8 +128,9 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
 
   async function sendReply(event: FormEvent) {
     event.preventDefault();
-    if (!activeId || !reply.trim()) return;
+    if (!mountedRef.current || !activeId || !reply.trim()) return;
     const caseId = activeId;
+    const scopeVersion = scopeVersionRef.current;
     setBusy(true);
     setError("");
     try {
@@ -137,22 +138,23 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         method: "POST",
         body: JSON.stringify({ body: reply.trim() }),
       });
-      if (!mountedRef.current || activeId !== caseId) return;
+      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current || activeId !== caseId) return;
       setReply("");
       await openCase(caseId);
-      await loadCases();
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) await loadCases();
     } catch (cause) {
-      if (mountedRef.current && activeId === caseId) {
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) {
         setError(cause instanceof Error ? cause.message : "تعذر إرسال الرد");
       }
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
     }
   }
 
   async function updateStatus(next: SupportCase["status"]) {
-    if (!activeId) return;
+    if (!mountedRef.current || !activeId) return;
     const caseId = activeId;
+    const scopeVersion = scopeVersionRef.current;
     setBusy(true);
     setError("");
     try {
@@ -160,15 +162,15 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
         method: "PATCH",
         body: JSON.stringify({ status: next }),
       });
-      if (!mountedRef.current || activeId !== caseId) return;
+      if (!mountedRef.current || scopeVersion !== scopeVersionRef.current || activeId !== caseId) return;
       setStatus(next);
       await loadCases();
     } catch (cause) {
-      if (mountedRef.current && activeId === caseId) {
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current && activeId === caseId) {
         setError(cause instanceof Error ? cause.message : "تعذر تحديث الحالة");
       }
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && scopeVersion === scopeVersionRef.current) setBusy(false);
     }
   }
 
