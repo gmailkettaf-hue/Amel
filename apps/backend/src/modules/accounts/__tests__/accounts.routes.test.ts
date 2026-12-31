@@ -244,8 +244,7 @@ describe("Accounts HTTP routes", () => {
   }, 20_000);
 
   it("creates a social session from a cryptographically valid Google ID token", async () => {
-    const publicExponent = new ArrayBuffer(3);
-    new Uint8Array(publicExponent).set([1, 0, 1]);
+    const publicExponent = new Uint8Array([1, 0, 1]);
     const algorithm: RsaHashedKeyGenParams = {
       name: "RSASSA-PKCS1-v1_5",
       modulusLength: 2048,
