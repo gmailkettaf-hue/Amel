@@ -20,7 +20,6 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
     sessionTokenRef.current = session?.accessToken ?? null;
     sessionVersionRef.current += 1;
     requestVersionRef.current += 1;
-    pendingReportsRef.current.clear();
     setReports([]);
   }, [session?.accessToken]);
   useEffect(() => {
