@@ -167,4 +167,16 @@ describe("useAdminArtisanManagement", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("ignores artisan mutation completion after artisan state is cleared", async () => {
+    let resolveReview!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveReview = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.reviewArtisan("artisan-1", "approve"); });
+    act(() => { state.result.current.clearArtisanState(); });
+    await act(async () => { resolveReview({}); await pending; });
+    expect(state.setNotice).not.toHaveBeenCalled();
+    expect(state.reload).not.toHaveBeenCalled();
+  });
+
 });
