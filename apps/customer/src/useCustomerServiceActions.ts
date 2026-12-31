@@ -27,12 +27,14 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
     setBusy, setError, setNotice, setView, loadRequests,
   } = options;
   const quotesLoadRef = useRef<Record<string, number>>({});
+  const quoteLoadGenerationRef = useRef(0);
   const mountedRef = useRef(false);
   const actionGenerationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      quoteLoadGenerationRef.current += 1;
       quotesLoadRef.current = {};
     };
   }, []);
@@ -40,15 +42,16 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
 
   async function loadQuotes(requestId: string) {
     if (!mountedRef.current) return;
+    const generation = quoteLoadGenerationRef.current;
     const version = (quotesLoadRef.current[requestId] ?? 0) + 1;
     quotesLoadRef.current[requestId] = version;
     try {
       const result = await api<{ quotes: Quote[] }>(`/api/v1/quotes/request/${requestId}`);
-      if (mountedRef.current && quotesLoadRef.current[requestId] === version) {
+      if (mountedRef.current && generation === quoteLoadGenerationRef.current && quotesLoadRef.current[requestId] === version) {
         setQuotes(current => ({ ...current, [requestId]: result.quotes ?? [] }));
       }
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || generation !== quoteLoadGenerationRef.current || isStaleSessionRequest(cause)) return;
       if (mountedRef.current && quotesLoadRef.current[requestId] === version) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل العروض");
       }
@@ -129,6 +132,7 @@ export function useCustomerServiceActions(options: ServiceActionsOptions) {
 
   function resetQuotes() {
     actionGenerationRef.current += 1;
+    quoteLoadGenerationRef.current += 1;
     quotesLoadRef.current = {};
     setQuotes({});
   }
