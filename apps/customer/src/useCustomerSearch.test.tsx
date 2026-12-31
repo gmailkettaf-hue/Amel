@@ -49,14 +49,10 @@ describe("useCustomerSearch", () => {
     const { result } = renderHook(() => useCustomerSearch({ setBusy: vi.fn(), setError: vi.fn() }));
     let first!: Promise<void>;
     let second!: Promise<void>;
-    await act(async () => {
-      result.current.setQuery("first");
-      first = result.current.search();
-    });
-    await act(async () => {
-      result.current.setQuery("second");
-      second = result.current.search();
-    });
+    await act(async () => result.current.setQuery("first"));
+    await act(async () => { first = result.current.search(); });
+    await act(async () => result.current.setQuery("second"));
+    await act(async () => { second = result.current.search(); });
     await act(async () => {
       resolvers[1]({ artisans: [{ user_id: "new", display_name: "Newest" }] });
       await second;
