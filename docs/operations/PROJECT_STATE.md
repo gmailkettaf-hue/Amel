@@ -735,3 +735,14 @@ This section supersedes earlier statements in this ledger that Staging had not b
 ### Remaining acceptance gates
 
 Real-account sign-in and email verification/reset, human UAT on supported phones and weak connections, real-device PWA update/rollback acceptance, demo recording, legal counsel sign-off, complete media lifecycle/provider approval, custom domain ownership and optional Jobs & Recruitment remain open. The successful staging deployment does not close these gates.
+
+
+## Source-quality continuation — 2026-12-31
+
+- Current main HEAD: dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d.
+- Source-only refactors: Accounts refresh-cookie extraction; SupportCenter controller/presentation split; Core sponsored display extraction.
+- Added direct lifecycle tests for customer dashboard lifecycle and support center async/error handling.
+- Static inventory: 38/38 Hooks have corresponding direct test files. This is file-presence evidence only.
+- The 52 source/script candidates at or above 6,500 bytes were line-count reviewed; no candidate exceeded 300 lines after the refactors. Hook files are below 250 lines; the largest observed hook is useCustomerDashboard.tsx at 249 lines. The component files brought into scope are below 200 lines after splitting.
+- No tests, typecheck, lint, architecture validation, build, E2E or CI were run, per owner instruction. Source state is IMPLEMENTED — NOT VERIFIED.
+- No environment, database, secret, provider, or deployment changes were made.
