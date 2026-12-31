@@ -1,0 +1,74 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "@amal/ui";
+import { useArtisanNotifications } from "./useArtisanNotifications";
+
+vi.mock("@amal/ui", () => ({
+  api: vi.fn(),
+  isStaleSessionRequest: vi.fn(() => false),
+}));
+
+afterEach(() => vi.clearAllMocks());
+
+describe("useArtisanNotifications", () => {
+  it("marks an unread notification once and decrements the count once", async () => {
+    let resolveRead!: () => void;
+    vi.mocked(api).mockImplementation(() =>
+      new Promise(resolve => { resolveRead = () => resolve({}); }) as never,
+    );
+    const { result } = renderHook(() => useArtisanNotifications({ setError: vi.fn() }));
+    act(() => {
+      result.current.setNotifications([{
+        id: "notice-1", type: "request", title: "طلب", body: "طلب جديد",
+        read_at: null, created_at: 1,
+      }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.markNotificationRead("notice-1");
+      second = result.current.markNotificationRead("notice-1");
+    });
+    expect(api).toHaveBeenCalledTimes(1);
+    await act(async () => { resolveRead(); await Promise.all([first, second]); });
+    await waitFor(() => expect(result.current.unreadNotificationCount).toBe(0));
+    expect(result.current.notifications[0].read_at).not.toBeNull();
+  });
+
+  it("does not restore notification state after reset", async () => {
+    let resolveRead!: () => void;
+    vi.mocked(api).mockImplementation(() =>
+      new Promise(resolve => { resolveRead = () => resolve({}); }) as never,
+    );
+    const setError = vi.fn();
+    const { result } = renderHook(() => useArtisanNotifications({ setError }));
+    act(() => {
+      result.current.setNotifications([{
+        id: "notice-2", type: "request", title: "طلب", body: "طلب جديد",
+        read_at: null, created_at: 1,
+      }]);
+      result.current.setUnreadNotificationCount(1);
+    });
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.markNotificationRead("notice-2"); });
+    act(() => { result.current.reset(); });
+    await act(async () => { resolveRead(); await pending; });
+    expect(result.current.notifications).toEqual([]);
+    expect(result.current.unreadNotificationCount).toBe(0);
+    expect(setError).not.toHaveBeenCalled();
+  });
+
+  it("does not start a read for a missing or already-read notification", async () => {
+    const { result } = renderHook(() => useArtisanNotifications({ setError: vi.fn() }));
+    act(() => result.current.setNotifications([{
+      id: "read", type: "request", title: "طلب", body: "مقروء",
+      read_at: 2, created_at: 1,
+    }]));
+    await act(async () => {
+      await result.current.markNotificationRead("missing");
+      await result.current.markNotificationRead("read");
+    });
+    expect(api).not.toHaveBeenCalled();
+  });
+});
