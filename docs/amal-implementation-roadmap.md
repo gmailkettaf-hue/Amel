@@ -1081,7 +1081,7 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 
 ### إغلاق ترحيل جلسات HttpOnly وإكمال دفعة جودة الكود — 2026-12-31
 
-- **تم على مستوى المصدر:** أزيل تخزين refresh token من `localStorage`. يبقى الوصول access token في الذاكرة فقط، ويُزال المفتاح القديم عند بدء الجلسة أو إنهائها.
+- **تم على مستوى المصدر:** أزيل تخزين refresh token من `localStorage` ومن نوع `AmalSession` العام. يبقى access token في الذاكرة فقط، ويُزال المفتاح القديم عند بدء الجلسة أو إنهائها. يقوم `parseAmalSession` بتنقية أي حقل refreshToken قديم من الاستجابة قبل إتاحتها للواجهة.
 - **تم:** أصبحت استجابات login وSocial وFirebase وhandoff وrefresh تُصدر refresh token في Cookie باسم `amal_refresh` بخصائص `HttpOnly` و`SameSite=Lax` و`Path=/api/v1/accounts`، مع `Secure` في Staging وProduction. لا تحتوي استجابات الجلسة العامة على refresh token.
 - **تم:** يقبل refresh/logout cookie، ويدعمان انتقال العملاء القدامى عبر body token اختيارياً. يُفحص Origin المسموح عند استخدام cookie، ويُلغى cookie عند logout.
 - **تم:** أضيفت Pages Functions من نفس المسار `/api/*` إلى التطبيقات السبعة CORE وCustomer وArtisan وReels وAdvertising وAdmin وCommunity. تمرر الطلبات والـ cookies إلى Worker المناسب بحسب نطاق staging/production، وتمنع التخزين المؤقت لمسارات الحسابات.
