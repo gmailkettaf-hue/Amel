@@ -50,6 +50,19 @@ describe("useArtisanPublicProfile optional loading", () => {
     expect(warning).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("private"));
   });
 
+  it("ignores a session restoration failure after the profile unmounts", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let rejectSession!: (cause: unknown) => void;
+    vi.mocked(restoreSession).mockReturnValue(new Promise((_, reject) => { rejectSession = reject; }));
+    const { unmount } = renderHook(() => useArtisanPublicProfile("artisan-3"));
+    unmount();
+    rejectSession(new TypeError("late refresh failure"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(api).not.toHaveBeenCalled();
+    expect(warning).not.toHaveBeenCalled();
+  });
+
   it("shows session restoration failure while still loading public artisan data", async () => {
     const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.mocked(restoreSession).mockRejectedValue(new TypeError("private refresh details"));
