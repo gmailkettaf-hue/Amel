@@ -82,6 +82,44 @@ describe("useReelsFeed unmount lifecycle", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("isolates view deduplication and late responses across account sessions", async () => {
+    const pending: Array<(value: { recorded: boolean }) => void> = [];
+    vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { pending.push(resolve); })) as typeof api);
+    const { result, rerender } = renderHook(
+      ({ activeSession }: { activeSession: AmalSession | null }) => useReelsFeed(activeSession, vi.fn()),
+      { initialProps: { activeSession: session } },
+    );
+    act(() => {
+      result.current.setFeed([{
+        reel_id: "reel-session",
+        publisher_id: "artisan-1",
+        publisher_type: "artisan",
+        media_asset_id: "asset-1",
+        caption: null,
+        published_at: 1,
+        like_count: 0,
+        view_count: 4,
+        comment_count: 0,
+      }]);
+      result.current.recordReelView("reel-session");
+    });
+    rerender({ activeSession: { ...session, accessToken: "next-account-token", user: { ...session.user, id: "customer-2" } } });
+    act(() => result.current.recordReelView("reel-session"));
+    expect(api).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      pending[0]!({ recorded: true });
+      await Promise.resolve();
+    });
+    expect(result.current.feed[0]?.view_count).toBe(4);
+
+    await act(async () => {
+      pending[1]!({ recorded: true });
+      await Promise.resolve();
+    });
+    expect(result.current.feed[0]?.view_count).toBe(5);
+  });
+
   it("ignores a view-tracking response that arrives after unmount", async () => {
     let resolveView!: (value: { recorded: boolean }) => void;
     vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { resolveView = resolve; })) as typeof api);
