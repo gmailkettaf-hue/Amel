@@ -69,7 +69,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
         session.accessToken,
         { method: "PATCH", body: JSON.stringify({ status }) },
       );
-      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || requestVersion !== requestVersionRef.current) return;
+      if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersion !== sessionVersionRef.current) return;
       setReports(items => items.filter(item => item.id !== id));
       if (postId && status === "resolved") {
         setPosts(items => items.filter(item => item.id !== postId));
