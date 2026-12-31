@@ -1673,3 +1673,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لم تتغير عقود API أو payloads أو الصلاحيات أو قواعد العمل.
 - التقرير: `docs/quality/ASYNC_LIFECYCLE_STAGE_6_2026-12-31.md`.
 - الحالة: **SOURCE IMPLEMENTED — NOT VERIFIED**. لا اختبارات أو typecheck أو lint أو build أو E2E أو CI أو نشر.
+
+
+### تقوية الأنواع والتحقق من حدود البيانات — المرحلة السابعة — تقدم 2026-12-31
+
+- عُزز التحقق وقت التشغيل لبيانات مزودي الهوية OIDC وGoogle وFacebook وFirebase، بما يشمل Discovery/JWKS/JWT claims وأجسام استجابة Facebook/Firebase؛ وأضيفت قيود safe-integer لمطالبات الوقت.
+- حُميت استجابة حساب AMAL التي يستهلكها Community Backend، وأصبح تحليل JSON المخزن لأدوار ووسائط منشورات المجتمع دفاعيًا ومقيدًا بمخططات Zod.
+- أصبح JSON لمسودة طلب العميل بيانات `unknown` قبل التحقق، وأضيفت تغطية مصدرية للبيانات التالفة وغير الكائنية.
+- أضيف تحقق Zod لاستجابة Paddle Checkout مع اشتراط HTTPS لرابط الدفع، مع الحفاظ على مسار الاستجابة غير المكتملة. Webhook كان يستخدم أصلًا `unknown + paddleEventSchema.safeParse`.
+- **المرحلة السابعة مفتوحة**: لا يزال مطلوبًا استكمال مراجعة DTOs وحدود الوحدات وJSON الخاص بإعادة idempotency ومواضع casts المتبقية. التقرير: `docs/quality/TYPE_SAFETY_STAGE_7_PROGRESS_2026-12-31.md`.
+- لا اختبارات أو typecheck أو lint أو architecture validation أو build أو E2E أو CI أو نشر.
