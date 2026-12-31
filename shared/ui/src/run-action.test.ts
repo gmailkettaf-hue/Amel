@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+import { StaleSessionRequestError } from "./session";
+import { runAction } from "./run-action";
+
+describe("runAction", () => {
+  it("runs a successful action and invokes success after the request", async () => {
+    const setBusy = vi.fn();
+    const setError = vi.fn();
+    const onSuccess = vi.fn();
+    const result = await runAction(async () => "saved", { fallbackError: "تعذر الحفظ", setBusy, setError, onSuccess });
+    expect(result).toBe("saved");
+    expect(setBusy.mock.calls).toEqual([[true], [false]]);
+    expect(setError).toHaveBeenCalledWith("");
+    expect(onSuccess).toHaveBeenCalledWith("saved");
+  });
+
+  it("reports failures and skips the success callback", async () => {
+    const setError = vi.fn();
+    const onSuccess = vi.fn();
+    const result = await runAction(async () => { throw new Error("network failure"); }, {
+      fallbackError: "تعذر الحفظ", setError, onSuccess,
+    });
+    expect(result).toBeUndefined();
+    expect(setError).toHaveBeenLastCalledWith("network failure");
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps stale-session failures silent", async () => {
+    const setError = vi.fn();
+    await runAction(async () => { throw new StaleSessionRequestError(); }, {
+      fallbackError: "تعذر الحفظ", setError,
+    });
+    expect(setError).toHaveBeenCalledWith("");
+  });
+
+  it("does not update a screen after its lifecycle becomes stale", async () => {
+    let current = true;
+    const setBusy = vi.fn();
+    const setError = vi.fn();
+    const onSuccess = vi.fn();
+    await runAction(async () => { current = false; return "saved"; }, {
+      fallbackError: "تعذر الحفظ", setBusy, setError, shouldUpdate: () => current, onSuccess,
+    });
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(setBusy).toHaveBeenCalledTimes(1);
+    expect(setError).not.toHaveBeenCalled();
+  });
+});
