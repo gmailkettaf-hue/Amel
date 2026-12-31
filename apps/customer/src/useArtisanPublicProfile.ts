@@ -31,7 +31,7 @@ export function useArtisanPublicProfile(artisanId:string) {
     mountedRef.current=true;
     const version=++lifecycleRef.current;
     setArtisan(null);setOfferings([]);setPortfolio([]);setLikedItemIds([]);setFollowersCount(0);setIsFollowing(false);setComments({});
-    setLoading(true);setError("");
+    setLoading(true);setBusy(false);setError("");setNotice("");
     void (async()=>{
       try {
         const currentSession=await restoreSession().catch(cause=>{
