@@ -122,10 +122,10 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       setNotice(decision === "approve" ? "تم اعتماد الملف المهني وإظهاره في البحث." : "تم رفض الملف وتسجيل سبب الرفض.");
       await reload();
     } catch (error) {
-      if (isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت مراجعة ملف الحرفي");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   }
 
