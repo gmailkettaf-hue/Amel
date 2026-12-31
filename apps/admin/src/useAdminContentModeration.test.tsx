@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import { useAdminContentModeration } from "./useAdminContentModeration";
 
-vi.mock("@amal/ui", () => ({
-  api: vi.fn(),
-  isStaleSessionRequest: vi.fn(() => false),
-}));
+vi.mock("@amal/ui", async importOriginal => {
+  const actual = await importOriginal<typeof import("@amal/ui")>();
+  return { ...actual, api: vi.fn(), isStaleSessionRequest: vi.fn(actual.isStaleSessionRequest) };
+});
 
 const pending = [{ id: "reel-1", publisher_type: "artisan", publisher_id: "a-1", caption: "مقطع", media_asset_id: "asset-1", created_at: 1700000000000 }];
 const reports = [{ id: "report-1", reel_id: "reel-1", reporter_id: "u-1", reason: "مخالفة", status: "pending", created_at: 1700000000000 }];
