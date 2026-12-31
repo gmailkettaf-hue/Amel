@@ -77,4 +77,35 @@ describe("Reels library lifecycle", () => {
     });
   });
 
+  it("allows a new session generation to upload while an older upload is pending", async () => {
+    const actionRef = { current: 0 };
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "artisan-2" } };
+    const uploadResolvers: Array<(value: { mediaAssetId: string; status: string }) => void> = [];
+    vi.mocked(api).mockImplementation((path) => {
+      if (path === "/api/v1/reels/uploads") {
+        return new Promise(resolve => { uploadResolvers.push(resolve); }) as never;
+      }
+      if (path === "/api/v1/reels/me/library") return Promise.resolve({ items: [] }) as never;
+      return Promise.resolve({}) as never;
+    });
+    const { result, rerender } = renderHook(({ currentSession }) => useReelsLibrary(
+      currentSession, actionRef, vi.fn(), vi.fn(),
+    ), { initialProps: { currentSession: session } });
+    act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
+    let oldUpload!: Promise<void>;
+    act(() => { oldUpload = result.current.uploadVideo({ preventDefault: vi.fn() } as never); });
+    actionRef.current += 1;
+    rerender({ currentSession: nextSession });
+    let newUpload!: Promise<void>;
+    act(() => { newUpload = result.current.uploadVideo({ preventDefault: vi.fn() } as never); });
+    expect(uploadResolvers).toHaveLength(2);
+    await act(async () => {
+      uploadResolvers[0]({ mediaAssetId: "asset-old", status: "ready" });
+      uploadResolvers[1]({ mediaAssetId: "asset-new", status: "ready" });
+      await Promise.all([oldUpload, newUpload]);
+    });
+    expect(api).toHaveBeenCalledWith("/api/v1/reels/uploads/asset-old", { method: "DELETE" });
+    expect(api).toHaveBeenCalledWith("/api/v1/reels/drafts", expect.any(Object));
+  });
+
 });
