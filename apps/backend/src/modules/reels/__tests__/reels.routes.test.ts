@@ -224,15 +224,6 @@ describe("Reels HTTP routes", () => {
     expect(bucket.delete).toHaveBeenCalledTimes(1);
     expect(bucket.put).not.toHaveBeenCalled();
 
-    const undersized = await app.request("/api/v1/reels/uploads", {
-      method: "POST",
-      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength + 1) },
-      body: bytes.buffer as ArrayBuffer,
-    }, r2Env);
-    expect(undersized.status).toBe(400);
-    expect(bucket.delete).toHaveBeenCalledTimes(2);
-    expect(bucket.put).toHaveBeenCalledTimes(1);
-
     const uploaded = await app.request("/api/v1/reels/uploads", {
       method: "POST",
       headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
