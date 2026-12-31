@@ -42,6 +42,7 @@ export const corsWhitelist: MiddlewareHandler<AppEnv> = async (c, next) => {
 
   if (origin && allowed.has(origin)) {
     c.header("Access-Control-Allow-Origin", origin);
+    c.header("Access-Control-Allow-Credentials", "true");
     c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, MCP-Protocol-Version, X-Request-Id");
     c.header("Access-Control-Expose-Headers", "X-Request-Id");
     c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
