@@ -32,6 +32,20 @@ const updateWorkOrderSchema = z.object({
 
 const commentSchema = z.object({body:z.string().trim().min(1).max(5000)}).strict();
 
+async function assertActiveOrganizationMember(db:D1Database,organizationId:string,userId:string) {
+  const member=await db.prepare(`SELECT 1 FROM organization_memberships
+    WHERE organization_id=? AND user_id=? AND status='active'`)
+    .bind(organizationId,userId).first();
+  if(!member)throw new BadRequestError("Assignee must be an active member of this organization");
+}
+
+async function assertWorkOrderExists(db:D1Database,organizationId:string,workOrderId:string) {
+  const workOrder=await db.prepare(
+    "SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?",
+  ).bind(organizationId,workOrderId).first();
+  if(!workOrder)throw new NotFoundError("Work order not found");
+}
+
 export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
   const base="/api/v1/organizations/:organizationId";
   app.get(base+"/work-orders",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
@@ -55,10 +69,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
       const input=c.get("validatedInput") as z.infer<typeof createWorkOrderSchema>;
       const actor=c.get("auth").userId, id=ulid(), now=Date.now(), reference=`WO-${id.slice(-8)}`;
       if(input.assignedToUserId){
-        const member=await c.env.DB.prepare(`SELECT 1 FROM organization_memberships
-          WHERE organization_id=? AND user_id=? AND status='active'`)
-          .bind(organizationId,input.assignedToUserId).first();
-        if(!member)throw new BadRequestError("Assignee must be an active member of this organization");
+        await assertActiveOrganizationMember(c.env.DB,organizationId,input.assignedToUserId);
       }
       await runOrganizationMutationWithAudit(c.env.DB,()=>[
         c.env.DB.prepare(`INSERT INTO organization_work_orders
@@ -81,9 +92,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
         .bind(organizationId,workOrderId).first<{title:string;description:string;status:string;priority:string;assigned_to_user_id:string|null;due_at:number|null}>();
       if(!current)throw new NotFoundError("Work order not found");
       if(input.assignedToUserId){
-        const member=await c.env.DB.prepare("SELECT 1 FROM organization_memberships WHERE organization_id=? AND user_id=? AND status='active'")
-          .bind(organizationId,input.assignedToUserId).first();
-        if(!member)throw new BadRequestError("Assignee must be an active member of this organization");
+        await assertActiveOrganizationMember(c.env.DB,organizationId,input.assignedToUserId);
       }
       const allowed:Record<string,string[]>={open:["in_progress","completed","cancelled"],in_progress:["open","completed","cancelled"],completed:[],cancelled:[]};
       if(input.status && input.status!==current.status && !allowed[current.status]?.includes(input.status)){
@@ -107,9 +116,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
   app.get(base+"/work-orders/:workOrderId/comments",accountsAuth.requireAuth(),accountsAuth.requireRole(["customer","artisan","admin","super_admin"]),
     accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,validateInput(z.object({}).strict(),"none"),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
-    const exists=await c.env.DB.prepare("SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?")
-      .bind(organizationId,workOrderId).first();
-    if(!exists)throw new NotFoundError("Work order not found");
+    await assertWorkOrderExists(c.env.DB,organizationId,workOrderId);
     const rows=await c.env.DB.prepare(`SELECT id,author_user_id,body,created_at FROM organization_work_order_comments
       WHERE organization_id=? AND work_order_id=? ORDER BY created_at LIMIT 200`)
       .bind(organizationId,workOrderId).all();
@@ -120,9 +127,7 @@ export function registerOrganizationWorkspaceRoutes(app:Hono<AppEnv>) {
     accountsAuth.requirePermission("organizations:access"),requireOrganizationMembership,requireOrganizationRole("owner","admin","manager","member"),validateInput(commentSchema),async c=>{
     const organizationId=requireUlidParam(c,"organizationId"),workOrderId=requireUlidParam(c,"workOrderId");
     const input=c.get("validatedInput") as z.infer<typeof commentSchema>,actor=c.get("auth").userId;
-    const exists=await c.env.DB.prepare("SELECT 1 FROM organization_work_orders WHERE organization_id=? AND id=?")
-      .bind(organizationId,workOrderId).first();
-    if(!exists)throw new NotFoundError("Work order not found");
+    await assertWorkOrderExists(c.env.DB,organizationId,workOrderId);
     const id=ulid(),now=Date.now();
     await runOrganizationMutationWithAudit(c.env.DB,()=>[
       c.env.DB.prepare(`INSERT INTO organization_work_order_comments(id,organization_id,work_order_id,author_user_id,body,created_at)
