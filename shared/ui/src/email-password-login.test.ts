@@ -10,6 +10,9 @@ describe("Firebase authentication response validation", () => {
     expect(() => parseFirebaseAuthResult(null)).toThrow("استجابة Firebase غير صالحة");
     expect(() => parseFirebaseAuthResult({ error: "INVALID" })).toThrow("استجابة Firebase غير صالحة");
     expect(() => parseFirebaseAuthResult({ error: { message: 42 } })).toThrow("استجابة Firebase غير صالحة");
+    expect(() => parseFirebaseAuthResult({ idToken: "" })).toThrow("استجابة Firebase غير صالحة");
+    expect(() => parseFirebaseAuthResult({ email: 12 })).toThrow("استجابة Firebase غير صالحة");
+    expect(() => parseFirebaseAuthResult({ users: "invalid" })).toThrow("استجابة Firebase غير صالحة");
   });
 
   it("requires an explicitly verified user in the lookup response", () => {
