@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 
 type FavoriteActions = {
@@ -9,22 +9,34 @@ type FavoriteActions = {
 export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
   const lifecycleVersionRef = useRef(0);
   const loadRequestRef = useRef(0);
+  const mountedRef = useRef(false);
   const [favoriteArtisanIds, setFavoriteArtisanIds] = useState<string[]>([]);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      lifecycleVersionRef.current += 1;
+      loadRequestRef.current += 1;
+    };
+  }, []);
+
   async function loadFavorites() {
+    if (!mountedRef.current) return;
     const requestId = ++loadRequestRef.current;
     try {
       const result = await api<{ favorites: Array<{ artisan_id: string }> }>("/api/v1/customers/me/favorites");
-      if (requestId === loadRequestRef.current) {
+      if (mountedRef.current && requestId === loadRequestRef.current) {
         setFavoriteArtisanIds((result.favorites ?? []).map(item => item.artisan_id));
       }
     } catch (cause) {
-      if (isStaleSessionRequest(cause) || requestId !== loadRequestRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause) || requestId !== loadRequestRef.current) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المفضّلة");
     }
   }
 
   async function toggleFavorite(artisanId: string) {
+    if (!mountedRef.current) return;
     const lifecycleVersion = lifecycleVersionRef.current;
     const isFavorite = favoriteArtisanIds.includes(artisanId);
     await runAction(
@@ -36,9 +48,9 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
         fallbackError: "تعذر تحديث المفضّلة",
         setBusy,
         setError,
-        shouldUpdate: () => lifecycleVersion === lifecycleVersionRef.current,
+        shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
         onSuccess: async () => {
-          if (lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
+          if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
         },
       },
     );
