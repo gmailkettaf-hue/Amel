@@ -17,6 +17,12 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "pnpm --filter @amal/backend exec wrangler d1 migrations apply amal-dev --local && pnpm --filter @amal/backend dev --port 8787",
+      url: "http://127.0.0.1:8787/health",
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
       command: "VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/customer exec vite --host 127.0.0.1 --port 4173 --strictPort",
       url: "http://127.0.0.1:4173",
       reuseExistingServer: !process.env.CI,
