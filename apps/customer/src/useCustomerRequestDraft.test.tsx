@@ -59,9 +59,10 @@ describe("useCustomerRequestDraft", () => {
   });
 
   it("clears in-memory draft state when there is no active customer", () => {
+    const initialProps: { userId: string | undefined } = { userId: "customer-1" };
     const { result, rerender } = renderHook(
-      ({ userId }: { userId: string | undefined }) => useCustomerRequestDraft(userId),
-      { initialProps: { userId: "customer-1" } },
+      ({ userId }) => useCustomerRequestDraft(userId),
+      { initialProps },
     );
 
     act(() => result.current.setRequestTitle("Private draft"));
