@@ -1,0 +1,77 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api, isStaleSessionRequest } from "@amal/ui";
+import { useCustomerConversations } from "./useCustomerConversations";
+
+vi.mock("@amal/ui", () => ({ api: vi.fn(), isStaleSessionRequest: vi.fn(() => false) }));
+
+beforeEach(() => {
+  vi.mocked(api).mockReset();
+  vi.mocked(isStaleSessionRequest).mockReturnValue(false);
+});
+
+function setup() {
+  const onError = vi.fn();
+  const setBusy = vi.fn();
+  const setView = vi.fn();
+  return { ...renderHook(() => useCustomerConversations({ onError, setBusy, setView })), onError, setBusy, setView };
+}
+
+describe("useCustomerConversations", () => {
+  it("loads conversations and hidden conversations independently", async () => {
+    const visible = [{ id: "c1", customer_id: "u1", artisan_id: "a1", request_id: null, last_message_at: 1 }];
+    const hidden = [{ id: "c2", customer_id: "u1", artisan_id: "a2", request_id: null, last_message_at: 2 }];
+    vi.mocked(api)
+      .mockResolvedValueOnce({ conversations: visible } as never)
+      .mockResolvedValueOnce({ conversations: hidden } as never);
+    const state = setup();
+    await act(async () => {
+      await state.result.current.loadConversations();
+      await state.result.current.loadHiddenConversations();
+    });
+    expect(state.result.current.conversations).toEqual(visible);
+    expect(state.result.current.hiddenConversations).toEqual(hidden);
+  });
+
+  it("opens a conversation and sends a trimmed message", async () => {
+    vi.mocked(api)
+      .mockResolvedValueOnce({ messages: [{ id: "m1", conversation_id: "c1", sender_id: "u1", body: "hello", created_at: 1 }] } as never)
+      .mockResolvedValueOnce({} as never)
+      .mockResolvedValueOnce({ messages: [] } as never)
+      .mockResolvedValueOnce({ conversations: [] } as never);
+    const state = setup();
+    await act(async () => state.result.current.openConversation("c1"));
+    expect(state.result.current.messages).toHaveLength(1);
+    await act(async () => state.result.current.setMessageBody("  hi there  "));
+    await act(async () => state.result.current.sendMessage({ preventDefault: vi.fn() } as never));
+    expect(api).toHaveBeenCalledWith("/api/v1/conversations/c1/messages", {
+      method: "POST", body: JSON.stringify({ body: "hi there" }),
+    });
+    expect(state.result.current.messageBody).toBe("");
+  });
+
+  it("invalidates pending conversation requests and clears private state", async () => {
+    let resolveMessages!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveMessages = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    await act(async () => { pending = state.result.current.openConversation("c1"); });
+    await act(async () => {
+      state.result.current.invalidateConversationRequests();
+      state.result.current.clearConversationState();
+      resolveMessages({ messages: [{ id: "late" }] });
+      await pending;
+    });
+    expect(state.result.current.messages).toEqual([]);
+    expect(state.result.current.activeConversation).toBe("");
+  });
+
+  it("hides and restores conversations through their dedicated endpoints", async () => {
+    vi.mocked(api).mockResolvedValue({ conversations: [] } as never);
+    const state = setup();
+    await act(async () => state.result.current.hideConversation("c1"));
+    expect(api).toHaveBeenNthCalledWith(1, "/api/v1/conversations/c1/hide", { method: "POST", body: "{}" });
+    await act(async () => state.result.current.restoreConversation("c1"));
+    expect(api).toHaveBeenCalledWith("/api/v1/conversations/c1/hide", { method: "DELETE" });
+  });
+});
