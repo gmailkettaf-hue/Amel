@@ -92,6 +92,8 @@ export function useAdvertisingWorkspace() {
     workspaceRequestRef.current += 1;
     creativesRequestRef.current += 1;
     updateSelectedId("");
+    setBusy(false);
+    setLoading(false);
     await logout(); setSession(null); setCampaigns([]); setReports([]); setReviewQueue([]); setCreatives([]);
     setError(""); setNotice(""); setApiReady(null); setSection("overview");
   }
