@@ -910,3 +910,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Customer profile updates and address create/default/delete actions now use the same helper; profile/address reads retain their request-version checks and independent error handling.
 - Updated frontend boundary documentation to include Reels and Customer profile in the shared mutation-helper adoption.
 - No validation was run: tests, typecheck, lint, architecture validation, and builds remain pending. CI and CodeQL remain manual-only; no manual run or deployment was started.
+
+
+### Community mutation lifecycle consolidation — 2026-12-31
+
+- Community post publishing, likes, and report submission now use the shared mutation helper. API authorization still uses the current Community access token; post payloads, like counters, feed refresh, and report-dismissal behavior are unchanged.
+- Community read flows and feed pagination retain their existing request-version guards and error behavior.
+- Updated the frontend boundary document to include Community in the shared helper adoption.
+- Validation was not run. CI and CodeQL remain manual-only, and no workflow dispatch or deployment occurred.
