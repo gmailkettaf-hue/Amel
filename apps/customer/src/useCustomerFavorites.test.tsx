@@ -37,6 +37,23 @@ describe("useCustomerFavorites", () => {
     expect(api).toHaveBeenLastCalledWith("/api/v1/customers/me/favorites/a1", { method: "DELETE", body: undefined });
   });
 
+  it("sends only one favorite mutation while the first request is pending", async () => {
+    let resolveAction!: (value: unknown) => void;
+    vi.mocked(runAction).mockImplementation(action =>
+      new Promise(resolve => { resolveAction = async () => resolve(await action()); }) as never,
+    );
+    const { result } = renderHook(() => useCustomerFavorites({ setBusy: vi.fn(), setError: vi.fn() }));
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.toggleFavorite("artisan-1");
+      second = result.current.toggleFavorite("artisan-1");
+    });
+    expect(runAction).toHaveBeenCalledTimes(1);
+    await act(async () => { resolveAction({}); await Promise.all([first, second]); });
+    expect(runAction).toHaveBeenCalledTimes(1);
+  });
+
   it("invalidates an outstanding load when the hook unmounts", async () => {
     let resolveLoad!: (value: unknown) => void;
     vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveLoad = resolve; }) as never);
