@@ -86,8 +86,6 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
   const auth = accountsAuth.requireAuth();
   const publisher = accountsAuth.requireRole(["artisan", "admin", "super_admin"]);
   const publish = accountsAuth.requirePermission("reels:publish");
-  const admin = accountsAuth.requireRole(["admin", "super_admin"]);
-  const moderate = accountsAuth.requirePermission("admin:moderation:manage");
 
   app.post("/api/v1/reels/uploads", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activePublisher(c);
