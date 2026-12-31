@@ -64,4 +64,4 @@ Assertions were not weakened, tests were not deleted, and no behavior was conver
 
 ## Verification status
 
-All 100 test/spec files were inventoried from the repository tree. No test, typecheck, lint, build, architecture validation, E2E or CI workflow was run.
+Repository-tree snapshot: `fe37dbf27ba81d0d995581eebf60fe6ac8366205`. It contains 100 test/spec files plus 3 load-test scripts (103 paths matching the broad filename scan); the 3 load scripts are not counted as test/spec files. Area totals above reconcile to the 100 test/spec files. No test, typecheck, lint, build, architecture validation, E2E or CI workflow was run.
