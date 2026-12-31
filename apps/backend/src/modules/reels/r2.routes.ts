@@ -121,16 +121,23 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     }
 
     try {
-      const stream = await inspectMp4Stream(c.req.raw.body, size);
-      const stored = await bucket.put(key, stream, {
-        httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=60, s-maxage=60" },
-        customMetadata: { mediaAssetId: id, ownerId: account.user.id, environment },
-      });
+      const inspectedStream = await inspectMp4Stream(c.req.raw.body, size);
+      const fixedLength = new FixedLengthStream(size);
+      const [ , stored ] = await Promise.all([
+        inspectedStream.pipeTo(fixedLength.writable),
+        bucket.put(key, fixedLength.readable, {
+          httpMetadata: { contentType: MP4_CONTENT_TYPE, cacheControl: "public, max-age=60, s-maxage=60" },
+          customMetadata: { mediaAssetId: id, ownerId: account.user.id, environment },
+        }),
+      ]);
       if (!stored || stored.size !== size) throw new BadRequestError("Uploaded byte count does not match the declared file size");
       await c.env.DB.prepare("UPDATE r2_media_assets SET status='ready',size_bytes=?,updated_at=? WHERE id=? AND owner_id=? AND status='uploading'")
         .bind(stored.size, Date.now(), id, account.user.id).run();
       return c.json({ mediaAssetId: id, status: "ready", sizeBytes: size }, 201);
     } catch (error) {
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      const errorMessage = error instanceof Error ? error.message.replace(/[\\r\\n]+/g, " ").slice(0, 200) : "Non-Error rejection";
+      console.error("AMAL R2 Reel upload failed", { mediaAssetId: id, errorName, errorMessage });
       await bucket.delete(key).catch(cleanupError => {
         console.error("AMAL failed to remove an incomplete Reel object:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
       });
