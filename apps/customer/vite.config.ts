@@ -1,7 +1,7 @@
 import { cp } from "node:fs/promises";
 import { resolve } from "node:path";
 import { amalPwaPlugin } from "../../scripts/amal-pwa-plugin.mjs";
-import { defineConfig } from "vite";
+import { defineConfig, type ResolvedConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 let outputDir = "";
@@ -10,7 +10,7 @@ let customerPublicDir = "";
 const customerPublicOverlay = {
   name: "customer-public-overlay",
   apply: "build",
-  configResolved(config) {
+  configResolved(config: ResolvedConfig) {
     outputDir = resolve(config.root, config.build.outDir);
     customerPublicDir = resolve(config.root, "public");
   },
