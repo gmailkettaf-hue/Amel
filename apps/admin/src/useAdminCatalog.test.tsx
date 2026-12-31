@@ -1,12 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, StaleSessionRequestError } from "@amal/ui";
 import { useAdminCatalog } from "./useAdminCatalog";
 
-vi.mock("@amal/ui", () => ({
-  api: vi.fn(),
-  isStaleSessionRequest: vi.fn(() => false),
-}));
+vi.mock("@amal/ui", async importOriginal => {
+  const actual = await importOriginal<typeof import("@amal/ui")>();
+  return { ...actual, api: vi.fn() };
+});
 
 const categories = [
   { id: "cat-1", nameAr: "كهرباء", nameFr: "Electricite", slug: "electricite", isActive: true },
@@ -27,7 +27,6 @@ function setup() {
 
 beforeEach(() => {
   vi.mocked(api).mockReset();
-  vi.mocked(isStaleSessionRequest).mockReturnValue(false);
 });
 
 describe("useAdminCatalog", () => {
@@ -68,7 +67,7 @@ describe("useAdminCatalog", () => {
   it("ignores stale-session failures while loading the catalog", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("stale"));
-    vi.mocked(isStaleSessionRequest).mockReturnValue(true);
+    vi.mocked(api).mockRejectedValue(new StaleSessionRequestError());
     const onPartialError = vi.fn();
     await act(async () => state.result.current.loadCatalog(() => true, onPartialError));
     expect(onPartialError).not.toHaveBeenCalled();
