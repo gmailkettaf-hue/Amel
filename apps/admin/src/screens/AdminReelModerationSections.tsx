@@ -20,6 +20,7 @@ export function AdminPendingReelsSection({ dashboard }: DashboardSectionProps) {
             <div>
               <b>{reel.caption || "مقطع دون وصف"}</b>
               <p>الناشر: {reel.publisher_type} · {reel.publisher_id}</p>
+              <video controls preload="metadata" playsInline aria-label="معاينة المقطع قبل الموافقة" src={`/api/v1/admin/reels/${reel.id}/media`} style={{ width: "min(100%, 320px)", maxHeight: 480, borderRadius: 12, background: "#111" }} />
               <small>
                 المقطع: {reel.id} · {new Date(reel.created_at).toLocaleString("ar-DZ")}
               </small>
