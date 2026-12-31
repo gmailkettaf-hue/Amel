@@ -927,3 +927,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes were committed directly to `main`; latest implementation commit at this update: `e2dc80518c1075958116f038054799e2fa94a3c0`.
 - No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. Automatic CI/CodeQL remains paused per the current execution rule.
 - This does not close the P0 refresh-token storage issue: refresh tokens remain in localStorage. The HttpOnly-cookie migration still requires an end-to-end same-origin gateway/proxy, Worker cookie issuance and rotation, CSRF protection, and coordinated frontend changes; no partial cookie migration was attempted.
+
+### Authentication and media hardening — continued, 2026-12-31
+
+- Firebase email/password authentication now validates Firebase response objects before reading them, checks the verified-email lookup response without an unsafe double cast, and validates the AMAL session response before accepting it.
+- Added focused tests for malformed Firebase payloads and explicit email-verification status.
+- Reels media rendering now accepts only absolute HTTP(S) URLs or root-relative API paths. Protocol-relative URLs, script/data URLs, and backslash-based path tricks are rejected; invalid values render the existing unavailable-media state rather than a broken video element. Added tests using the shared URL validator.
+- PWA navigation refresh and cache-read failures now emit redacted diagnostics containing only the failure label and error class; the cached-shell fallback behavior is preserved. Service-worker registration logs only the error class rather than a raw error object.
+- Tightened AMAL session validation to reject sessions with no assigned roles and added a regression assertion.
+- Changes were committed directly to `main`; latest commit for this continuation: `4a8a769f163de251456e128162193873ae61d21a`.
+- No tests, typecheck, lint, architecture validation, build, CI dispatch, or deployment was run. All added tests remain unexecuted. No staging or production resource was changed.
+- P0 refresh-token exposure remains unresolved: browser localStorage still holds the refresh token. The full same-origin gateway and HttpOnly-cookie migration remains a separate required security batch and must not be approximated by changing only the client or Worker.
