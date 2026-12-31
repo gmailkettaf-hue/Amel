@@ -130,6 +130,7 @@ export function useArtisanDashboard() {
   async function signOut() {
     if (!mountedRef.current) return;
     loadRequestRef.current += 1;
+    mutations.invalidatePendingActions();
     messaging.reset();
     notifications.reset();
     await logout();
