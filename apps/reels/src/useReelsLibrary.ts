@@ -69,7 +69,10 @@ export function useReelsLibrary(
   }
 
   async function createPoster(file: File): Promise<Blob | null> {
-    const source = URL.createObjectURL(file), video = document.createElement("video");
+    if (typeof URL.createObjectURL !== "function") return null;
+    let source: string;
+    try { source = URL.createObjectURL(file); } catch { return null; }
+    const video = document.createElement("video");
     video.muted = true; video.preload = "metadata"; video.src = source;
     try {
       if (!video.canPlayType(file.type || "video/mp4")) return null;
