@@ -53,7 +53,9 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
     if (!mountedRef.current || !session || pendingReportsRef.current.has(id)) return;
     const sessionToken = session.accessToken;
     const sessionVersion = sessionVersionRef.current;
-    pendingReportsRef.current.add(id);
+    const pendingKey = `${sessionVersion}:${id}`;
+    if (pendingReportsRef.current.has(pendingKey)) return;
+    pendingReportsRef.current.add(pendingKey);
     try {
       if (postId && status === "resolved") {
         await request(
@@ -77,7 +79,7 @@ export function useCommunityModeration({ session, setError, setPosts }: UseCommu
       if (!mountedRef.current || sessionTokenRef.current !== sessionToken || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تنفيذ إجراء الإشراف");
     } finally {
-      pendingReportsRef.current.delete(id);
+      pendingReportsRef.current.delete(pendingKey);
     }
   }, [session, setError, setPosts]);
 
