@@ -134,4 +134,17 @@ describe("useAdminContentModeration", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("does not publish a moderation result after the admin state is cleared", async () => {
+    let resolveReview!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveReview = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.reviewReel("reel-1", "approve"); });
+    act(() => { state.result.current.clearContentModerationState(); });
+    await act(async () => { resolveReview({}); await pending; });
+    expect(state.setNotice).not.toHaveBeenCalled();
+    expect(state.reload).not.toHaveBeenCalled();
+    expect(state.setBusy).not.toHaveBeenCalledWith(false);
+  });
+
 });
