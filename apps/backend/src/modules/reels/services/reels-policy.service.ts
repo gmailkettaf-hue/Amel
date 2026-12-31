@@ -33,7 +33,7 @@ export const DEFAULT_REELS_PUBLISHING_POLICY: Readonly<ReelsPublishingPolicy> = 
 const PUBLICATION_TRANSITIONS: Readonly<
   Record<ReelPublicationState, readonly ReelPublicationState[]>
 > = {
-  draft: ["processing", "deleted"],
+  draft: ["processing", "published", "deleted"],
   processing: ["pending_review", "rejected", "deleted"],
   pending_review: ["published", "rejected", "deleted"],
   published: ["deleted"],
