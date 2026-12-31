@@ -65,4 +65,14 @@ describe("customer sign-out lifecycle", () => {
     expect(actions.setSession).not.toHaveBeenCalled();
     expect(actions.setNotice).not.toHaveBeenCalled();
   });
+  it("invalidates private notification and favorite work before awaiting logout", async () => {
+    const actions = createActions(() => true);
+    vi.mocked(logout).mockImplementation(async () => {
+      expect(actions.favorites.clearFavorites).toHaveBeenCalledOnce();
+      expect(actions.notifications.clearNotifications).toHaveBeenCalledOnce();
+    });
+    await createCustomerSignOut(actions)();
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
 });
