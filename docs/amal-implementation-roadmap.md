@@ -1799,3 +1799,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - عُثر على تشغيل فعلي رقم **2685** على `main` وcommit `3c79591` (حدث `workflow_dispatch`). فشل قبل الاختبارات في `pnpm install --frozen-lockfile` بسبب إدخال peer-resolution غير صحيح لتبعية `@testing-library/react` في importer الخاص بـ`shared/ui`.
 - صُحح مرجع lockfile ليطابق peer dependencies الموجودة في importer حزمة Admin، بما فيها `@testing-library/dom@10.4.2`. الإصلاح الجديد على commit **0328ba1**.
 - لم يُعد تشغيل CI على commit الجديد بعد؛ إعادة تشغيل run 2685 ستستخدم SHA القديم، ولذلك لا تعتبر تحققًا من الإصلاح الجديد. الحالة الحالية **IMPLEMENTED-NOT-VERIFIED**.
+
+- لتجنب اعتماد التحقق المستقبلي على تشغيل يدوي غير متاح عبر الموصل، سيُفعّل تشغيل `AMAL CI` تلقائيًا عند كل push إلى `main` مع الإبقاء على `workflow_dispatch`. لا يُفعّل أي فرع آخر.
