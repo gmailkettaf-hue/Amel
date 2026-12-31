@@ -43,11 +43,11 @@ export function useReelsEngagement(
   async function like(id: string) {
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
-    const pendingKey = `like:${id}`;
+    const actionVersion = sessionActionRef.current;
+    const pendingKey = `${actionVersion}:like:${id}`;
     if (pendingActionsRef.current.has(pendingKey)) return;
 
     pendingActionsRef.current.add(pendingKey);
-    const actionVersion = sessionActionRef.current;
     const currentlyLiked = Boolean(likedReels[id]);
     try {
       if (currentlyLiked) {
@@ -88,11 +88,11 @@ export function useReelsEngagement(
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
     const key = `${type}:${publisherId}`;
-    const pendingKey = `follow:${key}`;
+    const actionVersion = sessionActionRef.current;
+    const pendingKey = `${actionVersion}:follow:${key}`;
     if (pendingActionsRef.current.has(pendingKey)) return;
 
     pendingActionsRef.current.add(pendingKey);
-    const actionVersion = sessionActionRef.current;
     const currentlyFollowing = Boolean(followedPublishers[key]);
     try {
       await runAction(() => api<{ following: boolean }>(`/api/v1/reels/follow/${type}/${publisherId}`, {
