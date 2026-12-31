@@ -842,3 +842,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Validation was not run: no tests, typecheck, lint, architecture validation, or build. No workflow was manually dispatched. No staging/production deployment, migration, secret/DNS change, or paid-service activation occurred.
 - Remaining maintainability review: shared API/session code is still a large security-sensitive unit; any further extraction must preserve refresh serialization, stale-session invalidation, idempotency, request timeout, and handoff behavior, and should be paired with focused regression tests. Continue examining other large frontend/backend files only where a clear responsibility boundary or duplicate implementation is demonstrated.
 - Status: Customer and Advertising orchestration have been simplified in this batch; runtime/type correctness remains unverified until the requested batch-wide validation stage.
+
+
+### Core responsibility separation — 2026-12-31
+
+- Extracted Core sponsored inventory loading and impression-token submission from `useCoreApp.ts` into `useCoreSponsoredInventory.ts`. Core authentication/session restoration and workspace routing are now separate from advertising inventory lifecycle; the hook still exposes the same `sponsored` and `setSponsored` values to the existing Core screen.
+- Updated `docs/architecture/frontend-workspace-boundaries.md` to reflect the actual ownership boundary.
+- Kept destination validation, role checks, session-generation guards, handoff/return routing, and app navigation in `useCoreApp`; no authorization or routing policy was changed.
+- Changes committed directly to `main`; latest commit: `c2fd344bdfbfcf75310f6c3fb9c527a79e50cf8b`.
+- No tests, typecheck, lint, architecture validation, build, workflow dispatch, or deployment was run. No production resources or data were changed.
+- Remaining in this maintainability pass: continue inspecting only proven complexity hotspots; shared session/request handling remains security-sensitive and should not be mechanically split.
