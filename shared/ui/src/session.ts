@@ -340,6 +340,42 @@ export async function uploadApiWithProgress<T>(
   return payload as T;
 }
 
+
+/** Downloads a private media response with the same bearer-session handling as api(). */
+export async function downloadApiBlob(path: string): Promise<Blob> {
+  const requestVersion = sessionVersion;
+  const send = (token: string | null) => new Promise<{status:number;body:Blob;message:string}>((resolve,reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", path);
+    xhr.withCredentials = true;
+    xhr.responseType = "blob";
+    xhr.timeout = 300_000;
+    xhr.setRequestHeader("Accept", "video/mp4, application/json");
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.onload = () => resolve({status:xhr.status,body:xhr.response as Blob,message:xhr.response instanceof Blob ? "" : xhr.responseText});
+    xhr.onerror = () => reject(new Error("تعذر الاتصال بالخادم."));
+    xhr.ontimeout = () => reject(new Error("انتهت مهلة تحميل معاينة الفيديو."));
+    resolve;
+    xhr.send();
+  });
+  let result = await send(accessToken);
+  if (result.status === 401 && requestVersion === sessionVersion && hasSession()) {
+    const session = await restoreSession();
+    if (session) result = await send(session.accessToken);
+  }
+  if (sessionVersion !== requestVersion) throw new StaleSessionRequestError();
+  if (result.status < 200 || result.status >= 300) {
+    let message = result.status >= 500 ? "خدمة معاينة الفيديو غير متاحة." : "تعذر تحميل معاينة الفيديو.";
+    try {
+      const payload = JSON.parse(await result.body.text()) as Record<string,unknown>;
+      const serverMessage = [payload.detail,payload.title,payload.message].find((value):value is string=>typeof value==="string"&&value.trim().length>0);
+      if(serverMessage) message=serverMessage;
+    } catch { /* response may not be JSON */ }
+    throw new Error(message);
+  }
+  return result.body;
+}
+
 export async function authenticate(path: "/api/v1/accounts/social", body: unknown): Promise<AmalSession> {
   const payload = await api<unknown>(path, { method: "POST", body: JSON.stringify(body) });
   const session = parseAmalSession(payload);
