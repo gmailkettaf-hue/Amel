@@ -23,7 +23,11 @@ export function useReelsFeed(
     if (sessionTokenRef.current !== nextToken) {
       sessionTokenRef.current = nextToken;
       sessionVersionRef.current += 1;
+      feedRequestRef.current += 1;
+      paginationCursorRef.current = null;
       viewedReels.current.clear();
+      setLoadingMore(false);
+      setFeedLoading(false);
     }
   }, [session?.accessToken]);
 
@@ -40,6 +44,7 @@ export function useReelsFeed(
   async function loadFeed(cursor?: string) {
     if (!mountedRef.current) return;
     const requestId = cursor ? feedRequestRef.current : ++feedRequestRef.current;
+    const sessionVersion = sessionVersionRef.current;
     if (!cursor) {
       paginationCursorRef.current = null;
       setLoadingMore(false);
@@ -49,17 +54,17 @@ export function useReelsFeed(
     try {
       const query = new URLSearchParams({ limit: "20", ...(cursor ? { cursor } : {}) });
       const result = await api<{ items: Reel[]; nextCursor: string | null }>(`/api/v1/reels/feed?${query.toString()}`);
-      if (!mountedRef.current || requestId !== feedRequestRef.current) return;
+      if (!mountedRef.current || requestId !== feedRequestRef.current || sessionVersion !== sessionVersionRef.current) return;
       setFeed(current => cursor ? [...current, ...result.items] : result.items);
       setNextCursor(result.nextCursor);
       if (!cursor) setFeedLoadFailed(false);
       setError("");
     } catch (cause) {
-      if (!mountedRef.current || isStaleSessionRequest(cause) || requestId !== feedRequestRef.current) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause) || requestId !== feedRequestRef.current || sessionVersion !== sessionVersionRef.current) return;
       if (!cursor) setFeedLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "تعذر تحميل الموجز");
     } finally {
-      if (mountedRef.current && !cursor && requestId === feedRequestRef.current) setFeedLoading(false);
+      if (mountedRef.current && !cursor && requestId === feedRequestRef.current && sessionVersion === sessionVersionRef.current) setFeedLoading(false);
     }
   }
 
