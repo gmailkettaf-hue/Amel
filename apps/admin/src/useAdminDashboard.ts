@@ -67,7 +67,10 @@ export function useAdminDashboard() {
           await logout();
         }
       })
-      .catch(() => {});
+      .catch((cause: unknown) => {
+        if (isStaleSessionRequest(cause)) return;
+        setError(cause instanceof Error ? cause.message : "تعذر استعادة جلسة الإدارة. أعد المحاولة.");
+      });
   }, []);
 
   async function load() {
