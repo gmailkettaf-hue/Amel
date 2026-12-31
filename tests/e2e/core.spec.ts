@@ -29,7 +29,6 @@ test("Core keeps the sign-in gateway usable on a mobile viewport", async ({ page
 test("email/password sign-in verifies Firebase and creates an Amal session", async ({ page }) => {
   const session = {
     accessToken: "e2e-access-token",
-    refreshToken: "e2e-refresh-token",
     tokenType: "Bearer",
     expiresIn: 900,
     user: {
@@ -202,7 +201,7 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
   };
 
   await page.addInitScript(() => {
-    localStorage.setItem("amal.refresh.v1", "e2e-refresh-token");
+    localStorage.removeItem("amal.refresh.v1");
   });
 
   await page.route("**/api/v1/**", async route => {
