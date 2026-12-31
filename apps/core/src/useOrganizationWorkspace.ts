@@ -21,6 +21,9 @@ export function formatOrganizationMoney(amountMinor:number,currency:string):stri
 
 export function useOrganizationWorkspace() {
   const workspaceRequestRef=useRef(0);
+  const organizationsRequestRef=useRef(0);
+  const operationVersionRef=useRef(0);
+  const mountedRef=useRef(false);
   const [organizations,setOrganizations]=useState<Organization[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [members,setMembers]=useState<Member[]>([]);
@@ -46,7 +49,9 @@ export function useOrganizationWorkspace() {
   const selected=useMemo(()=>organizations.find(item=>item.id===selectedId)??null,[organizations,selectedId]);
 
   const refreshOrganizations=useCallback(async (preferredId?:string) => {
+    const requestId=++organizationsRequestRef.current;
     const result=await api<{items:Organization[]}>("/api/v1/organizations");
+    if(!mountedRef.current||requestId!==organizationsRequestRef.current)return [];
     const items=result.items??[];
     setOrganizations(items);
     setSelectedId(current=>{
@@ -65,18 +70,19 @@ export function useOrganizationWorkspace() {
       api<{items:WorkOrder[]}>(`${base}/work-orders`),
       api<{items:Invoice[]}>(`${base}/invoices`),
     ]);
-    if(requestId!==workspaceRequestRef.current)return;
+    if(!mountedRef.current||requestId!==workspaceRequestRef.current)return;
     setMembers(memberResult.items??[]);
     setWorkOrders(workResult.items??[]);
     setInvoices(invoiceResult.items??[]);
   },[]);
 
   useEffect(()=>{
+    mountedRef.current=true;
     let active=true;
     setLoading(true);
     void refreshOrganizations().catch(cause=>{if(active)setError(errorMessage(cause));})
       .finally(()=>{if(active)setLoading(false);});
-    return()=>{active=false;};
+    return()=>{active=false;mountedRef.current=false;organizationsRequestRef.current+=1;workspaceRequestRef.current+=1;operationVersionRef.current+=1;};
   },[refreshOrganizations]);
 
   useEffect(()=>{
@@ -86,6 +92,7 @@ export function useOrganizationWorkspace() {
       return;
     }
     let active=true;
+    const operationVersion=++operationVersionRef.current;
     setLoading(true);
     setError("");
     void refreshWorkspace(selectedId).catch(cause=>{if(active)setError(errorMessage(cause));})
@@ -93,14 +100,17 @@ export function useOrganizationWorkspace() {
     return()=>{
       active=false;
       workspaceRequestRef.current+=1;
+      operationVersionRef.current+=1;
     };
   },[selectedId,refreshWorkspace]);
 
   async function perform(action:()=>Promise<void>,successMessage:string) {
+    if(!mountedRef.current)return;
+    const operationVersion=operationVersionRef.current;
     setBusy(true);setError("");setNotice("");
-    try { await action();setNotice(successMessage); }
-    catch(cause) { setError(errorMessage(cause)); }
-    finally { setBusy(false); }
+    try { await action();if(mountedRef.current&&operationVersion===operationVersionRef.current)setNotice(successMessage); }
+    catch(cause) { if(mountedRef.current&&operationVersion===operationVersionRef.current)setError(errorMessage(cause)); }
+    finally { if(mountedRef.current&&operationVersion===operationVersionRef.current)setBusy(false); }
   }
 
   async function createOrganization(event:FormEvent<HTMLFormElement>) {
