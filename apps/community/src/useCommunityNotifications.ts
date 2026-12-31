@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { isStaleSessionRequest, type AmalSession } from "@amal/ui";
 import { communityRequest as request, type Notice } from "./communityApi";
 
@@ -11,14 +11,26 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   const [notifications, setNotifications] = useState<Notice[]>([]);
   const [unread, setUnread] = useState(0);
   const pendingReads = useRef(new Set<string>());
+  const mountedRef = useRef(false);
+  const loadVersionRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadVersionRef.current += 1;
+      pendingReads.current.clear();
+    };
+  }, []);
 
   const loadNotifications = useCallback(async () => {
-    if (!session) return;
+    if (!mountedRef.current || !session) return;
+    const requestVersion = ++loadVersionRef.current;
     try {
       const result = await request<{ items: Notice[]; unread: number }>(
         "/api/v1/community/notifications",
         session.accessToken,
       );
+      if (!mountedRef.current || requestVersion !== loadVersionRef.current) return;
       setNotifications(result.items);
       setUnread(result.unread);
     } catch {
@@ -27,7 +39,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   }, [session]);
 
   const markNotice = useCallback(async (notice: Notice) => {
-    if (!session || notice.read_at || pendingReads.current.has(notice.id)) return;
+    if (!mountedRef.current || !session || notice.read_at || pendingReads.current.has(notice.id)) return;
     pendingReads.current.add(notice.id);
     try {
       await request(
@@ -35,12 +47,13 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
         session.accessToken,
         { method: "PATCH" },
       );
+      if (!mountedRef.current) return;
       setNotifications(items =>
         items.map(item => item.id === notice.id ? { ...item, read_at: Date.now() } : item),
       );
       setUnread(value => Math.max(0, value - 1));
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعار");
     } finally {
       pendingReads.current.delete(notice.id);
@@ -48,18 +61,19 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
   }, [session, setError]);
 
   const readAll = useCallback(async () => {
-    if (!session) return;
+    if (!mountedRef.current || !session) return;
     try {
       await request(
         "/api/v1/community/notifications/read-all",
         session.accessToken,
         { method: "POST" },
       );
+      if (!mountedRef.current) return;
       setNotifications(items => items.map(item => ({ ...item, read_at: item.read_at ?? Date.now() })));
       setUnread(0);
       pendingReads.current.clear();
     } catch (cause) {
-      if (isStaleSessionRequest(cause)) return;
+      if (!mountedRef.current || isStaleSessionRequest(cause)) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحديث الإشعارات");
     }
   }, [session, setError]);
