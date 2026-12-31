@@ -24,7 +24,11 @@ export function safeCommunityApiUrl(value: string | undefined, development = imp
   return url.toString().replace(/\/+$/, "");
 }
 
-const API = safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL, import.meta.env.DEV) ?? DEFAULT_COMMUNITY_API;
+const isUnifiedAmalOrigin = typeof window !== "undefined" &&
+  /^(?:staging\\.)?amal-core\\.pages\\.dev$/.test(window.location.hostname);
+const API = isUnifiedAmalOrigin
+  ? ""
+  : safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL, import.meta.env.DEV) ?? DEFAULT_COMMUNITY_API;
 
 export type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
 export type CommunityComment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
