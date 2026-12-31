@@ -161,6 +161,14 @@ export function useCustomerDashboard() {
     setBusy(false);
     setError("");
     setRequests([]);
+    setReviewRatings({});
+    setReviewComments({});
+    searchState.setItems([]);
+    searchState.setQuery("");
+    searchState.setCommune("");
+    searchState.setSearchCategoryId("");
+    searchState.setDirectoryCategoryId("");
+    searchState.setHasSearched(false);
     profile.reset();
     favorites.clearFavorites();
     notifications.clearNotifications();

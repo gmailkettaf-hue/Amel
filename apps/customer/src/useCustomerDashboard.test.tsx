@@ -46,6 +46,14 @@ describe("useCustomerDashboard", () => {
       result.current.setRequests([{ id: "r1", title: "طلب", description: "وصف", commune: "العلمة", status: "open", created_at: 1 }]);
       result.current.setServices([{ id: "s1", request_id: "r1", status: "active", created_at: 1, updated_at: 1 }]);
       result.current.setReviews([{ id: "rev1", service_id: "s1", rating: 5, comment: null, created_at: 1 }]);
+      result.current.setReviewRatings({ s1: "5" });
+      result.current.setReviewComments({ s1: "خاص" });
+      result.current.setItems([{ user_id: "artisan-1", display_name: "حرفي" } as never]);
+      result.current.setQuery("نجار");
+      result.current.setCommune("العلمة");
+      result.current.setSearchCategoryId("cat-1");
+      result.current.setDirectoryCategoryId("cat-2");
+      result.current.setHasSearched(true);
     });
     await act(async () => {
       result.current.setBusy(true);
@@ -58,6 +66,14 @@ describe("useCustomerDashboard", () => {
     expect(result.current.requests).toEqual([]);
     expect(result.current.services).toEqual([]);
     expect(result.current.reviews).toEqual([]);
+    expect(result.current.reviewRatings).toEqual({});
+    expect(result.current.reviewComments).toEqual({});
+    expect(result.current.items).toEqual([]);
+    expect(result.current.query).toBe("");
+    expect(result.current.commune).toBe("");
+    expect(result.current.searchCategoryId).toBe("");
+    expect(result.current.directoryCategoryId).toBe("");
+    expect(result.current.hasSearched).toBe(false);
     expect(result.current.notice).toBe("تم تسجيل الخروج.");
     expect(result.current.view).toBe("home");
   });
