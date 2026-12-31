@@ -247,6 +247,27 @@ describe("Paddle billing routes", () => {
     expect(payload.custom_data).toMatchObject({ user_id: artisanId, purpose: "artisan_subscription" });
   });
 
+  it("rejects checkout URLs outside the secure Paddle-owned host set", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: { id: "txn_unsafe_url", checkout: { url: "https://evil.example/checkout" } },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await app.request("/api/v1/billing/checkout", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + artisanToken,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "checkout-unsafe-url-test-0001",
+      },
+      body: JSON.stringify({ plan: "professional" }),
+    }, { ...workerEnv, PADDLE_API_KEY: "pdl_live_test_key" });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Paddle returned an invalid response" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("fails closed when staging is configured with the Live Paddle endpoint", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
