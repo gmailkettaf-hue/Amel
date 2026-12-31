@@ -7,6 +7,10 @@ type RequestDraft = {
   commune: string;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 const emptyDraft: RequestDraft = {
   categoryId: "",
   title: "",
@@ -19,7 +23,8 @@ function readDraft(userId: string): RequestDraft {
     const raw = localStorage.getItem(`amal.customer.request-draft.v1:${userId}`);
     if (!raw) return emptyDraft;
 
-    const value = JSON.parse(raw) as Partial<Record<keyof RequestDraft, unknown>>;
+    const value: unknown = JSON.parse(raw);
+    if (!isRecord(value)) return emptyDraft;
     return {
       categoryId: typeof value.categoryId === "string" ? value.categoryId : "",
       title: typeof value.title === "string" ? value.title : "",
