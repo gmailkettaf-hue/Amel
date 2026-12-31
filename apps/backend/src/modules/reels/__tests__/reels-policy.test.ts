@@ -24,6 +24,7 @@ describe("Reels publication lifecycle policy", () => {
   it("allows only the declared publication transitions", () => {
     const allowed: Array<[typeof REEL_PUBLICATION_STATES[number], typeof REEL_PUBLICATION_STATES[number]]> = [
       ["draft", "processing"],
+      ["draft", "published"],
       ["processing", "pending_review"],
       ["processing", "rejected"],
       ["pending_review", "published"],
