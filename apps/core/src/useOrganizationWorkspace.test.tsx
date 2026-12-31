@@ -19,7 +19,7 @@ describe("useOrganizationWorkspace", () => {
     const orgA = [deferred<{ items: unknown[] }>(), deferred<{ items: unknown[] }>(), deferred<{ items: unknown[] }>()];
     const orgB = [deferred<{ items: unknown[] }>(), deferred<{ items: unknown[] }>(), deferred<{ items: unknown[] }>()];
 
-    vi.mocked(api).mockImplementation((path => {
+    vi.mocked(api).mockImplementation(((path: string) => {
       if (path === "/api/v1/organizations") return first.promise as never;
       const target = String(path).includes("/org-a/") ? orgA : orgB;
       const index = String(path).endsWith("/members") ? 0 : String(path).endsWith("/work-orders") ? 1 : 2;
