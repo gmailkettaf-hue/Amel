@@ -174,4 +174,11 @@ describe("useAdminAdvertising", () => {
     expect(state.result.current.pendingCampaigns).toEqual([]);
     expect(state.result.current.managedCampaigns).toEqual([]);
   });
+  it("does not start campaign review after unmount", async () => {
+    const state = setup();
+    state.unmount();
+    await act(async () => state.result.current.reviewCampaign("campaign-1", "approve"));
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
