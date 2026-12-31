@@ -222,6 +222,16 @@ describe("Reels HTTP routes", () => {
     }, r2Env);
     expect(oversized.status).toBe(400);
     expect(bucket.delete).toHaveBeenCalledTimes(1);
+    expect(bucket.put).not.toHaveBeenCalled();
+
+    const undersized = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength + 1) },
+      body: bytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(undersized.status).toBe(400);
+    expect(bucket.delete).toHaveBeenCalledTimes(2);
+    expect(bucket.put).toHaveBeenCalledTimes(1);
 
     const uploaded = await app.request("/api/v1/reels/uploads", {
       method: "POST",
@@ -231,7 +241,7 @@ describe("Reels HTTP routes", () => {
     expect(uploaded.status).toBe(201);
     const asset = await uploaded.json() as { mediaAssetId: string; status: string };
     expect(asset.status).toBe("ready");
-    expect(bucket.put).toHaveBeenCalledTimes(1);
+    expect(bucket.put).toHaveBeenCalledTimes(2);
     const posterBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
     const posterUpload = await app.request("/api/v1/reels/uploads/" + asset.mediaAssetId + "/poster", {
       method: "PUT", headers: { ...headers(adminToken), "Content-Type": "image/jpeg", "Content-Length": String(posterBytes.byteLength) },
