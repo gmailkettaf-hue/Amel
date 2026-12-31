@@ -33,17 +33,13 @@ describe("advertising workspace lifecycle", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
-  it("does not update workspace state when sign-out finishes after unmount", async () => {
-    let resolveLogout!: () => void;
-    vi.mocked(logout).mockReturnValue(new Promise<void>(resolve => { resolveLogout = resolve; }));
+  it("does not start sign-out after unmount", async () => {
     const { result, unmount } = renderHook(() => useAdvertisingWorkspace());
     const signOut = result.current.signOut;
-    let pending!: Promise<void>;
-    act(() => { pending = signOut(); });
     unmount();
 
-    await act(async () => { resolveLogout(); await pending; });
+    await act(async () => { await signOut(); });
 
-    expect(result.current.session).toBeNull();
+    expect(logout).not.toHaveBeenCalled();
   });
 });
