@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { PendingCampaign } from "./types";
 
 type AdminAdvertisingOptions = {
@@ -50,123 +50,89 @@ export function useAdminAdvertising({ setBusy, setError, setNotice, reload }: Ad
     setManagedCampaigns([]);
   }
 
+  async function performMutation(
+    action: () => Promise<unknown>,
+    successMessage: string,
+    fallbackError: string,
+    afterSuccess?: () => void,
+  ) {
+    const generation = generationRef.current;
+    await runAction(action, {
+      fallbackError,
+      setBusy,
+      setError,
+      shouldUpdate: () => mountedRef.current && generation === generationRef.current,
+      onSuccess: async () => {
+        afterSuccess?.();
+        setNotice(successMessage);
+        await reload();
+      },
+    });
+  }
+
   async function reviewCampaign(id: string, decision: "approve" | "reject") {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/api/v1/advertising/admin/campaigns/${id}/review`, {
+    await performMutation(
+      () => api(`/api/v1/advertising/admin/campaigns/${id}/review`, {
         method: "PATCH", body: JSON.stringify({ decision }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(decision === "approve" ? "تم اعتماد الحملة الإعلانية." : "تم رفض الحملة الإعلانية.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذرت مراجعة الحملة");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+      }),
+      decision === "approve" ? "تم اعتماد الحملة الإعلانية." : "تم رفض الحملة الإعلانية.",
+      "تعذرت مراجعة الحملة",
+    );
   }
 
   async function createAdminCampaign(event: React.FormEvent<HTMLFormElement>) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    setBusy(true);
-    setError("");
-    try {
-      const startsAt = new Date(String(form.get("startsAt"))).getTime();
-      const endsAt = new Date(String(form.get("endsAt"))).getTime();
-      await api("/api/v1/advertising/admin/campaigns", {
-        method: "POST",
-        body: JSON.stringify({
-          name: String(form.get("name")),
-          objective: String(form.get("objective")),
-          budgetMinor: Math.round(Number(form.get("budget")) * 100),
-          startsAt, endsAt,
-          title: String(form.get("title")),
-          assetId: String(form.get("assetId")),
-          destinationUrl: String(form.get("destinationUrl")),
-        }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      formElement.reset();
-      setNotice("تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر إنشاء الإعلان");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    const startsAt = new Date(String(form.get("startsAt"))).getTime();
+    const endsAt = new Date(String(form.get("endsAt"))).getTime();
+    await performMutation(() => api("/api/v1/advertising/admin/campaigns", {
+      method: "POST",
+      body: JSON.stringify({
+        name: String(form.get("name")),
+        objective: String(form.get("objective")),
+        budgetMinor: Math.round(Number(form.get("budget")) * 100),
+        startsAt, endsAt,
+        title: String(form.get("title")),
+        assetId: String(form.get("assetId")),
+        destinationUrl: String(form.get("destinationUrl")),
+      }),
+    }), "تم إنشاء الإعلان واعتماده. لم يُنشر بعد؛ فعّله من قائمة الإعلانات.", "تعذر إنشاء الإعلان", () => formElement.reset());
   }
 
   async function updateCampaignSchedule(event: React.FormEvent<HTMLFormElement>, id: string) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/advertising/admin/campaigns/" + id + "/schedule", {
-        method: "PATCH",
-        body: JSON.stringify({
-          startsAt: new Date(String(form.get("startsAt"))).getTime(),
-          endsAt: new Date(String(form.get("endsAt"))).getTime(),
-        }),
-      });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("تم تحديث موعد الإعلان.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تعديل الموعد");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(() => api(`/api/v1/advertising/admin/campaigns/${id}/schedule`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        startsAt: new Date(String(form.get("startsAt"))).getTime(),
+        endsAt: new Date(String(form.get("endsAt"))).getTime(),
+      }),
+    }), "تم تحديث موعد الإعلان.", "تعذر تعديل الموعد");
   }
 
   async function setCampaignActivation(id: string, active: boolean) {
     if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/advertising/admin/campaigns/" + id + "/" + (active ? "activate" : "pause"), { method: "POST" });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice(active ? "تم تفعيل الإعلان." : "تم إيقاف الإعلان.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر تحديث حالة الإعلان");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    await performMutation(
+      () => api(`/api/v1/advertising/admin/campaigns/${id}/${active ? "activate" : "pause"}`, { method: "POST" }),
+      active ? "تم تفعيل الإعلان." : "تم إيقاف الإعلان.",
+      "تعذر تحديث حالة الإعلان",
+    );
   }
 
   async function deleteCampaign(id: string) {
-    if (!mountedRef.current) return;
-    const generation = generationRef.current;
-    if (!window.confirm("سيُحذف الإعلان وبيانات قياسه نهائياً. هل تريد المتابعة؟")) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/api/v1/advertising/admin/campaigns/" + id, { method: "DELETE" });
-      if (!mountedRef.current || generation !== generationRef.current) return;
-      setNotice("تم حذف الإعلان.");
-      await reload();
-    } catch (error) {
-      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
-      setError(error instanceof Error ? error.message : "تعذر حذف الإعلان");
-    } finally {
-      if (mountedRef.current && generation === generationRef.current) setBusy(false);
-    }
+    if (!mountedRef.current || !window.confirm("سيُحذف الإعلان وبيانات قياسه نهائياً. هل تريد المتابعة؟")) return;
+    await performMutation(
+      () => api(`/api/v1/advertising/admin/campaigns/${id}`, { method: "DELETE" }),
+      "تم حذف الإعلان.",
+      "تعذر حذف الإعلان",
+    );
   }
+
 
   return {
     pendingCampaigns, managedCampaigns,
