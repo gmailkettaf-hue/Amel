@@ -881,3 +881,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+### Dependency security advisory remediation — 2026-12-31
+
+- CI on PR #221 failed at `pnpm audit --audit-level=high` before typecheck, lint, architecture validation, or tests could run. The log identified four high-severity WebSocket denial-of-service advisories through `@cloudflare/vitest-plugin`/Miniflare and Wrangler, all resolving to `ws@8.23.1`.
+- Added a root pnpm override to `ws@^8.23.4` and updated the lockfile package resolution/integrity to the patched `8.23.4` release. No runtime application dependency or Worker code was changed.
+- The patched release is recorded as the current npm release; the dependency audit must be rerun by CI to confirm the high-severity findings are cleared.
+- No tests, typecheck, lint, build, deployment, or manual workflow dispatch was run as part of this change.
