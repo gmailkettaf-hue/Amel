@@ -77,4 +77,16 @@ describe("useCustomerDashboard", () => {
     expect(result.current.notice).toBe("تم تسجيل الخروج.");
     expect(result.current.view).toBe("home");
   });
+  it("does not start request loading after the dashboard unmounts", async () => {
+    let resolveSession!: (value: null) => void;
+    vi.mocked(restoreSession).mockReturnValue(new Promise(resolve => { resolveSession = resolve; }));
+    const { result, unmount } = renderHook(() => useCustomerDashboard());
+    const loadRequests = result.current.loadRequests;
+    unmount();
+
+    await act(async () => { await loadRequests(); });
+    resolveSession(null);
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
