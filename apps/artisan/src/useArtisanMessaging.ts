@@ -100,6 +100,7 @@ export function useArtisanMessaging({ load, setBusy, setError }: MessagingOption
   function reset() {
     lifecycleVersionRef.current += 1;
     pendingSendsRef.current.clear();
+    setBusy(false);
     requestVersionRef.current += 1;
     activeConversationRef.current = "";
     messageDraftVersionRef.current += 1;
