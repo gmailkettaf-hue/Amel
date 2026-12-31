@@ -18,6 +18,8 @@ export function useCommunityDashboard() {
   const cursorRef = useRef<string | null>(null);
   const feedRequestVersion = useRef(0);
   const mountedRef = useRef(false);
+  const sessionTokenRef = useRef<string | null>(null);
+  const sessionVersionRef = useRef(0);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("محتوى غير مناسب");
   const [filter, setFilter] = useState("all");
@@ -94,6 +96,15 @@ export function useCommunityDashboard() {
   }, [signIn]);
 
   useEffect(() => {
+    const nextToken = session?.accessToken ?? null;
+    if (sessionTokenRef.current !== nextToken) {
+      sessionTokenRef.current = nextToken;
+      sessionVersionRef.current += 1;
+      feedRequestVersion.current += 1;
+      cursorRef.current = null;
+      setCursor(null);
+      setPosts([]);
+    }
     if (!session) return;
     void load(session, true);
     void notifications.loadNotifications();
@@ -106,16 +117,18 @@ export function useCommunityDashboard() {
     event.preventDefault();
     if (!mountedRef.current || !session || !body.trim()) return;
     const currentSession = session;
+    const sessionVersion = sessionVersionRef.current;
     const urls = media.split("\n").map(value => value.trim()).filter(Boolean);
     await runAction(() => request("/api/v1/community/posts", currentSession.accessToken, {
       method: "POST",
       body: JSON.stringify({ body: body.trim(), kind, mediaUrls: urls }),
     }), {
       fallbackError: "تعذر نشر المنشور",
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && sessionVersion === sessionVersionRef.current && sessionTokenRef.current === currentSession.accessToken,
       setBusy,
       setError,
       onSuccess: async () => {
+        if (!mountedRef.current || sessionVersion !== sessionVersionRef.current) return;
         setBody("");
         setMedia("");
         await load(currentSession, true);
@@ -126,13 +139,14 @@ export function useCommunityDashboard() {
   async function like(post: Post) {
     if (!mountedRef.current || !session) return;
     const currentSession = session;
+    const sessionVersion = sessionVersionRef.current;
     await runAction(() => request<{ liked: boolean; likeCount: number }>(
       `/api/v1/community/posts/${post.id}/like`,
       currentSession.accessToken,
       { method: "POST" },
     ), {
       fallbackError: "تعذر تسجيل التفاعل",
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && sessionVersion === sessionVersionRef.current && sessionTokenRef.current === currentSession.accessToken,
       setError,
       onSuccess: result => setPosts(items => items.map(item =>
         item.id === post.id ? { ...item, liked: result.liked, like_count: result.likeCount } : item,
@@ -144,6 +158,7 @@ export function useCommunityDashboard() {
     event.preventDefault();
     if (!mountedRef.current || !session || !reporting) return;
     const currentSession = session;
+    const sessionVersion = sessionVersionRef.current;
     const postId = reporting;
     await runAction(() => request(
       `/api/v1/community/posts/${postId}/reports`,
@@ -151,9 +166,9 @@ export function useCommunityDashboard() {
       { method: "POST", body: JSON.stringify({ reason: reportReason }) },
     ), {
       fallbackError: "تعذر إرسال البلاغ",
-      shouldUpdate: () => mountedRef.current,
+      shouldUpdate: () => mountedRef.current && sessionVersion === sessionVersionRef.current && sessionTokenRef.current === currentSession.accessToken,
       setError,
-      onSuccess: () => setReporting(null),
+      onSuccess: () => { if (mountedRef.current && sessionVersion === sessionVersionRef.current) setReporting(null); },
     });
   }
 
