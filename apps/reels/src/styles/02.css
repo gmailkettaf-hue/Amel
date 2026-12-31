@@ -22,3 +22,17 @@
 .feed-more{min-height:72px;scroll-margin-block:480px}
 .feed-more button:disabled{cursor:wait;opacity:.7}
 .reel-media .reel-video{aspect-ratio:9/16}
+
+/* Sponsored placements are visually distinct from organic Reels. */
+.sponsored-reel-card{grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);overflow:hidden;border:1px solid #d9c8df;border-radius:24px;background:linear-gradient(135deg,#fff 0%,#f7f1f8 100%);box-shadow:0 12px 34px #30203d0d}
+.sponsored-reel-visual{min-height:230px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(circle at 65% 30%,#c9b3d1 0,#8b6b9c 32%,#4d3a5c 100%);color:#fff}
+.sponsored-reel-visual>span{width:92px;height:92px;display:grid;place-items:center;border:1px solid #ffffff80;border-radius:28px;background:#ffffff1c;font-size:62px;box-shadow:0 15px 40px #24172e55}
+.sponsored-reel-visual>i{position:absolute;bottom:16px;left:18px;font-size:9px;font-style:normal;letter-spacing:2px;color:#ffffffc9}
+.sponsored-reel-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:28px;gap:10px}
+.sponsored-reel-label{display:inline-flex;align-items:center;border:1px solid #cbb8d2;border-radius:999px;padding:5px 10px;color:#674b73;font-size:11px;font-weight:800}
+.sponsored-reel-copy h3{margin:0;color:#30243a;font-size:clamp(20px,3vw,30px);line-height:1.3}
+.sponsored-reel-copy p{margin:0;color:#786b7d;font-size:13px}
+.sponsored-reel-copy a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:8px;padding:0 20px;border-radius:999px;background:#59416a;color:#fff;text-decoration:none;font-weight:800;font-size:13px}
+.sponsored-reel-copy a:hover{background:#443151}
+.sponsored-reel-unavailable{font-size:12px;color:#887c8c}
+@media(max-width:760px){.sponsored-reel-card{grid-template-columns:1fr;border-radius:20px}.sponsored-reel-visual{min-height:150px}.sponsored-reel-copy{padding:20px}}
