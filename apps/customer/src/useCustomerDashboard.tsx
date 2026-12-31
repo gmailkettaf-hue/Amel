@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
+import { api, isStaleSessionRequest, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
 import { useCustomerDashboardLifecycle } from "./useCustomerDashboardLifecycle";
 import { createCustomerNavigation } from "./customerNavigation";

@@ -93,7 +93,7 @@ export function useOrganizationWorkspace() {
       return;
     }
     let active=true;
-    const operationVersion=++operationVersionRef.current;
+    operationVersionRef.current+=1;
     setLoading(true);
     setError("");
     void refreshWorkspace(selectedId).catch(cause=>{if(active)setError(errorMessage(cause));})

@@ -1,6 +1,14 @@
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 /** Accepts absolute HTTP(S) URLs without embedded credentials; rejects script and data URLs. */
 export function safeHttpUrl(value: string | null | undefined): string | undefined {
-  if (typeof value !== "string" || !value || /[\u0000-\u001f\u007f]/.test(value)) return undefined;
+  if (typeof value !== "string" || !value || hasControlCharacters(value)) return undefined;
   try {
     const url = new URL(value.trim());
     if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
@@ -26,7 +34,7 @@ export function safeMediaUrl(value: string | null | undefined): string | undefin
     !value.startsWith("/") ||
     value.startsWith("//") ||
     value.includes("\\") ||
-    /[\u0000-\u001f\u007f]/.test(value)
+    hasControlCharacters(value)
   ) {
     return undefined;
   }
@@ -42,7 +50,7 @@ export function safeMediaUrl(value: string | null | undefined): string | undefin
   // Reject nested percent-encoding so a downstream decoder cannot reveal traversal.
   if (
     decodedPath.includes("\\") ||
-    /[\u0000-\u001f\u007f]/.test(decodedPath) ||
+    hasControlCharacters(decodedPath) ||
     /%[0-9a-f]{2}/i.test(decodedPath) ||
     decodedPath.split("/").some(segment => segment === "." || segment === "..")
   ) {

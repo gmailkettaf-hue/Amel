@@ -1801,3 +1801,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لم يُعد تشغيل CI على commit الجديد بعد؛ إعادة تشغيل run 2685 ستستخدم SHA القديم، ولذلك لا تعتبر تحققًا من الإصلاح الجديد. الحالة الحالية **IMPLEMENTED-NOT-VERIFIED**.
 
 - لتجنب اعتماد التحقق المستقبلي على تشغيل يدوي غير متاح عبر الموصل، سيُفعّل تشغيل `AMAL CI` تلقائيًا عند كل push إلى `main` مع الإبقاء على `workflow_dispatch`. لا يُفعّل أي فرع آخر.
+
+
+### نتائج CI التشغيل 2687 وإصلاحات ESLint — 2026-12-31
+
+- بعد إصلاح اختبار Reels، نجح `pnpm install --frozen-lockfile` و`pnpm audit --audit-level=high` و`pnpm typecheck`.
+- أظهر ESLint ستة أخطاء فعلية: متغير محلي غير مستخدم في CORE، استيراد `logout` غير مستخدم في Customer، ثلاثة فحوص regex محظورة في `safe-url`، واستيراد `vi` غير مستخدم في اختبار Support Center.
+- أُصلحت هذه النقاط في دفعة واحدة: الإبقاء على زيادة رقم العملية دون متغير غير مستخدم، إزالة الاستيرادات الميتة، واستبدال فحص محارف التحكم بحلقة فحص رموز Unicode المباشرة.
+- سيعاد التحقق تلقائيًا على `main` بعد هذا commit. الحالة حتى ظهور نتيجة التشغيل الجديد **IMPLEMENTED-NOT-VERIFIED**.
