@@ -62,7 +62,7 @@ describe("useAdminAdvertising", () => {
     const state = setup();
     vi.mocked(api).mockResolvedValue({ campaigns } as never);
     await act(async () => expect(await state.result.current.loadAdminCampaigns(() => false, vi.fn())).toBe(false));
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).not.toHaveBeenCalled();
     vi.mocked(api).mockRejectedValue(new Error("expired"));
     vi.mocked(isStaleSessionRequest).mockReturnValue(true);
     const partialError = vi.fn();
