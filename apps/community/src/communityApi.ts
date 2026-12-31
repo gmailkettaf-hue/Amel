@@ -1,6 +1,30 @@
-import { api, safeHttpUrl } from "@amal/ui";
-const CORE_URL = safeHttpUrl((import.meta.env as ImportMetaEnv & { VITE_CORE_APP_URL?: string }).VITE_CORE_APP_URL?.trim()) || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.host}/` : "https://amal-core.pages.dev/");
-const API = (safeHttpUrl((import.meta.env as ImportMetaEnv & { VITE_COMMUNITY_API_BASE_URL?: string }).VITE_COMMUNITY_API_BASE_URL?.trim()) || "https://amal-community-backend.wissal-algeria.workers.dev").replace(/\/+$/, "");
+import { api, getCoreAppUrl, safeHttpUrl } from "@amal/ui";
+
+const environment = import.meta.env as ImportMetaEnv & {
+  VITE_COMMUNITY_API_BASE_URL?: string;
+};
+const CORE_URL = getCoreAppUrl("core");
+const DEFAULT_COMMUNITY_API = new URL(CORE_URL).hostname === "staging.amal-core.pages.dev"
+  ? "https://amal-community-backend-staging.wissal-algeria.workers.dev"
+  : "https://amal-community-backend.wissal-algeria.workers.dev";
+
+function safeCommunityApiUrl(value: string | undefined): string | undefined {
+  const safe = safeHttpUrl(value?.trim());
+  if (!safe) return undefined;
+  const url = new URL(safe);
+  const knownWorker = url.protocol === "https:" && (
+    url.hostname === "amal-community-backend.wissal-algeria.workers.dev" ||
+    url.hostname === "amal-community-backend-staging.wissal-algeria.workers.dev"
+  );
+  const localDevelopment = import.meta.env.DEV && url.protocol === "http:" &&
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  if ((!knownWorker && !localDevelopment) || url.pathname !== "/" || url.search || url.hash) {
+    return undefined;
+  }
+  return url.toString().replace(/\/+$/, "");
+}
+
+const API = safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL) ?? DEFAULT_COMMUNITY_API;
 
 export type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
 export type CommunityComment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
