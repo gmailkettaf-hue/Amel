@@ -22,3 +22,12 @@ export type LibraryReel = {
   created_at: number;
   is_free: number;
 };
+
+export type SponsoredReelCreative = {
+  campaign_id: string;
+  creative_id: string;
+  title: string;
+  destination_url: string;
+  impressionToken: string;
+  clickToken: string;
+};
