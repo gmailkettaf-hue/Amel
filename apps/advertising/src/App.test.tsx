@@ -21,4 +21,21 @@ describe("Advertising session recovery", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("refresh unavailable");
   });
+
+
+  it("clears the previous workspace error when signing out", async () => {
+    vi.mocked(restoreSession).mockResolvedValue({
+      accessToken: "test-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user: { id: "artisan-1", phone: "0550000000", displayName: "حرفي", roles: ["artisan"] },
+    });
+    vi.mocked(api).mockRejectedValue(new Error("workspace unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("workspace unavailable");
+    screen.getByRole("button", { name: "تسجيل الخروج" }).click();
+    expect(await screen.findByRole("link", { name: "المتابعة إلى تسجيل الدخول في Core" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
 });
