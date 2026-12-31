@@ -1271,3 +1271,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Made Admin form-event test doubles explicit two-step casts and typed Community deferred promises.
 - These are targeted type-fixture repairs committed to `main`; the full TypeScript check and all other CI stages remain unverified because no new CI run has been started.
 - No production deployment or environment changes were made.
+
+- Reworked the Admin dashboard sign-out test to make the dashboard's public `load()` operation set the busy state before sign-out, rather than calling a non-existent `setBusy` property. Validation remains pending.
