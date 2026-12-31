@@ -242,7 +242,7 @@ describe("useReelsFeed unmount lifecycle", () => {
       like_count: 0, view_count: 4, comment_count: 0,
     }]));
     act(() => result.current.recordReelView("reel-session"));
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(reelApiCalls()).toHaveLength(2);
 
     await act(async () => {
       pending[0]!({ recorded: true });
@@ -266,7 +266,7 @@ describe("useReelsFeed unmount lifecycle", () => {
     const { result, unmount } = renderHook(() => useReelsFeed(session, vi.fn()));
 
     act(() => result.current.recordReelView("reel-pending"));
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(reelApiCalls()).toHaveLength(1);
     unmount();
     resolveView({ recorded: true });
     await Promise.resolve();
