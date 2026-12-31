@@ -99,6 +99,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   async function toggleHiddenConversationView() {
     if (!mountedRef.current) return;
     if (!showHiddenConversations) await loadHiddenConversations();
+    if (!mountedRef.current) return;
     setShowHiddenConversations(value => !value);
   }
 
