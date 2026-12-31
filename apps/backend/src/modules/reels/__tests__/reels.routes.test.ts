@@ -244,9 +244,11 @@ describe("Reels HTTP routes", () => {
     expect(hiddenBeforePublish.status).toBe(404);
     const draft = await send("/api/v1/reels/drafts", "POST", adminToken, { mediaAssetId: asset.mediaAssetId, caption: "R2 test" }, r2Env);
     expect(draft.status).toBe(201);
-    const reelId = (await draft.json() as { id: string }).id;
-    expect((await send("/api/v1/reels/" + reelId + "/submit", "POST", adminToken, {}, r2Env)).status).toBe(200);
-    expect((await send("/api/v1/admin/reels/" + reelId + "/review", "PATCH", adminToken, { decision: "approve" }, r2Env)).status).toBe(200);
+    const published = await draft.json() as { id: string; state: string };
+    const reelId = published.id;
+    expect(published.state).toBe("published");
+    expect((await send("/api/v1/reels/" + reelId + "/submit", "POST", adminToken, {}, r2Env)).status).toBe(409);
+    expect((await send("/api/v1/admin/reels/" + reelId + "/review", "PATCH", adminToken, { decision: "approve" }, r2Env)).status).toBe(404);
     const media = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
     expect(media.status).toBe(200);
     expect(media.headers.get("Content-Type")).toBe("video/mp4");
