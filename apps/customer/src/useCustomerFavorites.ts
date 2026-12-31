@@ -7,28 +7,29 @@ type FavoriteActions = {
 };
 
 export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
-  const requestVersionRef = useRef(0);
+  const lifecycleVersionRef = useRef(0);
+  const loadRequestRef = useRef(0);
   const [favoriteArtisanIds, setFavoriteArtisanIds] = useState<string[]>([]);
 
   async function loadFavorites() {
-    const requestVersion = ++requestVersionRef.current;
+    const requestId = ++loadRequestRef.current;
 
     try {
       const result = await api<{ favorites: Array<{ artisan_id: string }> }>(
         "/api/v1/customers/me/favorites",
       );
 
-      if (requestVersion === requestVersionRef.current) {
+      if (requestId === loadRequestRef.current) {
         setFavoriteArtisanIds((result.favorites ?? []).map(item => item.artisan_id));
       }
     } catch (cause) {
-      if (isStaleSessionRequest(cause) || requestVersion !== requestVersionRef.current) return;
+      if (isStaleSessionRequest(cause) || requestId !== loadRequestRef.current) return;
       setError(cause instanceof Error ? cause.message : "تعذر تحميل المفضّلة");
     }
   }
 
   async function toggleFavorite(artisanId: string) {
-    const requestVersion = requestVersionRef.current;
+    const lifecycleVersion = lifecycleVersionRef.current;
     const isFavorite = favoriteArtisanIds.includes(artisanId);
 
     setBusy(true);
@@ -40,18 +41,19 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
         body: isFavorite ? undefined : "{}",
       });
 
-      if (requestVersion === requestVersionRef.current) await loadFavorites();
+      if (lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
     } catch (cause) {
-      if (!isStaleSessionRequest(cause) && requestVersion === requestVersionRef.current) {
+      if (!isStaleSessionRequest(cause) && lifecycleVersion === lifecycleVersionRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحديث المفضّلة");
       }
     } finally {
-      if (requestVersion === requestVersionRef.current) setBusy(false);
+      if (lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
   function clearFavorites() {
-    requestVersionRef.current += 1;
+    lifecycleVersionRef.current += 1;
+    loadRequestRef.current += 1;
     setFavoriteArtisanIds([]);
   }
 
