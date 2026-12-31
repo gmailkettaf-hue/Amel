@@ -45,7 +45,7 @@ export function hasVerifiedFirebaseEmail(value: FirebaseAuthResult): boolean {
 }
 
 export function isAlgerianPhoneLoginIdentifier(value: string): boolean {
-  return /^(?:\\+213|0)(?:5|6|7)\\d{8}$/.test(value.trim());
+  return /^(?:\+213|0)(?:5|6|7)\d{8}$/.test(value.trim());
 }
 
 const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
