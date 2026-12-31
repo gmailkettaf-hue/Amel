@@ -58,6 +58,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
 
   async function openCase(id: string) {
     const requestId = ++messagesRequestRef.current;
+    historyRequestRef.current += 1;
     setActiveId(id);
     setMessages([]);
     setError("");
@@ -133,10 +134,11 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
 
   async function updateStatus(next: SupportCase["status"]) {
     if (!activeId) return;
+    const caseId = activeId;
     setBusy(true);
     setError("");
     try {
-      await request(base + "/" + activeId + "/status", {
+      await request(base + "/" + caseId + "/status", {
         method: "PATCH",
         body: JSON.stringify({ status: next }),
       });
