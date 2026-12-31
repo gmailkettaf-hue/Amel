@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { Address, CustomerProfile } from "./types";
 
@@ -43,6 +43,15 @@ type ProfileActions = {
 export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActions) {
   const profileLoadRef = useRef(0);
   const addressesLoadRef = useRef(0);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      profileLoadRef.current += 1;
+      addressesLoadRef.current += 1;
+    };
+  }, []);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [preferredLanguage, setPreferredLanguage] = useState<"ar" | "fr">("ar");
   const [customerBio, setCustomerBio] = useState("");
@@ -51,31 +60,33 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   const [addressLine, setAddressLine] = useState("");
 
   async function loadProfile() {
+    if (!mountedRef.current) return;
     const requestId = ++profileLoadRef.current;
     try {
       const payload = await api<unknown>("/api/v1/customers/me");
       if (!isCustomerProfile(payload)) throw new Error("استجابة الملف الشخصي غير صالحة.");
-      if (requestId !== profileLoadRef.current) return;
+      if (!mountedRef.current || requestId !== profileLoadRef.current) return;
       const profile = payload;
       setPreferredLanguage(profile.preferredLanguage);
       setCustomerBio(profile.bio ?? "");
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
-      if (requestId === profileLoadRef.current) {
+      if (mountedRef.current && requestId === profileLoadRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل الملف الشخصي");
       }
     }
   }
 
   async function loadAddresses() {
+    if (!mountedRef.current) return;
     const requestId = ++addressesLoadRef.current;
     try {
       const payload = await api<unknown>("/api/v1/customers/me/addresses");
       const result = parseCustomerAddresses(payload);
-      if (requestId === addressesLoadRef.current) setAddresses(result);
+      if (mountedRef.current && requestId === addressesLoadRef.current) setAddresses(result);
     } catch (cause) {
       if (isStaleSessionRequest(cause)) return;
-      if (requestId === addressesLoadRef.current) {
+      if (mountedRef.current && requestId === addressesLoadRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر تحميل العناوين");
       }
     }
@@ -88,6 +99,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
       body: JSON.stringify({ preferredLanguage, bio: customerBio.trim() || null }),
     }), {
       fallbackError: "تعذر حفظ الملف الشخصي", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: () => setNotice("تم حفظ تفضيلات حسابك."),
     });
   }
@@ -104,10 +116,11 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
       }),
     }), {
       fallbackError: "تعذر حفظ العنوان", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => {
         setAddressLine("");
         await loadAddresses();
-        setNotice("تم حفظ العنوان.");
+        if (mountedRef.current) setNotice("تم حفظ العنوان.");
       },
     });
   }
@@ -118,6 +131,7 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
       body: JSON.stringify({ isDefault: true }),
     }), {
       fallbackError: "تعذر تعيين العنوان الافتراضي", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: loadAddresses,
     });
   }
@@ -125,9 +139,10 @@ export function useCustomerProfile({ setBusy, setError, setNotice }: ProfileActi
   async function deleteAddress(id: string) {
     await runAction(() => api(`/api/v1/customers/me/addresses/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنوان", setBusy, setError,
+      shouldUpdate: () => mountedRef.current,
       onSuccess: async () => {
         await loadAddresses();
-        setNotice("تم حذف العنوان.");
+        if (mountedRef.current) setNotice("تم حذف العنوان.");
       },
     });
   }
