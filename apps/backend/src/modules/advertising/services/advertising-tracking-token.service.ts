@@ -46,6 +46,17 @@ export async function createAdvertisingTrackingToken(
   return `${encoded}.${encodeBase64Url(new Uint8Array(signature))}`;
 }
 
+function isAdvertisingTrackingPayload(value: unknown): value is AdvertisingTrackingPayload {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const payload = value as Record<string, unknown>;
+  return payload.version === 1 &&
+    typeof payload.creativeId === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.creativeId) &&
+    typeof payload.nonce === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.nonce) &&
+    (payload.event === "impression" || payload.event === "click") &&
+    (payload.surface === "core" || payload.surface === "reels") &&
+    typeof payload.expiresAt === "number" && Number.isSafeInteger(payload.expiresAt);
+}
+
 export async function verifyAdvertisingTrackingToken(
   secret: string,
   token: string,
@@ -55,25 +66,15 @@ export async function verifyAdvertisingTrackingToken(
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   const [encoded, signature] = parts;
   try {
-    const payload = JSON.parse(new TextDecoder().decode(decodeBase64Url(encoded))) as Partial<AdvertisingTrackingPayload>;
-    if (
-      payload.version !== 1 ||
-      typeof payload.creativeId !== "string" ||
-      !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.creativeId) ||
-      typeof payload.nonce !== "string" ||
-      !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.nonce) ||
-      (payload.event !== "impression" && payload.event !== "click") ||
-      (payload.surface !== "core" && payload.surface !== "reels") ||
-      typeof payload.expiresAt !== "number" ||
-      !Number.isSafeInteger(payload.expiresAt) ||
-      payload.expiresAt <= now ||
-      payload.expiresAt > now + 6 * 60 * 1000
-    ) return null;
+    const decoded: unknown = JSON.parse(new TextDecoder().decode(decodeBase64Url(encoded)));
+    if (!isAdvertisingTrackingPayload(decoded)) return null;
+    const payload = decoded;
+    if (payload.expiresAt <= now || payload.expiresAt > now + 6 * 60 * 1000) return null;
     const signatureBytes = decodeBase64Url(signature);
     const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
     new Uint8Array(signatureBuffer).set(signatureBytes);
     const valid = await crypto.subtle.verify("HMAC", await hmacKey(secret), signatureBuffer, encoder.encode(encoded));
-    return valid ? payload as AdvertisingTrackingPayload : null;
+    return valid ? payload : null;
   } catch {
     return null;
   }
