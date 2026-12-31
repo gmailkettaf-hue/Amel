@@ -1,7 +1,7 @@
 import React from "react";
 import { api } from "./session";
 import { isAdminRole } from "./roles";
-import { CORE_APP_URL, socialEnv } from "./config";
+import { CORE_APP_URL } from "./config";
 
 export type AmalAppId = "core" | "customer" | "artisan" | "organization" | "reels" | "community" | "advertising" | "admin";
 type AmalAppNavigationProps = {
@@ -13,7 +13,7 @@ type AmalAppNavigationProps = {
 const workspaceUrl = (path: string): string => new URL(path, CORE_APP_URL).toString();
 const configuredAppUrl = (path: string): string => workspaceUrl(path);
 const AMAL_APP_DESTINATIONS: Array<{ id: AmalAppId; title: string; href: string | null; icon: string; role?: string }> = [
-  { id: "core", title: "الرئيسية", href: socialEnv.VITE_CORE_APP_URL?.trim() || CORE_APP_URL, icon: "⌂" },
+  { id: "core", title: "الرئيسية", href: CORE_APP_URL, icon: "⌂" },
   { id: "customer", title: "الزبائن", href: configuredAppUrl("customer/"), icon: "⌕", role: "customer" },
   { id: "artisan", title: "الحرفي", href: configuredAppUrl("artisan/"), icon: "⌑", role: "artisan" },
   { id: "organization", title: "المؤسسات", href: configuredAppUrl("organization/"), icon: "▦" },
@@ -61,7 +61,7 @@ export function AmalBrandMark(props: { size?: number; className?: string } = {})
 }
 
 const AMAL_NAV_STYLES = `
-:root{--amal-plum-950:#30203D;--amal-plum-800:#59416A;--amal-mauve:#C4A5A0;--amal-rose-paper:#F5F0F2;--amal-charcoal:#29232D;--amal-surface:#FFFCFE;--amal-muted:#766D78;--amal-line:#E8DFE8;--amal-accent-soft:#F0E5E8}\nbody{color:#29232D;background:#F5F0F2}\n.topbar{background:#30203D!important;border-color:#59416A!important;color:#FFFCFE}\n.topbar .brand,.topbar nav a,.topbar .dashboard-nav a,.topbar-actions a{color:#FFFCFE!important}\n.topbar .brand span{color:#C4A5A0!important}\n.topbar .ghost{border-color:#806A89;background:#59416A;color:#FFFCFE}\n.primary,.primary-button{background:#59416A;border-color:#59416A}\n.primary:hover,.primary-button:hover{background:#30203D}\n.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card{border-color:#E8DFE8}\n.amal-global-nav{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;padding:7px 12px;background:#30203D;color:#FFFCFE;border-bottom:1px solid #59416A;box-shadow:0 7px 20px rgba(48,32,61,.12);font-family:inherit}
+body{color:#29232D;background:#F5F0F2}\n.topbar{background:#30203D!important;border-color:#59416A!important;color:#FFFCFE}\n.topbar .brand,.topbar nav a,.topbar .dashboard-nav a,.topbar-actions a{color:#FFFCFE!important}\n.topbar .brand span{color:#C4A5A0!important}\n.topbar .ghost{border-color:#806A89;background:#59416A;color:#FFFCFE}\n.primary,.primary-button{background:#59416A;border-color:#59416A}\n.primary:hover,.primary-button:hover{background:#30203D}\n.panel,.account-card,.artisan-card,.request-panel,.request-card,.metric-card{border-color:#E8DFE8}\n.amal-global-nav{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:5px;min-height:54px;padding:7px 12px;background:#30203D;color:#FFFCFE;border-bottom:1px solid #59416A;box-shadow:0 7px 20px rgba(48,32,61,.12);font-family:inherit}
 .amal-global-nav a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:7px 13px;border:1px solid transparent;border-radius:999px;color:#E9DFEA;text-decoration:none;font-size:12px;white-space:nowrap;transition:background .15s ease,border-color .15s ease}
 .amal-global-nav a:hover,.amal-global-nav a:focus-visible{background:#59416A;border-color:#806A89;outline-offset:2px}
 .amal-global-nav a[aria-current=page]{background:#C4A5A0;color:#30203D;font-weight:700}\n.amal-global-nav a[aria-disabled=true]{opacity:.58;cursor:not-allowed;border-color:#59416A;background:#29232D}\n.amal-global-nav a[aria-disabled=true]:hover{background:#29232D;border-color:#59416A}
