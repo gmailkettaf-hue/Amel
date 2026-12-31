@@ -59,8 +59,9 @@ describe("useAdminDashboard", () => {
 
   it("clears busy and partial-error state when signing out", async () => {
     const { result } = renderHook(() => useAdminDashboard());
+    vi.mocked(api).mockImplementation(() => new Promise(() => undefined) as never);
     await act(async () => {
-      result.current.setBusy(true);
+      void result.current.load();
       await result.current.signOut();
     });
     expect(result.current.busy).toBe(false);
