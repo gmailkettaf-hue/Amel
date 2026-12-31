@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
+import { BadRequestError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
