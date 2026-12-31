@@ -1977,3 +1977,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 **معايير القبول:** لا تراجع بصري/وظيفي؛ لا CSS selectors عامة إضافية بلا داعٍ؛ tokens مشتركة فعلية بلا نسخ مكررة؛ Customer CSS أقل حجمًا أو موثقًا لماذا لا يمكن خفضه بأمان؛ تغطية Core مقاسة ومحددة؛ CI أخضر بالكامل على آخر SHA.
 
 **الحالة عند إنشاء الخطة:** PLANNED — لم تُنفذ تغييرات CSS أو تغطية Core في هذه الدفعة بعد.
+
+
+### تنفيذ دفعة توحيد CSS وقياس Core Hooks — 2026-12-31
+
+- أُنشئت `shared/ui/src/amal-design-tokens.css` كمصدر واحد لمتغيرات هوية AMAL (ألوان Plum الحالية، الخطوط، الأسطح، الحدود، الظلال)، وأُضيف تصديرها من `@amal/ui` واستيرادها صراحةً في Customer/Admin/Core.
+- حُذفت تعريفات `:root` المتكررة والمتضاربة الخاصة بالتوكنز من طبقات CSS اللاحقة في التطبيقات الثلاثة؛ بقيت قواعد الجذر الأساسية الخاصة بكل تطبيق كما هي، وبقيت قواعد المكونات والتخطيطات المحلية دون إعادة كتابة.
+- أضيف إعداد تغطية Core لـ hooks مع تقارير V8 وحدود أولية: statements 65%، branches 55%، functions 65%، lines 65%. تشمل الملفات المطابقة `src/use*.ts`.
+- تأكدت قائمة المستودع من وجود اختبارات مباشرة للـ hooks الرئيسية في Customer/Admin/Core، وكذلك `shared/ui/src/session.test.ts`. لا تُدّعى نسبة تغطية فعلية قبل ظهور تقرير CI.
+- الملفات المعدلة في commit `df5b81dc10bfdbec9af83cc2e70fe47b33ccf949` على `main` فقط (12 ملفًا). لم تُنشأ فروع أو PRs، ولم يحدث نشر Production.
+- **الحالة: IMPLEMENTED — CI PENDING.** يلزم CI على HEAD النهائي للتحقق من TypeScript/lint/tests/coverage/build/E2E. إذا فشلت حدود Core coverage، تُعاير بعد قراءة تقرير التغطية وإضافة اختبارات سلوكية حقيقية، لا بخفض الحدود عشوائيًا.
