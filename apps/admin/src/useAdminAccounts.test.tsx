@@ -75,4 +75,13 @@ describe("useAdminAccounts", () => {
     await act(async () => result.current.setUserRoles("u1", ["customer"]));
     expect(setError).not.toHaveBeenCalled();
   });
+  it("does not start account mutations after unmount", async () => {
+    const { result, unmount } = renderHook(() => useAdminAccounts({
+      setBusy: vi.fn(), setError: vi.fn(), setNotice: vi.fn(), reload: vi.fn(),
+    }));
+    unmount();
+    await act(async () => result.current.setUserStatus("user-1", "suspended"));
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
