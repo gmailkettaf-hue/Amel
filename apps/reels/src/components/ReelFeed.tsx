@@ -6,7 +6,7 @@ function resolveReelMediaUrl(value: string | null | undefined): string | undefin
   if (!value) return undefined;
   const absoluteUrl = safeHttpUrl(value);
   if (absoluteUrl) return absoluteUrl;
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return undefined;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return undefined;
   return `${API_BASE}${value}`;
 }
 
