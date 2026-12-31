@@ -50,7 +50,7 @@ Observed protections retained:
 - No native/mobile client contract was introduced; a future native client requires a separate ADR.
 - No runtime/browser verification was performed.
 
-C-01, C-02 and C-03 were resolved under the owner-directed engineering criteria and recorded in Constitution v6.19 / ADR-018. The source changes are described in the resolution section below.
+C-01, C-02 and C-03 were resolved under the owner-directed engineering criteria and recorded in Constitution v6.20 §5.2 (introduced in v6.19) / ADR-018. The source changes are described in the resolution section below.
 
 ## Verification
 
