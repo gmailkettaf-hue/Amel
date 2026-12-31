@@ -32,6 +32,7 @@ type CustomerSignOutActions = {
 /** Ends the customer session and clears all customer-owned in-memory state. */
 export function createCustomerSignOut(actions: CustomerSignOutActions) {
   return async function signOut(): Promise<void> {
+    if (!actions.isMounted()) return;
     actions.requestsLoadRef.current += 1;
     actions.setRequestsLoading(false);
     actions.profile.invalidateRequests();
