@@ -33,12 +33,9 @@ export const loginSchema = z.union([
   z.object({ email: emailSchema, password: passwordSchema }).strict(),
 ]);
 
-export const refreshSchema = z.object({
-  refreshToken: z.string().min(32).max(128).optional(),
-}).strict();
-
-export const logoutSchema = refreshSchema;
 export const emptyInputSchema = z.object({}).strict();
+export const refreshSchema = emptyInputSchema;
+export const logoutSchema = refreshSchema;
 
 export const blockUserSchema = z.object({
   reason: z.string().trim().max(300).optional(),
