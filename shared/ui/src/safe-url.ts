@@ -8,7 +8,7 @@ function hasControlCharacters(value: string): boolean {
 
 /** Accepts absolute HTTP(S) URLs without embedded credentials; rejects script and data URLs. */
 export function safeHttpUrl(value: string | null | undefined): string | undefined {
-  if (typeof value !== "string" || !value || hasControlCharacters(value)) return undefined;
+  if (typeof value !== "string" || !value || value.includes("\\") || hasControlCharacters(value)) return undefined;
   try {
     const url = new URL(value.trim());
     if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
