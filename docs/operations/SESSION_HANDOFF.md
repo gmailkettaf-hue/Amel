@@ -702,3 +702,10 @@ Completed a read-only review of the remaining Backend route families (Accounts, 
 - No tests/build/CI/browser checks were run; production migration and deployment remain pending explicit approval.
 
 - Follow-up direct-chat hardening: reopening a direct conversation removes only the current customer's hidden marker, and only when the pair is not blocked. Blocked pairs retain their hidden state and cannot be reopened for messaging. Commits: `5c2fd69f`, `b0b78df1`.
+
+
+## CI continuation — 2026-12-31
+
+- **Goal:** Complete automated quality gates on `main` after the owner authorized running tests.
+- **Tests:** Latest run 2688 (`eed4e6c5afcc70a34aa97445c5e295dd003dbbee`) passed dependency installation, high/critical dependency audit, TypeScript, ESLint, D1 backup crypto/shell validation, and commercial-release self-test. Context validation failed because this handoff lacked the required markers below. Unit/integration tests, architecture validation, E2E and builds were skipped due to fail-fast ordering.
+- **Next single action:** Add the required context markers, then let the main-only push trigger run CI again and inspect each subsequent gate.

@@ -1809,3 +1809,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أظهر ESLint ستة أخطاء فعلية: متغير محلي غير مستخدم في CORE، استيراد `logout` غير مستخدم في Customer، ثلاثة فحوص regex محظورة في `safe-url`، واستيراد `vi` غير مستخدم في اختبار Support Center.
 - أُصلحت هذه النقاط في دفعة واحدة: الإبقاء على زيادة رقم العملية دون متغير غير مستخدم، إزالة الاستيرادات الميتة، واستبدال فحص محارف التحكم بحلقة فحص رموز Unicode المباشرة.
 - سيعاد التحقق تلقائيًا على `main` بعد هذا commit. الحالة حتى ظهور نتيجة التشغيل الجديد **IMPLEMENTED-NOT-VERIFIED**.
+
+
+### CI context marker repair — 2026-12-31
+
+- The CI run 2688 passed install, high/critical audit, TypeScript, ESLint, D1 backup validation and commercial release self-test, then failed context validation because SESSION_HANDOFF lacked required markers.
+- The handoff was updated with the exact required markers. Unit/integration tests, architecture validation, E2E and builds remain unverified until the next run.
+- **Status:** IMPLEMENTED-NOT-VERIFIED.
