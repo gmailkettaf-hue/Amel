@@ -62,6 +62,7 @@ export function SupportCenter({ request, admin = false }: SupportCenterProps) {
     setActiveId(id);
     setMessages([]);
     setNoticeHistory([]);
+    setStatus(cases.find(item => item.id === id)?.status ?? "pending_support");
     setError("");
     try {
       const result = await request<{ messages: SupportMessage[] }>(base + "/" + id + "/messages");
