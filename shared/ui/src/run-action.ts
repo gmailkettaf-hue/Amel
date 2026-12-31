@@ -19,7 +19,12 @@ export async function runAction<T>(action: () => Promise<T>, options: RunActionO
     return result;
   } catch (error) {
     if (shouldUpdate() && !isStaleSessionRequest(error)) {
-      options.setError?.(error instanceof Error ? error.message : options.fallbackError);
+      if (options.setError) {
+        options.setError(error instanceof Error ? error.message : options.fallbackError);
+      } else {
+        // Never silently consume a failed mutation when the caller has no UI error channel.
+        console.error("AMAL action failed:", error instanceof Error ? error.name : "UnknownError");
+      }
     }
     return undefined;
   } finally {
