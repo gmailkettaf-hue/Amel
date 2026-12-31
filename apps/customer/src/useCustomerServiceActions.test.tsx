@@ -79,7 +79,7 @@ describe("useCustomerServiceActions", () => {
       method: "POST",
       body: JSON.stringify({ serviceId: "service-1", rating: 5, comment: "ممتاز" }),
     });
-    await act(async () => result.current.completeService("service-1"));
+    await act(async () => state.result.current.completeService("service-1"));
     expect(api).toHaveBeenNthCalledWith(2, "/api/v1/services/service-1/status", {
       method: "PATCH", body: JSON.stringify({ status: "completed" }),
     });
