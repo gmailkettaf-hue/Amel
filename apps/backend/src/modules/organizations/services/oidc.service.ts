@@ -3,6 +3,21 @@ import { ServiceUnavailableError, UnauthorizedError } from "@amal/errors";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+type OidcJwk = JsonWebKey & { kid?: string; use?: string; alg?: string; crv?: string };
+
+function isOidcJwk(value: unknown): value is OidcJwk {
+  return isRecord(value) &&
+    typeof value.kty === "string" &&
+    (value.kid === undefined || typeof value.kid === "string") &&
+    (value.use === undefined || typeof value.use === "string") &&
+    (value.alg === undefined || typeof value.alg === "string") &&
+    (value.crv === undefined || typeof value.crv === "string");
+}
+
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.length);
   copy.set(bytes);
@@ -98,15 +113,22 @@ async function discovery(issuer: string): Promise<DiscoveryDocument> {
     signal:AbortSignal.timeout(7000),
   });
   if (!response.ok) throw new UnauthorizedError("OIDC provider discovery failed");
-  const data = await response.json() as Partial<DiscoveryDocument>;
-  if (data.issuer !== normalizedIssuer || typeof data.authorization_endpoint !== "string" ||
+  const data: unknown = await response.json();
+  if (!isRecord(data) || data.issuer !== normalizedIssuer ||
+      typeof data.authorization_endpoint !== "string" ||
       typeof data.token_endpoint !== "string" || typeof data.jwks_uri !== "string") {
     throw new UnauthorizedError("OIDC discovery metadata is invalid");
   }
-  httpsUrl(data.authorization_endpoint,"authorization endpoint");
-  httpsUrl(data.token_endpoint,"token endpoint");
-  httpsUrl(data.jwks_uri,"JWKS URL");
-  return data as DiscoveryDocument;
+  const document: DiscoveryDocument = {
+    issuer: data.issuer,
+    authorization_endpoint: data.authorization_endpoint,
+    token_endpoint: data.token_endpoint,
+    jwks_uri: data.jwks_uri,
+  };
+  httpsUrl(document.authorization_endpoint,"authorization endpoint");
+  httpsUrl(document.token_endpoint,"token endpoint");
+  httpsUrl(document.jwks_uri,"JWKS URL");
+  return document;
 }
 
 export async function createOidcAuthorization(provider: OidcProviderRecord) {
@@ -159,19 +181,26 @@ export async function exchangeAndVerifyOidcCode(input: {
     signal:AbortSignal.timeout(7000),
   });
   if (!tokenResponse.ok) throw new UnauthorizedError("OIDC authorization code exchange failed");
-  const tokens = await tokenResponse.json() as {id_token?:unknown};
-  if (typeof tokens.id_token !== "string" || tokens.id_token.length > 20000) {
+  const tokenPayload: unknown = await tokenResponse.json();
+  if (!isRecord(tokenPayload) || typeof tokenPayload.id_token !== "string" || tokenPayload.id_token.length > 20000) {
     throw new UnauthorizedError("OIDC provider did not return a valid ID token");
   }
-  const parts = tokens.id_token.split(".");
+  const parts = tokenPayload.id_token.split(".");
   if (parts.length !== 3) throw new UnauthorizedError("OIDC ID token is malformed");
-  let header: {alg?:string;kid?:string;typ?:string};
-  let claims: Record<string,unknown>;
+  let header: { alg?: string; kid?: string; typ?: string };
+  let claims: Record<string, unknown>;
   try {
-    header = JSON.parse(decoder.decode(decodeBase64Url(parts[0]))) as typeof header;
-    claims = JSON.parse(decoder.decode(decodeBase64Url(parts[1]))) as Record<string,unknown>;
+    const parsedHeader: unknown = JSON.parse(decoder.decode(decodeBase64Url(parts[0])));
+    const parsedClaims: unknown = JSON.parse(decoder.decode(decodeBase64Url(parts[1])));
+    if (!isRecord(parsedHeader) || !isRecord(parsedClaims)) throw new Error("Invalid JWT JSON shape");
+    if ((parsedHeader.alg !== undefined && typeof parsedHeader.alg !== "string") ||
+        (parsedHeader.kid !== undefined && typeof parsedHeader.kid !== "string") ||
+        (parsedHeader.typ !== undefined && typeof parsedHeader.typ !== "string") ||
+        parsedHeader.crit !== undefined) throw new Error("Invalid JWT header");
+    header = { alg: parsedHeader.alg, kid: parsedHeader.kid, typ: parsedHeader.typ };
+    claims = parsedClaims;
   } catch { throw new UnauthorizedError("OIDC ID token is malformed"); }
-  if ((header.typ && header.typ !== "JWT") || (header as {crit?:unknown}).crit !== undefined) throw new UnauthorizedError("OIDC ID token header is invalid");
+  if (header.typ && header.typ !== "JWT") throw new UnauthorizedError("OIDC ID token header is invalid");
   if (!header.kid || (header.alg !== "RS256" && header.alg !== "ES256")) {
     throw new UnauthorizedError("OIDC ID token signing algorithm is not supported");
   }
@@ -179,19 +208,21 @@ export async function exchangeAndVerifyOidcCode(input: {
     headers:{Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(7000),
   });
   if (!jwksResponse.ok) throw new UnauthorizedError("OIDC signing keys could not be loaded");
-  const jwks = await jwksResponse.json() as {keys?:JsonWebKey[]};
-  const jwk = jwks.keys?.find(key => (key as JsonWebKey & {kid?:string;use?:string;alg?:string}).kid === header.kid);
+  const jwksPayload: unknown = await jwksResponse.json();
+  if (!isRecord(jwksPayload) || !Array.isArray(jwksPayload.keys) || !jwksPayload.keys.every(isOidcJwk)) {
+    throw new UnauthorizedError("OIDC signing keys document is invalid");
+  }
+  const jwk = jwksPayload.keys.find(key => key.kid === header.kid);
   if (!jwk) throw new UnauthorizedError("OIDC signing key was not found");
-  const typedJwk = jwk as JsonWebKey & {alg?:string;kty?:string;crv?:string};
-  if ((typedJwk.alg && typedJwk.alg !== header.alg) ||
-      (header.alg === "RS256" && typedJwk.kty !== "RSA") ||
-      (header.alg === "ES256" && (typedJwk.kty !== "EC" || typedJwk.crv !== "P-256"))) {
+  if ((jwk.alg && jwk.alg !== header.alg) ||
+      (header.alg === "RS256" && jwk.kty !== "RSA") ||
+      (header.alg === "ES256" && (jwk.kty !== "EC" || jwk.crv !== "P-256"))) {
     throw new UnauthorizedError("OIDC signing key does not match the declared algorithm");
   }
   const params = header.alg === "RS256"
     ? {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"}
     : {name:"ECDSA",namedCurve:"P-256"};
-  if ((jwk as JsonWebKey & {use?:string}).use && (jwk as JsonWebKey & {use?:string}).use !== "sig") {
+  if (jwk.use && jwk.use !== "sig") {
     throw new UnauthorizedError("OIDC signing key usage is invalid");
   }
   const key = await crypto.subtle.importKey("jwk",jwk,params,false,["verify"]);
