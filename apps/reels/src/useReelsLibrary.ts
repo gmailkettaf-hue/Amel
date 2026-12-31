@@ -103,10 +103,20 @@ export function useReelsLibrary(
     pendingUploadActionsRef.current.add(actionVersion);
     setUploadBusy(true);
     setUploadProgress(0);
-    setUploadStatus("جارٍ رفع الفيديو: 0٪");
+    setUploadStatus("جارٍ التحقق من حصة النشر ومساحة التخزين…");
     setError("");
     let uploadedAssetId: string | null = null;
     try {
+      const quota = await api<{ allowed: boolean; reason: "environment_storage" | "account_reel_limit" | null }>(
+        `/api/v1/reels/uploads/quota?sizeBytes=${selectedVideo.size}`,
+      );
+      if (!quota.allowed) {
+        throw new Error(quota.reason === "account_reel_limit"
+          ? "لديك مقطع نشط واحد بالفعل. احذف المقطع السابق قبل رفع مقطع آخر."
+          : "مساحة تخزين البيئة غير كافية لهذا الفيديو. لم يبدأ الرفع.");
+      }
+      if (!mountedRef.current || actionVersion !== sessionActionRef.current) return;
+      setUploadStatus("جارٍ رفع الفيديو: 0٪");
       const created = await uploadApiWithProgress<{ mediaAssetId: string; status: string }>(
         "/api/v1/reels/uploads",
         selectedVideo,
