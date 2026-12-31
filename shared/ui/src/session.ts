@@ -71,7 +71,9 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   }, timeoutMs);
 
   try {
-    return await fetch(input, { credentials: "include", ...init, signal: controller.signal });
+    const requestUrl = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
+    const sameOriginPath = typeof requestUrl === "string" && requestUrl.startsWith("/") && !requestUrl.startsWith("//");
+    return await fetch(input, { credentials: init.credentials ?? (sameOriginPath ? "include" : "omit"), ...init, signal: controller.signal });
   } catch (error) {
     if (timedOut) throw new ApiRequestTimeoutError();
     throw error;

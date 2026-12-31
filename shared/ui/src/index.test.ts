@@ -59,8 +59,9 @@ describe("shared API client", () => {
     expect(snapshots[2]?.url).toBe(url);
     expect(snapshots[0]?.headers.get("X-Request-Id")).toBeTruthy();
     expect(snapshots[2]?.headers.get("X-Request-Id")).toBe(snapshots[0]?.headers.get("X-Request-Id"));
-    expect(snapshots[0]?.credentials).toBe("include");
+    expect(snapshots[0]?.credentials).toBe("omit");
     expect(snapshots[1]?.credentials).toBe("include");
+    expect(snapshots[2]?.credentials).toBe("omit");
     expect(snapshots[0]?.headers.get("Authorization")).toBe("Bearer old-access-token");
     expect(snapshots[2]?.headers.get("Authorization")).toBe("Bearer new-access-token");
   });
