@@ -14,7 +14,7 @@ type CampaignActions = {
 
 export function useAdvertisingCampaignActions({
   selectedCampaign, selectedIdRef, setBusy, setError, setNotice, loadWorkspace, loadCreatives,
-} : CampaignActions) {
+}: CampaignActions) {
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
