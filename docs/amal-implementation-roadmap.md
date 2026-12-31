@@ -881,3 +881,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+
+### External URL hardening — 2026-12-31
+
+- Extended `safeHttpUrl` to resolve relative media paths only when an explicit trusted base is supplied, while continuing to reject non-HTTP(S) schemes and malformed URLs.
+- Applied the guard to Community post media, Customer artisan portfolio media, Reels video media, and Advertising review destinations. Invalid media is not rendered as an active external resource; invalid advertising destinations are shown as unavailable.
+- Added shared URL tests for malformed/script URLs, trusted relative media paths, and valid absolute HTTP(S) destinations.
+- Core sponsored advertising already used `safeHttpUrl`; no duplicate change was needed.
+- Validation (typecheck, lint, tests, architecture validation, build, and E2E) has not yet been run.
