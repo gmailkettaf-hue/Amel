@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 
 type FavoriteActions = {
   setBusy: (busy: boolean) => void;
@@ -13,12 +13,8 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
 
   async function loadFavorites() {
     const requestId = ++loadRequestRef.current;
-
     try {
-      const result = await api<{ favorites: Array<{ artisan_id: string }> }>(
-        "/api/v1/customers/me/favorites",
-      );
-
+      const result = await api<{ favorites: Array<{ artisan_id: string }> }>("/api/v1/customers/me/favorites");
       if (requestId === loadRequestRef.current) {
         setFavoriteArtisanIds((result.favorites ?? []).map(item => item.artisan_id));
       }
@@ -31,24 +27,21 @@ export function useCustomerFavorites({ setBusy, setError }: FavoriteActions) {
   async function toggleFavorite(artisanId: string) {
     const lifecycleVersion = lifecycleVersionRef.current;
     const isFavorite = favoriteArtisanIds.includes(artisanId);
-
-    setBusy(true);
-    setError("");
-
-    try {
-      await api(`/api/v1/customers/me/favorites/${artisanId}`, {
+    await runAction(
+      () => api(`/api/v1/customers/me/favorites/${artisanId}`, {
         method: isFavorite ? "DELETE" : "POST",
         body: isFavorite ? undefined : "{}",
-      });
-
-      if (lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
-    } catch (cause) {
-      if (!isStaleSessionRequest(cause) && lifecycleVersion === lifecycleVersionRef.current) {
-        setError(cause instanceof Error ? cause.message : "تعذر تحديث المفضّلة");
-      }
-    } finally {
-      if (lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
-    }
+      }),
+      {
+        fallbackError: "تعذر تحديث المفضّلة",
+        setBusy,
+        setError,
+        shouldUpdate: () => lifecycleVersion === lifecycleVersionRef.current,
+        onSuccess: async () => {
+          if (lifecycleVersion === lifecycleVersionRef.current) await loadFavorites();
+        },
+      },
+    );
   }
 
   function clearFavorites() {
