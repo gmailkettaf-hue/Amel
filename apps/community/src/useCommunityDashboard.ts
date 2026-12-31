@@ -112,6 +112,7 @@ export function useCommunityDashboard() {
       body: JSON.stringify({ body: body.trim(), kind, mediaUrls: urls }),
     }), {
       fallbackError: "تعذر نشر المنشور",
+      shouldUpdate: () => mountedRef.current,
       setBusy,
       setError,
       onSuccess: async () => {
@@ -131,6 +132,7 @@ export function useCommunityDashboard() {
       { method: "POST" },
     ), {
       fallbackError: "تعذر تسجيل التفاعل",
+      shouldUpdate: () => mountedRef.current,
       setError,
       onSuccess: result => setPosts(items => items.map(item =>
         item.id === post.id ? { ...item, liked: result.liked, like_count: result.likeCount } : item,
@@ -149,6 +151,7 @@ export function useCommunityDashboard() {
       { method: "POST", body: JSON.stringify({ reason: reportReason }) },
     ), {
       fallbackError: "تعذر إرسال البلاغ",
+      shouldUpdate: () => mountedRef.current,
       setError,
       onSuccess: () => setReporting(null),
     });
