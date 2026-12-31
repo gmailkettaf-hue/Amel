@@ -145,4 +145,29 @@ describe("community comments", () => {
     expect(result.current.activeComments).toBeNull();
   });
 
+  it("does not let a pending comment from a previous session block the new session", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(communityRequest).mockImplementation(((path: string, _token: string, init?: RequestInit) => {
+      if (init?.method === "POST") return new Promise<never>(resolve => { resolvers.push(() => resolve({} as never)); });
+      return Promise.resolve({ items: [] });
+    }) as typeof communityRequest);
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "user-2" } };
+    const { result, rerender } = renderHook(({ currentSession }) => useCommunityComments({
+      session: currentSession, reloadFeed: async () => undefined,
+      refreshNotifications: async () => undefined, setError: vi.fn(),
+    }), { initialProps: { currentSession: session } });
+    await act(async () => { await result.current.showComments("post-1"); });
+    act(() => { result.current.setCommentBody("old account"); });
+    let oldSend!: Promise<void>;
+    act(() => { oldSend = result.current.addComment({ preventDefault: vi.fn() } as never); });
+    rerender({ currentSession: nextSession });
+    await act(async () => { await result.current.showComments("post-1"); });
+    act(() => { result.current.setCommentBody("new account"); });
+    let newSend!: Promise<void>;
+    act(() => { newSend = result.current.addComment({ preventDefault: vi.fn() } as never); });
+    expect(communityRequest).toHaveBeenCalledTimes(4);
+    await act(async () => { resolvers[0](); await oldSend; });
+    await act(async () => { resolvers[1](); await newSend; });
+  });
+
 });
