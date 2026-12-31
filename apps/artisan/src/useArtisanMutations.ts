@@ -30,6 +30,7 @@ type MutationState = {
 
 export function useArtisanMutations(state: MutationState) {
   const mountedRef = useRef(false);
+  const pendingQuotesRef = useRef(new Set<string>());
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -82,6 +83,7 @@ export function useArtisanMutations(state: MutationState) {
 
   async function add(event: React.FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/artisans/me/offerings", {
       method: "POST",
       body: JSON.stringify({
@@ -143,8 +145,10 @@ export function useArtisanMutations(state: MutationState) {
 
   async function submitQuote(event: React.FormEvent, requestId: string) {
     event.preventDefault();
-    if (!mountedRef.current) return;
-    await runAction(() => api("/api/v1/quotes", {
+    if (!mountedRef.current || pendingQuotesRef.current.has(requestId)) return;
+    pendingQuotesRef.current.add(requestId);
+    try {
+      await runAction(() => api("/api/v1/quotes", {
       method: "POST",
       body: JSON.stringify({
         requestId,
@@ -159,7 +163,10 @@ export function useArtisanMutations(state: MutationState) {
         setNotice("تم إرسال عرض السعر.");
         setRequests(rows => rows.filter(row => row.id !== requestId));
       },
-    });
+      });
+    } finally {
+      pendingQuotesRef.current.delete(requestId);
+    }
   }
 
   return { submitForReview, save, toggleAvailability, add, remove, updateService, updatePortfolioItem, deletePortfolioItem, submitQuote };
