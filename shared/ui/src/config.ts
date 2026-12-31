@@ -55,6 +55,7 @@ export function getAmalAppUrl(app: "customer" | "artisan" | "reels" | "community
         (url.pathname === "/" || url.pathname === "") && !url.search && !url.hash) return url.toString();
     } catch { /* use the environment-matched canonical fallback */ }
   }
-  if (isDevelopment && typeof window !== "undefined") return new URL(`${app}/`, window.location.origin).toString();
+  // Independent applications must never silently fall back to Core sub-paths.
+  // Local/staging development can override each origin with its VITE_*_APP_URL.
   return staging ? `https://staging.amal-${app}.pages.dev/` : `https://amal-${app}.pages.dev/`;
 }

@@ -2099,3 +2099,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - The change aligns the validator with the independent Pages-origin architecture; it does not remove the runtime independent-origin / SPA-fallback checks or weaken app-role navigation checks.
 - Committed directly to `main`: `3b18b0c67f2426efe5ffc3b77d23d1713464eafb`.
 - CI was allowed to run automatically from the main push. Its result and any downstream Staging deployment must be checked before claiming validation or deployment success. No Production deployment was started.
+
+
+### إصلاح انتقال Core إلى Reels المستقل — 2026-12-31
+
+- كشف اختبار E2E أن رابط Reels قد يتحول في وضع التطوير إلى مسار داخل Core (`/reels/`) عند غياب/عدم قبول إعداد أصل التطبيق، ثم يبقى الانتقال داخل `amal-core.pages.dev` بدلاً من نطاق Reels المستقل.
+- أزيل fallback التطوير الذي يبني مسارات التطبيقات داخل أصل Core. أصبح السلوك الافتراضي يستخدم أصل Pages المستقل لكل تطبيق، مع بقاء `VITE_*_APP_URL` هو override الصريح لبيئات التطوير وStaging.
+- عزز اختبار E2E ليتحقق من أن رابط Reels نفسه يشير إلى `https://amal-reels.pages.dev/` قبل تنفيذ handoff، ثم يتحقق من رمز الانتقال على النطاق المستقل.
+- التعديل أُرسل إلى `main`؛ ينتظر اجتياز CI ثم نشر Staging والتحقق الوظيفي. لم يُجرَ نشر Production.

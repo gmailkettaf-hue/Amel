@@ -319,7 +319,9 @@ test("Core transfers an authenticated customer session to the independent Reels 
   await mockUnifiedCustomerSession(page);
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
-  await page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" }).click();
+  const reelsLink = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" });
+  await expect(reelsLink).toHaveAttribute("href", "https://amal-reels.pages.dev/");
+  await reelsLink.click();
   await expect(page).toHaveURL(/amal-reels\.pages\.dev\/#amal_handoff=e2e-one-time-handoff-code-0123456789abcdef0123456789abcdef$/);
 });
 
