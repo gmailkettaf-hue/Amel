@@ -52,7 +52,9 @@ describe("useCustomerConversations", () => {
       return Promise.resolve({}) as never;
     });
     const state = setup();
-    await act(async () => { state.result.current.setActiveConversation("c1"); state.result.current.setMessageBody("hello"); });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    vi.mocked(api).mockClear();
+    act(() => { state.result.current.setMessageBody("hello"); });
     let pending!: Promise<void>;
     act(() => { pending = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     state.unmount();
@@ -97,10 +99,8 @@ describe("useCustomerConversations", () => {
   it("clears the active message draft when its conversation is hidden", async () => {
     vi.mocked(api).mockResolvedValue({ conversations: [] } as never);
     const state = setup();
-    await act(async () => {
-      state.result.current.setActiveConversation("c1");
-      state.result.current.setMessageBody("مسودة خاصة");
-    });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    act(() => { state.result.current.setMessageBody("مسودة خاصة"); });
     await act(async () => state.result.current.hideConversation("c1"));
     expect(state.result.current.activeConversation).toBe("");
     expect(state.result.current.messageBody).toBe("");
@@ -116,10 +116,9 @@ describe("useCustomerConversations", () => {
       return Promise.resolve({}) as never;
     });
     const state = setup();
-    await act(async () => {
-      state.result.current.setActiveConversation("c1");
-      state.result.current.setMessageBody("hello");
-    });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    vi.mocked(api).mockClear();
+    act(() => { state.result.current.setMessageBody("hello"); });
     let pending!: Promise<void>;
     act(() => { pending = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     act(() => { state.result.current.clearConversationState(); });
@@ -165,10 +164,9 @@ describe("useCustomerConversations", () => {
       return Promise.resolve({ messages: [], conversations: [] }) as never;
     });
     const state = setup();
-    act(() => {
-      state.result.current.setActiveConversation("c1");
-      state.result.current.setMessageBody("hello");
-    });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    vi.mocked(api).mockClear();
+    act(() => { state.result.current.setMessageBody("hello"); });
     let first!: Promise<void>;
     let second!: Promise<void>;
     act(() => {
@@ -190,17 +188,14 @@ describe("useCustomerConversations", () => {
       return Promise.resolve({ messages: [], conversations: [] }) as never;
     });
     const state = setup();
-    act(() => {
-      state.result.current.setActiveConversation("c1");
-      state.result.current.setMessageBody("old session");
-    });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    vi.mocked(api).mockClear();
+    act(() => { state.result.current.setMessageBody("old session"); });
     let oldSend!: Promise<void>;
     act(() => { oldSend = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     act(() => { state.result.current.clearConversationState(); });
-    act(() => {
-      state.result.current.setActiveConversation("c1");
-      state.result.current.setMessageBody("new session");
-    });
+    await act(async () => { await state.result.current.openConversation("c1"); });
+    act(() => { state.result.current.setMessageBody("new session"); });
     let newSend!: Promise<void>;
     act(() => { newSend = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
     expect(api).toHaveBeenCalledTimes(2);
