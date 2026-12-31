@@ -830,3 +830,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - No staging or production deployment, database migration, secret/DNS change, paid-service activation, or production operation occurred.
 - Next maintainability focus: inspect the remaining large frontend coordinators and shared request/session code for genuinely duplicated flows and lifecycle risks. Preserve app boundaries and avoid splitting cohesive security-sensitive code without focused regression tests.
 - Status: Customer dashboard responsibility boundaries and repeated search logic have been simplified; runtime/type correctness remains unverified pending the end-of-batch validation requested by the project workflow.
+
+
+### Advertising and Customer action-flow maintainability batch — 2026-12-31
+
+- Extracted Advertising campaign mutations (create campaign, add creative, submit for review, approve/reject) from `useAdvertisingWorkspace.ts` into `useAdvertisingCampaignActions.ts`. The workspace coordinator now owns session/data loading, selection, reports, and composition; the extracted unit owns campaign form and review mutations. Existing API paths, payloads, messages, and returned action names are preserved.
+- Consolidated Customer artisan search and category search through one request-building/loading path in `useCustomerSearch.ts`, removing duplicated query parameter and stale-request handling.
+- Reformatted `useCustomerServiceActions.ts` into explicit action flows with typed options and readable request payloads. API contracts and action behavior were retained.
+- Earlier in this same batch, Customer favorites gained independent load and lifecycle version guards so late requests cannot repopulate cleared state after sign-out.
+- These changes remain on `main`; no other branch was created, merged, or deleted. Latest implementation commit for this continuation: `066ace283e1cf3d20f6eb6272b3784588e688c5f`.
+- Validation was not run: no tests, typecheck, lint, architecture validation, or build. No workflow was manually dispatched. No staging/production deployment, migration, secret/DNS change, or paid-service activation occurred.
+- Remaining maintainability review: shared API/session code is still a large security-sensitive unit; any further extraction must preserve refresh serialization, stale-session invalidation, idempotency, request timeout, and handoff behavior, and should be paired with focused regression tests. Continue examining other large frontend/backend files only where a clear responsibility boundary or duplicate implementation is demonstrated.
+- Status: Customer and Advertising orchestration have been simplified in this batch; runtime/type correctness remains unverified until the requested batch-wide validation stage.
