@@ -12,7 +12,6 @@ import {
   type LoginInput,
   type BlockUserInput,
   type SocialAuthInput,
-  type RefreshInput,
   type SocialNonceInput,
 } from "./schema";
 import { requireUlidParam, validateInput } from "../../http";
@@ -156,24 +155,20 @@ export function registerAccountsRoutes(app: Hono<AppEnv>): void {
   });
 
   app.post(`${base}/refresh`, validateInput(refreshSchema), async context => {
-    const input = context.get("validatedInput") as RefreshInput;
-    const cookieToken = readRefreshCookie(context);
-    if (cookieToken && !cookieOriginAllowed(context)) {
+    if (!cookieOriginAllowed(context)) {
       throw new UnauthorizedError("Refresh request origin is not allowed");
     }
-    const refreshToken = cookieToken ?? input.refreshToken;
+    const refreshToken = readRefreshCookie(context);
     if (!refreshToken) throw new UnauthorizedError("Refresh session is missing");
     const session = await service(context).refresh(refreshToken, requestMeta(context));
     return context.json(sessionPayload(context, session), 200);
   });
 
   app.post(`${base}/logout`, validateInput(logoutSchema), async context => {
-    const input = context.get("validatedInput") as RefreshInput;
-    const cookieToken = readRefreshCookie(context);
-    if (cookieToken && !cookieOriginAllowed(context)) {
+    if (!cookieOriginAllowed(context)) {
       throw new UnauthorizedError("Logout request origin is not allowed");
     }
-    const refreshToken = cookieToken ?? input.refreshToken;
+    const refreshToken = readRefreshCookie(context);
     if (refreshToken) await service(context).logout(refreshToken);
     clearRefreshCookie(context);
     return context.body(null, 204);
