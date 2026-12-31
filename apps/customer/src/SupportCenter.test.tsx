@@ -56,12 +56,10 @@ describe("SupportCenter", () => {
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ status: "closed" }) }),
     ));
   });
-});
-
 
   it("keeps the selected case messages when requests finish out of order", async () => {
     const user = userEvent.setup();
-    const secondCase = { ...supportCase, id: "01ARZ3NDEKTSV4RRFFQ69G5FD3", subject: "طلب ثانٍ" };
+    const secondCase = { ...supportCase, id: "01ARZ3NDEKTSV4RRFFQ69G5FD3", subject: "طلب ثانٍ", status: "closed" as const };
     const secondMessage = { ...message, id: "01ARZ3NDEKTSV4RRFFQ69G5FD4", case_id: secondCase.id, body: "رسالة الطلب الثاني" };
     let resolveFirst!: (value: { messages: typeof message[] }) => void;
     let resolveSecond!: (value: { messages: typeof secondMessage[] }) => void;
@@ -76,8 +74,10 @@ describe("SupportCenter", () => {
     render(<SupportCenter request={request as SupportRequest} admin />);
     await user.click(await screen.findByRole("button", { name: /مشكلة في الحساب/ }));
     await user.click(screen.getByRole("button", { name: /طلب ثانٍ/ }));
+    expect((screen.getByLabelText("حالة الطلب") as HTMLSelectElement).value).toBe("closed");
     resolveSecond({ messages: [secondMessage] });
     expect(await screen.findByText("رسالة الطلب الثاني")).toBeTruthy();
     resolveFirst({ messages: [message] });
     await waitFor(() => expect(screen.queryByText("رد الدعم الأول")).toBeNull());
   });
+});
