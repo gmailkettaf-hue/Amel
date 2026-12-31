@@ -61,4 +61,47 @@ describe("useOrganizationWorkspace", () => {
     expect(result.current.workOrders).toEqual([{ id: "work-b" }]);
     expect(result.current.invoices).toEqual([{ id: "invoice-b" }]);
   });
+  it("does not let a stale organization creation replace the newly selected workspace or clear its draft", async () => {
+    const create = deferred<{ id: string }>();
+    vi.mocked(api).mockImplementation(((path: string, init?: RequestInit) => {
+      if (path === "/api/v1/organizations" && init?.method === "POST") return create.promise as never;
+      if (path === "/api/v1/organizations") return Promise.resolve({ items: [
+        { id: "org-a", name: "A", slug: "a", status: "active", role: "owner" },
+        { id: "org-b", name: "B", slug: "b", status: "active", role: "owner" },
+      ] }) as never;
+      return Promise.resolve({ items: [] }) as never;
+    }) as typeof api);
+
+    const { result } = renderHook(() => useOrganizationWorkspace());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      result.current.setOrganizationName("Initial draft");
+      result.current.setOrganizationSlug("initial-draft");
+    });
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.createOrganization({ preventDefault: vi.fn() } as never);
+    });
+
+    act(() => result.current.setSelectedId("org-b"));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/organizations/org-b/members"));
+    act(() => {
+      result.current.setOrganizationName("Draft for B");
+      result.current.setOrganizationSlug("draft-for-b");
+    });
+
+    await act(async () => {
+      create.resolve({ id: "org-new" });
+      await pending;
+    });
+
+    expect(result.current.selectedId).toBe("org-b");
+    expect(result.current.organizationName).toBe("Draft for B");
+    expect(result.current.organizationSlug).toBe("draft-for-b");
+    expect(vi.mocked(api).mock.calls.filter(([url, init]) =>
+      url === "/api/v1/organizations" && init?.method !== "POST",
+    )).toHaveLength(1);
+  });
+
 });
