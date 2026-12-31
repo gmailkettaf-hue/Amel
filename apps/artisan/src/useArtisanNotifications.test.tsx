@@ -103,4 +103,24 @@ describe("useArtisanNotifications", () => {
     expect(result.current.notifications[0].read_at).not.toBeNull();
   });
 
+  it("does not start a read or report an error after unmount", async () => {
+    let rejectRead!: (error: Error) => void;
+    vi.mocked(api).mockImplementation(() =>
+      new Promise((_, reject) => { rejectRead = reject; }) as never,
+    );
+    const setError = vi.fn();
+    const { result, unmount } = renderHook(() => useArtisanNotifications({ setError }));
+    act(() => result.current.setNotifications([{
+      id: "notice-4", type: "request", title: "طلب", body: "طلب جديد",
+      read_at: null, created_at: 1,
+    }]));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.markNotificationRead("notice-4"); });
+    unmount();
+    await act(async () => { rejectRead(new Error("late failure")); await pending; });
+    await act(async () => { await result.current.markNotificationRead("notice-4"); });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(setError).not.toHaveBeenCalled();
+  });
+
 });
