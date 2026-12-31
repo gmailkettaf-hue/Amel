@@ -1689,4 +1689,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 
 - عُدلت معالجة أخطاء API المشتركة في `shared/ui/src/session.ts` لتتعامل مع JSON بوصفه `unknown`، ولا تعرض إلا حقول الرسالة النصية غير الفارغة؛ القيم البدائية والمصفوفات وJSON التالف تحتفظ برسالة fallback.
 - تمت مراجعة سلسلة تدقيق المؤسسات: تحليل payload المخزن كان بالفعل `unknown` مع رفض JSON التالف وإعادة حساب hash على المحتوى canonical؛ لم نضف طبقة مكررة.
-- المرحلة السابعة لا تزال مفتوحة حتى استكمال مراجعة DTOs ومواضع casts المتبقية، دون تشغيل أي فحوصات.
+- أُغلقت المرحلة السابعة على مستوى المصدر بعد استكمال مراجعة حدود JSON الخارجية وبيانات الهوية والدفع وCommunity وبيانات التدقيق وعمليات idempotency. أصبحت سجلات idempotency ونتائج replay تُتحقق بمخططات Zod، وأزيلت افتراضات التحويل المتبقية في Firebase وAdvertising tracking tokens، وشُددت قيود claims لدى Google/Facebook. بقيت تأكيدات مدخلات المسارات مرتبطة مباشرة بمخطط `validateInput` الذي يتحقق منها. التقرير النهائي: `docs/quality/TYPE_SAFETY_STAGE_7_PROGRESS_2026-12-31.md`. الإغلاق مصدري فقط؛ لم تُشغّل اختبارات أو typecheck أو lint أو architecture validation أو build أو E2E أو CI.
+
+
+### إغلاق المرحلة السابعة — 2026-12-31
+
+- الحالة: **مكتملة على مستوى المصدر والتوثيق**.
+- شملت المراجعة حدود مزودي الهوية الخارجية، OIDC، Paddle، Community، جلسات الواجهة، بيانات التدقيق، مسودات العميل، إشعارات Outbox، وعمليات idempotency.
+- جرى التحقق من سجلات idempotency وJSON replay قبل إعادة استخدامها، مع مخططات استجابة محددة ومسارات status متوقعة.
+- أزيلت التحويلات غير المثبتة المتبقية في Firebase وAdvertising tracking tokens، وشُددت حدود بيانات Google/Facebook وFirebase.
+- لم تُضف مكتبات أو خدمات جديدة، ولم تتغير عقود API المقصودة أو قواعد العمل.
+- التقرير: `docs/quality/TYPE_SAFETY_STAGE_7_PROGRESS_2026-12-31.md`.
+- لا اختبارات أو فحوصات أو Build أو CI أو نشر. الإغلاق لا يثبت runtime correctness أو compilation.
