@@ -23,6 +23,17 @@ function setup(sessionActionRef = { current: 0 }) {
 }
 
 describe("Reels library lifecycle", () => {
+  it("checks quota before transferring any video bytes", async () => {
+    vi.mocked(api).mockResolvedValue({ allowed: false, reason: "account_reel_limit" } as never);
+    const { result } = setup();
+    act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
+    await act(async () => {
+      await result.current.uploadVideo({ preventDefault: vi.fn() } as never);
+    });
+    expect(api).toHaveBeenCalledWith("/api/v1/reels/uploads/quota?sizeBytes=5");
+    expect(uploadApiWithProgress).not.toHaveBeenCalled();
+  });
+
   it("does not start library requests after unmount", async () => {
     const { result, unmount } = setup();
     unmount();
