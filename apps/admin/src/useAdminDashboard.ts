@@ -195,6 +195,7 @@ export function useAdminDashboard() {
   }
 
   async function signOut() {
+    if (!mountedRef.current) return;
     loadRequestRef.current += 1;
     await logout();
     if (!mountedRef.current) return;
