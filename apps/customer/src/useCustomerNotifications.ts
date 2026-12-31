@@ -19,7 +19,8 @@ export function useCustomerNotifications(onError: (message: string) => void) {
         api<{ count: number }>("/api/v1/notifications/unread-count"),
       ]);
       if (requestId !== loadRequestRef.current) return;
-      setNotifications(result.notifications ?? []);
+      notificationsRef.current = result.notifications ?? [];
+      setNotifications(notificationsRef.current);
       setUnreadNotificationCount(count.count ?? 0);
     } catch (error) {
       if (isStaleSessionRequest(error) || requestId !== loadRequestRef.current) return;
@@ -51,6 +52,7 @@ export function useCustomerNotifications(onError: (message: string) => void) {
 
   function clearNotifications() {
     loadRequestRef.current += 1;
+    notificationsRef.current = [];
     setNotifications([]);
     setUnreadNotificationCount(0);
   }
