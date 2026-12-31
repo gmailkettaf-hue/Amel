@@ -2,7 +2,7 @@ import type { FormEvent } from "react";
 import type { Campaign, Creative, Report, ReviewCampaign, Section } from "../types";
 
 import CampaignTable from "./CampaignTable";
-import { date, statusLabels } from "./advertisingFormatters";
+import { date, money, statusLabels } from "./advertisingFormatters";
 
 type Props = {
   section: Section;
