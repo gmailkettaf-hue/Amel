@@ -1253,3 +1253,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - اختبار `useCustomerDashboard` الموجود يغطي مسح بيانات العميل عند تسجيل الخروج؛ لم تُشغّل الاختبارات بعد هذا الاستخراج.
 - خُفّض حجم `useCustomerDashboard.tsx` إلى أقل من 250 سطراً في شجرة المصدر الحالية.
 - الحالة **IMPLEMENTED — NOT VERIFIED**: لا Vitest ولا typecheck ولا lint ولا validate:arch ولا build ولا CI. لا نشر أو تغييرات بنية تحتية.
+
+
+### Customer test typecheck repairs — 2026-12-31
+
+- Corrected two hook-result references in `useCustomerServiceActions.test.tsx` to use the `state` returned by the shared setup helper.
+- Made the final `useCustomerRequestDraft` test's initial props explicitly typed, matching the existing rerender cases.
+- Changes committed directly to `main`; validation is pending. No CI was triggered and no deployment was performed.
