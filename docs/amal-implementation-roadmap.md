@@ -1699,5 +1699,5 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - جرى التحقق من سجلات idempotency وJSON replay قبل إعادة استخدامها، مع مخططات استجابة محددة ومسارات status متوقعة.
 - أزيلت التحويلات غير المثبتة المتبقية في Firebase وAdvertising tracking tokens، وشُددت حدود بيانات Google/Facebook وFirebase.
 - لم تُضف مكتبات أو خدمات جديدة، ولم تتغير عقود API المقصودة أو قواعد العمل.
-- التقرير: `docs/quality/TYPE_SAFETY_STAGE_7_PROGRESS_2026-12-31.md`.
+- التقرير: `docs/quality/TYPE_SAFETY_STAGE_7_2026-12-31.md`.
 - لا اختبارات أو فحوصات أو Build أو CI أو نشر. الإغلاق لا يثبت runtime correctness أو compilation.
