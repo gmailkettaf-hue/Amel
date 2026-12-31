@@ -25,6 +25,14 @@ describe("runAction", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it("reports a safe diagnostic when no UI error handler is provided", async () => {
+    const error = new TypeError("sensitive request details");
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await runAction(async () => { throw error; }, { fallbackError: "تعذر الحفظ" });
+    expect(consoleError).toHaveBeenCalledWith("AMAL action failed:", "TypeError");
+    expect(consoleError).not.toHaveBeenCalledWith(expect.anything(), expect.stringContaining("sensitive"));
+  });
+
   it("keeps stale-session failures silent", async () => {
     const setError = vi.fn();
     await runAction(async () => { throw new StaleSessionRequestError(); }, {
