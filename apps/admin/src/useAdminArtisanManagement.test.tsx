@@ -160,4 +160,11 @@ describe("useAdminArtisanManagement", () => {
     expect(state.result.current.newArtisanService).toBe("");
     expect(state.result.current.newArtisanDescription).toBe("");
   });
+  it("does not start artisan review after unmount", async () => {
+    const state = setup();
+    state.unmount();
+    await act(async () => state.result.current.reviewArtisan("artisan-1", "approve"));
+    expect(api).not.toHaveBeenCalled();
+  });
+
 });
