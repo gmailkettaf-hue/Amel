@@ -9,6 +9,7 @@ import type { useCustomerServiceActions } from "./useCustomerServiceActions";
 
 type CustomerSignOutActions = {
   requestsLoadRef: { current: number };
+  isMounted: () => boolean;
   setRequestsLoading: (loading: boolean) => void;
   profile: Pick<ReturnType<typeof useCustomerProfile>, "invalidateRequests" | "reset">;
   conversations: Pick<ReturnType<typeof useCustomerConversations>, "invalidateConversationRequests" | "clearConversationState">;
@@ -39,6 +40,7 @@ export function createCustomerSignOut(actions: CustomerSignOutActions) {
     actions.serviceActions.resetQuotes();
 
     await logout();
+    if (!actions.isMounted()) return;
 
     actions.setSession(null);
     actions.setBusy(false);
