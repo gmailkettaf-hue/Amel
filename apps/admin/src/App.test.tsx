@@ -96,6 +96,13 @@ describe("admin DOM workflows", () => {
 
 
 
+  it("shows a recoverable error when admin session restoration fails", async () => {
+    vi.mocked(restoreSession).mockRejectedValue(new Error("session service unavailable"));
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "دخول المشرفين." })).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("session service unavailable");
+  });
+
   it("restores an admin session, loads cases and notifications, and displays counters", async () => {
     mockDashboard();
     vi.mocked(restoreSession).mockResolvedValue(session);
