@@ -133,7 +133,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       await loadComments(item.id);
     } catch(cause) {
       if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر نشر التعليق");
-    } finally {setBusy(false);}
+    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function deleteComment(item:PortfolioItem,commentId:string) {
@@ -146,7 +146,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       await loadComments(item.id);
     } catch(cause) {
       if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر حذف التعليق");
-    } finally {setBusy(false);}
+    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   async function contact() {
@@ -162,7 +162,7 @@ export function useArtisanPublicProfile(artisanId:string) {
       setNotice("تم إنشاء المحادثة. افتح الرسائل من الصفحة الرئيسية لمتابعة التواصل.");
     } catch(cause) {
       if(!isStaleSessionRequest(cause))setError(cause instanceof Error?cause.message:"تعذر بدء المحادثة");
-    } finally {setBusy(false);}
+    } finally {if(mountedRef.current&&version===lifecycleRef.current)setBusy(false);}
   }
 
   return {
