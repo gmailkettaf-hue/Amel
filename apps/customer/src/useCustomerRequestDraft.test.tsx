@@ -58,6 +58,19 @@ describe("useCustomerRequestDraft", () => {
     ).toBe("First customer draft");
   });
 
+  it("ignores malformed and non-object persisted draft data", () => {
+    const key = "amal.customer.request-draft.v1:customer-invalid";
+    localStorage.setItem(key, JSON.stringify(["not", "a", "draft"]));
+    const first = renderHook(() => useCustomerRequestDraft("customer-invalid"));
+    expect(first.result.current.requestTitle).toBe("");
+    first.unmount();
+
+    localStorage.setItem(key, "{invalid-json");
+    const second = renderHook(() => useCustomerRequestDraft("customer-invalid"));
+    expect(second.result.current.requestTitle).toBe("");
+    expect(second.result.current.requestDescription).toBe("");
+  });
+
   it("clears in-memory draft state when there is no active customer", () => {
     const initialProps: { userId: string | undefined } = { userId: "customer-1" };
     const { result, rerender } = renderHook(
