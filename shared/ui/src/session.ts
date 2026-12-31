@@ -76,7 +76,7 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   try {
     const requestUrl = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
     const sameOriginPath = typeof requestUrl === "string" && requestUrl.startsWith("/") && !requestUrl.startsWith("//");
-    return await fetch(input, { credentials: init.credentials ?? (sameOriginPath ? "include" : "omit"), ...init, signal: controller.signal });
+    return await fetch(input, { ...init, credentials: init.credentials ?? (sameOriginPath ? "include" : "omit"), signal: controller.signal });
   } catch (error) {
     if (timedOut) throw new ApiRequestTimeoutError();
     throw error;
@@ -235,7 +235,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       if (session && accessToken === session.accessToken) {
         expectedSessionVersion = sessionVersion;
         headers.set("Authorization", `Bearer ${session.accessToken}`);
-        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers, credentials: "include" }, requestTimeoutMs);
+        response = await fetchApiResponse(/^https?:\/\//i.test(path) ? path : `${API_BASE}${path}`, { ...init, headers }, requestTimeoutMs);
       }
   }
   if (sessionVersion !== expectedSessionVersion) {
