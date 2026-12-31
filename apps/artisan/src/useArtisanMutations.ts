@@ -42,6 +42,7 @@ export function useArtisanMutations(state: MutationState) {
   } = state;
 
   async function submitForReview() {
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/artisans/me/submit", { method: "POST" }), {
       fallbackError: "تعذرت إعادة الإرسال", setBusy, setError,
       shouldUpdate: () => mountedRef.current,
@@ -51,6 +52,7 @@ export function useArtisanMutations(state: MutationState) {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/artisans/me", {
       method: "PATCH",
       body: JSON.stringify({ displayName, bio, commune, yearsExperience: Number(years) }),
@@ -62,7 +64,7 @@ export function useArtisanMutations(state: MutationState) {
   }
 
   async function toggleAvailability() {
-    if (!profile) return;
+    if (!mountedRef.current || !profile) return;
     const current = profile;
     const next = !current.isAvailable;
     await runAction(() => api("/api/v1/artisans/me", {
@@ -100,6 +102,7 @@ export function useArtisanMutations(state: MutationState) {
   }
 
   async function remove(id: string) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/artisans/me/offerings/${id}`, { method: "DELETE" }), {
       fallbackError: "تعذر إلغاء النشر", setBusy, setError,
       shouldUpdate: () => mountedRef.current,
@@ -108,6 +111,7 @@ export function useArtisanMutations(state: MutationState) {
   }
 
   async function updateService(id: string, status: "in_progress") {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/services/${id}/status`, {
       method: "PATCH", body: JSON.stringify({ status }),
     }), {
@@ -118,6 +122,7 @@ export function useArtisanMutations(state: MutationState) {
   }
 
   async function updatePortfolioItem(item: PortfolioItem, patch: { position?: number; status?: "active" | "hidden" }) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/artisans/me/portfolio/${item.id}`, {
       method: "PATCH", body: JSON.stringify(patch),
     }), {
@@ -128,6 +133,7 @@ export function useArtisanMutations(state: MutationState) {
   }
 
   async function deletePortfolioItem(item: PortfolioItem) {
+    if (!mountedRef.current) return;
     await runAction(() => api(`/api/v1/artisans/me/portfolio/${item.id}`, { method: "DELETE" }), {
       fallbackError: "تعذر حذف العنصر", setBusy, setError,
       shouldUpdate: () => mountedRef.current,
@@ -137,6 +143,7 @@ export function useArtisanMutations(state: MutationState) {
 
   async function submitQuote(event: React.FormEvent, requestId: string) {
     event.preventDefault();
+    if (!mountedRef.current) return;
     await runAction(() => api("/api/v1/quotes", {
       method: "POST",
       body: JSON.stringify({
