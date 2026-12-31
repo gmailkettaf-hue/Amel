@@ -1579,3 +1579,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **اختبارات:** اختبار Reels يغطي استجابة feed قديمة بعد تبديل الحساب. اختبارات SupportCenter وReels وAdvertising المضافة في الدفعة السابقة ما زالت غير مشغّلة.
 - **Commits:** `bf84dff6a1cad79db4c7e2d633ceaab4c9b16cc9`، `ac524871a71a385f5e248ab4966397cca36f3065`، `db653702b9d2766726f99018de4ce35bd35abfa9`، `8f1588b22a3f3d9c5ec141cf8d81e6e1d1e002db`، `670024c64a68e8bb43810a6eda8376e3e9d33ad1`.
 - **حدود التحقق:** التغييرات محفوظة على `main`، لكن لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI. لم يحدث نشر أو تعديل بيئة. الحالة **IMPLEMENTED — NOT VERIFIED**.
+
+
+### إصلاح تداخل حالة الانشغال في مركز الدعم — 2026-12-31
+
+- عند الانتقال إلى طلب دعم آخر، تُحرّر حالة الانشغال الخاصة بالطلب السابق كي لا يبقى الطلب الجديد معطلاً بسبب عملية تخص محادثة أخرى.
+- ردّ الدعم وتغيير الحالة لا يستطيعان إطفاء مؤشر الانشغال لعملية تخص طلباً آخر إذا وصلت استجابتهما متأخرة؛ أصبح الإنهاء مشروطاً ببقاء نفس مساحة الدعم ونفس الطلب المحدد.
+- التغيير محفوظ على `main` في commit `91cfc06bcacb7b9977359aba5c092d0523842f38`. لم تُشغّل الاختبارات بعد؛ الحالة **IMPLEMENTED — NOT VERIFIED**.
