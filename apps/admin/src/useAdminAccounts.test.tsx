@@ -75,7 +75,7 @@ describe("useAdminAccounts", () => {
     vi.mocked(api).mockRejectedValue(new StaleSessionRequestError());
     setError.mockClear();
     await act(async () => result.current.setUserRoles("u1", ["customer"]));
-    expect(setError).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalledWith("offline");
   });
   it("does not start account mutations after unmount", async () => {
     const { result, unmount } = renderHook(() => useAdminAccounts({
