@@ -241,7 +241,7 @@ export async function exchangeAndVerifyOidcCode(input: {
     : await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,toArrayBuffer(signature),toArrayBuffer(signingInput));
   const now = Math.floor(Date.now()/1000);
   const audiences = typeof claims.aud === "string" ? [claims.aud] :
-    Array.isArray(claims.aud) ? claims.aud as string[] : [];
+    Array.isArray(claims.aud) ? claims.aud.filter((value): value is string => typeof value === "string") : [];
   if (!signatureValid || claims.iss !== input.provider.issuer ||
       !audiences.includes(input.provider.client_id) ||
       (claims.azp !== undefined && claims.azp !== input.provider.client_id) ||
