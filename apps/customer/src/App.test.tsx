@@ -285,7 +285,7 @@ it("manages customer profile and saved addresses, then opens an artisan profile 
   if(p==="/api/v1/customers/me"&&init?.method==="PATCH")return {} as never;
   if(p==="/api/v1/customers/me")return {userId:"c1",preferredLanguage:"ar",bio:null} as never;
   if(p==="/api/v1/customers/me/addresses"){
-   if(init?.method==="POST"){const body=JSON.parse(String(init.body));addresses.push({id:"addr3",...body});return {id:"addr3"} as never;}
+   if(init?.method==="POST"){const body=JSON.parse(String(init.body));addresses.push({id:"addr3",latitude:null,longitude:null,...body});return {id:"addr3"} as never;}
    return {addresses} as never;
   }
   if(p==="/api/v1/customers/me/addresses/addr2"&&init?.method==="PATCH"){addresses=addresses.map(x=>({...x,isDefault:x.id==="addr2"}));return {} as never;}
