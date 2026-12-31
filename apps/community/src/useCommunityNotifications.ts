@@ -24,6 +24,7 @@ export function useCommunityNotifications({ session, setError }: UseCommunityNot
     mutationVersionRef.current += 1;
     readAllRequestRef.current += 1;
     readAllPendingRef.current = false;
+    pendingReads.current.clear();
     setNotifications([]);
     setUnread(0);
   }, [session?.accessToken]);
