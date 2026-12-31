@@ -3,7 +3,6 @@ import { isAmalSession, parseAmalSession, StaleSessionRequestError, isStaleSessi
 
 const validSession = {
   accessToken: "access-token",
-  refreshToken: "r".repeat(48),
   tokenType: "Bearer" as const,
   expiresIn: 900,
   user: {
