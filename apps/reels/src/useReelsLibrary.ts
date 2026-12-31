@@ -10,6 +10,7 @@ export function useReelsLibrary(
 ) {
   const libraryRequestRef = useRef(0);
   const mountedRef = useRef(false);
+  const uploadActionPendingRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -43,7 +44,8 @@ export function useReelsLibrary(
   }
 
   async function submitReel(id: string) {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || uploadActionPendingRef.current) return;
+    uploadActionPendingRef.current = true;
     const actionVersion = sessionActionRef.current;
     setUploadBusy(true);
     setError("");
@@ -59,6 +61,7 @@ export function useReelsLibrary(
         setUploadStatus("");
       }
     } finally {
+      uploadActionPendingRef.current = false;
       if (mountedRef.current && actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
@@ -67,8 +70,9 @@ export function useReelsLibrary(
     event.preventDefault();
     if (!mountedRef.current) return;
     if (!session) { setShowLogin(true); return; }
-    if (!selectedVideo) return;
+    if (!selectedVideo || uploadActionPendingRef.current) return;
     if (selectedVideo.size > 50 * 1024 * 1024) { setError("حجم الفيديو يجب ألا يتجاوز 50 ميغابايت."); return; }
+    uploadActionPendingRef.current = true;
     const actionVersion = sessionActionRef.current;
     setUploadBusy(true);
     setUploadStatus("جارٍ تجهيز مساحة الرفع…");
@@ -111,6 +115,7 @@ export function useReelsLibrary(
         setUploadStatus("");
       }
     } finally {
+      uploadActionPendingRef.current = false;
       if (mountedRef.current && actionVersion === sessionActionRef.current) setUploadBusy(false);
     }
   }
