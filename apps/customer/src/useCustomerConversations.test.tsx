@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import { useCustomerConversations } from "./useCustomerConversations";
 
-vi.mock("@amal/ui", () => ({ api: vi.fn(), isStaleSessionRequest: vi.fn(() => false) }));
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
+  api: vi.fn(),
+  isStaleSessionRequest: vi.fn(() => false),
+}));
 
 beforeEach(() => {
   vi.mocked(api).mockReset();
