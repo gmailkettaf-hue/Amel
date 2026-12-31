@@ -85,7 +85,9 @@ export function useReelsLibrary(
       await loadLibrary();
     } catch (cause) {
       if (uploadedAssetId && actionVersion === sessionActionRef.current) {
-        await api(`/api/v1/reels/uploads/${uploadedAssetId}`, { method: "DELETE" }).catch(() => undefined);
+        await api(`/api/v1/reels/uploads/${uploadedAssetId}`, { method: "DELETE" }).catch(cleanupError => {
+          console.error("AMAL failed to clean up an incomplete Reel upload:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
+        });
       }
       if (!isStaleSessionRequest(cause) && actionVersion === sessionActionRef.current) {
         setError(cause instanceof Error ? cause.message : "تعذر رفع الفيديو");
