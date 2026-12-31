@@ -46,15 +46,18 @@ export async function createAdvertisingTrackingToken(
   return `${encoded}.${encodeBase64Url(new Uint8Array(signature))}`;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function isAdvertisingTrackingPayload(value: unknown): value is AdvertisingTrackingPayload {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const payload = value as Record<string, unknown>;
-  return payload.version === 1 &&
-    typeof payload.creativeId === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.creativeId) &&
-    typeof payload.nonce === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(payload.nonce) &&
-    (payload.event === "impression" || payload.event === "click") &&
-    (payload.surface === "core" || payload.surface === "reels") &&
-    typeof payload.expiresAt === "number" && Number.isSafeInteger(payload.expiresAt);
+  return isRecord(value) &&
+    value.version === 1 &&
+    typeof value.creativeId === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(value.creativeId) &&
+    typeof value.nonce === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(value.nonce) &&
+    (value.event === "impression" || value.event === "click") &&
+    (value.surface === "core" || value.surface === "reels") &&
+    typeof value.expiresAt === "number" && Number.isSafeInteger(value.expiresAt);
 }
 
 export async function verifyAdvertisingTrackingToken(
