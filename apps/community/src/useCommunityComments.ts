@@ -36,6 +36,7 @@ export function useCommunityComments({
     setComments([]);
     setReplyTo(null);
     setCommentBody("");
+    pendingPostsRef.current.clear();
   }, [session?.accessToken]);
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function useCommunityComments({
       mountedRef.current = false;
       requestVersion.current += 1;
       activePostId.current = null;
+      pendingPostsRef.current.clear();
     };
   }, []);
 
