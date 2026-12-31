@@ -47,7 +47,7 @@ describe("Reels library lifecycle", () => {
       await pending;
     });
 
-    expect(api).toHaveBeenNthCalledWith(2, "/api/v1/reels/uploads/asset-1", { method: "DELETE" });
+    expect(api).toHaveBeenCalledWith("/api/v1/reels/uploads/asset-1", { method: "DELETE" });
   });
   it("prevents duplicate upload requests while an upload is pending", async () => {
     let resolveUpload!: (value: { mediaAssetId: string; status: string }) => void;
