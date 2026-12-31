@@ -12,6 +12,7 @@ export default defineConfig({
     { name: "artisan", testMatch: "**/artisan.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4174" } },
     { name: "admin", testMatch: "**/admin.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4175" } },
     { name: "core", testMatch: "**/core.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4176" } },
+    { name: "amal", testMatch: "**/amal.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4179" } },
     { name: "reels", testMatch: "**/reels.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4177" } },
     { name: "advertising", testMatch: "**/advertising.spec.ts", use: { ...chromium, baseURL: "http://127.0.0.1:4178" } },
   ],
@@ -43,6 +44,12 @@ export default defineConfig({
     {
       command: "VITE_FIREBASE_API_KEY=amal-e2e-firebase-key VITE_CUSTOMER_APP_URL=https://amal-customer.pages.dev VITE_ARTISAN_APP_URL=https://amal-artisan.pages.dev VITE_REELS_APP_URL=http://127.0.0.1:4177 VITE_COMMUNITY_APP_URL=https://amal-community.pages.dev VITE_ADVERTISING_APP_URL=https://amal-advertising.pages.dev VITE_ADMIN_APP_URL=https://amal-admin.pages.dev VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
       url: "http://127.0.0.1:4176",
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: "VITE_CORE_APP_URL=http://127.0.0.1:4179/ pnpm --filter @amal/amal exec vite --host 127.0.0.1 --port 4179 --strictPort",
+      url: "http://127.0.0.1:4179",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },

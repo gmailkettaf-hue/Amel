@@ -51,6 +51,35 @@ export function validateFrontendArchitecture(
     }
   }
 
+  const unifiedAppRoot = join(root, "apps/amal");
+  const unifiedLoaderPath = join(root, "apps/core/src/workspace-loader.tsx");
+  const unifiedAuthPath = join(root, "apps/core/src/useCoreApp.ts");
+  const unifiedVitePath = join(unifiedAppRoot, "vite.config.ts");
+  if (!existsSync(unifiedAppRoot) || !existsSync(unifiedLoaderPath) ||
+      !existsSync(unifiedAuthPath) || !existsSync(unifiedVitePath)) {
+    failures.push("apps/amal: unified SPA package, lazy workspace loader, or build configuration is missing");
+  } else {
+    const loader = readFileSync(unifiedLoaderPath, "utf8");
+    const auth = readFileSync(unifiedAuthPath, "utf8");
+    const vite = readFileSync(unifiedVitePath, "utf8");
+    for (const app of [...unifiedApps, "organization"]) {
+      const expected = app === "organization"
+        ? 'import("./OrganizationWorkspace")'
+        : `import("../../${app}/src/App")`;
+      if (!loader.includes(expected)) failures.push(`unified AMAL SPA is missing lazy loading for ${app}`);
+    }
+    if (auth.includes("navigateToAmalApp") || auth.includes("/api/v1/accounts/handoff")) {
+      failures.push("unified AMAL SPA must use same-origin workspace navigation without handoff tokens");
+    }
+    if (!vite.includes('appId: "amal"') || !vite.includes("manifest: true")) {
+      failures.push("unified AMAL SPA must build its own PWA identity and Vite manifest");
+    }
+    if (!existsSync(join(unifiedAppRoot, "functions/api/[[path]].ts")) ||
+        !existsSync(join(root, "apps/core/public/_redirects"))) {
+      failures.push("unified AMAL SPA is missing its same-origin API proxy or SPA fallback");
+    }
+  }
+
   const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
   if (existsSync(communityDeployPath)) {
     const workflow = readFileSync(communityDeployPath, "utf8");

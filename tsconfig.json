@@ -26,6 +26,9 @@
       "path": "./apps/core"
     },
     {
+      "path": "./apps/amal"
+    },
+    {
       "path": "./apps/customer"
     },
     {

@@ -6,7 +6,6 @@ import { useCoreApp } from "./useCoreApp";
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
   getAmalAppUrl: (app: string) => `https://amal-${app}.pages.dev/`,
-  navigateToAmalApp: vi.fn().mockResolvedValue(undefined),
   restoreSession: vi.fn(),
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
 }));
@@ -45,12 +44,21 @@ describe("useCoreApp", () => {
     expect(String(pushState.mock.calls[0]?.[2])).toBe(`${window.location.origin}/artisan/profile?tab=work#top`);
   });
 
-  it("allows an authenticated customer to continue to the customer workspace", async () => {
+  it("routes an authenticated customer internally without a cross-origin handoff", async () => {
     const { result } = renderHook(() => useCoreApp());
-    await act(async () => result.current.continueToDestination("https://amal-customer.pages.dev/requests", customerSession));
-    expect(result.current.activeApp).toBeNull();
-    expect(window.location.pathname).toBe("/");
-    expect(vi.mocked((await import("@amal/ui")).navigateToAmalApp)).toHaveBeenCalledWith("https://amal-customer.pages.dev/requests");
+    await act(async () => result.current.continueToDestination("https://amal-customer.pages.dev/requests?status=open#latest", customerSession));
+    expect(result.current.activeApp).toBe("customer");
+    expect(window.location.pathname).toBe("/customer/requests");
+    expect(window.location.search).toBe("?status=open");
+    expect(window.location.hash).toBe("#latest");
+    expect(result.current.authError).toBe("");
+  });
+
+  it("routes organization workspaces on the same origin", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("/organization/members", customerSession));
+    expect(result.current.activeApp).toBe("organization");
+    expect(window.location.pathname).toBe("/organization/members");
     expect(result.current.authError).toBe("");
   });
 

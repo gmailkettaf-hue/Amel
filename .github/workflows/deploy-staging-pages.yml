@@ -100,83 +100,54 @@ jobs:
               ;;
           esac
 
-      - name: Build Core with Firebase authentication configuration
-        run: pnpm --filter @amal/core build
+      - name: Build unified AMAL SPA with Firebase authentication configuration
+        run: pnpm --filter @amal/amal build
 
-      - name: Build the six non-Core applications without Firebase configuration
+      - name: Verify Firebase configuration is embedded in unified AMAL
         run: |
           set -Eeuo pipefail
-          unset VITE_FIREBASE_API_KEY
-          pnpm --filter @amal/customer build
-          pnpm --filter @amal/artisan build
-          pnpm --filter @amal/reels build
-          pnpm --filter @amal/advertising build
-          pnpm --filter @amal/admin build
-          pnpm --filter @amal/community build
+          grep -R -q "$VITE_FIREBASE_API_KEY" apps/amal/dist/assets
 
-      - name: Verify Firebase configuration is embedded in Core only
+      - name: Verify unified same-origin API and lazy chunks
         run: |
           set -Eeuo pipefail
-          grep -R -q "$VITE_FIREBASE_API_KEY" apps/core/dist/assets
+          test -s "apps/amal/functions/api/[[path]].ts"
+          grep -R -q "/api/v1/accounts/refresh" apps/amal/dist/assets
+          grep -R -q "amal-community-backend-staging.wissal-algeria.workers.dev" apps/amal/dist/assets
+          node scripts/verify-unified-build.mjs
+
+      - name: Deploy unified AMAL and legacy workspace redirects to Staging
+        run: |
+          set -Eeuo pipefail
+          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/amal --project-name amal-core --branch staging
           for app in customer artisan reels advertising admin community; do
-            if grep -R -q "$VITE_FIREBASE_API_KEY" "apps/$app/dist/assets"; then
-              echo "::error::Firebase Web API key unexpectedly appeared in $app bundle."
-              exit 1
-            fi
+            redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$app"
+            mkdir -p "$redirect_dir"
+            printf '/* https://staging.amal-core.pages.dev/%s/:splat 302\\n' "$app" > "$redirect_dir/_redirects"
+            printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://staging.amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\\n' "$app" > "$redirect_dir/index.html"
+            pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch staging
           done
 
-      - name: Verify independent app destinations and Core backlinks
+      - name: Verify unified AMAL Staging routes
+        run: |
+          set -Eeuo pipefail
+          for path in / /customer/ /artisan/ /admin/ /organization/ /reels/ /advertising/ /community/; do
+            curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "https://staging.amal-core.pages.dev$path" -o "$RUNNER_TEMP/amal-shell.html"
+            grep -q '<div id="root">' "$RUNNER_TEMP/amal-shell.html"
+            echo "Verified unified route: $path"
+          done
+
+      - name: Verify legacy Staging origins redirect to their unified workspace
         run: |
           set -Eeuo pipefail
           for app in customer artisan reels advertising admin community; do
-            grep -R -F -q "staging.amal-$app.pages.dev" apps/core/dist/assets
-            grep -R -q "staging.amal-core.pages.dev" "apps/$app/dist/assets"
-            grep -F -q "/* /index.html 200" "apps/$app/dist/_redirects"
-          done
-
-      - name: Verify same-origin API proxy in all seven applications
-        run: |
-          set -Eeuo pipefail
-          for app in core customer artisan reels advertising admin community; do
-            test -s "apps/$app/functions/api/[[path]].ts"
-            grep -R -q "/api/v1/accounts/refresh" "apps/$app/dist/assets"
-          done
-          for app in core community; do
-            grep -R -q "amal-community-backend-staging.wissal-algeria.workers.dev" "apps/$app/dist/assets"
-          done
-
-      - name: Deploy all seven Pages preview environments
-        run: |
-          set -Eeuo pipefail
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/core --project-name amal-core --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/customer --project-name amal-customer --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/artisan --project-name amal-artisan --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/reels --project-name amal-reels --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/advertising --project-name amal-advertising --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/admin --project-name amal-admin --branch staging
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/community --project-name amal-community --branch staging
-
-      - name: Verify all seven staging preview URLs
-        run: |
-          set -Eeuo pipefail
-          for project in amal-core amal-customer amal-artisan amal-reels amal-advertising amal-admin amal-community; do
-            url="https://staging.$project.pages.dev/"
-            curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/$project.html"
-            test -s "$RUNNER_TEMP/$project.html"
-            echo "Verified $url"
-          done
-
-      - name: Verify independent app origins do not redirect into Core
-        run: |
-          set -Eeuo pipefail
-          for project in amal-customer amal-artisan amal-reels amal-advertising amal-admin amal-community; do
-            url="https://staging.$project.pages.dev/"
-            status="$(curl --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors --max-redirs 0 -o /dev/null -w '%{http_code}' "$url")"
-            if [ "$status" != "200" ]; then
-              echo "::error::$project did not serve its own application (HTTP $status)."
-              exit 1
-            fi
-            echo "Verified independent app origin: $url"
+            url="https://staging.amal-$app.pages.dev/legacy-check?migration=1"
+            effective="$(curl --fail --silent --show-error --location --retry 5 --retry-delay 2 --retry-all-errors -o "$RUNNER_TEMP/amal-legacy-$app.html" -w '%{url_effective}' "$url")"
+            case "$effective" in
+              "https://staging.amal-core.pages.dev/$app/legacy-check?migration=1") ;;
+              *) echo "::error::Legacy $app origin did not preserve its path in the unified workspace: $effective"; exit 1 ;;
+            esac
+            echo "Verified legacy redirect: $app"
           done
 
       - name: Verify cross-origin access to both staging APIs
@@ -204,5 +175,5 @@ jobs:
           }
           check_cors "$MAIN_API" "https://staging.amal-community.pages.dev" "/api/v1/accounts/me"
           check_cors "$COMMUNITY_API" "https://staging.amal-core.pages.dev" "/api/v1/community/feed"
-          check_cors "$COMMUNITY_API" "https://staging.amal-community.pages.dev" "/api/v1/community/feed"
+          check_cors "$COMMUNITY_API" "https://staging.amal-core.pages.dev" "/api/v1/community/feed"
           echo "CORS checks passed for Core and Community staging origins."

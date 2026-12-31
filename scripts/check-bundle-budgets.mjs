@@ -5,7 +5,7 @@ import console from "node:console";
 import { gzipSync } from "node:zlib";
 
 const root = process.cwd();
-const apps = ["core", "customer", "artisan", "admin", "reels", "advertising", "community"];
+const apps = ["core", "amal", "customer", "artisan", "admin", "reels", "advertising", "community"];
 const budgetBytes = 512 * 1024;
 const workerBudgetBytes = 1024 * 1024;
 let failed = false;
