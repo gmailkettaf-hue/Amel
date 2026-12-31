@@ -746,3 +746,11 @@ Real-account sign-in and email verification/reset, human UAT on supported phones
 - The 52 source/script candidates at or above 6,500 bytes were line-count reviewed; no candidate exceeded 300 lines after the refactors. Hook files are below 250 lines; the largest observed hook is useCustomerDashboard.tsx at 249 lines. The component files brought into scope are below 200 lines after splitting.
 - No tests, typecheck, lint, architecture validation, build, E2E or CI were run, per owner instruction. Source state is IMPLEMENTED — NOT VERIFIED.
 - No environment, database, secret, provider, or deployment changes were made.
+
+
+## Quality continuation — 2026-12-31 (source only)
+
+- Added shared `runAction` lifecycle to Admin account status/role/dead-letter mutations and Admin catalog create/toggle mutations. Lifecycle guards retain mounted + generation checks; API paths and payloads are unchanged.
+- Updated the related hook tests to exercise the real shared action runner and stale-session error type. Tests were not run.
+- **Architecture conflict:** `CONSTITUTION.md` §5.2 specifies no Cookies in MVP, while current frontend/backend source uses an HttpOnly refresh cookie. This was not silently resolved; it needs an approved ADR/constitution decision before auth work can be called closed.
+- No tests, typecheck, lint, architecture validation, build, E2E or CI were run. State remains IMPLEMENTED — NOT VERIFIED.
