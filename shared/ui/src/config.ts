@@ -6,7 +6,7 @@ function safeCoreAppUrl(value: string | null | undefined, development: boolean):
   const safe = safeHttpUrl(value);
   if (!safe) return undefined;
   const url = new URL(safe);
-  const canonicalHost = url.protocol === "https:" &&
+  const canonicalHost = url.protocol === "https:" && url.port === "" &&
     (url.hostname === "amal-core.pages.dev" || url.hostname === "staging.amal-core.pages.dev");
   const localDevelopmentHost = development && url.protocol === "http:" &&
     (url.hostname === "localhost" || url.hostname === "127.0.0.1");
