@@ -32,7 +32,7 @@ describe("community moderation lifecycle", () => {
   it("does not start report resolution after the post action finishes post-unmount", async () => {
     let resolvePostAction!: () => void;
     vi.mocked(communityRequest).mockImplementation(((path: string) => {
-      if (path.includes("/posts/")) return new Promise(resolve => { resolvePostAction = () => resolve({}); });
+      if (path.includes("/posts/")) return new Promise<never>(resolve => { resolvePostAction = () => resolve({} as never); });
       return Promise.resolve({});
     }) as typeof communityRequest);
     const { result, unmount } = renderHook(() => useCommunityModeration({
