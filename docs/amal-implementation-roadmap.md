@@ -1356,3 +1356,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أُصلح خطأ مرجعي في اختبار Customer service actions كان يستدعي result.current خارج نطاقه بدلاً من state.result.current.
 - لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ كل التغييرات IMPLEMENTED — NOT VERIFIED حتى تشغيل الفحوص في بيئة المشروع. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
 - التنفيذ على main فقط، ولم تُنشأ فروع.
+
+### استكمال حواجز بدء الإجراءات بعد unmount — 2026-12-31
+
+- أضيفت حواجز دخول مبكرة تمنع استدعاء API أصلاً إذا استُدعيت عمليات Community وArtisan وCustomer وAdvertising وReels بعد إزالة المكوّن، بدلاً من الاكتفاء بمنع تحديث الواجهة بعد انتهاء الطلب.
+- Reels comments: أضيف mounted guard مستقل وإبطال طلبات التعليقات عند unmount، مع اختبار يمنع بدء تحميل التعليقات بعد الإزالة ويتحقق من تجاهل الاستجابة المتأخرة.
+- Advertising campaign actions: أضيف اختبار دورة حياة يغطي منع بدء الإجراء بعد الإزالة وإبطال تحديثات الواجهة للعملية التي بدأت قبل الإزالة.
+- Customer profile وArtisan mutations: أضيفت حواجز دخول مبكرة إضافية إلى جميع عمليات التعديل، مع استمرار حراسة callbacks والتحميلات المتأخرة.
+- Community dashboard وCustomer favorites: عُدّلت اختبارات دورة الحياة لتتحقق من أن الإجراء لا يبدأ إطلاقاً بعد unmount، بدلاً من فحص callback لا يتم إنشاؤه أصلاً.
+- أضيف اختبار لإبطال طلبات Reels comments، وتمت مراجعة تحديثات الاختبارات السابقة وتصحيح استدعاء مرجع completeService.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو CI؛ التنفيذ **IMPLEMENTED — NOT VERIFIED**. لا نشر ولا تغييرات Cloudflare أو قواعد البيانات.
