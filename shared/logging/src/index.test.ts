@@ -19,15 +19,14 @@ describe("structured logging safety", () => {
   });
 
   it("serializes bigint values without throwing", () => {
-    const write = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const write = vi.spyOn(console, "log").mockImplementation(() => undefined);
     expect(() => logger.info("large counter", { count: 9007199254740993n })).not.toThrow();
-    // The logger uses console.log for informational records.
-    expect(write).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledWith(expect.stringContaining("9007199254740993"));
   });
 
   it("falls back safely when a context getter throws", () => {
     const write = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const context = Object.defineProperty({}, "unsafe", {
+    const context: Record<string, unknown> = Object.defineProperty({}, "unsafe", {
       enumerable: true,
       get() { throw new Error("context getter failed"); },
     });
