@@ -1120,3 +1120,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - صُححت أنواع `initialProps` في اختبارات مسودة طلب العميل لتبقى آمنة عند إعادة التصيير بقيمة مستخدم غير معرّفة.
 - ثُبّت override للاعتماد الانتقالي `ws` على `^8.23.4` وحدّث `pnpm-lock.yaml` إلى الإصدار المطابق.
 - نُقلت الإصلاحات مباشرة إلى `main` دون دمج فروع أو تشغيل CI. لم يتم تشغيل frozen install أو audit أو typecheck؛ لذلك لا تزال هذه التغييرات غير متحققة تنفيذياً.
+
+
+### إغلاق إصلاحات جودة الكود المتفق عليها — 2026-12-31
+
+- اكتمل تنفيذ عناصر دفعة الإصلاح على `main`: ترحيل refresh credentials إلى HttpOnly cookies مع same-origin proxy للتطبيقات السبعة، تفكيك hooks واختباراتها، `runAction` المشترك، التحقق وقت التشغيل من الجلسة، تغطية روابط HTTP/media الآمنة، CSS tokens المشتركة، وتقسيم `AccountsRepository` إلى وحدات متخصصة.
+- صُححت اختبارات انتقال الجلسة وOIDC handoff وE2E لتتوافق مع عدم إرجاع refresh token في JSON وعدم تخزينه في المتصفح.
+- طُبقت إصلاحات TypeScript المركب، واستيراد formatter الناقص، وتحديث `ws` إلى `8.23.4` عبر pnpm override وlockfile.
+- فُصلت قواعد فحص الواجهة عن `scripts/validate-architecture.ts` إلى `scripts/validate-architecture-frontend.ts`؛ انخفض الملف الأصلي إلى 183 سطراً والملف الجديد 142 سطراً. أكبر ملفات الإنتاج التي أمكن فحصها حجماً هي `shared/ui/src/session.ts` (289 سطراً) و`accounts.routes.ts` (278 سطراً). ملفات الاختبار الطويلة مستثناة من ميزانية ملفات الإنتاج.
+- فُحصت المسارات المعروفة لـ`as unknown as` و`@ts-ignore` و`as any` و`.catch(() => undefined)` ولم يبقَ منها استخدام في الملفات التي تمت مراجعتها. إعداد ESLint يفرض منع `any` الصريح.
+- **حالة التحقق:** لم تُشغّل Vitest أو Playwright أو frozen install أو typecheck أو lint أو `validate:arch` أو build أو CI؛ لا توجد نتيجة checks على رأس `main` الحالي. لذلك الإغلاق هنا **تنفيذ مصدر فقط — غير متحقق آلياً**، ولا يُدّعى نجاح الفحوص.
+- **البيئة:** لم يحدث نشر إلى Staging/Production ولم تُعدّل إعدادات Cloudflare أو الأسرار أو قواعد البيانات.
