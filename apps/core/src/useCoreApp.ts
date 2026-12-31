@@ -25,8 +25,10 @@ export function useCoreApp() {
     try {
       const destination = new URL(destinationUrl, window.location.href);
       const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
+      const localApp = (["customer", "artisan", "admin", "reels", "community", "advertising"] as const)
+        .find((app) => new URL(getAmalAppUrl(app)).origin === destination.origin);
       const pathApp = workspaceAppFromPath(destination.pathname);
-      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp;
+      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? localApp ?? pathApp;
       const isCoreDestination = !targetApp && (
         destination.hostname === window.location.hostname ||
         destination.hostname === "amal-core.pages.dev" ||
