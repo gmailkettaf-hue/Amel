@@ -168,7 +168,7 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
     return c.body(null, 204);
   });
 
-  app.put("/api/v1/reels/uploads/:id/poster", auth, publisher, publish, async c => {
+  app.put("/api/v1/reels/uploads/:id/poster", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activePublisher(c), id = requireUlidParam(c, "id");
     const contentType = (c.req.header("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
     const size = Number(c.req.header("Content-Length"));
