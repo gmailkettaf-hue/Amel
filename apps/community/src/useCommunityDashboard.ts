@@ -20,6 +20,7 @@ export function useCommunityDashboard() {
   const mountedRef = useRef(false);
   const sessionTokenRef = useRef<string | null>(null);
   const sessionVersionRef = useRef(0);
+  const autoLoadKeyRef = useRef<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("محتوى غير مناسب");
   const [filter, setFilter] = useState("all");
@@ -105,7 +106,13 @@ export function useCommunityDashboard() {
       setCursor(null);
       setPosts([]);
     }
-    if (!session) return;
+    if (!session) {
+      autoLoadKeyRef.current = null;
+      return;
+    }
+    const autoLoadKey = `${session.accessToken}:${filter}`;
+    if (autoLoadKeyRef.current === autoLoadKey) return;
+    autoLoadKeyRef.current = autoLoadKey;
     void load(session, true);
     void notifications.loadNotifications();
     if (session.user.roles?.some(role => ["admin", "super_admin"].includes(role))) {
