@@ -14,8 +14,8 @@ export function registerAdvertisingTrackingRoutes(app: Hono<AppEnv>, base: strin
       if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
       const now = Date.now();
       const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? AND ?='core' ORDER BY c.created_at DESC LIMIT 20")
-        .bind(now, now, surface).all();
-      const items = await Promise.all((rows.results as Array<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>).map(async row => ({
+        .bind(now, now, surface).all<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>();
+      const items = await Promise.all(rows.results.map(async row => ({
         ...row,
         impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface }, now),
         clickToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "click", surface }, now),
