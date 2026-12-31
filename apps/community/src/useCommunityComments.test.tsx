@@ -66,7 +66,7 @@ describe("community comments", () => {
   it("does not refresh dashboard data when a comment finishes after unmount", async () => {
     let resolvePost!: () => void;
     vi.mocked(communityRequest).mockImplementation(((path: string, _token: string, init?: RequestInit) => {
-      if (init?.method === "POST") return new Promise(resolve => { resolvePost = () => resolve({}); });
+      if (init?.method === "POST") return new Promise<never>(resolve => { resolvePost = () => resolve({} as never); });
       return Promise.resolve({ items: [] });
     }) as typeof communityRequest);
     const reloadFeed = vi.fn().mockResolvedValue(undefined);
