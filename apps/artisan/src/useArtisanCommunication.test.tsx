@@ -4,7 +4,8 @@ import { api } from "@amal/ui";
 import { useArtisanMessaging } from "./useArtisanMessaging";
 import { useArtisanNotifications } from "./useArtisanNotifications";
 
-vi.mock("@amal/ui", () => ({
+vi.mock("@amal/ui", async () => ({
+  ...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),
   api: vi.fn(),
   isStaleSessionRequest: vi.fn(() => false),
 }));
