@@ -1645,3 +1645,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **Core UI:** فُصل عرض المساحة الإعلانية إلى apps/core/src/SponsoredDisplay.tsx (55 سطراً)، وأصبح apps/core/src/App.tsx (159 سطراً) منسقاً للتطبيقات ومساحة العرض.
 - **حالة التنفيذ:** تغييرات المصدر والاختبارات المضافة محفوظة على main حتى commit dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d.
 - **التحقق المؤجل حسب توجيه المالك:** لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو E2E أو CI. الحالة IMPLEMENTED — NOT VERIFIED. لا نشر ولا تعديل D1 أو Cloudflare أو أسرار.
+
+
+### استكمال دفعة جودة المصدر — 2026-12-31
+
+- جرى توحيد مسارات التعديل في `useAdminAccounts.ts` و`useAdminCatalog.ts` باستخدام `runAction` المشترك، مع الحفاظ على فحص mounted/generation ومنع تحديث الواجهة بعد تسجيل الخروج أو إبطال نطاق اللوحة. أُبقيت معالجة تحميل الكتالوج الجزئي منفصلة لأنها تملك سلوك أخطاء جزئية مختلفاً.
+- تم تحديث اختبارات Hooks المعنية لاستخدام `runAction` الفعلي و`StaleSessionRequestError` بدلاً من محاكاة دالة تصنيف الخطأ. لم تُشغّل الاختبارات.
+- لا يوجد تغيير مقصود في مسارات API أو payloads أو صلاحيات الإدارة.
+- **تعارض قرار يحتاج حسمًا قبل اعتبار مسار الجلسات مغلقًا:** `CONSTITUTION.md` §5.2 يقرر صراحةً عدم استخدام Cookies في MVP، بينما `shared/ui/src/session.ts` و`apps/backend/src/modules/accounts/refresh-cookie.ts` يطبقان Refresh Cookie من نوع HttpOnly. لم أغيّر الدستور أو أعدّل تدفق المصادقة دون ADR/قرار مالك صريح. الحالة: **BLOCKED — architecture decision conflict**.
+- الحالة: **IMPLEMENTED — NOT VERIFIED**؛ لا اختبارات أو typecheck أو lint أو build أو CI.
