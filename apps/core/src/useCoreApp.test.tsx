@@ -57,4 +57,13 @@ describe("useCoreApp", () => {
     expect(result.current.authError).toContain("لا يملك صلاحية");
     expect(result.current.activeApp).toBeNull();
   });
+  it("clears the session restoration timeout when the core app unmounts", () => {
+    const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
+    const { unmount } = renderHook(() => useCoreApp());
+
+    unmount();
+
+    expect(clearTimeoutSpy).toHaveBeenCalledOnce();
+  });
+
 });
