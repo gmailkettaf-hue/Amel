@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { api, isStaleSessionRequest, restoreSession, type AmalSession } from "@amal/ui";
 import type { Artisan, Offering, PortfolioItem, PortfolioComment } from "./artisanProfileTypes";
 
+function reportOptionalProfileFailure(label: string, cause: unknown): void {
+  console.warn(
+    `AMAL artisan profile ${label} failed:`,
+    cause instanceof Error ? cause.name : "UnknownError",
+  );
+}
+
 export function useArtisanPublicProfile(artisanId:string) {
   const [artisan,setArtisan]=useState<Artisan|null>(null);
   const [offerings,setOfferings]=useState<Offering[]>([]);
@@ -22,13 +29,25 @@ export function useArtisanPublicProfile(artisanId:string) {
     setLoading(true);setError("");
     void (async()=>{
       try {
-        const currentSession=await restoreSession().catch(()=>null);
+        const currentSession=await restoreSession().catch(cause=>{
+          if(!isStaleSessionRequest(cause)) {
+            reportOptionalProfileFailure("session restoration",cause);
+            setError(cause instanceof Error?cause.message:"تعذر استعادة جلسة الدخول.");
+          }
+          return null;
+        });
         if(!active)return;
         setSession(currentSession);
         const [profile,gallery,followers]=await Promise.all([
           api<{artisan:Artisan;offerings:Offering[]}>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/profile`),
-          api<{items:PortfolioItem[]}>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(()=>({items:[]})),
-          api<{count:number}>(`/api/v1/reels/followers/artisan/${encodeURIComponent(artisanId)}/count`).catch(()=>({count:0})),
+          api<{items:PortfolioItem[]}>(`/api/v1/artisans/${encodeURIComponent(artisanId)}/portfolio`).catch(cause=>{
+            if(!isStaleSessionRequest(cause))reportOptionalProfileFailure("portfolio loading",cause);
+            return {items:[]};
+          }),
+          api<{count:number}>(`/api/v1/reels/followers/artisan/${encodeURIComponent(artisanId)}/count`).catch(cause=>{
+            if(!isStaleSessionRequest(cause))reportOptionalProfileFailure("follower count loading",cause);
+            return {count:0};
+          }),
         ]);
         if(!active)return;
         setArtisan(profile.artisan);setOfferings(profile.offerings??[]);setPortfolio(gallery.items??[]);setFollowersCount(followers.count??0);
