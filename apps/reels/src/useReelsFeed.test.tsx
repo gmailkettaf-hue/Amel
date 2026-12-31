@@ -82,6 +82,51 @@ describe("useReelsFeed unmount lifecycle", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("discards an in-flight older pagination page when a fresh feed load starts", async () => {
+    const pending: Array<(value: { items: never[]; nextCursor: string | null }) => void> = [];
+    vi.mocked(api).mockImplementation((() => new Promise(resolve => { pending.push(resolve as (value: { items: never[]; nextCursor: string | null }) => void); })) as typeof api);
+    const { result } = renderHook(() => useReelsFeed(session, vi.fn()));
+    const reel = (id: string) => ({
+      reel_id: id,
+      publisher_id: "artisan-1",
+      publisher_type: "artisan" as const,
+      media_asset_id: "asset-1",
+      caption: null,
+      published_at: id === "fresh" ? 3 : 1,
+      like_count: 0,
+      view_count: 0,
+      comment_count: 0,
+    });
+
+    let initial!: Promise<void>;
+    act(() => { initial = result.current.loadFeed(); });
+    await act(async () => {
+      pending[0]!({ items: [reel("initial")] as never[], nextCursor: "cursor-old" });
+      await initial;
+    });
+
+    let olderPage!: Promise<void>;
+    act(() => { olderPage = result.current.loadMoreFeed(); });
+    expect(result.current.loadingMore).toBe(true);
+
+    let freshLoad!: Promise<void>;
+    act(() => { freshLoad = result.current.loadFeed(); });
+    expect(result.current.loadingMore).toBe(false);
+    expect(result.current.nextCursor).toBeNull();
+
+    await act(async () => {
+      pending[2]!({ items: [reel("fresh")] as never[], nextCursor: "cursor-fresh" });
+      await freshLoad;
+    });
+    await act(async () => {
+      pending[1]!({ items: [reel("stale-page")] as never[], nextCursor: null });
+      await olderPage;
+    });
+
+    expect(result.current.feed.map(item => item.reel_id)).toEqual(["fresh"]);
+    expect(result.current.nextCursor).toBe("cursor-fresh");
+  });
+
   it("isolates view deduplication and late responses across account sessions", async () => {
     const pending: Array<(value: { recorded: boolean }) => void> = [];
     vi.mocked(api).mockImplementation((() => new Promise<{ recorded: boolean }>(resolve => { pending.push(resolve); })) as typeof api);
