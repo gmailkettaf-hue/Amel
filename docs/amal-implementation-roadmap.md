@@ -881,3 +881,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Removed a contradictory duplicate size rule for `apps/advertising/src/App.tsx` from `scripts/validate-architecture.ts` (the same entry point had both 14 KB and 6 KB limits). The stricter 6 KB thin-entry-point limit remains.
 - Updated the customer draft architecture check to look for the per-account storage key in the extracted `useCustomerRequestDraft.ts` module, while still checking that the dashboard exposes `requestDraftOwner`. This keeps the validator aligned with the refactor rather than falsely requiring persistence implementation inside the coordinator.
 - No architecture validator, tests, typecheck, lint, build, CI, or deployment was executed; these are source-level corrections only.
+
+### Typecheck baseline repairs — 2026-12-31
+
+- Added missing Customer, Artisan, Community, Admin, and Advertising source modules to the Core composite TypeScript project include list. The unified workspace compiles imported app modules through Core, so extracted modules must remain in this project boundary; the new Customer session/catalog hooks from the open extraction PR are included proactively.
+- Restored the missing `money` formatter import in Advertising review rendering.
+- Widened Customer request-draft test initial props so the same hook can be rerendered with `userId: undefined`, matching the tested account-switch/clear state.
+- CI on the dependency-remediation branch passed frozen-lockfile installation and the high-severity dependency audit, then exposed these typecheck errors. The full typecheck has not passed yet; this PR addresses the reported errors and requires a fresh run.
