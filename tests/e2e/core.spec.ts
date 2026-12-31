@@ -20,7 +20,7 @@ test("Core keeps the sign-in gateway usable on a mobile viewport", async ({ page
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
   await expect(signInButton).toBeVisible();
   await expect(signInButton).toBeDisabled();
-  await page.locator('section.email-password-auth input[name="email"]').fill("mobile-e2e@example.invalid");
+  await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("mobile-e2e@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
   await expect(signInButton).toBeEnabled();
 });
@@ -70,7 +70,7 @@ test("email/password sign-in verifies Firebase and creates an Amal session", asy
 
   await page.goto("/");
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
-  await page.locator('section.email-password-auth input[name="email"]').fill("amal-e2e@example.invalid");
+  await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("amal-e2e@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
   await expect(signInButton).toBeEnabled();
   await signInButton.click();
@@ -85,7 +85,7 @@ test("email/password sign-in reports network failures and re-enables the button"
   await page.route("https://identitytoolkit.googleapis.com/v1/**", route => route.abort());
   await page.goto("/");
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
-  await page.locator('section.email-password-auth input[name="email"]').fill("amal-e2e@example.invalid");
+  await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("amal-e2e@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
   await expect(signInButton).toBeEnabled();
   await signInButton.click();
@@ -178,7 +178,7 @@ test("Firebase refuses an unverified email before creating an Amal session", asy
   });
 
   await page.goto("/");
-  await page.locator('section.email-password-auth input[name="email"]').fill("unverified@example.invalid");
+  await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("unverified@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("a-strong-test-password");
   await page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" }).click();
 
