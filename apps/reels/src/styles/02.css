@@ -17,3 +17,8 @@
 .reel-media .reel-video:focus-visible{outline:3px solid #e8d6e8;outline-offset:-5px}
 .media-index{z-index:2}
 @media(max-width:760px){.reel-media .reel-video{height:100%;min-height:0;aspect-ratio:auto}}
+
+/* Feed loading and media efficiency */
+.feed-more{min-height:72px;scroll-margin-block:480px}
+.feed-more button:disabled{cursor:wait;opacity:.7}
+.reel-media .reel-video{aspect-ratio:9/16}

@@ -1,4 +1,4 @@
-import { useRef, type FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 import { API_BASE, safeMediaUrl } from "@amal/ui";
 import type { Reel, ReelComment } from "../types";
 import ReelVideo from "./ReelVideo";
@@ -43,6 +43,21 @@ export default function ReelFeed({
   onRetryComments, onComment, onBodyChange, onRetryFeed, onLoadMore,
 }: Props) {
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const feedEndRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef(onLoadMore);
+  loadMoreRef.current = onLoadMore;
+
+  useEffect(() => {
+    const sentinel = feedEndRef.current;
+    if (!sentinel || !nextCursor || loadingMore || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMoreRef.current();
+    }, { rootMargin: "480px 0px" });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [nextCursor, loadingMore]);
 
   return (
     <section className="feed" aria-label="مقاطع أمال">
@@ -98,7 +113,7 @@ export default function ReelFeed({
       {feedLoading && !feed.length && <div className="empty-state" role="status" aria-live="polite"><span>…</span><h3>جارٍ تحميل المقاطع</h3><p>نجهّز لك أحدث الأعمال المنشورة.</p></div>}
       {!feedLoading && feedLoadFailed && !feed.length && <div className="empty-state" role="alert"><h3>تعذر تحميل المقاطع</h3><p>تحقق من اتصالك ثم حاول مجدداً.</p><button type="button" onClick={onRetryFeed}>إعادة المحاولة</button></div>}
       {!feedLoading && !feedLoadFailed && !feed.length && <div className="empty-state"><span>✳</span><h3>البداية من هنا</h3><p>لا توجد مقاطع منشورة حالياً. ستظهر الأعمال المعتمدة هنا.</p></div>}
-      {nextCursor && <div className="feed-more"><button type="button" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}</button></div>}
+      {nextCursor && <div className="feed-more" ref={feedEndRef}><button type="button" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? "جارٍ تحميل المزيد…" : "عرض المزيد"}</button></div>}
     </section>
   );
 }

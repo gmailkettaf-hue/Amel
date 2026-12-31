@@ -84,6 +84,9 @@ export default function ReelVideo({ src, title, activeVideoRef, onPlay }: Props)
       playsInline
       muted
       loop
+      width={720}
+      height={1280}
+      loading="lazy"
       preload="metadata"
       onPlay={handlePlay}
       onPause={handlePause}
