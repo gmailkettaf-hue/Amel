@@ -72,6 +72,7 @@ export function useReelsLibrary(
     const source = URL.createObjectURL(file), video = document.createElement("video");
     video.muted = true; video.preload = "metadata"; video.src = source;
     try {
+      if (!video.canPlayType(file.type || "video/mp4")) return null;
       await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("Video metadata unavailable")); });
       const targetTime = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(1, video.duration / 2) : 0;
       if (targetTime > 0) await new Promise<void>((resolve, reject) => { video.onseeked = () => resolve(); video.onerror = () => reject(new Error("Video frame unavailable")); video.currentTime = targetTime; });
