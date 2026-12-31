@@ -37,15 +37,21 @@ export function useReelsFeed(
 
   useEffect(() => {
     mountedRef.current = true;
-    void api<{ items: SponsoredReelCreative[] }>("/api/v1/advertising/inventory?surface=reels")
-      .then(result => {
-        if (mountedRef.current) setSponsoredAds(result.items);
-      })
-      .catch(error => {
-        if (mountedRef.current) setSponsoredAds([]);
-        console.warn("AMAL Reels sponsored inventory unavailable:", error instanceof Error ? error.name : "UnknownError");
-      });
+    const loadSponsoredInventory = () => {
+      void api<{ items: SponsoredReelCreative[] }>("/api/v1/advertising/inventory?surface=reels")
+        .then(result => {
+          if (mountedRef.current) setSponsoredAds(result.items);
+        })
+        .catch(error => {
+          if (mountedRef.current) setSponsoredAds([]);
+          console.warn("AMAL Reels sponsored inventory unavailable:", error instanceof Error ? error.name : "UnknownError");
+        });
+    };
+    loadSponsoredInventory();
+    // Tracking tokens expire after five minutes; refresh before they become stale.
+    const inventoryRefresh = window.setInterval(loadSponsoredInventory, 4 * 60 * 1000);
     return () => {
+      window.clearInterval(inventoryRefresh);
       mountedRef.current = false;
       feedRequestRef.current += 1;
       paginationCursorRef.current = null;
