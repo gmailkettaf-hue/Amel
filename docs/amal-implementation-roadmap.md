@@ -1937,3 +1937,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Backend Vitest files now run serially because they share one Miniflare D1 database and each suite performs database cleanup. This removes cross-file cleanup races that caused the social-auth rate-limit test to intermittently return 401 instead of 429. The serial configuration and the complete suite passed in CI 2729.
 - The production technical-deploy workflow changes are included in this verified main head. They require exact-commit CI and CodeQL success, a successful exact-commit production restore drill, explicit technical-only acknowledgement, production credentials, and the GitHub `production` Environment approval.
 - **Production is not deployed.** CodeQL and the production restore drill are manual `workflow_dispatch` workflows and cannot be started through the available GitHub actions here. The user must run them on this exact `main` commit, then dispatch the technical production deployment with the restore-drill run ID. Marketplace and enterprise commercial launch gates remain blocked.
+
+
+
+### إصلاح إعادة توجيه Customer في Cloudflare Pages — 2026-12-31
+
+- أثبت سجل النشر رقم 52989625362 أن Customer وحده لم يرفع ملف `_redirects` إلى Pages output؛ إذ لم يظهر سطر رفع `_redirects` في خطوة نشر Customer، بينما ظهر للتطبيقات الأخرى.
+- السبب: `apps/customer/vite.config.ts` يحدد `publicDir: "../../public"` للاحتفاظ بأصول الحرفيين المشتركة، ولذلك لم تكن ملفات `apps/customer/public` تُنسخ إلى `dist`. ملف إعادة التوجيه المحلي كان موجوداً في المصدر لكنه غائباً عن ناتج البناء.
+- أضيفت خطوة Vite صغيرة تدمج ملفات `apps/customer/public` فوق الأصول المشتركة بعد إخراج Vite وقبل أن يكتب مكوّن PWA ملف `sw.js`. يحافظ ذلك على أصول العرض المشتركة، ويضمن نشر `_redirects` وmanifest والأيقونات والرؤوس الخاصة بـ Customer.
+- أضيف إلى Unified Production Deploy فحص fail-fast يرفض رفع أي تطبيق فرعي إذا غاب `dist/_redirects` أو كان هدف التحويل غير صحيح.
+- التغييرات على `main`: `53ddc23` ثم `4b3b546` لتصحيح مسار الدمج، ثم `cd55b73` لحماية خطوة النشر.
+- **الحالة: IMPLEMENTED-NOT-VERIFIED.** لم يُشغّل CI أو بناء محلي بعد هذه التغييرات، ولم يُعد نشر Production. يلزم التحقق من CI/CodeQL/restore drill على HEAD الحالي، ثم تشغيل نشر جزئي للواجهات السبعة فقط والتحقق من جميع استجابات 302.
