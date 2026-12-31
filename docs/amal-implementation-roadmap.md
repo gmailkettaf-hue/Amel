@@ -1142,3 +1142,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - بقيت اختبارات الوظائف وTypeScript وLint وArchitecture validation وBuild غير منفذة؛ لا يجوز تحويل هذا الجرد البنيوي إلى ادعاء بأن المشروع اجتاز معايير القبول.
 - لا CI، ولا نشر Staging/Production، ولا تغيير في Cloudflare أو قواعد البيانات.
 - الخطوة المفتوحة: استكمال اختبارات hooks التي لا تملك اختبارات مباشرة، ثم تنفيذ التحقق المحلي الكامل عندما تتوفر بيئة checkout وتبعيات المشروع، مع إبقاء CI متوقفاً وفق توجيه المستخدم.
+
+
+### دفعة اختبارات Hooks إضافية — 2026-12-31
+
+- أضيفت اختبارات وحدات مباشرة لـ `useCustomerNotifications` و`useCustomerSearch` و`useAdminModeration` و`useAdminAccounts`.
+- تغطي الاختبارات تحميل البيانات وتحديثها، عدادات الإشعارات، البحث وترميز query parameters، تصفية البلاغات، قرارات الإشراف، صلاحيات الحسابات، إعادة أحداث Dead Letter، تنظيف الحالة، وأخطاء الجلسة القديمة.
+- بعد هذه الإضافة أصبح عدد ملفات الاختبار المباشرة المسماة للـ hooks في Customer/Admin/Core هو 14 من 20: Customer (5/9)، Admin (7/8)، Core (2/3). هذا عدّ للملفات المطابقة بالاسم فقط، وليس نسبة تغطية تنفيذية.
+- لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build؛ هذه الاختبارات مضافة إلى المصدر ولم يُثبت نجاحها بعد. لا CI ولا نشر.
+- ما زالت ستة hooks دون ملف اختبار مباشر في هذه التطبيقات: Customer (4)، Admin (1)، Core (1). ينبغي استكمالها ثم التحقق من المجموعة كاملة في بيئة مشروع محلية.
