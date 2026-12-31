@@ -1624,3 +1624,13 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - النتيجة الحالية للجرد: **20/20 Hook لها ملف اختبار مباشر**. هذا يثبت وجود الاختبارات فقط؛ لا يثبت نجاحها أو اكتمال تغطية كل الفروع والسلوكيات.
 - جرى تنسيق apps/community-backend/src/index.ts وفك الأسطر المضغوطة دون تغيير إعدادات middleware أو CORS أو المسارات؛ commit المصدر: 39f13ebec08b54e93f89f4716b1b25d677eb1d5e.
 - لم تُشغّل Vitest أو Playwright أو TypeScript أو ESLint أو Architecture validation أو Build أو CI، التزاماً بتوجيه تأجيل الفحوصات. الحالة تبقى **SOURCE IMPLEMENTED — NOT VERIFIED**.
+
+
+### استكمال حد حجم Hook لوحة العميل — 2026-12-31
+
+- فُصلت مسؤولية تتبع دورة حياة لوحة العميل وإبطال الطلبات الجارية عند إلغاء التركيب في `useCustomerDashboardLifecycle.ts`.
+- فُصل إجراء التنقل وإرجاع موضع التمرير إلى `customerNavigation.ts`.
+- أصبح `apps/customer/src/useCustomerDashboard.tsx` **249 سطراً** بعد التعديل، أي دون حد 250 سطراً المطلوب.
+- الملفات الجديدة صغيرة ومحددة المسؤولية؛ واختبار `useCustomerDashboard.test.tsx` الموجود يغطي التنقل وسلوك إلغاء التركيب، لكن لم يُشغّل.
+- Commits: `1ec6aea98e20691f9e5577d0876de37b9734e777`, `a1cad87de6c1199030464b772c39839328bf6b5d`, `823798bed8c041729a666ddbbaaa3c5be417c9ae`, `cbeb53a2173b3f63d0f6e035d8facace5fcd3cf7`.
+- **الحالة:** `SOURCE IMPLEMENTED — NOT VERIFIED`. لم تُشغّل أي فحوصات.
