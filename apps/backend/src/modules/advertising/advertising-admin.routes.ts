@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { ulid } from "ulid";
 import { z } from "zod";
-import { NotFoundError } from "@amal/errors";
+import { ConflictError, NotFoundError } from "@amal/errors";
 import { emptyInputSchema } from "@amal/schemas";
 import { validateInput } from "../../http";
 import type { AppEnv } from "../../types";
