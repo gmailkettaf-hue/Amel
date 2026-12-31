@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, isStaleSessionRequest, logout, type AmalSession } from "@amal/ui";
 import { categoryPhotoPosition } from "./categoryPhotoPosition";
 import { useCustomerDashboardLifecycle } from "./useCustomerDashboardLifecycle";
+import { createCustomerNavigation } from "./customerNavigation";
 import { useCustomerBootstrap } from "./useCustomerBootstrap";
 import { createCustomerSignOut } from "./customerSignOut";
 import { useCustomerConversations } from "./useCustomerConversations";
@@ -131,10 +132,7 @@ export function useCustomerDashboard() {
     setView,
   });
 
-  function go(next: View) {
-    setView(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  const go = createCustomerNavigation(setView);
   const isCustomer = Boolean(session?.user.roles.includes("customer"));
   return {
     session,
