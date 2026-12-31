@@ -893,3 +893,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Changes were made directly on `main`; no alternate branch was created, merged, or deleted. No staging or production deployment, migration, secret change, or paid-service activation occurred.
 - Validation status: no tests, typecheck, lint, architecture validation, or build were run. Source changes and tests are present, but runtime correctness is not yet verified.
 - Remaining P0 security work: refresh tokens are still stored in browser localStorage. The HttpOnly-cookie migration remains open and must be completed end-to-end with same-origin Pages proxying for all seven frontends, Worker cookie issuance/rotation, and CSRF checks; a partial frontend-only change is not acceptable.
+
+
+### Mutation lifecycle adoption — continued batch, 2026-12-31
+
+- Extended the shared `runAction` adoption to Customer service completion, reviews, quote decisions, and request creation, plus Advertising campaign creation, creative addition, submission, and administrative review.
+- Kept each domain hook responsible for its own API payload, business-specific success message, and post-success refresh. The shared helper only owns the repeated request lifecycle; it does not move domain logic into `shared/ui`.
+- Updated the frontend workspace-boundary document to record the shared UI responsibilities.
+- Validation remains intentionally paused: no tests, typecheck, lint, architecture validation, or build were run. Automatic CI and CodeQL triggers remain disabled; no manual workflow was dispatched.
+- The main branch remains the only modified branch. No staging or production deployment occurred.
