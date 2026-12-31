@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isStaleSessionRequest } from "@amal/ui";
+import { api, isStaleSessionRequest, runAction } from "@amal/ui";
 import type { View, Conversation, Message } from "./types";
 
 type CustomerConversationsOptions = {
@@ -64,42 +64,38 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   async function hideConversation(id: string) {
     if (!mountedRef.current) return;
     const lifecycleVersion = lifecycleVersionRef.current;
-    setBusy(true);
-    onError("");
-    try {
-      await api("/api/v1/conversations/" + id + "/hide", { method: "POST", body: "{}" });
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-      if (activeConversationRef.current === id) {
-        conversationRequestRef.current += 1;
-        activeConversationRef.current = "";
-        messageDraftVersionRef.current += 1;
-        setActiveConversation("");
-        setMessages([]);
-        setMessageBody("");
-      }
-      await loadConversations();
-    } catch (error) {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إخفاء المحادثة");
-    } finally {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
-    }
+    await runAction(() => api("/api/v1/conversations/" + id + "/hide", { method: "POST", body: "{}" }), {
+      fallbackError: "تعذر إخفاء المحادثة",
+      setBusy,
+      setError: onError,
+      shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+      onSuccess: async () => {
+        if (activeConversationRef.current === id) {
+          conversationRequestRef.current += 1;
+          activeConversationRef.current = "";
+          messageDraftVersionRef.current += 1;
+          setActiveConversation("");
+          setMessages([]);
+          setMessageBody("");
+        }
+        await loadConversations();
+      },
+    });
   }
 
   async function restoreConversation(id: string) {
     if (!mountedRef.current) return;
     const lifecycleVersion = lifecycleVersionRef.current;
-    setBusy(true);
-    onError("");
-    try {
-      await api("/api/v1/conversations/" + id + "/hide", { method: "DELETE" });
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-      await loadHiddenConversations();
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
-    } catch (error) {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر استعادة المحادثة");
-    } finally {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
-    }
+    await runAction(() => api("/api/v1/conversations/" + id + "/hide", { method: "DELETE" }), {
+      fallbackError: "تعذر استعادة المحادثة",
+      setBusy,
+      setError: onError,
+      shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+      onSuccess: async () => {
+        await loadHiddenConversations();
+        if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
+      },
+    });
   }
 
   async function toggleHiddenConversationView() {
@@ -112,23 +108,21 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
   async function startConversation(requestId: string) {
     if (!mountedRef.current) return;
     const lifecycleVersion = lifecycleVersionRef.current;
-    setBusy(true);
-    onError("");
-    try {
-      const result = await api<{ id: string }>("/api/v1/conversations", {
-        method: "POST",
-        body: JSON.stringify({ requestId }),
-      });
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-      await loadConversations();
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-      await openConversation(result.id);
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setView("messages");
-    } catch (error) {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر فتح المحادثة");
-    } finally {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
-    }
+    await runAction(() => api<{ id: string }>("/api/v1/conversations", {
+      method: "POST",
+      body: JSON.stringify({ requestId }),
+    }), {
+      fallbackError: "تعذر فتح المحادثة",
+      setBusy,
+      setError: onError,
+      shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+      onSuccess: async result => {
+        await loadConversations();
+        if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
+        await openConversation(result.id);
+        if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setView("messages");
+      },
+    });
   }
 
   async function openConversation(id: string) {
@@ -161,27 +155,28 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
     const pendingKey = `${lifecycleVersion}:${targetConversationId}`;
     if (!mountedRef.current || !targetConversationId || !messageToSend || pendingSendsRef.current.has(pendingKey)) return;
     pendingSendsRef.current.add(pendingKey);
-    setBusy(true);
-    onError("");
     try {
-      await api(`/api/v1/conversations/${targetConversationId}/messages`, {
+      await runAction(() => api(`/api/v1/conversations/${targetConversationId}/messages`, {
         method: "POST",
         body: JSON.stringify({ body: messageToSend }),
+      }), {
+        fallbackError: "تعذر إرسال الرسالة",
+        setBusy,
+        setError: onError,
+        shouldUpdate: () => mountedRef.current && lifecycleVersion === lifecycleVersionRef.current,
+        onSuccess: async () => {
+          if (activeConversationRef.current === targetConversationId) {
+            if (messageDraftVersionRef.current === draftVersion) {
+              messageDraftVersionRef.current += 1;
+              setMessageBody("");
+            }
+            await openConversation(targetConversationId);
+          }
+          if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
+        },
       });
-      if (!mountedRef.current || lifecycleVersion !== lifecycleVersionRef.current) return;
-      if (activeConversationRef.current === targetConversationId) {
-        if (messageDraftVersionRef.current === draftVersion) {
-          messageDraftVersionRef.current += 1;
-          setMessageBody("");
-        }
-        await openConversation(targetConversationId);
-      }
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) await loadConversations();
-    } catch (error) {
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current && !isStaleSessionRequest(error)) onError(error instanceof Error ? error.message : "تعذر إرسال الرسالة");
     } finally {
       pendingSendsRef.current.delete(pendingKey);
-      if (mountedRef.current && lifecycleVersion === lifecycleVersionRef.current) setBusy(false);
     }
   }
 
