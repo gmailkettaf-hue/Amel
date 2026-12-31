@@ -187,4 +187,16 @@ describe("useAdminCatalog", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("ignores catalog mutation completion after the catalog is cleared", async () => {
+    let resolveToggle!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation(() => new Promise(resolve => { resolveToggle = resolve; }) as never);
+    const state = setup();
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.toggleCatalogCategory(categories[0]); });
+    act(() => { state.result.current.clearCatalogState(); });
+    await act(async () => { resolveToggle({}); await pending; });
+    expect(state.setNotice).not.toHaveBeenCalled();
+    expect(state.reload).not.toHaveBeenCalled();
+  });
+
 });
