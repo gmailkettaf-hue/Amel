@@ -1911,3 +1911,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Root cause: `useReelsDashboard` starts the public feed request and session restoration concurrently. When no Core gateway session existed, `restoreSession()` called `clearSession()` unconditionally, incrementing the shared session version and marking the anonymous feed request stale before it could commit its successful response.
 - Changed the no-gateway-session path to clear session state only when an access token actually exists; otherwise it only removes any legacy refresh-token storage and returns `null` without invalidating unrelated public requests.
 - Added a shared UI regression test that starts a public feed request concurrently with empty-session restoration and asserts that the request succeeds. E2E/build/bundle/PWA verification remain pending until the next run. No production deployment occurred.
+
+
+### CI 2723 full verification and production dispatch hardening — 2026-12-31
+
+- CI 2723 passed every required step on `main`: dependency install, security audit, TypeScript, ESLint, D1 backup/shell validation, commercial release-gate self-test, durable context, architecture validation, additive migration/rollback validation, unit/integration coverage, Playwright E2E across Customer/Artisan/Admin/Core/Reels/Advertising, all workspace builds, per-app gzip JavaScript budgets, and seven PWA manifest/safe-update-worker checks.
+- The Reels anonymous-feed race is fixed and covered: empty session restoration no longer increments the global session version when there is no access token, so it cannot invalidate concurrent public feed requests.
+- Production technical-deploy workflows now require an explicit technical-only acknowledgement, exact-commit successful AMAL CI and CodeQL, a successful production backup restore drill for the same main SHA, current-main-head verification (unified deploy), and the GitHub `production` Environment approval before backup/migration/deployment. The production deploy workflow also validates Cloudflare/backup/JWT prerequisites before the backup step.
+- These workflow changes are pending CI verification. No production deployment or production D1 migration was performed. Commercial marketplace and enterprise release gates remain blocked; technical deployment does not change their approval records.
