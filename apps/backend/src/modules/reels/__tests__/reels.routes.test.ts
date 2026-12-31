@@ -191,6 +191,15 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/" + draftId, "DELETE", artisanToken)).status).toBe(204);
   });
 
+  it("checks upload quota before transfer and exempts administrators from the one-Reel account cap", async () => {
+    const artisanQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", artisanToken);
+    expect(artisanQuota.status).toBe(200);
+    expect(await artisanQuota.json()).toMatchObject({ allowed: false, reason: "account_reel_limit", isAdmin: false });
+    const adminQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", adminToken);
+    expect(adminQuota.status).toBe(200);
+    expect(await adminQuota.json()).toMatchObject({ allowed: true, reason: null, isAdmin: true });
+  });
+
   it("uploads MP4 bytes to private R2 and serves them only after Reel publication", async () => {
     const stored = new Map<string, Uint8Array>();
     const bucket = {
@@ -249,6 +258,18 @@ describe("Reels HTTP routes", () => {
     expect(published.state).toBe("published");
     expect((await send("/api/v1/reels/" + reelId + "/submit", "POST", adminToken, {}, r2Env)).status).toBe(409);
     expect((await send("/api/v1/admin/reels/" + reelId + "/review", "PATCH", adminToken, { decision: "approve" }, r2Env)).status).toBe(404);
+
+    const secondUpload = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
+      body: bytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(secondUpload.status).toBe(201);
+    const secondAsset = await secondUpload.json() as { mediaAssetId: string; status: string };
+    expect(secondAsset.status).toBe("ready");
+    const secondDraft = await send("/api/v1/reels/drafts", "POST", adminToken, { mediaAssetId: secondAsset.mediaAssetId, caption: "Second admin Reel" }, r2Env);
+    expect(secondDraft.status).toBe(201);
+    expect((await secondDraft.json() as { state: string }).state).toBe("published");
     const media = await get("/api/v1/reels/media/" + asset.mediaAssetId, undefined, r2Env);
     expect(media.status).toBe(200);
     expect(media.headers.get("Content-Type")).toBe("video/mp4");
