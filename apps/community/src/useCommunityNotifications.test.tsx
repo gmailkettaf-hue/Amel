@@ -101,6 +101,7 @@ describe("community notifications", () => {
   it("does not let a pending single-read response override read-all", async () => {
     let resolveSingle!: () => void;
     vi.mocked(communityRequest)
+      .mockResolvedValueOnce({ items: [{ id: "n1", type: "comment", post_id: "p1", comment_id: null, message: "Unread", created_at: 1, read_at: null }], unread: 1 })
       .mockImplementationOnce((() => new Promise<never>(resolve => { resolveSingle = () => resolve({} as never); })) as typeof communityRequest)
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => {
