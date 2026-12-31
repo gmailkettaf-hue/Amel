@@ -26,6 +26,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
       hiddenConversationsLoadRef.current += 1;
       conversationRequestRef.current += 1;
       lifecycleVersionRef.current += 1;
+      pendingSendsRef.current.clear();
       activeConversationRef.current = "";
     };
   }, []);
@@ -186,6 +187,7 @@ export function useCustomerConversations({ onError, setBusy, setView }: Customer
 
   function invalidateConversationRequests() {
     lifecycleVersionRef.current += 1;
+    pendingSendsRef.current.clear();
     conversationsLoadRef.current += 1;
     hiddenConversationsLoadRef.current += 1;
     conversationRequestRef.current += 1;
