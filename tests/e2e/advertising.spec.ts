@@ -23,7 +23,7 @@ test("Advertising does not expose campaign data before authentication", async ({
 
 test("an authenticated advertiser can create an ad request draft", async ({ page }) => {
   let campaignCreated = false;
-  await page.addInitScript(() => { localStorage.setItem("amal.refresh.v1", "advertiser-test-refresh"); localStorage.setItem("amal.core-gateway.v1", "1"); });
+  await page.addInitScript(() => { localStorage.removeItem("amal.refresh.v1"); localStorage.setItem("amal.core-gateway.v1", "1"); });
   await page.route("**/api/v1/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
