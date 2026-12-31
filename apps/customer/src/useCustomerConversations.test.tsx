@@ -33,6 +33,34 @@ describe("useCustomerConversations", () => {
     expect(state.result.current.hiddenConversations).toEqual(hidden);
   });
 
+  it("does not start conversation requests after unmount", async () => {
+    const state = setup();
+    state.unmount();
+    await act(async () => {
+      await state.result.current.loadConversations();
+      await state.result.current.openConversation("c1");
+    });
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("does not reload conversation state after a send finishes post-unmount", async () => {
+    let resolveSend!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation((path, init) => {
+      if (String(path).includes("/messages") && init?.method === "POST") {
+        return new Promise(resolve => { resolveSend = resolve; }) as never;
+      }
+      return Promise.resolve({}) as never;
+    });
+    const state = setup();
+    await act(async () => { state.result.current.setActiveConversation("c1"); state.result.current.setMessageBody("hello"); });
+    let pending!: Promise<void>;
+    act(() => { pending = state.result.current.sendMessage({ preventDefault: vi.fn() } as never); });
+    state.unmount();
+    await act(async () => { resolveSend({}); await pending; });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(state.setBusy).toHaveBeenCalledTimes(1);
+  });
+
   it("opens a conversation and sends a trimmed message", async () => {
     vi.mocked(api)
       .mockResolvedValueOnce({ messages: [{ id: "m1", conversation_id: "c1", sender_id: "u1", body: "hello", created_at: 1 }] } as never)
