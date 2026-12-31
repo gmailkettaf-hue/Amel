@@ -12,6 +12,7 @@ type AdminContentModerationOptions = {
 /** Owns moderation queues and review actions for Reels and artisan portfolio content. */
 export function useAdminContentModeration({ setBusy, setError, setNotice, reload }: AdminContentModerationOptions) {
   const mountedRef = useRef(false);
+  const generationRef = useRef(0);
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
@@ -66,6 +67,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   }
 
   function clearContentModerationState() {
+    generationRef.current += 1;
     setPendingReels([]);
     setReelReports([]);
     setPortfolioComments([]);
@@ -73,7 +75,8 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   }
 
   async function reviewReel(id: string, decision: "approve" | "reject") {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -82,15 +85,16 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
       setNotice(decision === "approve" ? "تم اعتماد المقطع ونشره." : "تم رفض المقطع.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر مراجعة المقطع");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function reviewReelReport(id: string, status: "reviewing" | "resolved" | "dismissed") {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -99,15 +103,16 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
       setNotice("تم تحديث بلاغ Reels وتسجيل الإجراء.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذر تحديث بلاغ Reels");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
   async function reviewPortfolioComment(id: string, action: "hide" | "restore" | "delete") {
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || generation !== generationRef.current) return;
+    const generation = generationRef.current;
     setBusy(true);
     setError("");
     try {
@@ -116,10 +121,10 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
       setNotice(action === "hide" ? "تم إخفاء التعليق." : action === "restore" ? "تمت استعادة التعليق." : "تم حذف التعليق المخالف.");
       await reload();
     } catch (error) {
-      if (!mountedRef.current || isStaleSessionRequest(error)) return;
+      if (!mountedRef.current || generation !== generationRef.current || isStaleSessionRequest(error)) return;
       setError(error instanceof Error ? error.message : "تعذرت مراجعة التعليق");
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (mountedRef.current && generation === generationRef.current) setBusy(false);
     }
   }
 
