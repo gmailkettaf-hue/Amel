@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { communityRequest } from "./communityApi";
+import { communityRequest, type Report } from "./communityApi";
 import { useCommunityModeration } from "./useCommunityModeration";
 
 vi.mock("@amal/ui", () => ({ isStaleSessionRequest: vi.fn(() => false) }));
@@ -86,9 +86,9 @@ describe("community moderation lifecycle", () => {
   });
 
   it("does not let an older report list restore a report after moderation", async () => {
-    let resolveList!: (value: { items: Array<{ id: string; post_id: string; status: string }> }) => void;
+    let resolveList!: (value: { items: Report[] }) => void;
     vi.mocked(communityRequest)
-      .mockImplementationOnce((() => new Promise(resolve => { resolveList = resolve; })) as typeof communityRequest)
+      .mockImplementationOnce((() => new Promise<{ items: Report[] }>(resolve => { resolveList = resolve; })) as typeof communityRequest)
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useCommunityModeration({
       session, setError: vi.fn(), setPosts: vi.fn(),
@@ -97,7 +97,7 @@ describe("community moderation lifecycle", () => {
     act(() => { load = result.current.loadReports(); });
     await act(async () => { await result.current.moderateReport("report-1", "dismissed"); });
     await act(async () => {
-      resolveList({ items: [{ id: "report-1", post_id: "post-1", status: "open" }] });
+      resolveList({ items: [{ id: "report-1", post_id: "post-1", status: "open", reason: "spam", post_body: "body", author_name: "user", created_at: 1 }] });
       await load;
     });
     expect(result.current.reports).toEqual([]);
