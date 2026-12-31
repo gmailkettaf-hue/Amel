@@ -15,6 +15,17 @@ export function useReelsFeed(
   const paginationCursorRef = useRef<string | null>(null);
   const viewedReels = useRef(new Set<string>());
   const mountedRef = useRef(false);
+  const sessionTokenRef = useRef(session?.accessToken ?? null);
+  const sessionVersionRef = useRef(0);
+
+  useEffect(() => {
+    const nextToken = session?.accessToken ?? null;
+    if (sessionTokenRef.current !== nextToken) {
+      sessionTokenRef.current = nextToken;
+      sessionVersionRef.current += 1;
+      viewedReels.current.clear();
+    }
+  }, [session?.accessToken]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -65,16 +76,18 @@ export function useReelsFeed(
   function recordReelView(reelId: string): void {
     if (!mountedRef.current || !session || viewedReels.current.has(reelId)) return;
     viewedReels.current.add(reelId);
+    const sessionToken = session.accessToken;
+    const sessionVersion = sessionVersionRef.current;
     void api<{ recorded: boolean }>(`/api/v1/reels/${reelId}/view`, { method: "POST" })
       .then(result => {
-        if (mountedRef.current && result.recorded) {
+        if (mountedRef.current && sessionTokenRef.current === sessionToken && sessionVersionRef.current === sessionVersion && result.recorded) {
           setFeed(items => items.map(item => item.reel_id === reelId
             ? { ...item, view_count: item.view_count + 1 }
             : item));
         }
       })
       .catch(error => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || sessionTokenRef.current !== sessionToken || sessionVersionRef.current !== sessionVersion) return;
         viewedReels.current.delete(reelId);
         console.warn(
           "AMAL Reel view tracking failed:",
