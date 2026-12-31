@@ -63,6 +63,29 @@ describe("community comments", () => {
     expect(result.current.comments.map(item => item.id)).toEqual(["post-2-comment"]);
   });
 
+  it("does not refresh dashboard data when a comment finishes after unmount", async () => {
+    let resolvePost!: () => void;
+    vi.mocked(communityRequest).mockImplementation(((path: string, _token: string, init?: RequestInit) => {
+      if (init?.method === "POST") return new Promise(resolve => { resolvePost = () => resolve({}); });
+      return Promise.resolve({ items: [] });
+    }) as typeof communityRequest);
+    const reloadFeed = vi.fn().mockResolvedValue(undefined);
+    const refreshNotifications = vi.fn().mockResolvedValue(undefined);
+    const setError = vi.fn();
+    const { result, unmount } = renderHook(() => useCommunityComments({
+      session, reloadFeed, refreshNotifications, setError,
+    }));
+    await act(async () => { await result.current.showComments("post-1"); });
+    act(() => { result.current.setCommentBody("تعليق"); });
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.addComment({ preventDefault: vi.fn() } as never); });
+    unmount();
+    await act(async () => { resolvePost(); await pending; });
+    expect(reloadFeed).not.toHaveBeenCalled();
+    expect(refreshNotifications).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalled();
+  });
+
   it("clears comments and invalidates an in-flight request when the panel closes", async () => {
     let resolveRequest!: (value: { items: ReturnType<typeof comment>[] }) => void;
     vi.mocked(communityRequest).mockImplementation((() =>
