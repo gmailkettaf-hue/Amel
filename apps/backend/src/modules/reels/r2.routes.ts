@@ -86,6 +86,37 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
   const auth = accountsAuth.requireAuth();
   const publisher = accountsAuth.requireRole(["artisan", "admin", "super_admin"]);
   const publish = accountsAuth.requirePermission("reels:publish");
+  const admin = accountsAuth.requireRole(["admin", "super_admin"]);
+  const moderate = accountsAuth.requirePermission("admin:moderation:manage");
+
+  app.get("/api/v1/admin/reels/:id/media", auth, admin, moderate, validateInput(emptyInputSchema, "none"), async c => {
+    await activePublisher(c);
+    const id = requireUlidParam(c, "id");
+    const row = await c.env.DB.prepare(`
+      SELECT m.object_key,m.size_bytes
+      FROM reels r JOIN r2_media_assets m ON m.id=r.media_asset_id
+      WHERE r.id=? AND r.publication_state='pending_review' AND m.status='ready' AND m.media_type='reel_video'
+      LIMIT 1
+    `).bind(id).first<{object_key:string;size_bytes:number}>();
+    if (!row) throw new NotFoundError("Pending Reel media not found");
+    const object = await requireBucket(c).get(row.object_key, { range: c.req.raw.headers });
+    if (!object || !("body" in object)) throw new NotFoundError("Reel media not found");
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set("Content-Type", MP4_CONTENT_TYPE);
+    headers.set("Accept-Ranges", "bytes");
+    headers.set("Cache-Control", "private, no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
+    const range = object.range;
+    if (range && "offset" in range && typeof range.offset === "number" && typeof range.length === "number" && range.length > 0 && range.length < object.size) {
+      headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
+      headers.set("Content-Length", String(range.length));
+      return new Response(object.body, { status: 206, headers });
+    }
+    headers.set("Content-Length", String(object.size));
+    return new Response(object.body, { headers });
+  });
+
 
   app.post("/api/v1/reels/uploads", auth, publisher, publish, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activePublisher(c);
