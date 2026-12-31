@@ -67,4 +67,22 @@ describe("community moderation lifecycle", () => {
     expect(communityRequest).toHaveBeenCalledTimes(1);
   });
 
+  it("does not let a pending report action from an old session block the new session", async () => {
+    const resolvers: Array<() => void> = [];
+    vi.mocked(communityRequest).mockImplementation((() =>
+      new Promise<never>(resolve => { resolvers.push(() => resolve({} as never)); })) as typeof communityRequest);
+    const nextSession = { ...session, accessToken: "new-access-token", user: { ...session.user, id: "admin-2" } };
+    const { result, rerender } = renderHook(({ currentSession }) => useCommunityModeration({
+      session: currentSession, setError: vi.fn(), setPosts: vi.fn(),
+    }), { initialProps: { currentSession: session } });
+    let oldAction!: Promise<void>;
+    act(() => { oldAction = result.current.moderateReport("report-1", "dismissed"); });
+    rerender({ currentSession: nextSession });
+    let newAction!: Promise<void>;
+    act(() => { newAction = result.current.moderateReport("report-1", "dismissed"); });
+    expect(communityRequest).toHaveBeenCalledTimes(2);
+    await act(async () => { resolvers[0](); await oldAction; });
+    await act(async () => { resolvers[1](); await newAction; });
+  });
+
 });
