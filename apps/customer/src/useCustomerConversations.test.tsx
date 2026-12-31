@@ -156,4 +156,29 @@ describe("useCustomerConversations", () => {
     await act(async () => state.result.current.restoreConversation("c1"));
     expect(api).toHaveBeenCalledWith("/api/v1/conversations/c1/hide", { method: "DELETE" });
   });
+  it("sends only one message when the send action is triggered repeatedly", async () => {
+    let resolveSend!: (value: unknown) => void;
+    vi.mocked(api).mockImplementation((path, init) => {
+      if (String(path).includes("/messages") && init?.method === "POST") {
+        return new Promise(resolve => { resolveSend = resolve; }) as never;
+      }
+      return Promise.resolve({ messages: [], conversations: [] }) as never;
+    });
+    const state = setup();
+    act(() => {
+      state.result.current.setActiveConversation("c1");
+      state.result.current.setMessageBody("hello");
+    });
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = state.result.current.sendMessage({ preventDefault: vi.fn() } as never);
+      second = state.result.current.sendMessage({ preventDefault: vi.fn() } as never);
+    });
+    expect(api).toHaveBeenCalledTimes(1);
+    state.unmount();
+    await act(async () => { resolveSend({}); await Promise.all([first, second]); });
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
 });
