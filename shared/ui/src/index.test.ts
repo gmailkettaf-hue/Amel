@@ -69,7 +69,7 @@ describe("shared API client", () => {
   it("includes cookies only for same-origin API requests", async () => {
     vi.stubGlobal("localStorage", mockStorage());
     setSession(oldSession);
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 })));
     vi.stubGlobal("fetch", fetchMock);
 
     await api("/api/v1/catalog/categories");
