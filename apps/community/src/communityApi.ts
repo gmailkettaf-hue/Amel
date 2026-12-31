@@ -8,7 +8,7 @@ const DEFAULT_COMMUNITY_API = new URL(CORE_URL).hostname === "staging.amal-core.
   ? "https://amal-community-backend-staging.wissal-algeria.workers.dev"
   : "https://amal-community-backend.wissal-algeria.workers.dev";
 
-function safeCommunityApiUrl(value: string | undefined): string | undefined {
+export function safeCommunityApiUrl(value: string | undefined, development = import.meta.env.DEV): string | undefined {
   const safe = safeHttpUrl(value?.trim());
   if (!safe) return undefined;
   const url = new URL(safe);
@@ -16,7 +16,7 @@ function safeCommunityApiUrl(value: string | undefined): string | undefined {
     url.hostname === "amal-community-backend.wissal-algeria.workers.dev" ||
     url.hostname === "amal-community-backend-staging.wissal-algeria.workers.dev"
   );
-  const localDevelopment = import.meta.env.DEV && url.protocol === "http:" &&
+  const localDevelopment = development && url.protocol === "http:" &&
     (url.hostname === "localhost" || url.hostname === "127.0.0.1");
   if ((!knownWorker && !localDevelopment) || url.pathname !== "/" || url.search || url.hash) {
     return undefined;
@@ -24,7 +24,7 @@ function safeCommunityApiUrl(value: string | undefined): string | undefined {
   return url.toString().replace(/\/+$/, "");
 }
 
-const API = safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL) ?? DEFAULT_COMMUNITY_API;
+const API = safeCommunityApiUrl(environment.VITE_COMMUNITY_API_BASE_URL, import.meta.env.DEV) ?? DEFAULT_COMMUNITY_API;
 
 export type Post = {id:string;author_id:string;author_name:string;author_roles:string[];kind:string;body:string;media_urls:string[];created_at:number;like_count:number;comment_count:number;liked:boolean};
 export type CommunityComment = {id:string;reply_to_id:string|null;author_id:string;author_name:string;body:string;created_at:number};
