@@ -1634,3 +1634,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - الملفات الجديدة صغيرة ومحددة المسؤولية؛ واختبار `useCustomerDashboard.test.tsx` الموجود يغطي التنقل وسلوك إلغاء التركيب، لكن لم يُشغّل.
 - Commits: `1ec6aea98e20691f9e5577d0876de37b9734e777`, `a1cad87de6c1199030464b772c39839328bf6b5d`, `823798bed8c041729a666ddbbaaa3c5be417c9ae`, `cbeb53a2173b3f63d0f6e035d8facace5fcd3cf7`.
 - **الحالة:** `SOURCE IMPLEMENTED — NOT VERIFIED`. لم تُشغّل أي فحوصات.
+
+
+### مراجعة جودة المصدر — 2026-12-31 (تحديث بعد دفعة التفكيك)
+
+- **جرد المصدر:** راجعت 52 ملف مصدر/سكريبت مرشحاً بحجم لا يقل عن 6,500 بايت، إضافة إلى جميع ملفات Hooks وعددها 38. لم يظهر ضمن مجموعة الملفات الكبيرة ملف عام يتجاوز 300 سطر؛ بقيت الملفات المحورية shared/ui/src/session.ts (289 سطراً) وapps/backend/src/modules/catalog/repositories/catalog.repository.ts (290 سطراً) دون الحد العام.
+- **Hooks:** أصبحت جميع ملفات Hooks الـ38 مرتبطة بملف اختبار مباشر (38/38). أضيف اختبار مباشر لـuseCustomerDashboardLifecycle، واختباران لـuseSupportCenter لمسار تبديل المحادثة السريع وحالة فشل التحميل. هذا جرد لوجود الاختبارات فقط وليس نتيجة تشغيلها.
+- **Accounts:** نُقلت قراءة/كتابة/مسح Refresh Cookie والتحقق من Origin وتكوين استجابة الجلسة إلى apps/backend/src/modules/accounts/refresh-cookie.ts. انخفض accounts.routes.ts من 278 إلى 215 سطراً، وبقيت عقود المسارات دون تغيير مقصود. اختبارات المسارات الحالية تغطي إصدار Cookie وخصائصها والتجديد وتسجيل الخروج، لكنها لم تُشغّل.
+- **Support UI:** فُصلت حالة الدعم وعمليات التحميل/الإنشاء/الرد/تغيير الحالة في shared/ui/src/useSupportCenter.ts (199 سطراً)، وأصبح SupportCenter.tsx للعرض فقط (66 سطراً).
+- **Core UI:** فُصل عرض المساحة الإعلانية إلى apps/core/src/SponsoredDisplay.tsx (55 سطراً)، وأصبح apps/core/src/App.tsx (159 سطراً) منسقاً للتطبيقات ومساحة العرض.
+- **حالة التنفيذ:** تغييرات المصدر والاختبارات المضافة محفوظة على main حتى commit dac0ae97f74dbb83a08075a9f0c9bb68ae14bc1d.
+- **التحقق المؤجل حسب توجيه المالك:** لم تُشغّل Vitest أو TypeScript أو ESLint أو Architecture validation أو Build أو E2E أو CI. الحالة IMPLEMENTED — NOT VERIFIED. لا نشر ولا تعديل D1 أو Cloudflare أو أسرار.
