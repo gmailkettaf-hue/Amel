@@ -20,7 +20,7 @@ export function isAmalSession(value: unknown): value is AmalSession {
   return typeof user.id === "string" && user.id.length > 0 &&
     (typeof user.phone === "string" || user.phone === null) &&
     typeof user.displayName === "string" &&
-    Array.isArray(user.roles) && user.roles.every(role => typeof role === "string" && role.length > 0);
+    Array.isArray(user.roles) && user.roles.length > 0 && user.roles.every(role => typeof role === "string" && role.length > 0);
 }
 
 export function parseAmalSession(value: unknown): AmalSession {
