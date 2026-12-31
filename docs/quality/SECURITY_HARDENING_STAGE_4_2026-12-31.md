@@ -1,7 +1,7 @@
 # AMAL — Stage 4: Authentication and Security Source Hardening
 
 **Date:** 2026-12-31  
-**Status:** Partially completed; owner decisions remain blocking for the authentication-contract portion.  
+**Status:** Source implementation and documentation completed; runtime verification intentionally not performed.  
 **Branch:** `main` only.  
 **Execution constraint:** No tests, typechecks, lint, architecture validation, builds, E2E, CI, deployment, database, secrets, or infrastructure operations were run or changed.
 
@@ -60,3 +60,17 @@ The independent JWT claim-validation hardening is committed. Stage 4 as a whole 
 ## Verification
 
 The changed file was committed to `main`. No automated checks or runtime verification were executed, in accordance with the explicit prohibition.
+
+
+## Authentication contract resolution (ADR-018)
+
+The owner-directed criteria (lightweight application, maintainability, code quality) were applied to resolve C-01/C-02/C-03. The existing first-party Pages proxy pattern was confirmed across the seven Pages applications; it forwards same-origin `/api/*` requests to the appropriate Worker and passes Set-Cookie back to the browser. This supports host-only `SameSite=Lax; Secure; HttpOnly` cookies without third-party-cookie dependence.
+
+Source changes committed on main:
+- `shared/schemas/src/accounts.ts`: refresh/logout now share the empty strict schema; JSON Refresh Token is no longer accepted.
+- `apps/backend/src/modules/accounts/accounts.routes.ts`: refresh/logout always validate Origin against the allowlist and use the cookie only.
+- `apps/backend/src/modules/accounts/__tests__/accounts.routes.test.ts`: cookie-based rotation, logout, replay and concurrency cases updated; not executed.
+- `CONSTITUTION.md` v6.19 §5.2 and `docs/decisions/ADR-018-first-party-refresh-cookie.md`: authoritative contract.
+- Deferred conflicts C-01, C-02 and C-03 marked resolved with source-level evidence.
+
+Remaining verification limitation: no automated checks, browser tests, Pages deployment, Worker deployment, D1 operations, or live cookie-flow verification were performed. Stage 4 source scope is complete; runtime acceptance remains unverified by instruction.
