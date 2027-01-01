@@ -1,7 +1,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import console from "node:console";
-const apps = process.argv.includes("--unified-only")
+import { argv } from "node:process";
+const apps = argv.includes("--unified-only")
   ? ["amal"]
   : ["core", "amal", "customer", "artisan", "reels", "community", "advertising", "admin"];
 for (const app of apps) {
