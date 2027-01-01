@@ -46,4 +46,11 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("background:#DCECF9");
     expect(result).toContain("rgba(35, 78, 112,");
   });
+  
+  it("normalizes remaining warm and muted legacy surfaces across workspaces", () => {
+    const result = scopeWorkspaceStyles("customer", ".a{background:#e1e2d8;border:#fcf8ef}.b{background:#e2e5d9;color:#d9ded5}.c{background:#ead9b420;border-color:#e9e8df}.d{background:#e8e8df;color:#e6e5db}.e{background:#e8eee4;color:#f2f4ed}.f{color:#78847b;background:#eadfc7}.g{background:#e2cfd7;border-color:#eee7ee;color:#f1eff1}");
+    for (const color of ["#DCE7F1", "#F7FBFF", "#FFF6E820", "#EAF3FB", "#71869B"]) {
+      expect(result).toContain(color);
+    }
+  });
 });
