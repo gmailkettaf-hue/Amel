@@ -1,36 +1,36 @@
 import type { WorkspaceAppId } from "./workspace-loader";
 
 const LEGACY_PALETTE: ReadonlyArray<readonly [RegExp, string]> = [
-  [/#30203d\\b/gi, "#234E70"],
-  [/#59416a\\b/gi, "#315B82"],
-  [/#70577a\\b/gi, "#426C93"],
-  [/#c4a5a0\\b/gi, "#E8A23A"],
-  [/#a985a0\\b/gi, "#7DA8CC"],
-  [/#f5f0f2\\b/gi, "#F7FBFF"],
-  [/#f7f4f8\\b/gi, "#F7FBFF"],
-  [/#f0e5e8\\b/gi, "#EAF3FB"],
-  [/#e8dfe8\\b/gi, "#DCE7F1"],
-  [/#e2d6e4\\b/gi, "#DCE7F1"],
-  [/#dccedc\\b/gi, "#DCE7F1"],
-  [/#dccbdd\\b/gi, "#DCE7F1"],
-  [/#efe4ee\\b/gi, "#EAF3FB"],
-  [/#f7eff4\\b/gi, "#F7FBFF"],
-  [/#fffcfe\\b/gi, "#FFFFFF"],
-  [/#29232d\\b/gi, "#263F57"],
-  [/#766d78\\b/gi, "#71869B"],
-  [/#d9c1d8\\b/gi, "#D8E6F4"],
-  [/#d9c1c8\\b/gi, "#D8E6F4"],
-  [/#e9dfea\\b/gi, "#D8E6F4"],
-  [/#e8dfea\\b/gi, "#D8E6F4"],
-  [/#d8c3d6\\b/gi, "#D8E6F4"],
-  [/#fbf7fa\\b/gi, "#FFFFFF"],
-  [/#f0eaf2\\b/gi, "#EAF3FB"],
-  [/#d9c9df\\b/gi, "#DCE7F1"],
-  [/#f9f5f7\\b/gi, "#F7FBFF"],
-  [/#172b26\\b/gi, "#263F57"],
-  [/#f7f8f3\\b/gi, "#F7FBFF"],
-  [/#f6f8f4\\b/gi, "#F7FBFF"],
-  [/rgba\\(\\s*48\\s*,\\s*32\\s*,\\s*61\\s*,/gi, "rgba(35, 78, 112,"],
+  [/#30203d\b/gi, "#234E70"],
+  [/#59416a\b/gi, "#315B82"],
+  [/#70577a\b/gi, "#426C93"],
+  [/#c4a5a0\b/gi, "#E8A23A"],
+  [/#a985a0\b/gi, "#7DA8CC"],
+  [/#f5f0f2\b/gi, "#F7FBFF"],
+  [/#f7f4f8\b/gi, "#F7FBFF"],
+  [/#f0e5e8\b/gi, "#EAF3FB"],
+  [/#e8dfe8\b/gi, "#DCE7F1"],
+  [/#e2d6e4\b/gi, "#DCE7F1"],
+  [/#dccedc\b/gi, "#DCE7F1"],
+  [/#dccbdd\b/gi, "#DCE7F1"],
+  [/#efe4ee\b/gi, "#EAF3FB"],
+  [/#f7eff4\b/gi, "#F7FBFF"],
+  [/#fffcfe\b/gi, "#FFFFFF"],
+  [/#29232d\b/gi, "#263F57"],
+  [/#766d78\b/gi, "#71869B"],
+  [/#d9c1d8\b/gi, "#D8E6F4"],
+  [/#d9c1c8\b/gi, "#D8E6F4"],
+  [/#e9dfea\b/gi, "#D8E6F4"],
+  [/#e8dfea\b/gi, "#D8E6F4"],
+  [/#d8c3d6\b/gi, "#D8E6F4"],
+  [/#fbf7fa\b/gi, "#FFFFFF"],
+  [/#f0eaf2\b/gi, "#EAF3FB"],
+  [/#d9c9df\b/gi, "#DCE7F1"],
+  [/#f9f5f7\b/gi, "#F7FBFF"],
+  [/#172b26\b/gi, "#263F57"],
+  [/#f7f8f3\b/gi, "#F7FBFF"],
+  [/#f6f8f4\b/gi, "#F7FBFF"],
+  [/rgba\(\s*48\s*,\s*32\s*,\s*61\s*,/gi, "rgba(35, 78, 112,"],
 ];
 
 function normalizeLegacyPalette(css: string): string {
@@ -46,11 +46,11 @@ function normalizeLegacyPalette(css: string): string {
  */
 export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string {
   const imports: string[] = [];
-  const rules = normalizeLegacyPalette(css.replace(/^\\s*@import\\s+[^;]+;\\s*/gm, (statement) => {
+  const rules = normalizeLegacyPalette(css.replace(/^\s*@import\s+[^;]+;\s*/gm, (statement) => {
     imports.push(statement.trim());
     return "";
   }));
-  const scopedRules = rules.replace(/:root\\b/g, ":scope");
+  const scopedRules = rules.replace(/:root\b/g, ":scope");
   const scope = ".amal-workspace-content[data-amal-workspace=\"" + appId + "\"]";
   const sharedVisualRules = [
     ":scope { font-family: var(--amal-font-body, \"IBM Plex Sans Arabic\", system-ui, sans-serif); color: var(--amal-color-text, #263f57); background: var(--amal-nav-page-bg, #f7fbff); --amal-plum-950: var(--amal-color-brand-strong, #174b7d); --amal-plum-800: var(--amal-color-brand, #2563a6); --amal-mauve: var(--amal-color-accent, #e8a23a); --amal-rose-paper: var(--amal-color-brand-soft, #eaf3fb); --amal-charcoal: var(--amal-color-text, #263f57); --amal-ink: var(--amal-color-text, #263f57); --amal-muted: var(--amal-color-muted, #71869b); --amal-line: var(--amal-color-border, #dce7f1); --amal-surface: var(--amal-color-surface, #fff); --amal-primary: var(--amal-color-brand, #2563a6); --amal-primary-hover: var(--amal-color-brand-strong, #174b7d); --amal-accent: var(--amal-color-accent, #e8a23a); --amal-accent-soft: var(--amal-color-accent-soft, #fff6e8); --plum: var(--amal-color-brand, #2563a6); --plum-deep: var(--amal-color-brand-strong, #174b7d); --mauve: var(--amal-color-accent, #e8a23a); --paper: var(--amal-nav-page-bg, #f7fbff); --surface: var(--amal-color-surface, #fff); --ink: var(--amal-color-text, #263f57); --muted: var(--amal-color-muted, #71869b); --line: var(--amal-color-border, #dce7f1); }",
