@@ -33,11 +33,12 @@ describe("CoreReelsStrip", () => {
 
   it("keeps the Core home clean when the public feed is empty or unavailable", async () => {
     api.mockResolvedValue({ items: [] });
-    const { container, rerender } = render(<CoreReelsStrip onOpen={vi.fn()} />);
-    await waitFor(() => expect(container.firstChild).toBeNull());
+    const empty = render(<CoreReelsStrip onOpen={vi.fn()} />);
+    await waitFor(() => expect(empty.container.firstChild).toBeNull());
+    empty.unmount();
 
     api.mockRejectedValueOnce(new Error("offline"));
-    rerender(<CoreReelsStrip onOpen={vi.fn()} />);
-    await waitFor(() => expect(container.firstChild).toBeNull());
+    const failed = render(<CoreReelsStrip onOpen={vi.fn()} />);
+    await waitFor(() => expect(failed.container.firstChild).toBeNull());
   });
 });
