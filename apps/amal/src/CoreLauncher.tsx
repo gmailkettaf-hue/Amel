@@ -74,6 +74,7 @@ export default function CoreLauncher(props: {
         <h1>كل أمال، <em>من مكان واحد.</em></h1>
         <p className="launcher-subtitle">اكتشف الخدمات، اعرض خبرتك، شاهد الأعمال، وتواصل مع مجتمع أمال من خلال بوابة موحدة.</p>
         {props.session ? <p className="core-launcher-welcome">مرحباً {props.session.user.displayName}، اختر المساحة التي تريدها.</p> : <p className="core-launcher-welcome">يمكنك مشاهدة Reels دون تسجيل، وبقية المساحات تتطلب الدخول والصلاحية المناسبة.</p>}
+        {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
       </section>
 
       <section className="core-launcher-layout" aria-label="المحتوى المميز">
