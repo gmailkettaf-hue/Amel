@@ -151,7 +151,7 @@ jobs:
       - name: Verify same-origin Google auth challenge through Pages Functions
         run: |
           set -Eeuo pipefail
-          status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-nonce.json" -w "%{http_code}" -X POST "https://staging.amal-core.pages.dev/api/v1/accounts/social/nonce" -H "Content-Type: application/json" --data '{" + '"provider":"google"' + "}')"
+          status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-nonce.json" -w "%{http_code}" -X POST "https://staging.amal-core.pages.dev/api/v1/accounts/social/nonce" -H "Content-Type: application/json" --data '{"provider":"google"}')"
           if [ "$status" != "201" ]; then
             echo "::error::Core Pages Google auth proxy expected HTTP 201, received $status."
             cat "$RUNNER_TEMP/amal-google-nonce.json"
