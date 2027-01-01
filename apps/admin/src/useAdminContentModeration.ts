@@ -109,6 +109,18 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     );
   }
 
+  async function updateReelPriority(id: string, priority: number) {
+    if (!mountedRef.current) return;
+    await performMutation(
+      () => api(`/api/v1/admin/reels/${encodeURIComponent(id)}/priority`, {
+        method: "PATCH",
+        body: JSON.stringify({ priority }),
+      }),
+      "تم تحديث أولوية المقطع في الخلاصة.",
+      "تعذر تحديث أولوية المقطع",
+    );
+  }
+
   async function updateReelDistribution(id: string, state: ManagedReel["distribution_state"], endsAt: number | null) {
     if (!mountedRef.current) return;
     await performMutation(
@@ -142,6 +154,6 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
 
   return {
     pendingReels, managedReels, reelReports, portfolioComments, publicationAudit,
-    loadContentModeration, clearContentModerationState, reviewReel, updateReelDistribution, reviewReelReport, reviewPortfolioComment,
+    loadContentModeration, clearContentModerationState, reviewReel, updateReelDistribution, updateReelPriority, reviewReelReport, reviewPortfolioComment,
   };
 }
