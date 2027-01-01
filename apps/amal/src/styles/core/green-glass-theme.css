@@ -74,3 +74,42 @@
 .core-launcher .ad-bottom-decoration i:first-child{background:#e8a23a}
 .core-launcher .admin-link{background:#237c57;border-color:#237c57;color:#fff}
 .core-launcher .admin-link:hover{background:#17583e}
+
+
+/* Unified shell chrome uses the same semantic tokens as every workspace. */
+.amal-unified-header {
+  color: var(--amal-color-text);
+  background: var(--amal-glass);
+  border-color: var(--amal-color-border);
+  -webkit-backdrop-filter: blur(var(--amal-glass-blur)) saturate(155%);
+  backdrop-filter: blur(var(--amal-glass-blur)) saturate(155%);
+}
+.amal-unified-brand { color: var(--amal-color-brand-strong); }
+.amal-unified-mark { color: var(--amal-color-brand); background: var(--amal-color-brand-soft); }
+.amal-unified-logout { color: #fff; background: var(--amal-color-brand); border-color: var(--amal-color-brand); }
+.amal-workspace-loading, .amal-workspace-error { color: var(--amal-color-text); }
+.amal-workspace-loading p, .amal-workspace-error p { color: var(--amal-color-muted); }
+.amal-workspace-spinner { border-color: var(--amal-color-border); border-top-color: var(--amal-color-brand); }
+.amal-workspace-error button { background: var(--amal-color-brand); }
+.core-launcher .launcher-brand,
+.core-launcher .launcher-login-trigger,
+.core-launcher .launcher-hero h1,
+.core-launcher .launcher-section-heading h2 { color: var(--amal-color-brand-strong); }
+.core-launcher .launcher-hero h1 em,
+.core-launcher .launcher-eyebrow,
+.core-launcher .launcher-search > span,
+.core-launcher .launcher-search kbd,
+.core-launcher .launcher-primary { color: var(--amal-color-brand); }
+.core-launcher .launcher-primary { background: var(--amal-color-brand); color: #fff; }
+.core-launcher .launcher-login-trigger,
+.core-launcher .launcher-load-more { border-color: var(--amal-color-border); background: var(--amal-glass); }
+.core-app-dock-button--customer .core-app-dock-mark,
+.core-app-dock-button--artisan .core-app-dock-mark,
+.core-app-dock-button--organization .core-app-dock-mark,
+.core-app-dock-button--reels .core-app-dock-mark,
+.core-app-dock-button--community .core-app-dock-mark,
+.core-app-dock-button--advertising .core-app-dock-mark,
+.core-app-dock-button--admin .core-app-dock-mark { color: var(--amal-color-brand); }
+@media (prefers-reduced-transparency: reduce) {
+  .amal-unified-header { background: var(--amal-color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

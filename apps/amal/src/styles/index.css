@@ -1,0 +1,6 @@
+/* Core application shell only. Feature workspaces load their own CSS lazily and scoped. */
+@import "./core/base.css";
+@import "./core/forms.css";
+@import "./core/workspace-shell.css";
+@import "./core/launcher.css";
+@import "./core/green-glass-theme.css";

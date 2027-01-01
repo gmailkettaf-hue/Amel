@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./design-system.css": "./src/design-system.css",
     "./workspace.css": "./src/workspace.css",
     "./amal-design-tokens.css": "./src/amal-design-tokens.css"
   },
