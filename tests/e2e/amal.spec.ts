@@ -47,7 +47,7 @@ async function mockApi(page: Page, authenticated = false): Promise<string[]> {
   return requestedPaths;
 }
 
-test("Android home opens customer and Reels workspaces on one origin and one session", async ({ page }) => {
+test("Core launcher opens customer and Reels workspaces on one origin and one session", async ({ page }) => {
   const requestedPaths = await mockApi(page, true);
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" })).toBeVisible();
@@ -62,11 +62,11 @@ test("Android home opens customer and Reels workspaces on one origin and one ses
   expect(requestedPaths).not.toContain("/api/v1/accounts/handoff");
 });
 
-test("390px Android home matches the phone launcher structure", async ({ page }) => {
+test("390px Core launcher keeps the workspace dock usable", async ({ page }) => {
   await mockApi(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator(".android-home-grid")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" })).toBeVisible();
   await expect(page.getByRole("button", { name: "العميل" })).toBeVisible();
   await expect(page.getByRole("button", { name: "الحرفي" })).toBeVisible();
   await expect(page.getByRole("button", { name: "المؤسسات" })).toBeVisible();
