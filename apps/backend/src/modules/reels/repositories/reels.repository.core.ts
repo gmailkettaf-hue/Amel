@@ -42,15 +42,17 @@ export class ReelsRepositoryCore {
     return r[1].meta.changes===1;
   }
 
-  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,freeActiveLimit:number,now=Date.now(),actorId?:string):Promise<boolean>{
+  async transitionPublication(id:string,current:ReelPublicationState,next:ReelPublicationState,artisanReelsPerDay:number,algeriaDayStart:number,now=Date.now(),actorId?:string):Promise<boolean>{
     const deleted=next==="deleted";
     const statements:D1PreparedStatement[]=[
       this.db.prepare(`UPDATE reels SET publication_state=?,is_active=CASE WHEN ?='published' THEN 1 WHEN ?=1 THEN 0 ELSE is_active END,
         deleted_at=CASE WHEN ?=1 THEN ? ELSE deleted_at END,published_at=CASE WHEN ?='published' THEN ? ELSE published_at END,
         distribution_state=CASE WHEN ?='published' THEN 'active' ELSE distribution_state END,updated_at=?
-        WHERE id=? AND publication_state=? AND (?!='published' OR publisher_type!='artisan' OR is_free=0 OR
-        (SELECT COUNT(*) FROM reels active WHERE active.publisher_type='artisan' AND active.publisher_id=reels.publisher_id AND active.is_free=1 AND active.is_active=1 AND active.distribution_state='active' AND (active.distribution_ends_at IS NULL OR active.distribution_ends_at>?) ) < ?)`)
-        .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,now,freeActiveLimit),
+        WHERE id=? AND publication_state=? AND (?!='published' OR publisher_type!='artisan' OR
+        (SELECT COUNT(*) FROM reels published_today WHERE published_today.publisher_type='artisan'
+          AND published_today.publisher_id=reels.publisher_id AND published_today.published_at>=?
+          AND published_today.published_at<=?) < ?)`)
+        .bind(next,next,Number(deleted),Number(deleted),now,next,now,next,now,id,current,next,algeriaDayStart,now,artisanReelsPerDay),
     ];
     // This table records moderation decisions only; direct administrator publishing is not a review decision.
     if(actorId && current === "pending_review" && (next === "published" || next === "rejected")){
