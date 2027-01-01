@@ -32,6 +32,13 @@ describe("useCustomerDashboard", () => {
     expect(api).toHaveBeenCalledWith("/api/v1/catalog/categories");
   });
 
+  it("opens the public artisan directory when requested by Core", async () => {
+    window.history.replaceState({}, "", "/customer/?view=explore");
+    const { result } = renderHook(() => useCustomerDashboard());
+    expect(result.current.view).toBe("explore");
+    expect(result.current.session).toBeNull();
+  });
+
   it("changes dashboard view and scrolls to the top", async () => {
     const { result } = renderHook(() => useCustomerDashboard());
     await act(async () => result.current.go("explore"));

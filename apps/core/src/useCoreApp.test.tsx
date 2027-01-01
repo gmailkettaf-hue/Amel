@@ -44,6 +44,14 @@ describe("useCoreApp", () => {
     expect(String(pushState.mock.calls[0]?.[2])).toBe(`${window.location.origin}/artisan/profile?tab=work#top`);
   });
 
+  it("allows public artisan directory navigation without a session", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("/customer/", null));
+    expect(result.current.activeApp).toBe("customer");
+    expect(window.location.pathname).toBe("/customer/");
+    expect(result.current.authError).toBe("");
+  });
+
   it("routes an authenticated customer internally without a cross-origin handoff", async () => {
     const { result } = renderHook(() => useCoreApp());
     await act(async () => result.current.continueToDestination("https://amal-customer.pages.dev/requests?status=open#latest", customerSession));
