@@ -233,20 +233,9 @@ export default function CoreLauncher(props: {
         </div>
       </header>
 
-      <section className="launcher-hero">
-        <p className="launcher-eyebrow">أهلاً بك في أمال</p>
-        <h1>اعثر على <em>الحرفي المناسب.</em></h1>
-        <p className="launcher-subtitle">اكتشف أصحاب المهارات من حولك، شاهد تخصصاتهم وتواصل معهم بسهولة.</p>
-        <form className="launcher-search" role="search" onSubmit={submitSearch}>
-          <span aria-hidden="true">⌕</span>
-          <input
-            aria-label="ابحث عن حرفي أو خدمة"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            placeholder="ما الخدمة التي تبحث عنها؟"
-          />
-          <button type="submit" aria-label="بحث">بحث</button>
-        </form>
+      <section className="launcher-hero launcher-home-intro">
+        <p className="launcher-eyebrow">أمال · مجتمع الحرفيين</p>
+        <h1>حرفيون <em>من حولك</em></h1>
       </section>
 
       {activeTab === "categories" ? (
@@ -311,6 +300,17 @@ export default function CoreLauncher(props: {
           </button>
         ) : null}
       </section>
+
+      <form className="launcher-search" role="search" onSubmit={submitSearch}>
+          <span aria-hidden="true">⌕</span>
+          <input
+            aria-label="ابحث عن حرفي أو خدمة"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="ابحث عن حرفي أو مهنة..."
+          />
+          <button type="submit" aria-label="بحث">بحث</button>
+        </form>
 
       <nav className="launcher-bottom-nav" aria-label="التنقل الرئيسي">
         <button type="button" className={activeTab === "home" ? "is-active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => { setActiveTab("home"); setCategoryId(""); setLimit(12); }}>
