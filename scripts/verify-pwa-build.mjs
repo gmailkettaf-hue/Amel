@@ -13,7 +13,7 @@ for (const app of apps) {
   if (manifest.start_url !== "/" || manifest.scope !== "/" || manifest.display !== "standalone" || !manifest.icons?.some(icon => icon.src === "/icons/amal.svg")) throw new Error(app + ": invalid PWA manifest");
   if (!existsSync(resolve(dist, "icons/amal.svg"))) throw new Error(app + ": missing install icon");
   const worker = readFileSync(workerPath, "utf8");
-  if (!worker.includes("amal-" + app + "-shell-") || !worker.includes("cache.addAll") || !worker.includes("clients.claim") || worker.includes("skipWaiting") || !worker.includes('url.pathname.startsWith("/api/")')) throw new Error(app + ": unsafe service worker");
+  if (!worker.includes("amal-" + app + "-shell-") || !worker.includes("cache.addAll") || !worker.includes("clients.claim") || !worker.includes("await self.skipWaiting()") || worker.indexOf("await cache.addAll") > worker.indexOf("await self.skipWaiting()") || !worker.includes('url.pathname.startsWith("/api/")')) throw new Error(app + ": unsafe service worker");
   if (!worker.includes("const refresh = fetch(request)") || !worker.includes("event.waitUntil(refresh.then") || !worker.includes('cache.match("/index.html")') || !worker.includes('cache.put("/index.html"')) throw new Error(app + ": navigation shell must be served from cache and refreshed in the background");
   const html = readFileSync(resolve(dist, "index.html"), "utf8");
   const registrationPath = resolve(dist, "pwa-register.js");
