@@ -11,6 +11,8 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain(".topbar{position:sticky}");
     expect(result).toContain(".topbar, .site-header, .sidebar");
     expect(result).toContain("var(--amal-color-brand, #237c57)");
+    expect(result).toContain("backdrop-filter: blur(var(--amal-glass-blur, 20px)) saturate(155%)");
+    expect(result).toContain("box-shadow: var(--amal-glass-shadow");
     expect(result).not.toContain(":root{");
   });
 
