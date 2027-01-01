@@ -88,16 +88,18 @@ describe("Reels HTTP routes", () => {
     adminToken = await token(adminId, ["admin"]);
   });
 
-  it("serves the public feed and exercises engagement, follows and moderation", async () => {
+  it("serves the public feed in admin-priority order and exercises engagement, follows and moderation", async () => {
+    const promoted = await send(`/api/v1/admin/reels/${secondReelId}/priority`, "PATCH", adminToken, { priority: 75 });
+    expect(promoted.status).toBe(200);
     const firstPage = await get("/api/v1/reels/feed?limit=1");
     expect(firstPage.status).toBe(200);
     const firstPageBody = await firstPage.json() as { items: Array<{ reel_id: string }>; nextCursor: string | null };
     expect(firstPageBody.items).toHaveLength(1);
-    expect(firstPageBody.items[0].reel_id).toBe(publishedReelId);
+    expect(firstPageBody.items[0].reel_id).toBe(secondReelId);
     expect(firstPageBody.nextCursor).toBeTruthy();
 
     const secondPage = await get("/api/v1/reels/feed?limit=1&cursor=" + encodeURIComponent(firstPageBody.nextCursor!));
-    expect((await secondPage.json() as { items: Array<{ reel_id: string }> }).items[0].reel_id).toBe(secondReelId);
+    expect((await secondPage.json() as { items: Array<{ reel_id: string }> }).items[0].reel_id).toBe(publishedReelId);
     expect((await get("/api/v1/reels/" + publishedReelId)).status).toBe(200);
     expect((await get("/api/v1/reels/" + publishedReelId + "/comments")).status).toBe(200);
     expect((await get("/api/v1/reels/not-a-ulid")).status).toBe(422);
