@@ -88,6 +88,19 @@ export function validateFrontendArchitecture(
         !existsSync(join(root, "apps/core/public/_redirects"))) {
       failures.push("unified AMAL SPA is missing its same-origin API proxy or SPA fallback");
     }
+    for (const workflowPath of [
+      ".github/workflows/deploy-staging-pages.yml",
+      ".github/workflows/deploy-frontends.yml",
+    ]) {
+      const workflowFile = join(root, workflowPath);
+      if (existsSync(workflowFile)) {
+        const workflow = readFileSync(workflowFile, "utf8");
+        if (!workflow.includes("cd apps/amal") ||
+            !workflow.includes("../backend/node_modules/.bin/wrangler pages deploy dist")) {
+          failures.push(`${workflowPath}: Pages must deploy from apps/amal so its Functions directory is packaged`);
+        }
+      }
+    }
   }
 
   const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
