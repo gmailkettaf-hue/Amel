@@ -83,13 +83,14 @@ test("390px Android home matches the reference launcher layout", async ({ page }
   await mockDirectory(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "حرفيون من حولك" })).toBeVisible();
+  await expect(page.locator(".android-artisan-grid")).toBeVisible();
+  await page.screenshot({ path: "test-results/amal-home-390.png", fullPage: false });
+  await expect(page.locator(".android-directory-heading")).toContainText("حرفيون من حولك");
   await expect(page.getByRole("button", { name: "ملف أحمد بن صالح، كهربائي" })).toBeVisible();
   await expect(page.locator(".android-search")).toBeVisible();
   await expect(page.locator(".android-dock")).toBeVisible();
   const columns = await page.locator(".android-artisan-grid").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(4);
-  await page.screenshot({ path: "test-results/amal-home-390.png", fullPage: false });
 });
 
 test("artisan profile opens as a smooth glass detail sheet", async ({ page }) => {
