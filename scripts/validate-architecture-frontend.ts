@@ -38,6 +38,32 @@ export function validateFrontendArchitecture(
     if (!entry.includes('import App from "./App"') || entry.includes("../../core/src/App")) {
       failures.push("apps/amal: the unified entry must own its app shell rather than importing the legacy Core entry");
     }
+    const requiredWorkspaceStyles: Record<string, string[]> = {
+      customer: ["style.css", "styles/01.css", "styles/02.css", "styles/03.css", "styles/04.css"],
+      artisan: ["style.css", "styles/01.css", "styles/02.css"],
+      admin: ["style.css", "styles/01.css", "styles/02.css", "styles/03.css"],
+      reels: ["style.css", "styles/01.css", "styles/02.css"],
+      advertising: ["style.css", "styles/01.css", "styles/auth.css", "styles/02.css", "styles/03.css"],
+      community: ["style.css", "community-interactions.css"],
+    };
+    for (const [app, styles] of Object.entries(requiredWorkspaceStyles)) {
+      for (const style of styles) {
+        const expectedStyleImport = `../../${app}/src/${style}?inline`;
+        if (!loader.includes(expectedStyleImport)) {
+          failures.push(`unified AMAL workspace ${app} is missing stylesheet ${style}`);
+        }
+      }
+    }
+    const workspaceStylesPath = join(unifiedAppRoot, "src/workspace-styles.ts");
+    const workspaceStyles = existsSync(workspaceStylesPath)
+      ? readFileSync(workspaceStylesPath, "utf8")
+      : "";
+    if (!workspaceStyles.includes("@scope (") || !workspaceStyles.includes(":scope")) {
+      failures.push("unified AMAL workspace styles must be scoped to their own workspace root");
+    }
+    if (!shell.includes("scopeWorkspaceStyles(appId, bundle.css)")) {
+      failures.push("unified AMAL workspace shell must apply isolated workspace styles");
+    }
     for (const app of [...unifiedApps, "organization"]) {
       const expected = app === "organization"
         ? 'import("./OrganizationWorkspace")'
