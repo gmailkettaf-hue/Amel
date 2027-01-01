@@ -48,7 +48,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "VITE_CORE_APP_URL=http://127.0.0.1:4179/ VITE_CUSTOMER_APP_URL=http://127.0.0.1:4179/customer/ VITE_ARTISAN_APP_URL=http://127.0.0.1:4179/artisan/ VITE_REELS_APP_URL=http://127.0.0.1:4179/reels/ VITE_COMMUNITY_APP_URL=http://127.0.0.1:4179/community/ VITE_ADVERTISING_APP_URL=http://127.0.0.1:4179/advertising/ VITE_ADMIN_APP_URL=http://127.0.0.1:4179/admin/ pnpm --filter @amal/amal exec vite --host 127.0.0.1 --port 4179 --strictPort",
+      command: "VITE_GOOGLE_CLIENT_ID=e2e-google-client-id.apps.googleusercontent.com VITE_CORE_APP_URL=http://127.0.0.1:4179/ VITE_CUSTOMER_APP_URL=http://127.0.0.1:4179/customer/ VITE_ARTISAN_APP_URL=http://127.0.0.1:4179/artisan/ VITE_REELS_APP_URL=http://127.0.0.1:4179/reels/ VITE_COMMUNITY_APP_URL=http://127.0.0.1:4179/community/ VITE_ADVERTISING_APP_URL=http://127.0.0.1:4179/advertising/ VITE_ADMIN_APP_URL=http://127.0.0.1:4179/admin/ pnpm --filter @amal/amal exec vite --host 127.0.0.1 --port 4179 --strictPort",
       url: "http://127.0.0.1:4179",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
