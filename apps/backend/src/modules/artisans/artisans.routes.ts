@@ -23,6 +23,12 @@ const adminArtisanCreateSchema=z.object({
  initialOffering:artisanOfferingCreateSchema.optional(),
 }).strict().refine(value => Boolean(value.email) === Boolean(value.password), { message: "Email and password must be provided together", path: ["email"] });
 const artisanReviewSchema=z.object({decision:z.enum(["approve","reject"]),reason:z.string().trim().min(5).max(500).optional()}).strict().superRefine((value,context)=>{if(value.decision==="reject"&&!value.reason)context.addIssue({code:z.ZodIssueCode.custom,path:["reason"],message:"A rejection reason is required"});});
+const artisanLoginEmailSchema=z.object({email:emailSchema}).strict();
+function artisanAccountIdParam(c:Context<AppEnv>){
+ const id=c.req.param("id")??"";
+ if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id))throw new NotFoundError("Artisan account not found");
+ return id;
+}
 export function registerArtisanRoutes(app:Hono<AppEnv>){
   app.get("/api/v1/artisans", validateInput(artisanSearchSchema, "query"), async c => {
     const input = c.get("validatedInput") as ArtisanSearchInput;
@@ -54,6 +60,24 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
 
  const adminAuth=accountsAuth.requireAuth(),adminRole=accountsAuth.requireRole(["admin","super_admin"]),adminPermission=accountsAuth.requirePermission("admin:moderation:manage");
  app.get("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(emptyInputSchema,"none"),async c=>c.json({items:await svc(c).listAllProfiles()}));
+ app.patch("/api/v1/admin/artisans/:id/login-email",adminAuth,adminRole,adminPermission,validateInput(artisanLoginEmailSchema),async c=>{
+  const id=artisanAccountIdParam(c),input=c.get("validatedInput") as z.infer<typeof artisanLoginEmailSchema>;
+  const email=input.email.trim().toLowerCase();
+  const existing=await c.env.DB.prepare("SELECT id FROM users WHERE LOWER(email)=? AND id<>? LIMIT 1").bind(email,id).first<{id:string}>();
+  if(existing)throw new ConflictError("This email is already attached to another Amal account");
+  try{
+   const updated=await c.env.DB.prepare(`UPDATE users SET email=?,updated_at=?
+    WHERE id=? AND status='active' AND firebase_uid IS NULL
+      AND EXISTS(SELECT 1 FROM artisan_profiles WHERE user_id=?)`).bind(email,Date.now(),id,id).run();
+   if(updated.meta.changes!==1)throw new ConflictError("Only an active, unlinked artisan directory account can receive a login email");
+  }catch(error){
+   if(error instanceof ConflictError)throw error;
+   const message=error instanceof Error?error.message:String(error);
+   if(/UNIQUE constraint failed/i.test(message))throw new ConflictError("This email is already attached to another Amal account");
+   throw error;
+  }
+  return c.json({userId:id,email,requiresFirebaseVerification:true});
+ });
  app.post("/api/v1/admin/artisans",adminAuth,adminRole,adminPermission,validateInput(adminArtisanCreateSchema),async c=>{
   const input=c.get("validatedInput") as z.infer<typeof adminArtisanCreateSchema>;
   const userId=ulid(),now=Date.now();
