@@ -107,4 +107,19 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("#237C5733");
     expect(result).toContain("#F5FBF7");
   });
+  
+  it("normalizes remaining blue Artisan and Customer palettes to green glass", () => {
+    const result = scopeWorkspaceStyles("artisan", ".dash-hero{background:#DCE8F4;color:#183B5C;border:#315B82}.professional-banner{background:#173C5B;color:#fff}");
+    expect(result).toContain("background:#E6F4EB");
+    expect(result).toContain("color:#17583E");
+    expect(result).toContain("border:#237C57");
+  });
+
+  it("normalizes the legacy dark-blue Advertising shell to light green glass", () => {
+    const result = scopeWorkspaceStyles("advertising", ".advertising-app{background:#111A24;color:#EAF0F5}.sidebar{background:#17232E;border-color:#2A3A47}");
+    expect(result).toContain("background:#F5FBF7");
+    expect(result).toContain("color:#254B3A");
+    expect(result).toContain("background:#EAF7EF");
+    expect(result).toContain("border-color:#D6E9DD");
+  });
 });
