@@ -42,7 +42,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "VITE_FIREBASE_API_KEY=amal-e2e-firebase-key VITE_CUSTOMER_APP_URL=http://127.0.0.1:4176/customer/ VITE_ARTISAN_APP_URL=http://127.0.0.1:4176/artisan/ VITE_REELS_APP_URL=http://127.0.0.1:4176/reels/ VITE_COMMUNITY_APP_URL=http://127.0.0.1:4176/community/ VITE_ADVERTISING_APP_URL=http://127.0.0.1:4176/advertising/ VITE_ADMIN_APP_URL=http://127.0.0.1:4176/admin/ VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
+      command: "VITE_FIREBASE_API_KEY=amal-e2e-firebase-key VITE_GOOGLE_CLIENT_ID=e2e-google-client-id.apps.googleusercontent.com VITE_CUSTOMER_APP_URL=http://127.0.0.1:4176/customer/ VITE_ARTISAN_APP_URL=http://127.0.0.1:4176/artisan/ VITE_REELS_APP_URL=http://127.0.0.1:4176/reels/ VITE_COMMUNITY_APP_URL=http://127.0.0.1:4176/community/ VITE_ADVERTISING_APP_URL=http://127.0.0.1:4176/advertising/ VITE_ADMIN_APP_URL=http://127.0.0.1:4176/admin/ VITE_CORE_APP_URL=http://127.0.0.1:4176/ pnpm --filter @amal/core exec vite --host 127.0.0.1 --port 4176 --strictPort",
       url: "http://127.0.0.1:4176",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
