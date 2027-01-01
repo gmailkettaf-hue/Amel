@@ -1,29 +1,29 @@
 /* AMAL identity refresh — light blue / white shared visual language */
 
-::selection{background:#E8A23A;color:#263F57}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #7DA8CC;outline-offset:3px}
+::selection{background:#E8A23A;color:#254B3A}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #7DA8CC;outline-offset:3px}
 
-html,body,.amal-home{background:#F7FBFF;color:#263F57}.site-header{background:#234E70;border-color:#315B82}.wordmark,.wordmark-name{color:#FFFFFF}.wordmark-symbol{background:#E8A23A;color:#234E70}.header-center,.header-center a,.header-actions a{color:#D8E6F4}.header-orbit{background:#E8A23A;box-shadow:0 0 0 4px rgba(232,162,58,.18)}
-.apps-intro h1{color:#234E70}.apps-intro h1 span,.section-kicker,.intro-spark{color:#4F7797}.intro-spark{background:#EAF3FB}.app-card{background:#FFFFFF;border-color:#DCE7F1;box-shadow:0 6px 22px rgba(49,91,130,.05)}.app-card:hover{border-color:#E8A23A;box-shadow:0 12px 28px rgba(49,91,130,.09)}.app-card-copy strong{color:#234E70}.app-card-copy small,.apps-footnote,.ad-bottom{color:#71869B}
-.admin-link{background:#315B82;border-color:#315B82;color:#fff}.admin-link:hover{background:#234E70}.ad-canvas{background:linear-gradient(125deg,#234E70,#315B82 62%,#426C93);box-shadow:0 14px 36px rgba(49,91,130,.17)}.ad-copy h3 em,.ad-overline{color:#D8E6F4}.art-sun{background:linear-gradient(145deg,#EAF3FB,#E8A23A);box-shadow:0 0 70px rgba(232,162,58,.22)}.art-ring,.art-ring-two{border-color:#D8E6F4}.art-word{color:#F7FBFF66}
-.site-footer{border-color:#DCE7F1;color:#71869B}.footer-brand{color:#315B82}.install-button{border-color:#DCE7F1;color:#315B82;background:#EAF3FB}.install-button:hover{background:#EAF3FB}.install-icon,.install-help button{background:#315B82;color:#fff}.install-help{background:#FFFFFF;border-color:#DCE7F1;color:#263F57}.install-help p{color:#71869B}
-.email-password-auth input{border-color:#DCCEDC;background:#fff}.email-password-auth input:focus{border-color:#315B82;box-shadow:0 0 0 4px rgba(49,91,130,.14)}.email-password-auth form .primary{background:#315B82;color:#fff}.email-password-auth form .primary:hover:not(:disabled){background:#234E70}.auth-mode-actions button{color:#315B82}.social-auth{border-color:#DCE7F1}
+html,body,.amal-home{background:#F2F9F4;color:#254B3A}.site-header{background:#17583E;border-color:#237C57}.wordmark,.wordmark-name{color:#FFFFFF}.wordmark-symbol{background:#E8A23A;color:#17583E}.header-center,.header-center a,.header-actions a{color:#E6F4EB}.header-orbit{background:#E8A23A;box-shadow:0 0 0 4px rgba(232,162,58,.18)}
+.apps-intro h1{color:#17583E}.apps-intro h1 span,.section-kicker,.intro-spark{color:#237C57}.intro-spark{background:#EFF8F2}.app-card{background:#FFFFFF;border-color:#D6E9DD;box-shadow:0 6px 22px rgba(35,124,87,.05)}.app-card:hover{border-color:#E8A23A;box-shadow:0 12px 28px rgba(35,124,87,.09)}.app-card-copy strong{color:#17583E}.app-card-copy small,.apps-footnote,.ad-bottom{color:#688474}
+.admin-link{background:#237C57;border-color:#237C57;color:#fff}.admin-link:hover{background:#17583E}.ad-canvas{background:linear-gradient(125deg,#17583E,#237C57 62%,#17583E);box-shadow:0 14px 36px rgba(35,124,87,.17)}.ad-copy h3 em,.ad-overline{color:#E6F4EB}.art-sun{background:linear-gradient(145deg,#EFF8F2,#E8A23A);box-shadow:0 0 70px rgba(232,162,58,.22)}.art-ring,.art-ring-two{border-color:#E6F4EB}.art-word{color:#F2F9F466}
+.site-footer{border-color:#D6E9DD;color:#688474}.footer-brand{color:#237C57}.install-button{border-color:#D6E9DD;color:#237C57;background:#EFF8F2}.install-button:hover{background:#EFF8F2}.install-icon,.install-help button{background:#237C57;color:#fff}.install-help{background:#FFFFFF;border-color:#D6E9DD;color:#254B3A}.install-help p{color:#688474}
+.email-password-auth input{border-color:#D6E9DD;background:#fff}.email-password-auth input:focus{border-color:#237C57;box-shadow:0 0 0 4px rgba(35,124,87,.14)}.email-password-auth form .primary{background:#237C57;color:#fff}.email-password-auth form .primary:hover:not(:disabled){background:#17583E}.auth-mode-actions button{color:#237C57}.social-auth{border-color:#D6E9DD}
 
 /* Unified Amal workspace shell */
 .amal-workspace-home{padding:0}
-.amal-unified-header{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px clamp(16px,4vw,42px);background:#234E70;color:#FFFFFF;border-bottom:1px solid #315B82}
+.amal-unified-header{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px clamp(16px,4vw,42px);background:#17583E;color:#FFFFFF;border-bottom:1px solid #237C57}
 .amal-unified-brand{display:inline-flex;align-items:center;gap:10px;color:#FFFFFF;text-decoration:none;font-size:19px;font-weight:700}
-.amal-unified-mark{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:#315B82;color:#E8A23A}
-.amal-unified-caption{color:#E8DFEA;font-size:11px}
-.amal-unified-logout{border:1px solid #6F8EAA;border-radius:999px;padding:8px 13px;background:#315B82;color:#FFFFFF;font:inherit;font-size:11px;cursor:pointer}
+.amal-unified-mark{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:#237C57;color:#E8A23A}
+.amal-unified-caption{color:#688474;font-size:11px}
+.amal-unified-logout{border:1px solid #D6E9DD;border-radius:999px;padding:8px 13px;background:#237C57;color:#FFFFFF;font:inherit;font-size:11px;cursor:pointer}
 .amal-workspace-content{min-height:calc(100vh - 120px);width:100%;isolation:isolate}
 .amal-workspace-content .topbar>.brand,.amal-workspace-content .brand-lockup{display:none!important}
 .amal-workspace-content .amal-global-nav{display:none!important}
-.amal-workspace-loading,.amal-workspace-error{min-height:55vh;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;color:#234E70}
-.amal-workspace-loading p,.amal-workspace-error p{color:#71869B;font-size:13px}
-.amal-workspace-spinner{width:28px;height:28px;border:3px solid #DCE7F1;border-top-color:#315B82;border-radius:50%;animation:amal-workspace-spin .8s linear infinite}
-.amal-workspace-error button{border:0;border-radius:10px;padding:11px 18px;background:#315B82;color:#FFFFFF;font:inherit;cursor:pointer}
+.amal-workspace-loading,.amal-workspace-error{min-height:55vh;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;color:#17583E}
+.amal-workspace-loading p,.amal-workspace-error p{color:#688474;font-size:13px}
+.amal-workspace-spinner{width:28px;height:28px;border:3px solid #D6E9DD;border-top-color:#237C57;border-radius:50%;animation:amal-workspace-spin .8s linear infinite}
+.amal-workspace-error button{border:0;border-radius:10px;padding:11px 18px;background:#237C57;color:#FFFFFF;font:inherit;cursor:pointer}
 @keyframes amal-workspace-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.amal-workspace-spinner{animation:none;border-top-color:#315B82}}
+@media(prefers-reduced-motion:reduce){.amal-workspace-spinner{animation:none;border-top-color:#237C57}}
 @media(max-width:600px){.amal-unified-header{min-height:56px;padding:8px 13px}.amal-unified-caption{display:none}.amal-unified-brand{font-size:17px}.amal-workspace-content{min-height:calc(100vh - 106px)}}
 
 .amal-workspace-content .reels-app .topbar{top:54px}
