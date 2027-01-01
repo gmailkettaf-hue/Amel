@@ -5,6 +5,8 @@ on:
     workflows: ["AMAL CI"]
     types: [completed]
     branches: [main]
+  push:
+    branches: [ui-launcher]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,7 @@ concurrency:
 
 jobs:
   deploy-preview:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'workflow_dispatch') }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["main"]'), github.event.workflow_run.head_branch) && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher') || (github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
