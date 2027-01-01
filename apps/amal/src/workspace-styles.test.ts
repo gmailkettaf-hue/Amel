@@ -53,4 +53,13 @@ describe("scopeWorkspaceStyles", () => {
       expect(result).toContain(color);
     }
   });
+  
+  it("normalizes residual cool-neutral and purple legacy surfaces with alpha preserved", () => {
+    const result = scopeWorkspaceStyles("reels", ".feed{background:#e8dfe8;color:#52645a}.card{background:#f5f0f2;border:#e2d6e4}.overlay{background:#59416a33}.surface{background:#f7faf5}");
+    expect(result).toContain("#DCE7F1");
+    expect(result).toContain("#71869B");
+    expect(result).toContain("#EAF3FB");
+    expect(result).toContain("#234E7033");
+    expect(result).toContain("#F7FBFF");
+  });
 });
