@@ -1,0 +1,115 @@
+/* Stronger page-through transparency for the bottom app dock. */
+.core-app-dock,.amal-global-nav{
+  background:rgba(145,207,171,.28)!important;
+  border-color:rgba(255,255,255,.78)!important;
+  box-shadow:0 14px 36px rgba(25,104,69,.12),inset 0 1px 0 rgba(255,255,255,.82)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%)!important;
+  backdrop-filter:blur(16px) saturate(160%)!important;
+}
+.core-app-dock-mark,.amal-global-nav-icon{background:rgba(255,255,255,.32)!important}
+.core-app-dock-button[aria-current=page],
+.amal-global-nav a[aria-current=page]{background:rgba(255,255,255,.38)!important}
+@media(prefers-reduced-transparency:reduce){
+  .core-app-dock,.amal-global-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+
+
+/* Finish the Android-inspired mint glass treatment for every Core launcher state. */
+.core-launcher :is(.launcher-header-note,.launcher-eyebrow,.launcher-live-dot,.launcher-subtitle,.launcher-section-heading>div>span,.launcher-search>span,.launcher-search input,.launcher-search input::placeholder,.launcher-search kbd,.launcher-load-more,.launcher-loading,.launcher-empty,.launcher-error,.launcher-auth>p,.launcher-profile>p,.launcher-offering span){color:var(--amal-color-muted)!important}
+.core-launcher .launcher-search{border-color:var(--amal-glass-border)!important;background:rgba(245,253,248,.58)!important;box-shadow:0 12px 30px rgba(26,104,65,.1),inset 0 1px 0 rgba(255,255,255,.92)!important;-webkit-backdrop-filter:blur(var(--amal-glass-blur)) saturate(155%)!important;backdrop-filter:blur(var(--amal-glass-blur)) saturate(155%)!important}
+.core-launcher .launcher-search input{color:var(--amal-color-text)!important}
+.core-launcher .launcher-search kbd,.core-launcher .launcher-load-more,.core-launcher .launcher-login-trigger{border-color:var(--amal-glass-border)!important;background:rgba(255,255,255,.42)!important;color:var(--amal-color-brand)!important}
+.core-launcher .core-app-card{color:var(--amal-color-text)!important;border-color:var(--amal-glass-border)!important;background:var(--amal-glass)!important;box-shadow:var(--amal-glass-shadow)!important;-webkit-backdrop-filter:blur(var(--amal-glass-blur)) saturate(150%)!important;backdrop-filter:blur(var(--amal-glass-blur)) saturate(150%)!important}
+.core-launcher .core-app-card :is(strong,.core-app-action){color:var(--amal-color-brand-strong)!important}
+.core-launcher .core-app-card small{color:var(--amal-color-muted)!important}
+.core-launcher .core-app-mark{color:var(--amal-color-brand)!important;background:rgba(255,255,255,.52)!important}
+.core-launcher .launcher-overlay{background:rgba(24,70,48,.2)!important}
+.core-launcher .glass-dialog{color:var(--amal-color-text)!important;border-color:var(--amal-glass-border)!important;background:rgba(244,252,247,.84)!important;box-shadow:0 24px 70px rgba(37,78,118,.13),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:blur(24px) saturate(160%)!important;backdrop-filter:blur(24px) saturate(160%)!important}
+.core-launcher :is(.launcher-auth h2,.launcher-profile h2,.launcher-profile h3){color:var(--amal-color-brand-strong)!important}
+.core-launcher :is(.launcher-auth-mark,.launcher-profile-mark){color:var(--amal-color-brand)!important;background:linear-gradient(145deg,#fff,#dff3e7)!important}
+.core-launcher .launcher-profile-bio{background:rgba(255,255,255,.4)!important}
+.core-launcher .launcher-offering{border-color:var(--amal-color-border)!important;color:var(--amal-color-text)!important}
+.core-launcher .launcher-primary{background:var(--amal-color-brand)!important;color:#fff!important}
+.core-launcher .launcher-bottom-nav{border-color:var(--amal-glass-border)!important;background:rgba(145,207,171,.28)!important;box-shadow:var(--amal-glass-shadow)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;backdrop-filter:blur(16px) saturate(160%)!important}
+.core-launcher .launcher-bottom-nav button{color:var(--amal-color-muted)!important}
+.core-launcher .launcher-bottom-nav button.is-active{color:var(--amal-color-brand-strong)!important;background:rgba(255,255,255,.38)!important}
+.core-launcher .launcher-bottom-nav button>span{color:var(--amal-color-brand)!important}
+@media(prefers-reduced-transparency:reduce){
+ .core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog,.core-launcher .launcher-bottom-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+
+
+/* Android-inspired vivid liquid glass: saturated mint/emerald atmosphere, never washed out. */
+:root {
+  --amal-glass: rgba(220, 247, 230, .48);
+  --amal-glass-strong: rgba(244, 255, 247, .68);
+  --amal-glass-border: rgba(255, 255, 255, .82);
+  --amal-glass-shadow: 0 18px 48px rgba(10, 91, 55, .22), inset 0 1px 0 rgba(255,255,255,.82);
+  --amal-glass-blur: 28px;
+  --amal-color-brand: #087a4b;
+  --amal-color-brand-strong: #064b32;
+  --amal-color-brand-soft: #c9f0d8;
+  --amal-color-text: #123f2d;
+  --amal-color-muted: #426d56;
+  --amal-color-border: rgba(28, 126, 78, .24);
+  --amal-nav-page-bg: #c8efd7;
+}
+html, body, .amal-home {
+  background-color: #c8efd7 !important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(255,255,255,.82) 0, rgba(225,255,237,.32) 22%, transparent 48%),
+    radial-gradient(ellipse at 88% 18%, rgba(54,190,119,.44) 0, transparent 42%),
+    radial-gradient(ellipse at 68% 88%, rgba(10,121,72,.24) 0, transparent 46%),
+    linear-gradient(138deg, #d9f8e4 0%, #a9e4c1 46%, #d2f4dc 100%) !important;
+  background-attachment: fixed;
+}
+.launcher.core-launcher {
+  background:
+    radial-gradient(ellipse at 13% 10%, rgba(255,255,255,.78), transparent 34%),
+    radial-gradient(ellipse at 86% 26%, rgba(48,184,112,.42), transparent 42%),
+    radial-gradient(ellipse at 62% 90%, rgba(5,111,66,.22), transparent 44%),
+    linear-gradient(135deg,#d9f8e4 0%,#a8e5c0 52%,#c9f1d7 100%) !important;
+}
+.core-launcher .launcher-atmosphere i {
+  border: 1px solid rgba(255,255,255,.88) !important;
+  background: linear-gradient(138deg,rgba(255,255,255,.72),rgba(116,220,158,.30) 48%,rgba(8,122,75,.22)) !important;
+  box-shadow: inset 10px 12px 28px rgba(255,255,255,.82), inset -18px -24px 42px rgba(7,105,63,.2), 0 30px 76px rgba(5,93,55,.2) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+}
+:is(.amal-workspace-content .panel,.amal-workspace-content .account-card,.amal-workspace-content .artisan-card,.amal-workspace-content .request-panel,.amal-workspace-content .request-card,.amal-workspace-content .metric-card,.amal-workspace-content .service-card,.amal-workspace-content .composer,.amal-workspace-content .post,.amal-workspace-content .content-panel,.amal-workspace-content .upload-panel,.amal-workspace-content .chat-panel,.amal-workspace-content .discovery-strip,.amal-workspace-content .category-tile,.amal-workspace-content .product-card,.amal-workspace-content .quote-card,.amal-workspace-content .offer-card,.amal-workspace-content .review-card,.amal-workspace-content .message-card,.amal-workspace-content .conversation-card,.amal-workspace-content .notification-item,.amal-workspace-content .stat-card,.amal-workspace-content .settings-card,.amal-workspace-content .profile-card,.amal-workspace-content .workspace-card,.amal-workspace-content .directory-card,.amal-workspace-content .campaign-card,.amal-workspace-content .admin-card,.amal-workspace-content .organization-card,.amal-workspace-content .community-card,.amal-workspace-content .app-card) {
+  background: linear-gradient(138deg,rgba(255,255,255,.68),rgba(218,248,229,.42) 52%,rgba(117,207,153,.24)) !important;
+  border: 1px solid rgba(255,255,255,.86) !important;
+  box-shadow: 0 16px 42px rgba(9,91,54,.17), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(31,139,83,.08) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+  backdrop-filter: blur(26px) saturate(180%) !important;
+}
+:is(.amal-unified-header,.amal-workspace-content .topbar,.amal-workspace-content .site-header,.amal-workspace-content .sidebar,.core-app-dock,.amal-global-nav) {
+  background: rgba(204,241,218,.58) !important;
+  border-color: rgba(255,255,255,.88) !important;
+  box-shadow: 0 14px 38px rgba(7,86,50,.2), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+  backdrop-filter: blur(30px) saturate(190%) !important;
+}
+.core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog {
+  background: rgba(231,250,238,.52) !important;
+  border: 1px solid rgba(255,255,255,.9) !important;
+  box-shadow: 0 18px 44px rgba(8,91,54,.18), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+}
+.core-launcher .ad-canvas {
+  background: linear-gradient(128deg,rgba(5,91,54,.96),rgba(8,139,82,.91) 58%,rgba(20,165,99,.88)) !important;
+  color: #f4fff7 !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  box-shadow: 0 24px 58px rgba(5,83,48,.28), inset 0 1px 0 rgba(255,255,255,.42) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+}
+.core-launcher .ad-copy p,.core-launcher .ad-index { color: rgba(240,255,245,.84) !important; }
+.core-launcher .ad-copy h3 em,.core-launcher .ad-overline { color: #b9f4ce !important; }
+.core-app-dock { background: rgba(196,239,212,.62) !important; }
+@media (prefers-reduced-transparency: reduce) {
+  :is(.amal-workspace-content .panel,.amal-workspace-content .account-card,.amal-workspace-content .artisan-card,.amal-workspace-content .request-panel,.amal-workspace-content .request-card,.amal-workspace-content .metric-card,.amal-workspace-content .service-card,.amal-workspace-content .composer,.amal-workspace-content .post,.amal-workspace-content .content-panel,.amal-workspace-content .upload-panel,.amal-workspace-content .chat-panel,.amal-workspace-content .discovery-strip,.amal-workspace-content .category-tile,.amal-workspace-content .product-card,.amal-workspace-content .quote-card,.amal-workspace-content .offer-card,.amal-workspace-content .review-card,.amal-workspace-content .message-card,.amal-workspace-content .conversation-card,.amal-workspace-content .notification-item,.amal-workspace-content .stat-card,.amal-workspace-content .settings-card,.amal-workspace-content .profile-card,.amal-workspace-content .workspace-card,.amal-workspace-content .directory-card,.amal-workspace-content .campaign-card,.amal-workspace-content .admin-card,.amal-workspace-content .organization-card,.amal-workspace-content .community-card,.amal-workspace-content .app-card,.amal-unified-header,.core-app-dock) { background: #e0f5e7 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+}
+
