@@ -29,6 +29,15 @@ describe("Core session recovery", () => {
     expect(alert.textContent).toContain("refresh unavailable");
   });
 
+  it("opens the public artisan directory workspace without signing in", async () => {
+    window.history.replaceState({}, "", "/customer/");
+    vi.mocked(restoreSession).mockResolvedValue(null);
+    vi.mocked(api).mockResolvedValue({ items: [] } as never);
+    render(<App />);
+    expect(await screen.findByText("منصة واحدة · تجربة متصلة")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "مرحباً بك في أمال" })).toBeNull();
+  });
+
   it("keeps the public Reels workspace accessible without signing in", async () => {
     window.history.replaceState({}, "", "/reels/");
     vi.mocked(restoreSession).mockResolvedValue(null);
