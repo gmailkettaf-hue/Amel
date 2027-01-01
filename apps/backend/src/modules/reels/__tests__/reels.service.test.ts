@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { ReelsRepository } from "../repositories/reels.repository";
 import { ReelsService } from "../services/reels.service";
+import { getAlgeriaDayStart } from "../services/reels-policy.service";
 
 describe("ReelsService", () => {
   beforeEach(() => {
@@ -28,7 +29,7 @@ describe("ReelsService", () => {
   });
 
   it("validates the publishing policy before creating the repository", () => {
-    expect(() => new ReelsService({} as D1Database, { freeActiveReelsPerArtisan: -1 }))
+    expect(() => new ReelsService({} as D1Database, { artisanReelsPerDay: -1 }))
       .toThrow(RangeError);
   });
 
@@ -85,6 +86,8 @@ describe("ReelsService", () => {
     vi.mocked(ReelsRepository.prototype.transitionPublication).mockResolvedValueOnce(true);
     await expect(service.transitionPublication("reel", "pending_review", "published"))
       .resolves.toBeUndefined();
-    expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith("reel", "pending_review", "published", 1, expect.any(Number), undefined);
+    expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith(
+      "reel", "pending_review", "published", 1, getAlgeriaDayStart(expect.anything as never), expect.any(Number), undefined,
+    );
   });
 });
