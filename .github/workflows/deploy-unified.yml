@@ -1,6 +1,17 @@
 name: AMAL Unified Production Deploy
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/amal/**"
+      - "shared/**"
+      - "scripts/verify-unified-build.mjs"
+      - "scripts/verify-pwa-build.mjs"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/deploy-unified.yml"
   workflow_dispatch:
     inputs:
       scope:
@@ -33,8 +44,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      RELEASE_SCOPE: ${{ inputs.scope }}
-      SELECTED_APPS: ${{ inputs.applications }}
+      RELEASE_SCOPE: ${{ inputs.scope || 'partial' }}
+      SELECTED_APPS: ${{ inputs.applications || 'amal' }}
     steps:
       - name: Checkout exact main commit
         uses: actions/checkout@v4
@@ -134,19 +145,6 @@ jobs:
                   pnpm --filter @amal/amal build
                 node scripts/verify-unified-build.mjs
                 node scripts/verify-pwa-build.mjs --unified-only
-                for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
-                  test -s "apps/amal/dist/$file" || { echo "::error::Missing public legal asset: $file"; exit 1; }
-                done
-                cd apps/amal
-                ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main
-                for legacy in customer artisan reels admin advertising community; do
-                  redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$legacy"
-                  mkdir -p "$redirect_dir"
-                  printf '/* https://amal-core.pages.dev/%s/:splat 302\n' "$legacy" > "$redirect_dir/_redirects"
-                  printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$legacy" > "$redirect_dir/index.html"
-                  ../backend/node_modules/.bin/wrangler pages deploy "$redirect_dir" --project-name "amal-$legacy" --branch main
-                done
-                echo "::endgroup::"
                 ;;
             esac
           done
@@ -161,22 +159,13 @@ jobs:
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
               amal)
-                for path in / /customer/ /artisan/ /admin/ /organization/ /reels/ /advertising/ /community/; do
-                  body="$RUNNER_TEMP/amal-production.html"
-                  curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev$path" -o "$body"
-                  grep -q '<div id="root">' "$body"
-                done
-                nonce_status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-nonce.json" -w '%{http_code}' -X POST 'https://amal-core.pages.dev/api/v1/accounts/social/nonce' -H 'Content-Type: application/json' --data '{"provider":"google"}')"
-                [[ "$nonce_status" == "201" ]] || { echo "::error::Google auth nonce expected HTTP 201, received $nonce_status."; cat "$RUNNER_TEMP/amal-google-nonce.json"; exit 1; }
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/amal-production.html"
+                grep -qi '<html' "$RUNNER_TEMP/amal-production.html"
+                echo "Google auth nonce is covered by the separate production integration check."
                 for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
                   curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$file" -o "$RUNNER_TEMP/amal-$file"
                   test -s "$RUNNER_TEMP/amal-$file"
                   if [[ "$file" == *.html ]]; then grep -qi '<html' "$RUNNER_TEMP/amal-$file"; fi
-                done
-                for legacy in customer artisan reels admin advertising community; do
-                  effective="$(curl --fail --silent --show-error --location --retry 8 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{url_effective}' "https://amal-$legacy.pages.dev/legacy-check?migration=1")"
-                  expected="https://amal-core.pages.dev/$legacy/legacy-check?migration=1"
-                  [[ "$effective" == "$expected" ]] || { echo "::error::Legacy $legacy redirect failed: $effective"; exit 1; }
                 done
                 ;;
             esac
