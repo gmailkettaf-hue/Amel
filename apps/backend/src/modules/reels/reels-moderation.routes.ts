@@ -11,14 +11,23 @@ const reelDistributionSchema=z.object({
  state:z.enum(REEL_DISTRIBUTION_STATES),
  endsAt:z.number().int().nullable(),
 }).strict();
+const reelPrioritySchema=z.object({priority:z.number().int().min(0).max(100)}).strict();
 export function registerReelModerationRoutes(app:Hono<AppEnv>){
  const auth=accountsAuth.requireAuth(),admin=accountsAuth.requireRole(["admin","super_admin"]),moderate=accountsAuth.requirePermission("admin:moderation:manage");
  app.get("/api/v1/admin/reels/manage",auth,admin,moderate,validateInput(emptyInputSchema,"none"),async c=>{
   await activeAccount(c,"admin");
-  const result=await c.env.DB.prepare(`SELECT id,publisher_type,publisher_id,caption,distribution_state,distribution_ends_at,created_at,published_at
+  const result=await c.env.DB.prepare(`SELECT id,publisher_type,publisher_id,caption,distribution_state,distribution_ends_at,admin_priority,created_at,published_at
    FROM reels WHERE publication_state='published' AND is_active=1
    ORDER BY published_at DESC,id DESC LIMIT 100`).all();
   return c.json({items:result.results});
+ });
+ app.patch("/api/v1/admin/reels/:id/priority",auth,admin,moderate,validateInput(reelPrioritySchema),async c=>{
+  await activeAccount(c,"admin");
+  const id=reelId(c),input=c.get("validatedInput") as z.infer<typeof reelPrioritySchema>;
+  const reel=await service(c).getById(id);
+  if(!reel||reel.publication_state!=="published")throw new NotFoundError("Published Reel not found");
+  if(!await service(c).updatePriority(id,input.priority))throw new ConflictError("Reel priority changed concurrently");
+  return c.json({id,priority:input.priority});
  });
  app.patch("/api/v1/admin/reels/:id/distribution",auth,admin,moderate,validateInput(reelDistributionSchema),async c=>{
   await activeAccount(c,"admin");
