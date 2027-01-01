@@ -277,7 +277,7 @@ body:has(.android-launcher) {
   position: fixed;
   z-index: 24;
   inset-inline-start: 50%;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  bottom: calc(var(--amal-launcher-search-bottom,92px) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -323,7 +323,7 @@ body:has(.android-launcher) {
   position: fixed;
   z-index: 25;
   inset-inline-start: 50%;
-  bottom: calc(9px + env(safe-area-inset-bottom));
+  bottom: calc(var(--amal-launcher-dock-bottom,8px) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -480,7 +480,6 @@ body:has(.android-launcher) {
   .android-app-icon { width: min(64px, 16.7vw); border-radius: 17px; }
   .android-artisan strong { font-size: 10px; }
   .android-artisan small { font-size: 9px; }
-  .android-search { bottom: calc(89px + env(safe-area-inset-bottom)); }
   .android-dock { bottom: calc(8px + env(safe-area-inset-bottom)); }
   .glass-dialog { padding: 22px 17px; border-radius: 24px; }
 }
