@@ -2417,3 +2417,6 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أصلح فحص صلاحيات الجلسة في `useCoreApp.ts` حتى تبقى Reels عامة حتى للمستخدم المسجل الذي لا يحمل دور مساحة؛ وأضيف اختبار يغطي الحالة. كما صُحح اختبار استعادة الجلسة ليستخدم سجل تنقل Core الموثوق، وأضيف اختبار لرفض فتح مسار داخلي مباشرةً دون سجل Core.
 - فُعّل تشغيل Workflow Staging تلقائياً عند كل push إلى `ui-launcher`، وأضيفت قبله فحوص TypeScript وESLint وArchitecture وUnit/Integration وPlaywright E2E وBuild وفحوص chunks وPWA وميزانية الحزم. النشر يبقى إلى Staging فقط ولا يفعّل Production.
 - **التحقق الفعلي لا يزال قيد الانتظار**: لم أتمكن من تشغيل الاختبارات محلياً لأن بيئة التنفيذ لم تستطع الوصول إلى GitHub لتنزيل المستودع. تشغيل GitHub Actions على الفرع هو مسار التحقق المطلوب الآن؛ لا يُعد تعديل Workflow دليلاً على نجاح الفحوص أو نشر Staging.
+
+- أُزيل أيضاً مسار نشر الواجهة الإنتاجي المكرر `.github/workflows/deploy-frontends.yml` بعد نقل فحوص الصفحات القانونية وGoogle nonce إلى مسار الإصدار الموحد `deploy-unified.yml`. أصبح نشر الواجهة الإنتاجي يمر عبر مسار إصدار واحد بدلاً من مسارين متنافسين؛ بقي `deploy-production.yml` لمسار Backend القديم ولم يُمسّ في هذه الدفعة.
+- حُدث مدقق المعمارية ليعامل `deploy-frontends.yml` كمسار متقاعد ويتأكد من وجود مسار نشر موحد واحد فقط للواجهة.
