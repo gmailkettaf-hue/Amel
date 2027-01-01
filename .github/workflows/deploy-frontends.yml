@@ -8,7 +8,7 @@ permissions:
 
 concurrency:
   group: amal-unified-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -59,14 +59,14 @@ jobs:
           set -Eeuo pipefail
           grep -R -q "/reels/" apps/amal/dist/assets
           grep -R -q "/customer/" apps/amal/dist/assets
-          grep -R -q "/artisan/" apps/core/dist/assets
-          grep -R -q "/advertising/" apps/core/dist/assets
-          grep -R -q "/admin/" apps/core/dist/assets
+          grep -R -q "/artisan/" apps/amal/dist/assets
+          grep -R -q "/advertising/" apps/amal/dist/assets
+          grep -R -q "/admin/" apps/amal/dist/assets
       - name: Verify all public legal pages are in the build
         run: |
           set -Eeuo pipefail
           for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
-            test -s "apps/core/dist/$file"
+            test -s "apps/amal/dist/$file"
           done
       - name: Deploy the single Core interface
         run: |
@@ -86,7 +86,20 @@ jobs:
             pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch main
           done
 
-      - name: Verify the deployed Core entry interface and legal pages
+      - name: Verify unified workspace routes and legacy redirects
+        run: |
+          set -Eeuo pipefail
+          for path in /customer/ /artisan/ /admin/ /organization/ /reels/ /advertising/ /community/; do
+            curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "$PAGES_DEPLOY_URL$path" -o "$RUNNER_TEMP/amal-workspace.html"
+            grep -q '<div id="root">' "$RUNNER_TEMP/amal-workspace.html"
+          done
+          for app in customer artisan reels admin advertising community; do
+            effective="$(curl --fail --silent --show-error --location --retry 8 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{url_effective}' "https://amal-$app.pages.dev/legacy-check?migration=1")"
+            expected="https://amal-core.pages.dev/$app/legacy-check?migration=1"
+            [[ "$effective" == "$expected" ]] || { echo "::error::Legacy $app redirect failed: $effective"; exit 1; }
+          done
+
+      - name: Verify the deployed unified AMAL entry interface and legal pages
         run: |
           set -Eeuo pipefail
           base="$PAGES_DEPLOY_URL"

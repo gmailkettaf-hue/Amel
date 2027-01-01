@@ -437,7 +437,7 @@ test("Core home explains restricted customer artisan and admin workspaces", asyn
   await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب صلاحية إدارة" })).toHaveAttribute("aria-disabled", "true");
   const appGrid = page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" });
   await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", "/customer/");
-  await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "http://127.0.0.1:4177/");
+  await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "/reels/");
   await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", "/community/");
   await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", "/advertising/");
   await expect(appGrid.getByRole("link", { name: "المؤسسات" })).toHaveAttribute("href", "/organization/");
