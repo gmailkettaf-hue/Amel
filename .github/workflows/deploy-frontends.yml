@@ -76,6 +76,16 @@ jobs:
           DEPLOY_URL="$(grep -Eo 'https://[[:alnum:]-]+\.amal-core\.pages\.dev' "$RUNNER_TEMP/pages-deploy.log" | tail -n1)"
           test -n "$DEPLOY_URL" || { echo "::error::Could not identify the immutable Pages deployment URL."; exit 1; }
           echo "PAGES_DEPLOY_URL=$DEPLOY_URL" >> "$GITHUB_ENV"
+      - name: Verify same-origin Google auth challenge through Pages Functions
+        run: |
+          set -Eeuo pipefail
+          status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o "$RUNNER_TEMP/amal-google-nonce.json" -w "%{http_code}" -X POST "https://amal-core.pages.dev/api/v1/accounts/social/nonce" -H "Content-Type: application/json" --data '{" + '"provider":"google"' + "}')"
+          if [ "$status" != "201" ]; then
+            echo "::error::Core Pages Google auth proxy expected HTTP 201, received $status."
+            cat "$RUNNER_TEMP/amal-google-nonce.json"
+            exit 1
+          fi
+          echo "Verified Google nonce POST through deployed Core Pages Function."
       - name: Deploy legacy workspace redirects
         run: |
           set -Eeuo pipefail
