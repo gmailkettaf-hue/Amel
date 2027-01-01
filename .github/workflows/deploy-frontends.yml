@@ -71,7 +71,8 @@ jobs:
       - name: Deploy the single Core interface
         run: |
           set -Eeuo pipefail
-          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/amal/dist --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
+          cd apps/amal
+          ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
           DEPLOY_URL="$(grep -Eo 'https://[[:alnum:]-]+\.amal-core\.pages\.dev' "$RUNNER_TEMP/pages-deploy.log" | tail -n1)"
           test -n "$DEPLOY_URL" || { echo "::error::Could not identify the immutable Pages deployment URL."; exit 1; }
           echo "PAGES_DEPLOY_URL=$DEPLOY_URL" >> "$GITHUB_ENV"
@@ -83,7 +84,7 @@ jobs:
             mkdir -p "$redirect_dir"
             printf '/* https://amal-core.pages.dev/%s/:splat 302\n' "$app" > "$redirect_dir/_redirects"
             printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$app" > "$redirect_dir/index.html"
-            pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch main
+            ../backend/node_modules/.bin/wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch main
           done
 
       - name: Verify unified workspace routes and legacy redirects
