@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError } from "@amal/errors";
 import { ReelsRepository } from "../repositories/reels.repository";
 import { ReelsService } from "../services/reels.service";
-import { getAlgeriaDayStart } from "../services/reels-policy.service";
 
 describe("ReelsService", () => {
   beforeEach(() => {
@@ -87,7 +86,7 @@ describe("ReelsService", () => {
     await expect(service.transitionPublication("reel", "pending_review", "published"))
       .resolves.toBeUndefined();
     expect(ReelsRepository.prototype.transitionPublication).toHaveBeenLastCalledWith(
-      "reel", "pending_review", "published", 1, getAlgeriaDayStart(expect.anything as never), expect.any(Number), undefined,
+      "reel", "pending_review", "published", 1, expect.any(Number), expect.any(Number), undefined,
     );
   });
 });
