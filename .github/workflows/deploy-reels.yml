@@ -1,47 +1,17 @@
-name: AMAL Legacy Reels Redirect
+name: AMAL Legacy Reels Redirect (retired)
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: amal-reels-production
-  cancel-in-progress: false
 
 jobs:
-  build-and-deploy-reels:
-    if: ${{ github.ref == 'refs/heads/main' }}
+  retired:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build Reels frontend
-        run: pnpm --filter @amal/reels build
-      - name: Deploy independent Reels frontend
-        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/reels --project-name amal-reels --branch main
-      - name: Verify Reels frontend
+      - name: Reject independent frontend deployment
         run: |
-          set -Eeuo pipefail
-          headers="$RUNNER_TEMP/reels-redirect-headers.txt"
-          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' https://amal-reels.pages.dev/)"
-          test "$status" = "302"
-          grep -Fqi "location: https://amal-core.pages.dev/reels/" "$headers"
-          echo "Verified legacy Reels redirect to Core."
+          echo "::error::Independent AMAL frontend deployments are retired. All frontend workspaces are built and deployed together from apps/amal by the unified Pages workflow."
+          exit 1
