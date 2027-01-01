@@ -68,7 +68,9 @@ export function validateFrontendArchitecture(
         !workspaceStyles.includes("rgba(35, 78, 112,") ||
         !workspaceStyles.includes(".org-primary") ||
         !workspaceStyles.includes(".advertising-app .side-link.selected") ||
-        !workspaceStyles.includes(".advertising-app .welcome-copy h2")) {
+        !workspaceStyles.includes(".advertising-app .welcome-copy h2") ||
+        !workspaceStyles.includes(":scope .auth-page") ||
+        !workspaceStyles.includes(":scope .auth-card .primary-button")) {
       failures.push("all AMAL workspaces must inherit the shared blue, white, and amber visual identity");
     }
     const customerCategoryStylesPath = join(root, "apps/customer/src/styles/04.css");
@@ -79,6 +81,9 @@ export function validateFrontendArchitecture(
         !customerCategoryStyles.includes("var(--amal-color-brand") ||
         !customerCategoryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))")) {
       failures.push("Customer category discovery must use the responsive shared AMAL workspace card styling");
+    }
+    if (!workspaceStyles.includes("html|body")) {
+      failures.push("document-root html/body selectors must be remapped to the active workspace scope");
     }
     if (!shell.includes("scopeWorkspaceStyles(appId, bundle.css)")) {
       failures.push("unified AMAL workspace shell must apply isolated workspace styles");

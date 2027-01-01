@@ -54,6 +54,23 @@ const LEGACY_PALETTE: ReadonlyArray<readonly [RegExp, string]> = [
   [/#927b8d([0-9a-f]{2})?\b/gi, "#71869B"],
   // Previous green/earth artisan palettes; retain semantic success/error colors.
   [/#21483c([0-9a-f]{2})?\b/gi, "#234E70"],
+  [/#174b3c([0-9a-f]{2})?\b/gi, "#234E70"],
+  [/#173f34([0-9a-f]{2})?\b/gi, "#174B7D"],
+  [/#315346([0-9a-f]{2})?\b/gi, "#315B82"],
+  [/#53645c([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#66766c([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#96a097([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#7c8981([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#77847c([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#829087([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#75837b([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#68786f([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#78867d([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#6e7d73([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#84918a([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#64736a([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#e4e9e2([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#dce4dc([0-9a-f]{2})?\b/gi, "#DCE7F1"],
   [/#345747([0-9a-f]{2})?\b/gi, "#315B82"],
   [/#315c49([0-9a-f]{2})?\b/gi, "#315B82"],
   [/#183d33([0-9a-f]{2})?\b/gi, "#234E70"],
@@ -205,7 +222,9 @@ export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string
     imports.push(statement.trim());
     return "";
   }));
-  const scopedRules = rules.replace(/:root\b/g, ":scope");
+  const scopedRules = rules
+    .replace(/:root\b/g, ":scope")
+    .replace(/\b(?:html|body)\b(?=\s*(?:[.#:[>+~,{]))/g, ":scope");
   const scope = ".amal-workspace-content[data-amal-workspace=\"" + appId + "\"]";
   const sharedVisualRules = [
     ":scope { font-family: var(--amal-font-body, \"IBM Plex Sans Arabic\", system-ui, sans-serif); color: var(--amal-color-text, #263f57); background: var(--amal-nav-page-bg, #f7fbff); --amal-plum-950: var(--amal-color-brand-strong, #174b7d); --amal-plum-800: var(--amal-color-brand, #2563a6); --amal-mauve: var(--amal-color-accent, #e8a23a); --amal-rose-paper: var(--amal-color-brand-soft, #eaf3fb); --amal-charcoal: var(--amal-color-text, #263f57); --amal-ink: var(--amal-color-text, #263f57); --amal-muted: var(--amal-color-muted, #71869b); --amal-line: var(--amal-color-border, #dce7f1); --amal-surface: var(--amal-color-surface, #fff); --amal-primary: var(--amal-color-brand, #2563a6); --amal-primary-hover: var(--amal-color-brand-strong, #174b7d); --amal-accent: var(--amal-color-accent, #e8a23a); --amal-accent-soft: var(--amal-color-accent-soft, #fff6e8); --plum: var(--amal-color-brand, #2563a6); --plum-deep: var(--amal-color-brand-strong, #174b7d); --mauve: var(--amal-color-accent, #e8a23a); --paper: var(--amal-nav-page-bg, #f7fbff); --surface: var(--amal-color-surface, #fff); --ink: var(--amal-color-text, #263f57); --muted: var(--amal-color-muted, #71869b); --line: var(--amal-color-border, #dce7f1); }",
@@ -224,6 +243,21 @@ export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string
     ":scope :is(.org-secondary, .org-record-actions button) { background-color: var(--amal-color-surface-subtle, #f8fafc); color: var(--amal-color-brand, #2563a6); border-color: var(--amal-color-border, #dce7f1); }",
     ":scope .org-record-actions button.org-danger { background-color: #fff4f3; color: var(--amal-color-danger, #b91c1c); border-color: #f1caca; }",
     ":scope .advertising-app { background-color: var(--amal-nav-page-bg, #f7fbff); color: var(--amal-nav-page-text, #263f57); }",
+    ":scope .auth-page { color: var(--amal-color-text, #263f57); background: radial-gradient(ellipse at 15% 15%, #eaf3fb 0, transparent 35%), var(--amal-nav-page-bg, #f7fbff); }",
+    ":scope .auth-card { background: var(--amal-glass, rgba(255,255,255,.92)); border-color: var(--amal-color-border, #dce7f1); box-shadow: var(--amal-glass-shadow, 0 18px 48px rgba(49,91,130,.12)); color: var(--amal-color-text, #263f57); }",
+    ":scope .auth-card .brand-lockup { color: var(--amal-color-text, #263f57); }",
+    ":scope .auth-card .brand-lockup b { color: var(--amal-color-muted, #71869b); }",
+    ":scope .auth-card .brand-mark { background: var(--amal-color-brand-soft, #eaf3fb); color: var(--amal-color-brand, #2563a6); }",
+    ":scope .auth-card .eyebrow { color: var(--amal-color-brand, #2563a6); }",
+    ":scope .auth-card h1 { color: var(--amal-color-text, #263f57); }",
+    ":scope .auth-card h1 em { color: var(--amal-color-brand, #2563a6); }",
+    ":scope .auth-card > p { color: var(--amal-color-muted, #71869b); }",
+    ":scope .auth-card label { color: var(--amal-color-text, #263f57); }",
+    ":scope .auth-card input { background: #fff; border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-text, #263f57); }",
+    ":scope .auth-card input:focus { border-color: var(--amal-color-brand, #2563a6); }",
+    ":scope .auth-card .primary-button { background: var(--amal-color-brand, #2563a6); color: #fff; }",
+    ":scope .auth-page .back-core { color: var(--amal-color-brand, #2563a6); }",
+    ":scope .auth-card .auth-footnote { color: var(--amal-color-muted, #71869b); }",
     ":scope .advertising-app :is(.side-link, .logout-button, .workspace-label, .live-state, .account-chip) { color: var(--amal-color-muted, #71869b); }",
     ":scope .advertising-app .side-link.selected { background: var(--amal-color-brand-soft, #eaf3fb); border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-brand, #2563a6); }",
     ":scope .advertising-app :is(.account-avatar, .empty-symbol) { background: var(--amal-color-brand-soft, #eaf3fb); color: var(--amal-color-brand, #2563a6); border-color: var(--amal-color-border, #dce7f1); }",
