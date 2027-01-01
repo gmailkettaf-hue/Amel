@@ -97,8 +97,8 @@ export default function CoreLauncher(props: {
           <button className="launcher-close" type="button" onClick={() => setAuthOpen(false)} aria-label="إغلاق">×</button>
           <span className="launcher-auth-mark"><AmalBrandMark size={28} /></span><h2>مرحباً بك في أمال</h2><p>حساب واحد للوصول إلى مساحات المنصة حسب صلاحياتك.</p>
           {props.authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
-          <EmailPasswordLogin roles={["customer"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
-          <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
+          <EmailPasswordLogin roles={[]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
+          <SocialAuthButtons roles={[]} providers={["google"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
         </section>
       </div> : null}
     </main>
