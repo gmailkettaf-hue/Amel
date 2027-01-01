@@ -1,7 +1,7 @@
 export type Notification={id:string;type:string;title:string;body:string;read_at:number|null;created_at:number};
 export type Case={id:string;target_type:string;target_id:string;reporter_id:string;reason:string;created_at:number;updated_at:number;status:"pending"|"reviewing"|"resolved"|"dismissed"};
 export type PendingReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;media_asset_id:string;created_at:number};
-export type ManagedReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;distribution_state:"active"|"paused"|"expired"|"suspended";distribution_ends_at:number|null;created_at:number;published_at:number};
+export type ManagedReel={id:string;publisher_type:string;publisher_id:string;caption:string|null;distribution_state:"active"|"paused"|"expired"|"suspended";distribution_ends_at:number|null;admin_priority:number;created_at:number;published_at:number};
 export type PendingArtisan={userId:string;displayName:string;bio:string|null;commune:string;addressText?:string|null;yearsExperience:number;approvalStatus:"pending"|"approved"|"rejected";createdAt:number};
 export type PublicationAudit={id:string;reel_id:string;actor_id:string;from_status:string;to_status:string;created_at:number};
 export type PendingCreative={id:string;title:string;asset_id:string;destination_url:string;status:string;review_note:string|null;created_at:number};
