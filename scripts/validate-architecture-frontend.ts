@@ -57,6 +57,7 @@ export function validateFrontendArchitecture(
     for (const workflowPath of [
       ".github/workflows/deploy-staging-pages.yml",
       ".github/workflows/deploy-frontends.yml",
+      ".github/workflows/deploy-unified.yml",
     ]) {
       const workflowFile = join(root, workflowPath);
       if (existsSync(workflowFile)) {
@@ -91,10 +92,10 @@ export function validateFrontendArchitecture(
   if (existsSync(communitySourcePath) && existsSync(communityApiPath)) {
     const communitySource = readFileSync(communitySourcePath, "utf8");
     const communityApiSource = readFileSync(communityApiPath, "utf8");
-    if (/from\\s+["']firebase(?:\\/|["'])|initializeApp\\s*\\(/i.test(communitySource + communityApiSource)) {
+    if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\\(/i.test(communitySource + communityApiSource)) {
       failures.push("Community must remain Firebase-free");
     }
-    if (!/import\\s*\\{[^}]*\\bapi\\b[^}]*\\}\\s*from\\s*["']@amal\\/ui["']/.test(communityApiSource) ||
+    if (!/import\s*\\{[^}]*\bapi\b[^}]*\\}\s*from\s*["']@amal\/ui["']/.test(communityApiSource) ||
         !communityApiSource.includes("return api<T>(API+path")) {
       failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
     }
@@ -103,7 +104,7 @@ export function validateFrontendArchitecture(
   const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
   if (existsSync(communityDeployPath)) {
     const workflow = readFileSync(communityDeployPath, "utf8");
-    if (/^\\s+push:/m.test(workflow) ||
+    if (/^\s+push:/m.test(workflow) ||
         !workflow.includes("AMAL Community Production Backup Restore Drill") ||
         !workflow.includes("production amal-community")) {
       failures.push("Community production deploy must be manual, backed up, and gated by its own restore drill");
