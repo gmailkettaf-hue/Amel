@@ -42,7 +42,7 @@ describe("CoreLauncher authentication", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "دخول ⌁" }));
+    fireEvent.click(screen.getByRole("button", { name: "دخول" }));
 
     expect(emailRoles).toHaveBeenLastCalledWith([]);
     expect(socialRoles).toHaveBeenLastCalledWith([]);
