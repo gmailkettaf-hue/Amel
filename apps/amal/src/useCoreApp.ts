@@ -156,10 +156,11 @@ export function useCoreApp() {
   useEffect(() => {
     if (!session || !activeApp) return;
     const roles = session.user.roles ?? [];
-    const allowed = activeApp === "customer" ? roles.includes("customer")
-      : activeApp === "artisan" ? roles.includes("artisan")
-      : activeApp === "admin" ? isAdminRole(roles)
-      : roles.length > 0;
+    const allowed = activeApp === "reels" ||
+      (activeApp === "customer" ? roles.includes("customer")
+        : activeApp === "artisan" ? roles.includes("artisan")
+        : activeApp === "admin" ? isAdminRole(roles)
+        : roles.length > 0);
     if (!allowed) {
       window.history.replaceState({}, "", "/");
       setActiveApp(null);
