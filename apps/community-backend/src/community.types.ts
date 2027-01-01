@@ -1,4 +1,4 @@
-export interface Env { DB: D1Database; APP_ENV: string; AMAL_AUTH_ORIGIN: string; CORS_ALLOWED_ORIGINS?: string }
+export interface Env { DB: D1Database; APP_ENV: string; AMAL_AUTH: Fetcher; CORS_ALLOWED_ORIGINS?: string }
 export type User = { id: string; displayName: string; roles: string[] };
 export type Variables = { user: User; requestId: string };
 export type CommunityEnv = { Bindings: Env; Variables: Variables };
