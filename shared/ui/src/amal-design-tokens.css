@@ -1,23 +1,23 @@
 /* Shared AMAL identity tokens. App-specific layout and component styles remain local. */
 :root {
   color-scheme: light;
-  --amal-plum-950: #233c54;
-  --amal-plum-800: #315b82;
-  --amal-mauve: #9bb8d1;
-  --amal-rose-paper: #f2f7fc;
-  --amal-charcoal: #263f57;
-  --amal-ink: #263f57;
-  --amal-muted: #71869b;
-  --amal-line: #dce7f1;
+  --amal-plum-950: #174c39;
+  --amal-plum-800: #237c57;
+  --amal-mauve: #9bcfb3;
+  --amal-rose-paper: #eff8f2;
+  --amal-charcoal: #254b3a;
+  --amal-ink: #254b3a;
+  --amal-muted: #688474;
+  --amal-line: #d6e9dd;
   --amal-paper: #ffffff;
   --amal-surface: #ffffff;
-  --amal-primary: #315b82;
-  --amal-primary-hover: #233c54;
+  --amal-primary: #237c57;
+  --amal-primary-hover: #17583e;
   --amal-accent: #e8a23a;
   --amal-accent-soft: #fff6e8;
-  --amal-shadow: 0 16px 42px rgba(49, 91, 130, 0.07);
-  --amal-blue: #315b82;
-  --amal-blue-soft: #eaf3fc;
+  --amal-shadow: 0 16px 42px rgba(35, 124, 87, 0.09);
+  --amal-blue: #237c57;
+  --amal-blue-soft: #e6f4eb;
   font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
   color: var(--amal-ink);
   background: var(--amal-surface);
@@ -26,15 +26,15 @@
 
 /* AMAL frosted-glass system — shared across all workspaces. */
 :root {
-  --amal-glass: rgba(255, 255, 255, .72);
-  --amal-glass-strong: rgba(255, 255, 255, .86);
-  --amal-glass-border: rgba(255, 255, 255, .78);
-  --amal-glass-shadow: 0 12px 34px rgba(49, 91, 130, .09);
+  --amal-glass: rgba(246, 253, 248, .76);
+  --amal-glass-strong: rgba(255, 255, 255, .9);
+  --amal-glass-border: rgba(255, 255, 255, .86);
+  --amal-glass-shadow: 0 12px 34px rgba(35, 124, 87, .1);
   --amal-glass-blur: 18px;
 }
 html, body {
-  background-color: #f2f7fc;
-  background-image: radial-gradient(ellipse at 8% 0%, rgba(196, 221, 244, .38), transparent 42%), radial-gradient(ellipse at 92% 12%, rgba(220, 235, 250, .26), transparent 38%);
+  background-color: #f2f9f4;
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(178, 232, 207, .34), transparent 42%), radial-gradient(ellipse at 92% 12%, rgba(211, 239, 222, .3), transparent 38%);
 }
 :is(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .artisan-profile-section, .artisan-profile-hero, .professional-cover, .content-panel, .upload-panel, .login-modal, .auth-panel, .chat-panel, .discovery-strip, .category-tile, .app-card, .install-help) {
   background-color: var(--amal-glass);
@@ -44,17 +44,17 @@ html, body {
   backdrop-filter: blur(var(--amal-glass-blur)) saturate(145%);
 }
 :is(.topbar, .site-header, .core-bottom-nav, .mobile-bottom-nav) {
-  background-color: rgba(248, 251, 255, .76);
-  border-color: rgba(194, 211, 229, .58);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  background-color: rgba(237, 249, 242, .8);
+  border-color: rgba(167, 209, 185, .58);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
 }
 :is(input, select, textarea) {
-  background-color: rgba(255, 255, 255, .78);
-  border-color: rgba(169, 194, 218, .68) !important;
+  background-color: rgba(255, 255, 255, .82);
+  border-color: rgba(154, 197, 171, .62) !important;
 }
 :is(.primary, .install-button) {
-  background-image: linear-gradient(135deg, rgba(255,255,255,.16), transparent 58%);
+  background-image: linear-gradient(135deg, rgba(255,255,255,.2), transparent 58%);
 }
 @media (prefers-reduced-transparency: reduce) {
   :is(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .artisan-profile-section, .artisan-profile-hero, .professional-cover, .content-panel, .upload-panel, .login-modal, .auth-panel, .chat-panel, .discovery-strip, .category-tile, .app-card, .install-help, .topbar, .site-header, .core-bottom-nav, .mobile-bottom-nav) {
