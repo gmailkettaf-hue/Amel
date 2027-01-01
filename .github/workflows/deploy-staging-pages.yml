@@ -89,7 +89,8 @@ jobs:
           set +e
           for target in "https://amal-core.pages.dev/api/v1/accounts/social/nonce" "https://amal-backend.wissal-algeria.workers.dev/api/v1/accounts/social/nonce"; do
             body_file="$(mktemp)"
-            status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --data '{"provider":"google"}')"
+            request_id="$(cat /proc/sys/kernel/random/uuid)"
+            status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data '{"provider":"google"}')"
             printf '\nTARGET: %s\nHTTP: %s\nBODY: ' "$target" "$status"
             cat "$body_file"
             printf '\n'
