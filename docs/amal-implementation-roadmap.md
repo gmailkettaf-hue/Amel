@@ -2326,3 +2326,17 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - أصلحنا سباق تحميل Google Identity Services/Facebook SDK في `shared/ui/src/social-auth.tsx`: كان عنصر script يُضاف إلى الصفحة قبل تسجيل مستمعي `load` و`error`، ما قد يفوّت حدث التحميل عند الاستجابة السريعة/من الذاكرة المؤقتة ويترك زر Google في حالة تجهيز مستمرة. تُسجل المستمعات الآن قبل إدراج script، ويُفحص توفر SDK أولاً.
 - أضيفت طبقة زجاج شفافة مشتركة في `shared/ui/src/amal-design-tokens.css` لتطبيقات AMAL التي تستورد design tokens: خلفيات زجاجية، blur/saturate، حدود وظلال ناعمة، وخلفية أزرق فاتح هادئة. تم استثناء الشريط الجانبي الداكن لتطبيق Advertising حفاظاً على تباينه.
 - هذا إصلاح كودي لا يثبت وحده نجاح تسجيل Google الحقيقي؛ ما زال يلزم اختبار رحلة Google الحية والتحقق من إعداد Authorized JavaScript origins وClient ID وتوافق Worker في Staging. لم يتم إجراء أي تغيير على Production.
+
+### ui-launcher — إصلاح Google وتجربة المشغّل الزجاجية — 2027-01-01
+
+#### إثبات سبب 405 قبل الإصلاح
+- واجهة AMAL المنشورة حالياً هي SPA موحدة من `apps/amal`، وليس `apps/core`. ملف Pages Function الصحيح الذي يطابق البناء هو `apps/amal/functions/api/[[path]].ts`؛ أما `apps/core/functions/api/[[path]].ts` فهو في حزمة Core القديمة ولا يدخل في بناء `@amal/amal` الذي يُنشر على `amal-core.pages.dev`.
+- سير عمل Staging كان يبني `apps/amal` ثم ينفذ `wrangler pages deploy ../../apps/amal/dist` عبر `pnpm --filter @amal/backend exec`. بذلك يكون مجلد العمل لحزمة Wrangler هو `apps/backend` بينما ملفات الأصول من `apps/amal/dist`؛ وCloudflare Pages يكتشف مجلد `functions/` نسبة إلى جذر المشروع/مجلد العمل، لا نسبة إلى مجلد الأصول الممرر. لذلك كان ملف `apps/amal/functions/api/[[path]].ts` موجوداً في المستودع ويُفحص وجوده فقط، لكنه غير مضمون أن يُضمّن في نشر Core؛ فتصل طلبات POST الخاصة بـGoogle إلى Pages من دون Function proxy، وهو السبب البنيوي المرجح والمثبت من أمر النشر، وليس من إعداد Google OAuth وحده.
+- تم تعديل أوامر نشر Staging وProduction لتشغيل Wrangler من `apps/amal` واستخدام `../backend/node_modules/.bin/wrangler`، بحيث يكون مجلد `functions/` بجانب مشروع النشر ويُضمّن مع `dist`. أضيف تحقق معماري يمنع رجوع أوامر النشر إلى جذر العمل الخاطئ. لم يُنفّذ نشر Production.
+
+#### تصميم المشغّل
+- أضيف `ArtisanLauncher` ليكون الصفحة الرئيسية العامة: بحث كبسولي، دليل حرفيين من API العام، أربع أعمدة متجاوبة، بطاقات رمزية للمهن، نافذة ملف حرفي بتكبير ناعم، نافذة دخول زجاجية واحدة، وشريط تنقل سفلي عائم.
+- الخلفية العضوية الكبيرة واللمعات والعمق مرسومة بـCSS فقط؛ blur محدود بشريط التنقل والنوافذ والبحث. لم يُضف أي اعتماد صور أو مكتبة رسوم جديدة.
+- تحميل الدليل عبر API مع تأخير بحث قصير وزيادة حد النتائج تدريجياً حتى 80. تفاصيل الملف تُجلب عند فتحه فقط. لا تزال صور ملفات الحرفيين غير موجودة في استجابة الدليل الحالية؛ تعرض الواجهة رمز المهنة إلى أن يوفّر API صوراً عامة موثوقة.
+- أضيفت أنماط المشغّل في `apps/amal/src/styles/04.css` وربطها بمدخل SPA الموحد. لا يغيّر هذا منطق أعمال التطبيقات.
+- هذه التغييرات على فرع `ui-launcher` فقط. يجب نجاح CI ثم Staging preview، ثم فحص HTTP POST إلى `/api/v1/accounts/social/nonce` والتأكد من عدم رجوع 405، واختبار Google الحقيقي قبل اعتبار الإصلاح مغلقاً.
