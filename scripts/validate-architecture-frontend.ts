@@ -80,7 +80,9 @@ export function validateFrontendArchitecture(
         !workspaceStyles.includes(":scope .auth-card .primary-button") ||
         !workspaceStyles.includes(":scope .community .intro") ||
         !workspaceStyles.includes(".advertising-app .data-form") ||
-        !workspaceStyles.includes(".advertising-app .table-wrap th")) {
+        !workspaceStyles.includes(".advertising-app .table-wrap th") ||
+        !workspaceStyles.includes(".status-pill.status-approved") ||
+        !workspaceStyles.includes(".status-pill.status-rejected")) {
       failures.push("all AMAL workspaces must inherit the shared blue, white, and amber visual identity");
     }
     const customerCategoryStylesPath = join(root, "apps/customer/src/styles/04.css");
