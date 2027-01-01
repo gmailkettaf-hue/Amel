@@ -59,7 +59,7 @@ export default function CoreLauncher(props: Props) {
   }
 
   return (
-    <main className="launcher core-launcher" dir="rtl">
+    <main className="launcher core-launcher android-green-bg" dir="rtl">
       <div className="launcher-atmosphere" aria-hidden="true"><i /><i /><i /></div>
 
       <header className="launcher-header">
