@@ -42,7 +42,7 @@ describe("CoreLauncher authentication", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /دخول/ }));
+    fireEvent.click(screen.getByRole("button", { name: "دخول ⌁" }));
 
     expect(emailRoles).toHaveBeenLastCalledWith([]);
     expect(socialRoles).toHaveBeenLastCalledWith([]);
@@ -59,7 +59,7 @@ describe("CoreLauncher authentication", () => {
     };
     const { rerender } = render(<CoreLauncher {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /الحرفي/ }));
+    fireEvent.click(screen.getByRole("button", { name: "الحرفي — يتطلب تسجيل الدخول أو صلاحية مناسبة" }));
     expect(onNavigate).not.toHaveBeenCalled();
 
     rerender(
