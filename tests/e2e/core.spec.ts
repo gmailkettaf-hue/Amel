@@ -162,6 +162,11 @@ test("Firebase password reset sends the PASSWORD_RESET email action", async ({ p
 });
 
 test("Firebase refuses an unverified email before creating an Amal session", async ({ page }) => {
+  await page.route("**/api/v1/accounts/social/nonce", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ nonce: "e2e-isolated-google-nonce-0123456789" }),
+  }));
   let verificationRequest = "";
   let sessionCalls = 0;
   await page.route("https://identitytoolkit.googleapis.com/v1/**", async route => {
