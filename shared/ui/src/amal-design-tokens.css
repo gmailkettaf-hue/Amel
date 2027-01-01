@@ -187,3 +187,17 @@ html, body {
   --amal-launcher-nav-max-width: 440px;
   --amal-launcher-nav-blur: 20px;
 }
+
+/* Android launcher surface tokens — shared, semantic, and reused by Core. */
+:root {
+  --amal-launcher-wallpaper-base: #a5ed76;
+  --amal-launcher-wallpaper-light: #efffe0;
+  --amal-launcher-wallpaper-deep: #38b94a;
+  --amal-launcher-icon-surface: #fbfff7;
+  --amal-launcher-icon-shadow: 0 10px 22px rgba(31,112,34,.2);
+  --amal-launcher-icon-radius: 21px;
+  --amal-launcher-dock-surface: rgba(218,255,205,.46);
+  --amal-launcher-dock-border: rgba(255,255,255,.86);
+  --amal-launcher-dock-blur: 16px;
+  --amal-launcher-search-width: 340px;
+}
