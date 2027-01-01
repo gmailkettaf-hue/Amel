@@ -124,6 +124,7 @@ jobs:
           test -s "apps/amal/functions/api/[[path]].ts"
           grep -R -q "/api/v1/accounts/refresh" apps/amal/dist/assets
           node scripts/verify-unified-build.mjs
+          node scripts/verify-pwa-build.mjs --unified-only
 
       - name: Deploy unified AMAL and legacy workspace redirects to Staging
         run: |
