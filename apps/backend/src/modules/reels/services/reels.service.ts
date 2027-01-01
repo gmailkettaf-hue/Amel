@@ -23,6 +23,7 @@ export class ReelsService {
   listModerationAudit(limit=100){return this.repository.listModerationAudit(limit);}
   listPublicationAudit(limit=100){return this.repository.listPublicationAudit(limit);}
   updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null){return this.repository.updateDistribution(id,state,startsAt,endsAt);}
+  updatePriority(id:string,priority:number){return this.repository.updatePriority(id,priority);}
   countFollowers(type:ReelPublisherType,publisherId:string){return this.repository.countFollowers(type,publisherId);}
   listFollowing(userId:string){return this.repository.listFollowing(userId);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
