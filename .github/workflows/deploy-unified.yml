@@ -175,9 +175,10 @@ jobs:
                 echo "Verified production wallpaper asset."
                 echo "Google auth nonce is covered by the separate production integration check."
                 for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
-                  curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$file" -o "$RUNNER_TEMP/amal-$file"
+                  if [[ "$file" == *.html ]]; then path="${file%.html}"; else path="$file"; fi
+                  curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$path" -o "$RUNNER_TEMP/amal-$file"
                   test -s "$RUNNER_TEMP/amal-$file"
-                  echo "Verified production legal asset: $file"
+                  echo "Verified production legal asset: /$path"
                 done
                 ;;
             esac
