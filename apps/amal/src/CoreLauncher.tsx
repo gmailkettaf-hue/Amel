@@ -1,118 +1,172 @@
-import { useEffect, useState } from "react";
-import { AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, isAdminRole, logout, type AmalSession } from "@amal/ui";
-import { appEntries } from "./config/apps";
+import { useEffect, useMemo, useState } from "react";
+import { AmalBrandMark, isAdminRole, type AmalSession } from "@amal/ui";
+import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
-import { SponsoredDisplay } from "./SponsoredDisplay";
-import CoreReelsStrip from "./CoreReelsStrip";
-import type { SponsoredCreative } from "./useCoreSponsoredInventory";
+import SignInDialog from "./SignInDialog";
 
-const appAccents: Record<string, string> = {
-  customer: "customer",
-  artisan: "artisan",
-  organization: "organization",
-  reels: "reels",
-  community: "community",
-  advertising: "advertising",
-  admin: "admin",
-};
-
-function canOpenApp(appId: string, roles: string[]): boolean {
-  if (appId === "reels") return true;
-  if (appId === "customer") return roles.includes("customer");
-  if (appId === "artisan") return roles.includes("artisan");
-  if (appId === "admin") return isAdminRole(roles);
-  return roles.length > 0;
-}
-
-export default function CoreLauncher(props: {
+type Props = {
   session: AmalSession | null;
-  sponsored: SponsoredCreative[];
+  sponsored?: unknown[];
   authLoading: boolean;
   authError: string;
   onAuthenticated: (session: AmalSession) => void;
   onNavigate: (path: string) => void;
-}) {
+};
+
+const appSymbols: Record<AppEntry["id"], string> = {
+  customer: "ع",
+  artisan: "ح",
+  organization: "▦",
+  reels: "▶",
+  community: "▤",
+  advertising: "◈",
+  admin: "⌘",
+};
+
+function canOpen(entry: AppEntry, session: AmalSession | null): boolean {
+  if (entry.id === "reels") return true;
+  if (!session) return true;
+  const roles = session.user.roles ?? [];
+  if (entry.id === "customer") return roles.includes("customer") || roles.includes("artisan");
+  if (entry.id === "artisan") return roles.includes("artisan");
+  if (entry.id === "admin" || entry.id === "advertising") return isAdminRole(roles);
+  return roles.length > 0;
+}
+
+export default function CoreLauncher(props: Props) {
+  const [query, setQuery] = useState("");
   const [authOpen, setAuthOpen] = useState(false);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [accessError, setAccessError] = useState("");
-  const [pendingAppId, setPendingAppId] = useState<string | null>(null);
-  const roles = props.session?.user.roles ?? [];
 
   useEffect(() => {
-    if (!props.session || !pendingAppId) return;
-    const destination = appEntries.find(entry => entry.id === pendingAppId)?.href;
-    setPendingAppId(null);
-    if (destination) props.onNavigate(destination);
-  }, [props.session, pendingAppId, props.onNavigate]);
+    if (!props.session || !pendingPath) return;
+    const entry = appEntries.find(item => item.href === pendingPath);
+    setPendingPath(null);
+    setAuthOpen(false);
+    if (entry && canOpen(entry, props.session)) props.onNavigate(pendingPath);
+    else setAccessError("لا يملك هذا الحساب صلاحية فتح هذه المساحة.");
+  }, [props.session, pendingPath, props.onNavigate]);
 
-  function openApp(appId: string, href: string | null): void {
-    if (!href) return;
-    if (!canOpenApp(appId, roles)) {
-      setAccessError(props.session ? "هذه المساحة تتطلب نوع حساب أو صلاحية مختلفة." : "سجّل الدخول أولاً للوصول إلى هذه المساحة.");
-      if (!props.session) {
-        setPendingAppId(appId);
-        setAuthOpen(true);
-      }
+  const visibleApps = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase("ar");
+    return appEntries.filter(entry => !normalized ||
+      entry.title.toLocaleLowerCase("ar").includes(normalized) ||
+      entry.description.toLocaleLowerCase("ar").includes(normalized));
+  }, [query]);
+
+  function openApp(entry: AppEntry): void {
+    setAccessError("");
+    if (!entry.href) {
+      setAccessError("هذه المساحة غير متاحة حالياً.");
       return;
     }
-    setAccessError("");
-    props.onNavigate(href);
+    if (entry.id === "reels") {
+      props.onNavigate(entry.href);
+      return;
+    }
+    if (!props.session) {
+      setPendingPath(entry.href);
+      setAuthOpen(true);
+      return;
+    }
+    if (canOpen(entry, props.session)) props.onNavigate(entry.href);
+    else setAccessError("لا يملك هذا الحساب صلاحية فتح هذه المساحة.");
+  }
+
+  function openAccount(): void {
+    if (!props.session) {
+      setPendingPath(null);
+      setAuthOpen(true);
+      return;
+    }
+    const roles = props.session.user.roles ?? [];
+    const destination = roles.includes("artisan") ? "/artisan/"
+      : roles.includes("customer") ? "/customer/"
+      : isAdminRole(roles) ? "/admin/" : null;
+    if (destination) props.onNavigate(destination);
+    else setAccessError("لا توجد مساحة عمل مفعّلة لهذا الحساب.");
   }
 
   return (
-    <main className="launcher core-launcher" dir="rtl">
-      <div className="launcher-atmosphere" aria-hidden="true"><i /><i /><i /></div>
-      <header className="launcher-header">
-        <a className="launcher-brand" href="/" onClick={event => event.preventDefault()}><span className="launcher-brand-mark"><AmalBrandMark size={24} /></span><span>أمال</span></a>
-        <span className="launcher-header-note">منصة واحدة · فرص وخدمات ومجتمع</span>
-        <InstallButton />
-        {props.session
-          ? <button className="launcher-login-trigger" type="button" onClick={() => { void logout(); }}>خروج</button>
-          : <button className="launcher-login-trigger" type="button" onClick={() => setAuthOpen(true)}>دخول <span aria-hidden="true">⌁</span></button>}
+    <main className="amal-home android-launcher android-home-screen" dir="rtl">
+      <div className="android-wallpaper" aria-hidden="true"><i /><i /><i /><i /></div>
+
+      <header className="android-launcher-header">
+        <a className="android-brand" href="/" onClick={event => event.preventDefault()} aria-label="أمال، الشاشة الرئيسية">
+          <span className="android-brand-icon"><AmalBrandMark size={19} /></span>
+          <span>أمال</span>
+        </a>
+        <div className="android-header-actions"><InstallButton /></div>
       </header>
 
-      <section className="launcher-hero core-launcher-hero">
-        <p className="launcher-eyebrow">مرحباً بك في أمال</p>
-        <h1>كل أمال، <em>من مكان واحد.</em></h1>
-        <p className="launcher-subtitle">اكتشف الخدمات، اعرض خبرتك، شاهد الأعمال، وتواصل مع مجتمع أمال من خلال بوابة موحدة.</p>
-        {props.session ? <p className="core-launcher-welcome">مرحباً {props.session.user.displayName}، اختر المساحة التي تريدها.</p> : <p className="core-launcher-welcome">يمكنك مشاهدة Reels دون تسجيل، وبقية المساحات تتطلب الدخول والصلاحية المناسبة.</p>}
-        {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
+      <section className="android-home-content" aria-label="تطبيقات أمال">
+        <div className="android-home-welcome">
+          <span>مرحباً بك في أمال</span>
+          <strong>كل مساحاتك في مكان واحد</strong>
+        </div>
+        {props.authError || accessError ? (
+          <p className="android-error" role="alert">{accessError || props.authError}</p>
+        ) : null}
+        {props.authLoading ? <p className="android-loading" role="status">جارٍ التحقق من الجلسة…</p> : null}
+
+        <div className="android-home-grid" aria-label="مساحات المنصة">
+          {visibleApps.map(entry => {
+            const locked = entry.id !== "reels" && props.session && !canOpen(entry, props.session);
+            return (
+              <button
+                className={`android-home-app android-tone-${entry.tone}`}
+                type="button"
+                key={entry.id}
+                onClick={() => openApp(entry)}
+                aria-label={entry.title}
+                aria-disabled={Boolean(locked)}
+                title={entry.description}
+              >
+                <span className="android-home-icon" aria-hidden="true">
+                  <span>{appSymbols[entry.id] ?? entry.mark}</span>
+                  {locked ? <i className="android-home-lock">•</i> : null}
+                </span>
+                <strong>{entry.title}</strong>
+              </button>
+            );
+          })}
+        </div>
+        {!visibleApps.length ? <p className="android-empty">لا توجد تطبيقات تطابق البحث.</p> : null}
       </section>
 
-      <CoreReelsStrip onOpen={() => props.onNavigate("/reels/")} />
+      <form className="android-search android-home-search" role="search" onSubmit={event => event.preventDefault()}>
+        <input
+          aria-label="ابحث عن تطبيق"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="بحث"
+        />
+        <button type="button" aria-label="مسح البحث" onClick={() => setQuery("")}><span aria-hidden="true">⌕</span></button>
+      </form>
 
-      <section className="core-launcher-layout" aria-label="المحتوى المميز">
-        <SponsoredDisplay creative={props.sponsored[0]} />
-      </section>
-
-      <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
-        {appEntries.map(entry => {
-          const allowed = canOpenApp(entry.id, roles);
-          return (
-            <button
-              className={`core-app-dock-button core-app-dock-button--${appAccents[entry.id] ?? "customer"}`}
-              key={entry.id}
-              type="button"
-              onClick={() => openApp(entry.id, entry.href)}
-              aria-label={allowed ? entry.title : `${entry.title} — يتطلب تسجيل الدخول أو صلاحية مناسبة`}
-              data-requires-auth={!allowed}
-              title={allowed ? entry.title : "يتطلب تسجيل الدخول أو صلاحية مناسبة"}
-            >
-              <span className="core-app-dock-mark" aria-hidden="true">{entry.mark}</span>
-              <span className="core-app-dock-label">{entry.title}</span>
-            </button>
-          );
-        })}
+      <nav className="android-dock android-home-dock" aria-label="التطبيقات السريعة">
+        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "customer")!)}>
+          <span aria-hidden="true">ع</span><small>العميل</small>
+        </button>
+        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "artisan")!)}>
+          <span aria-hidden="true">ح</span><small>الحرفي</small>
+        </button>
+        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "reels")!)}>
+          <span aria-hidden="true">▶</span><small>Reels</small>
+        </button>
+        <button type="button" onClick={openAccount}>
+          <span aria-hidden="true">◉</span><small>حسابي</small>
+        </button>
       </nav>
 
-      {authOpen ? <div className="launcher-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAuthOpen(false); }}>
-        <section className="launcher-auth glass-dialog" role="dialog" aria-modal="true" aria-label="تسجيل الدخول إلى أمال">
-          <button className="launcher-close" type="button" onClick={() => setAuthOpen(false)} aria-label="إغلاق">×</button>
-          <span className="launcher-auth-mark"><AmalBrandMark size={28} /></span><h2>مرحباً بك في أمال</h2><p>حساب واحد للوصول إلى مساحات المنصة حسب صلاحياتك.</p>
-          {props.authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
-          <EmailPasswordLogin roles={[]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
-          <SocialAuthButtons roles={[]} providers={["google"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
-        </section>
-      </div> : null}
+      {authOpen ? (
+        <SignInDialog
+          authLoading={props.authLoading}
+          onAuthenticated={props.onAuthenticated}
+          onClose={() => { setAuthOpen(false); setPendingPath(null); }}
+        />
+      ) : null}
     </main>
   );
 }

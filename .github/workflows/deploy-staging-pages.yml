@@ -8,6 +8,12 @@ on:
   push:
     branches: [ui-launcher]
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: Publish the reviewed launcher to Staging after explicit approval.
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -17,8 +23,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  diagnose-google-auth:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Diagnose live Google nonce and credential POST through Pages and Worker
+        shell: bash
+        run: |
+          set +e
+          for target in "https://amal-core.pages.dev" "https://amal-backend.wissal-algeria.workers.dev"; do
+            body_file="$(mktemp)"
+            request_id="$(cat /proc/sys/kernel/random/uuid)"
+            nonce_status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target/api/v1/accounts/social/nonce" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data '{"provider":"google"}')"
+            nonce="$(jq -r '.nonce // empty' "$body_file" 2>/dev/null)"
+            printf '\nTARGET: %s\nNONCE_HTTP: %s\nNONCE_PRESENT: %s\n' "$target" "$nonce_status" "$([[ -n "$nonce" ]] && echo yes || echo no)"
+            if [[ -n "$nonce" ]]; then
+              auth_body="$(jq -cn --arg nonce "$nonce" '{provider:"google",credential:"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",nonce:$nonce,roles:["customer"]}')"
+              request_id="$(cat /proc/sys/kernel/random/uuid)"
+              auth_status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target/api/v1/accounts/social" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data "$auth_body")"
+              printf 'SOCIAL_AUTH_HTTP: %s\n' "$auth_status"
+              if [[ "$auth_status" == "405" || "$auth_status" == "404" || "$auth_status" == "500" ]]; then cat "$body_file"; printf '\n'; fi
+            fi
+            rm -f "$body_file"
+            options_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request OPTIONS "$target/api/v1/accounts/social/nonce" --header 'Origin: https://amal-core.pages.dev' --header 'Access-Control-Request-Method: POST' --header 'Access-Control-Request-Headers: content-type,idempotency-key,x-request-id')"
+            printf 'PREFLIGHT_HTTP: %s\n' "$options_status"
+          done
+
   deploy-preview:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["main"]'), github.event.workflow_run.head_branch) && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher') || (github.event_name == 'workflow_dispatch') }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["main"]'), github.event.workflow_run.head_branch) && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher') || (github.event_name == 'workflow_dispatch' && inputs.publish_preview == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -52,7 +85,6 @@ jobs:
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-
       - name: Verify the complete feature branch before staging
         run: |
           set -Eeuo pipefail
@@ -66,6 +98,15 @@ jobs:
           node scripts/verify-unified-build.mjs
           node scripts/check-bundle-budgets.mjs
           node scripts/verify-pwa-build.mjs
+
+      - name: Upload 390px AMAL home screenshot for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amal-home-390px-preview
+          path: test-results/amal-home-390.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Load Firebase public key from Cloudflare Pages preview configuration
         run: |

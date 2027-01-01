@@ -1,0 +1,139 @@
+/* Android home-screen layout: app grid, glass wallpaper and translucent bottom dock. */
+.android-home-screen {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  padding-bottom: calc(152px + env(safe-area-inset-bottom));
+}
+.android-home-screen .android-launcher-header { margin-bottom: 12px; }
+.android-home-content {
+  position: relative;
+  z-index: 1;
+  width: min(620px, 100%);
+  margin-inline: auto;
+  padding: 4px 3px 0;
+}
+.android-home-welcome {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 5px 23px;
+  color: rgba(12,75,34,.72);
+  font-size: 11px;
+}
+.android-home-welcome strong {
+  color: #104a25;
+  font-size: 16px;
+  font-weight: 800;
+}
+.android-home-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: clamp(18px, 3.3vh, 30px);
+}
+.android-home-app {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 1px 4px;
+  border: 0;
+  border-radius: 15px;
+  color: #164b27;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease;
+}
+.android-home-app:active { transform: scale(.91); }
+.android-home-app:focus-visible { outline: 3px solid #0b7d35; outline-offset: 3px; }
+.android-home-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(54px, 16vw, 68px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.96);
+  border-radius: 19px;
+  color: #08783a;
+  background: linear-gradient(145deg, #fff 0%, #f1fff0 100%);
+  box-shadow: 0 9px 18px rgba(6,91,34,.17), inset 0 1px 0 #fff;
+}
+.android-home-icon > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  font-size: clamp(27px, 8vw, 38px);
+  font-weight: 900;
+  line-height: 1;
+}
+.android-home-app strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #103c20;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(255,255,255,.7);
+}
+.android-home-lock {
+  position: absolute;
+  inset-inline-end: 3px;
+  bottom: 3px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  background: #b17b21;
+  font-size: 0;
+}
+.android-tone-green .android-home-icon { color: #1475c8; }
+.android-tone-gold .android-home-icon { color: #d18b25; }
+.android-tone-rose .android-home-icon { color: #a34f75; }
+.android-tone-violet .android-home-icon { color: #7552bd; }
+.android-tone-blue .android-home-icon { color: #2876b9; }
+.android-home-search { bottom: calc(91px + env(safe-area-inset-bottom)); }
+.android-home-dock {
+  min-height: 78px;
+  padding: 7px 9px;
+  border-radius: 28px;
+  background: rgba(220,255,224,.42);
+  box-shadow: 0 15px 34px rgba(4,83,29,.2), inset 0 1px 0 rgba(255,255,255,.98);
+}
+.android-home-dock button { min-height: 59px; }
+.android-home-dock button > span {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 15px;
+  color: #08783a;
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 5px 12px rgba(8,93,34,.1);
+  font-size: 22px;
+  font-weight: 800;
+}
+.android-home-dock button small { color: #164b27; font-size: 9px; font-weight: 700; }
+@media (max-width: 390px) {
+  .android-home-grid { column-gap: 4px; row-gap: 20px; }
+  .android-home-icon { width: 54px; border-radius: 16px; }
+  .android-home-app strong { font-size: 9px; }
+  .android-home-welcome strong { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .android-home-app { transition: none; }
+}
+

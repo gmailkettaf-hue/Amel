@@ -177,3 +177,37 @@ html, body {
   background-image: radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.78),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(54,190,119,.34),transparent 42%),radial-gradient(ellipse at 68% 88%,rgba(10,121,72,.2),transparent 46%),linear-gradient(138deg,#d9f8e4,#a9e4c1 46%,#d2f4dc);
   background-attachment: fixed;
 }
+
+/* Android launcher surface tokens — shared, semantic, and reused by Core. */
+:root {
+  --amal-launcher-wallpaper-base: #a5ed76;
+  --amal-launcher-wallpaper-light: #efffe0;
+  --amal-launcher-wallpaper-deep: #38b94a;
+  --amal-launcher-icon-surface: #fbfff7;
+  --amal-launcher-icon-shadow: 0 10px 22px rgba(31,112,34,.2);
+  --amal-launcher-icon-radius: 18px;
+  --amal-launcher-dock-surface: rgba(218,255,205,.46);
+  --amal-launcher-dock-border: rgba(255,255,255,.86);
+  --amal-launcher-dock-blur: 16px;
+  --amal-launcher-search-width: 190px;
+}
+
+:root {
+  --amal-launcher-header-height: 42px;
+  --amal-launcher-content-width: 620px;
+  --amal-launcher-icon-size: 64px;
+  --amal-launcher-nav-max-width: 350px;
+  --amal-launcher-grid-gap-x: var(--amal-space-2);
+  --amal-launcher-grid-gap-y: var(--amal-space-6);
+  --amal-launcher-search-height: 38px;
+  --amal-launcher-search-bottom: 92px;
+  --amal-launcher-dock-bottom: 8px;
+  --amal-launcher-dock-height: 74px;
+  --amal-launcher-dialog-radius: 26px;
+  --amal-launcher-dialog-padding: var(--amal-space-6);
+  --amal-launcher-type-xs: 10px;
+  --amal-launcher-type-sm: 11px;
+  --amal-launcher-type-md: 12px;
+  --amal-launcher-type-lg: 16px;
+  --amal-launcher-type-xl: 22px;
+}

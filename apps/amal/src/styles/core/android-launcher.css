@@ -1,0 +1,363 @@
+/* Android-home launcher skin. Geometry, spacing and type are shared through amal-design-tokens. */
+html:has(.android-launcher),
+body:has(.android-launcher) {
+  min-height: 100%;
+  background: var(--amal-launcher-wallpaper-base, #a5ed76) !important;
+}
+.android-launcher {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow-x: clip;
+  padding: var(--amal-space-3, 12px) var(--amal-space-3, 12px) calc(142px + env(safe-area-inset-bottom));
+  color: #123d20;
+  background: transparent !important;
+  font-family: var(--amal-font-body, "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif);
+}
+.android-wallpaper {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 10% 5%, rgba(255,255,239,.88), transparent 30%),
+    radial-gradient(ellipse at 93% 30%, rgba(96,222,62,.5), transparent 42%),
+    radial-gradient(ellipse at 22% 88%, rgba(8,130,47,.24), transparent 40%),
+    linear-gradient(145deg, #efffdc 0%, #b9f47e 27%, #83e653 55%, #43c447 78%, #159a42 100%);
+}
+.android-wallpaper::before,
+.android-wallpaper::after,
+.android-wallpaper i {
+  position: absolute;
+  display: block;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 29% 23%, rgba(255,255,255,.98) 0 3%, rgba(247,255,226,.8) 8%, rgba(191,249,128,.8) 22%, rgba(105,220,70,.88) 48%, rgba(33,164,58,.92) 76%, rgba(6,112,42,.86) 100%);
+  box-shadow:
+    inset 13px 18px 32px rgba(255,255,255,.82),
+    inset -27px -34px 54px rgba(4,101,34,.36),
+    0 30px 68px rgba(0,92,30,.24);
+}
+.android-wallpaper::before {
+  content: "";
+  width: 112vw;
+  aspect-ratio: 1;
+  top: -31%;
+  inset-inline-end: -52%;
+  opacity: .92;
+}
+.android-wallpaper::after {
+  content: "";
+  width: 91vw;
+  aspect-ratio: 1;
+  bottom: -34%;
+  inset-inline-start: -43%;
+  opacity: .88;
+  transform: rotate(18deg);
+}
+.android-wallpaper i:nth-child(1) {
+  width: 76vw;
+  aspect-ratio: 1;
+  top: 17%;
+  inset-inline-end: -48%;
+  opacity: .82;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255,255,255,.94) 0 4%, rgba(230,255,207,.74) 13%, rgba(136,231,89,.86) 43%, rgba(27,159,55,.86) 78%, rgba(6,112,42,.7) 100%);
+}
+.android-wallpaper i:nth-child(2) {
+  width: 61vw;
+  aspect-ratio: 1;
+  top: 45%;
+  inset-inline-start: -40%;
+  opacity: .78;
+  transform: rotate(-22deg);
+}
+.android-wallpaper i:nth-child(3) {
+  width: 43vw;
+  aspect-ratio: 1;
+  bottom: -22%;
+  inset-inline-end: 12%;
+  opacity: .72;
+  transform: rotate(24deg);
+}
+.android-wallpaper i:nth-child(4) {
+  width: 31vw;
+  aspect-ratio: 1;
+  top: 10%;
+  inset-inline-start: -19%;
+  opacity: .5;
+  transform: rotate(-16deg);
+}
+.android-launcher-header,
+.android-directory {
+  position: relative;
+  z-index: 1;
+  width: min(var(--amal-launcher-content-width, 620px), 100%);
+  margin-inline: auto;
+}
+.android-launcher-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--amal-launcher-header-height, 42px);
+  margin-bottom: var(--amal-space-4, 16px);
+}
+.android-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #104d24;
+  text-decoration: none;
+  font-size: var(--amal-launcher-type-lg, 18px);
+  font-weight: 800;
+}
+.android-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 11px;
+  color: #087a36;
+  background: linear-gradient(145deg, #fff, #e2ffd1);
+  box-shadow: 0 6px 14px rgba(12,103,39,.17), inset 0 1px 0 #fff;
+}
+.android-header-actions .install-wrap { margin: 0; }
+.android-header-actions .install-button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 999px;
+  color: #14552a;
+  background: rgba(244,255,235,.48);
+  box-shadow: 0 6px 16px rgba(13,103,38,.12), inset 0 1px 0 #fff;
+  font: inherit;
+  font-size: var(--amal-launcher-type-xs, 10px);
+}
+.android-directory { margin-bottom: 22px; }
+.android-directory-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 2px var(--amal-space-4, 16px);
+  color: #164a22;
+  font-size: var(--amal-launcher-type-md, 12px);
+  font-weight: 800;
+}
+.android-directory-heading small {
+  color: rgba(18,69,31,.72);
+  font-size: var(--amal-launcher-type-xs, 10px);
+  font-weight: 600;
+}
+.android-artisan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--amal-launcher-grid-gap-x, var(--amal-space-2));
+  row-gap: var(--amal-launcher-grid-gap-y, var(--amal-space-6));
+}
+.android-artisan {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 1px 3px;
+  border: 0;
+  border-radius: 16px;
+  color: #123d20;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.android-artisan:active { transform: scale(.94); }
+.android-artisan:focus-visible {
+  outline: 3px solid #0b7d35;
+  outline-offset: 4px;
+}
+.android-app-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(var(--amal-launcher-icon-size, 64px), 17vw);
+  aspect-ratio: 1;
+  margin-bottom: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.98);
+  border-radius: var(--amal-launcher-icon-radius, 18px);
+  color: #0b8038;
+  background: var(--amal-launcher-icon-surface, #f8fff4);
+  box-shadow: var(--amal-launcher-icon-shadow, 0 10px 22px rgba(31,112,34,.2)), inset 0 1px 0 #fff;
+  font-size: clamp(25px, 7vw, 34px);
+  font-weight: 800;
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease;
+}
+.android-app-icon::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255,255,255,.58), transparent 48%);
+  content: "";
+  pointer-events: none;
+}
+.android-app-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.android-artisan strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #103b1d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--amal-launcher-type-sm, 11px);
+  font-weight: 800;
+}
+.android-artisan small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #245d31;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--amal-launcher-type-xs, 10px);
+}
+.android-available-dot {
+  position: absolute;
+  inset-inline-end: 4px;
+  bottom: 4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #159b45;
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
+}
+.android-category-grid .android-app-icon {
+  color: #087b36;
+  background: linear-gradient(145deg, #fff, #e4ffd5);
+}
+.android-category-grid .android-artisan.is-selected .android-app-icon {
+  border: 2px solid #0d873b;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 10px 22px rgba(16,112,39,.24);
+}
+.android-loading,
+.android-empty,
+.android-error {
+  padding: 16px 8px;
+  color: #245b31;
+  text-align: center;
+  font-size: var(--amal-launcher-type-sm, 11px);
+}
+.android-error { color: #8c2e21; }
+.android-load-more {
+  display: block;
+  min-height: 36px;
+  margin: 18px auto 0;
+  padding: 0 17px;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 999px;
+  color: #14552a;
+  background: rgba(243,255,235,.48);
+  box-shadow: 0 6px 16px rgba(13,103,38,.12), inset 0 1px 0 #fff;
+  font: inherit;
+  font-size: var(--amal-launcher-type-xs, 10px);
+  cursor: pointer;
+}
+.android-load-more:disabled { opacity: .55; cursor: default; }
+.android-search {
+  position: fixed;
+  z-index: 24;
+  inset-inline-start: 50%;
+  bottom: calc(var(--amal-launcher-search-bottom,92px) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: min(var(--amal-launcher-search-width, 190px), calc(100vw - 52px));
+  min-height: var(--amal-launcher-search-height, 38px);
+  padding: 4px 5px 4px 14px;
+  border: 1px solid var(--amal-launcher-dock-border, rgba(255,255,255,.86));
+  border-radius: 999px;
+  background: rgba(241,255,232,.48);
+  box-shadow: 0 9px 24px rgba(12,91,34,.16), inset 0 1px 0 rgba(255,255,255,.96);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+}
+.android-search input {
+  flex: 1;
+  min-width: 0;
+  height: 29px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0;
+  color: #123d20;
+  background: transparent !important;
+  font: inherit;
+  font-size: var(--amal-launcher-type-xs, 10px);
+}
+.android-search input::placeholder { color: #376d40; opacity: .95; }
+.android-search button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #0a7833;
+  background: rgba(255,255,255,.58);
+  cursor: pointer;
+}
+.android-search button span { font-size: 22px; line-height: 1; }
+.android-dock {
+  position: fixed;
+  z-index: 25;
+  inset-inline-start: 50%;
+  bottom: calc(var(--amal-launcher-dock-bottom,8px) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 3px;
+  width: min(var(--amal-launcher-nav-max-width, 350px), calc(100vw - 28px));
+  min-height: var(--amal-launcher-dock-height, 74px);
+  padding: 7px;
+  border: 1px solid var(--amal-launcher-dock-border, rgba(255,255,255,.86));
+  border-radius: 27px;
+  background: var(--amal-launcher-dock-surface, rgba(218,255,205,.46));
+  box-shadow: 0 14px 34px rgba(7,86,30,.22), inset 0 1px 0 rgba(255,255,255,.96);
+  -webkit-backdrop-filter: blur(var(--amal-launcher-dock-blur, 16px)) saturate(180%);
+  backdrop-filter: blur(var(--amal-launcher-dock-blur, 16px)) saturate(180%);
+}
+.android-dock button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 57px;
+  border: 0;
+  border-radius: 17px;
+  color: #285d34;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.android-dock button > span { color: #0c7936; font-size: 22px; line-height: 1; }
+.android-dock button small { font-size: var(--amal-launcher-type-xs, 10px); }
+.android-dock button.is-active {
+  color: #0d4f25;
+  background: rgba(255,255,255,.42);
+}

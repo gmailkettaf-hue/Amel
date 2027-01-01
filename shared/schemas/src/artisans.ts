@@ -29,5 +29,6 @@ export const artisanSearchSchema = z.object({
   categoryId: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/).optional(),
   q: z.string().trim().min(2).max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).max(10000).default(0),
 });
 export type ArtisanSearchInput = z.infer<typeof artisanSearchSchema>;
