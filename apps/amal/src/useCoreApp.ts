@@ -4,6 +4,8 @@ import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
 import { useCoreSponsoredInventory } from "./useCoreSponsoredInventory";
 
+const CORE_WORKSPACE_STATE = "amalCoreWorkspaceNavigation";
+
 /** Coordinates Core authentication, session restoration, and Core-only workspace routing. */
 export function useCoreApp() {
   const sponsoredInventory = useCoreSponsoredInventory();
@@ -15,7 +17,7 @@ export function useCoreApp() {
 
   function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
     const pathname = appId ? `/${appId}${suffix}` : "/";
-    window.history.pushState({}, "", new URL(`${pathname}${search}${hash}`, window.location.origin));
+    window.history.pushState(appId ? { [CORE_WORKSPACE_STATE]: true } : {}, "", new URL(`${pathname}${search}${hash}`, window.location.origin));
     window.dispatchEvent(new PopStateEvent("popstate"));
     setActiveApp(appId);
     setAuthError("");
