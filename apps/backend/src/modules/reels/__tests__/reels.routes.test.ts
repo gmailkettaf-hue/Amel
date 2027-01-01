@@ -255,6 +255,12 @@ describe("Reels HTTP routes", () => {
     });
     expect(invalid.status).toBe(409);
 
+    const prioritized = await send(`/api/v1/admin/reels/${publishedReelId}/priority`, "PATCH", adminToken, { priority: 50 });
+    expect(prioritized.status).toBe(200);
+    const priorityRow = await env.DB.prepare("SELECT admin_priority FROM reels WHERE id=?")
+      .bind(publishedReelId).first<{ admin_priority: number }>();
+    expect(priorityRow?.admin_priority).toBe(50);
+
     const resumedEnd = Date.now() + 30 * 24 * 60 * 60 * 1000;
     const resumed = await send(`/api/v1/admin/reels/${publishedReelId}/distribution`, "PATCH", adminToken, {
       state: "active",
