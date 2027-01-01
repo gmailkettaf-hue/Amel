@@ -82,6 +82,11 @@ test("email/password sign-in verifies Firebase and creates an Amal session", asy
 
 
 test("email/password sign-in reports network failures and re-enables the button", async ({ page }) => {
+  await page.route("**/api/v1/accounts/social/nonce", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ nonce: "e2e-isolated-google-nonce-0123456789" }),
+  }));
   await page.route("https://identitytoolkit.googleapis.com/v1/**", route => route.abort());
   await page.goto("/");
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
@@ -90,7 +95,7 @@ test("email/password sign-in reports network failures and re-enables the button"
   await expect(signInButton).toBeEnabled();
   await signInButton.click();
 
-  await expect(page.getByRole("alert")).toContainText("تعذر الاتصال بخدمة تسجيل الدخول");
+  await expect(page.locator(".email-password-auth [role=\"alert\"]")).toContainText("تعذر الاتصال بخدمة تسجيل الدخول");
   await expect(signInButton).toBeEnabled();
 });
 
@@ -116,6 +121,11 @@ test("Firebase public registration sends a verification email before any Amal se
     }
     await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
   });
+  await page.route("**/api/v1/accounts/social/nonce", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ nonce: "e2e-isolated-google-nonce-0123456789" }),
+  }));
   await page.route("**/api/v1/accounts/firebase/session", async route => {
     sessionCalls += 1;
     await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
@@ -182,7 +192,7 @@ test("Firebase refuses an unverified email before creating an Amal session", asy
   await page.locator('section.email-password-auth input[name="password"]').fill("a-strong-test-password");
   await page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("يجب تأكيد بريدك الإلكتروني أولاً");
+  await expect(page.locator(".email-password-auth [role=\"alert\"]")).toContainText("يجب تأكيد بريدك الإلكتروني أولاً");
   expect(verificationRequest).toBe("VERIFY_EMAIL");
   expect(sessionCalls).toBe(0);
 });
