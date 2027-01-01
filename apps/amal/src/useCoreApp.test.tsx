@@ -35,11 +35,34 @@ describe("useCoreApp", () => {
     expect(result.current.authLoading).toBe(false);
   });
 
-  it("rejects direct workspace URLs without a Core-created history entry", async () => {
-    window.history.replaceState({}, "", "/customer/requests");
+  it("preserves direct workspace URLs while session restoration is pending", () => {
+    window.history.replaceState({}, "", "/artisan/requests");
     const { result } = renderHook(() => useCoreApp());
-    expect(result.current.activeApp).toBeNull();
+    expect(result.current.activeApp).toBe("artisan");
+    expect(window.location.pathname).toBe("/artisan/requests");
+  });
+
+  it("opens a direct artisan link after restoring an artisan session", async () => {
+    const artisanSession: AmalSession = {
+      ...customerSession,
+      user: { ...customerSession.user, id: "artisan-1", roles: ["artisan"] },
+    };
+    window.history.replaceState({}, "", "/artisan/requests?tab=work");
+    vi.mocked(restoreSession).mockResolvedValue(artisanSession);
+    const { result } = renderHook(() => useCoreApp());
+    await waitFor(() => expect(result.current.session).toEqual(artisanSession));
+    expect(result.current.activeApp).toBe("artisan");
+    expect(window.location.pathname).toBe("/artisan/requests");
+    expect(window.location.search).toBe("?tab=work");
+  });
+
+  it("rejects a direct artisan link for a customer-only session", async () => {
+    window.history.replaceState({}, "", "/artisan/");
+    vi.mocked(restoreSession).mockResolvedValue(customerSession);
+    const { result } = renderHook(() => useCoreApp());
+    await waitFor(() => expect(result.current.activeApp).toBeNull());
     expect(window.location.pathname).toBe("/");
+    expect(result.current.authError).toContain("لا يملك صلاحية");
   });
 
   it("navigates to a workspace and writes the complete destination to browser history", async () => {
