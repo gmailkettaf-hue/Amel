@@ -7,8 +7,13 @@ export const reelDraftSchema = z.object({
 }).strict();
 export const reelsFeedQuerySchema = z.object({
   cursor: z.string()
-    .regex(/^[0-9]{1,16}:[0-9A-HJKMNP-TV-Z]{26}$/)
-    .refine(value => Number.isSafeInteger(Number(value.slice(0, value.indexOf(":")))), "invalid_cursor_timestamp")
+    .regex(/^(?:[0-9]{1,3}:)?[0-9]{1,16}:[0-9A-HJKMNP-TV-Z]{26}$/)
+    .refine(value => {
+      const parts = value.split(":");
+      const timestamp = parts.length === 3 ? parts[1] : parts[0];
+      const priority = parts.length === 3 ? Number(parts[0]) : 0;
+      return Number.isSafeInteger(Number(timestamp)) && Number.isSafeInteger(priority) && priority >= 0 && priority <= 100;
+    }, "invalid_reel_feed_cursor")
     .optional(),
   limit: z.coerce.number().int().min(1).max(30).default(12),
 });
