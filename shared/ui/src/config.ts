@@ -42,23 +42,37 @@ export function redirectToCoreAuth(): void {
 export const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
 export const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
 
-/** Resolve the canonical independent Pages origin for an AMAL application. */
-export function getAmalAppUrl(app: "customer" | "artisan" | "reels" | "community" | "advertising" | "admin" | "organization"): string {
+type AmalWorkspaceId = "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
+
+export function safeAmalAppUrl(
+  value: string | null | undefined,
+  app: AmalWorkspaceId,
+  coreAppUrl: string,
+  development: boolean,
+): string | undefined {
+  const safe = safeHttpUrl(value);
+  if (!safe) return undefined;
+  const url = new URL(safe);
+  const core = new URL(coreAppUrl);
+  const expectedHosts = new Set(["amal-" + app + ".pages.dev", "staging.amal-" + app + ".pages.dev"]);
+  const canonicalIndependentOrigin = url.protocol === "https:" && !url.port &&
+    expectedHosts.has(url.hostname) && url.pathname === "/";
+  const canonicalUnifiedPath = url.protocol === "https:" && !url.port &&
+    url.origin === core.origin && url.pathname === "/" + app + "/";
+  const localDevelopmentOrigin = development && url.protocol === "http:" &&
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+    (url.pathname === "/" || url.pathname === "/" + app + "/");
+  if ((!canonicalIndependentOrigin && !canonicalUnifiedPath && !localDevelopmentOrigin) ||
+      url.search || url.hash) return undefined;
+  return url.toString();
+}
+
+/** Resolve either a legacy Pages origin or the workspace path on the unified AMAL origin. */
+export function getAmalAppUrl(app: AmalWorkspaceId | "organization"): string {
   if (app === "organization") return new URL("organization/", CORE_APP_URL).toString();
-  const env = socialEnv[`VITE_${app.toUpperCase()}_APP_URL`]?.trim();
+  const env = socialEnv["VITE_" + app.toUpperCase() + "_APP_URL"]?.trim();
+  const configured = safeAmalAppUrl(env, app, CORE_APP_URL, isDevelopment);
+  if (configured) return configured;
   const staging = new URL(CORE_APP_URL).hostname === "staging.amal-core.pages.dev";
-  const expectedHosts = new Set([`amal-${app}.pages.dev`, `staging.amal-${app}.pages.dev`]);
-  if (env) {
-    try {
-      const url = new URL(env);
-      const canonicalPagesOrigin = url.protocol === "https:" && !url.port && expectedHosts.has(url.hostname);
-      const localDevelopmentOrigin = isDevelopment && url.protocol === "http:" &&
-        (url.hostname === "localhost" || url.hostname === "127.0.0.1");
-      if ((canonicalPagesOrigin || localDevelopmentOrigin) &&
-        (url.pathname === "/" || url.pathname === "") && !url.search && !url.hash) return url.toString();
-    } catch { /* use the environment-matched canonical fallback */ }
-  }
-  // Independent applications must never silently fall back to Core sub-paths.
-  // Local/staging development can override each origin with its VITE_*_APP_URL.
-  return staging ? `https://staging.amal-${app}.pages.dev/` : `https://amal-${app}.pages.dev/`;
+  return staging ? "https://staging.amal-" + app + ".pages.dev/" : "https://amal-" + app + ".pages.dev/";
 }

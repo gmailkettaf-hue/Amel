@@ -5,7 +5,7 @@ import { useCoreApp } from "./useCoreApp";
 
 vi.mock("@amal/ui", () => ({
   api: vi.fn(),
-  getAmalAppUrl: (app: string) => `https://amal-${app}.pages.dev/`,
+  getAmalAppUrl: (app: string) => window.location.origin + "/" + app + "/",
   restoreSession: vi.fn(),
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
 }));
@@ -51,6 +51,22 @@ describe("useCoreApp", () => {
     expect(window.location.pathname).toBe("/customer/requests");
     expect(window.location.search).toBe("?status=open");
     expect(window.location.hash).toBe("#latest");
+    expect(result.current.authError).toBe("");
+  });
+
+  it("resolves a workspace path on a shared origin instead of treating the whole origin as one app", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination(window.location.origin + "/reels/", customerSession));
+    expect(result.current.activeApp).toBe("reels");
+    expect(window.location.pathname).toBe("/reels/");
+    expect(result.current.authError).toBe("");
+  });
+
+  it("keeps the shared Core root mapped to the home screen", async () => {
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination(window.location.origin + "/", customerSession));
+    expect(result.current.activeApp).toBeNull();
+    expect(window.location.pathname).toBe("/");
     expect(result.current.authError).toBe("");
   });
 

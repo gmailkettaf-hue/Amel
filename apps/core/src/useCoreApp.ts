@@ -29,10 +29,12 @@ export function useCoreApp() {
         ? new URL(returnTo, requestedDestination.origin)
         : requestedDestination;
       const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
-      const localApp = (["customer", "artisan", "admin", "reels", "community", "advertising"] as const)
-        .find((app) => new URL(getAmalAppUrl(app)).origin === destination.origin);
       const pathApp = workspaceAppFromPath(destination.pathname);
-      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? localApp ?? pathApp;
+      const localApp = (["customer", "artisan", "admin", "reels", "community", "advertising"] as const)
+        .map((app) => ({ app, url: new URL(getAmalAppUrl(app)) }))
+        .filter(({ url }) => url.origin === destination.origin && destination.pathname.startsWith(url.pathname))
+        .sort((left, right) => right.url.pathname.length - left.url.pathname.length)[0]?.app;
+      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp ?? localApp;
       const isCoreDestination = !targetApp && (
         destination.hostname === window.location.hostname ||
         destination.hostname === "amal-core.pages.dev" ||
