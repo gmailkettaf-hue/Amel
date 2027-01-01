@@ -9,7 +9,7 @@ export class ReelsService {
   async createDraft(input:CreateReelRecord){return {id:await this.repository.createDraft(input)};}
   listOwnerLibrary(type:ReelPublisherType,id:string){return this.repository.listOwnerLibrary(type,id);}
   getById(id:string){return this.repository.getById(id);}
-  getFeed(cursor?:{publishedAt:number;id:string},limit=12){return this.repository.getFeed(cursor,limit);}
+  getFeed(cursor?:{priority:number;publishedAt:number;id:string},limit=12){return this.repository.getFeed(cursor,limit);}
   getPublic(id:string){return this.repository.getPublic(id);}
   like(id:string,userId:string){return this.repository.like(id,userId);}
   unlike(id:string,userId:string){return this.repository.unlike(id,userId);}
