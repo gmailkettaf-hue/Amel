@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isStaleSessionRequest } from "@amal/ui";
 import { useAdminContentModeration } from "./useAdminContentModeration";
+const managed = [{ id: "reel-2", publisher_type: "artisan", publisher_id: "a-2", caption: "منشور", distribution_state: "active" as const, distribution_ends_at: null, created_at: 1700000000000, published_at: 1700000000000 }];
 
 vi.mock("@amal/ui", async importOriginal => {
   const actual = await importOriginal<typeof import("@amal/ui")>();
@@ -33,6 +34,7 @@ describe("useAdminContentModeration", () => {
     vi.mocked(api).mockImplementation(async path => {
       const p = String(path);
       if (p.endsWith("/pending")) return { items: pending } as never;
+      if (p.endsWith("/manage")) return { items: managed } as never;
       if (p.endsWith("/reports")) return { items: reports } as never;
       if (p.endsWith("/comments")) return { items: comments } as never;
       return { items: audit } as never;
@@ -40,6 +42,7 @@ describe("useAdminContentModeration", () => {
     const current = true;
     await act(async () => expect(await state.result.current.loadContentModeration(() => current, vi.fn())).toBe(true));
     expect(state.result.current.pendingReels).toEqual(pending);
+    expect(state.result.current.managedReels).toEqual(managed);
     expect(state.result.current.reelReports).toEqual(reports);
     expect(state.result.current.portfolioComments).toEqual(comments);
     expect(state.result.current.publicationAudit).toEqual(audit);
@@ -58,11 +61,12 @@ describe("useAdminContentModeration", () => {
     const partialError = vi.fn();
     vi.mocked(api).mockRejectedValue(new Error("unavailable"));
     await act(async () => expect(await state.result.current.loadContentModeration(() => true, partialError)).toBe(true));
-    expect(partialError).toHaveBeenCalledTimes(4);
+    expect(partialError).toHaveBeenCalledTimes(5);
     expect(partialError).toHaveBeenNthCalledWith(1, "مراجعة Reels");
-    expect(partialError).toHaveBeenNthCalledWith(2, "بلاغات Reels");
-    expect(partialError).toHaveBeenNthCalledWith(3, "تعليقات معرض الحرفيين");
-    expect(partialError).toHaveBeenNthCalledWith(4, "سجل نشر Reels");
+    expect(partialError).toHaveBeenNthCalledWith(2, "إدارة توزيع Reels");
+    expect(partialError).toHaveBeenNthCalledWith(3, "بلاغات Reels");
+    expect(partialError).toHaveBeenNthCalledWith(4, "تعليقات معرض الحرفيين");
+    expect(partialError).toHaveBeenNthCalledWith(5, "سجل نشر Reels");
   });
 
   it("aborts queue loading for a stale session", async () => {
@@ -85,6 +89,18 @@ describe("useAdminContentModeration", () => {
     await act(async () => state.result.current.reviewReel("reel-1", "reject"));
     expect(state.setError).toHaveBeenLastCalledWith("تعذر مراجعة المقطع");
     expect(state.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates the distribution state and lifetime of a published Reel", async () => {
+    const state = setup();
+    vi.mocked(api).mockResolvedValue({} as never);
+    const endsAt = 1800000000000;
+    await act(async () => state.result.current.updateReelDistribution("reel-2", "active", endsAt));
+    expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-2/distribution", {
+      method: "PATCH",
+      body: JSON.stringify({ state: "active", endsAt }),
+    });
+    expect(state.setNotice).toHaveBeenCalledWith("تم تفعيل توزيع المقطع.");
   });
 
   it("reviews Reel reports and handles server errors", async () => {
@@ -123,6 +139,7 @@ describe("useAdminContentModeration", () => {
     await act(async () => state.result.current.loadContentModeration(() => true, vi.fn()));
     await act(async () => state.result.current.clearContentModerationState());
     expect(state.result.current.pendingReels).toEqual([]);
+    expect(state.result.current.managedReels).toEqual([]);
     expect(state.result.current.reelReports).toEqual([]);
     expect(state.result.current.portfolioComments).toEqual([]);
     expect(state.result.current.publicationAudit).toEqual([]);
