@@ -43,7 +43,7 @@ html, body {
   -webkit-backdrop-filter: blur(var(--amal-glass-blur)) saturate(145%);
   backdrop-filter: blur(var(--amal-glass-blur)) saturate(145%);
 }
-:where(.topbar, .site-header, .sidebar, .core-bottom-nav, .mobile-bottom-nav) {
+:where(.topbar, .site-header, .core-bottom-nav, .mobile-bottom-nav) {
   background-color: rgba(248, 251, 255, .76);
   border-color: rgba(194, 211, 229, .58);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
@@ -57,7 +57,7 @@ html, body {
   background-image: linear-gradient(135deg, rgba(255,255,255,.16), transparent 58%);
 }
 @media (prefers-reduced-transparency: reduce) {
-  :where(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .artisan-profile-section, .artisan-profile-hero, .professional-cover, .content-panel, .upload-panel, .login-modal, .auth-panel, .chat-panel, .discovery-strip, .category-tile, .app-card, .install-help, .topbar, .site-header, .sidebar, .core-bottom-nav, .mobile-bottom-nav) {
+  :where(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .artisan-profile-section, .artisan-profile-hero, .professional-cover, .content-panel, .upload-panel, .login-modal, .auth-panel, .chat-panel, .discovery-strip, .category-tile, .app-card, .install-help, .topbar, .site-header, .core-bottom-nav, .mobile-bottom-nav) {
     background-color: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
