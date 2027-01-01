@@ -36,6 +36,35 @@ describe("Artisans routes", () => {
     expect(body.offerings.length).toBeGreaterThan(0);
   });
 
+  it("lets Admin link a Firebase login email to an existing directory artisan without changing roles", async () => {
+    const directoryId = "directory-310-001";
+    const email = `directory-claim-${Date.now()}@example.test`;
+    try {
+      const linked = await app.request(`/api/v1/admin/artisans/${directoryId}/login-email`, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + adminToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }, workerEnv);
+      expect(linked.status).toBe(200);
+      expect(await linked.json()).toMatchObject({ userId: directoryId, email, requiresFirebaseVerification: true });
+
+      const account = await env.DB.prepare("SELECT email,firebase_uid FROM users WHERE id=?")
+        .bind(directoryId).first<{ email: string | null; firebase_uid: string | null }>();
+      expect(account).toEqual({ email, firebase_uid: null });
+      const roles = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(directoryId).all<{ role: string }>();
+      expect(roles.results.map(row => row.role)).toContain("artisan");
+
+      const denied = await app.request(`/api/v1/admin/artisans/${directoryId}/login-email`, {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: `denied-${email}` }),
+      }, workerEnv);
+      expect(denied.status).toBe(403);
+    } finally {
+      await env.DB.prepare("UPDATE users SET email=NULL WHERE id=? AND firebase_uid IS NULL").bind(directoryId).run();
+    }
+  });
+
   it("returns an approved public profile even when it has no active offerings", async () => {
     await env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved', is_available=1 WHERE user_id=?").bind(userId).run();
     const response = await app.request("/api/v1/artisans/" + userId + "/profile", {}, workerEnv);
