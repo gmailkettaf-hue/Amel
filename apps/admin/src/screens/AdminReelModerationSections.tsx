@@ -178,7 +178,7 @@ export function AdminReelAuditSection({ dashboard }: DashboardSectionProps) {
 }
 
 export function AdminReelDistributionSection({ dashboard }: DashboardSectionProps) {
-  const { managedReels, busy, updateReelDistribution, vc } = dashboard;
+  const { managedReels, busy, updateReelDistribution, updateReelPriority, vc } = dashboard;
 
   return (
     <section id="reel-distribution" className={"panel" + vc("moderation")}>
@@ -196,7 +196,7 @@ export function AdminReelDistributionSection({ dashboard }: DashboardSectionProp
               <b>{reel.caption || "مقطع دون وصف"}</b>
               <p>الناشر: {reel.publisher_type} · {reel.publisher_id}</p>
               <small>
-                الحالة: {reel.distribution_state} · {reel.distribution_ends_at
+                الحالة: {reel.distribution_state} · الأولوية: {reel.admin_priority} · {reel.distribution_ends_at
                   ? `ينتهي في ${new Date(reel.distribution_ends_at).toLocaleString("ar-DZ")}`
                   : "دون تاريخ انتهاء"}
               </small>
@@ -230,6 +230,13 @@ export function AdminReelDistributionSection({ dashboard }: DashboardSectionProp
                 onClick={() => void updateReelDistribution(reel.id, "expired", Date.now())}>
                 إنهاء الآن
               </button>
+              <span className="muted">الأولوية</span>
+              {[0, 10, 50, 100].map(priority => (
+                <button key={priority} type="button" className={reel.admin_priority === priority ? "primary" : "ghost"} disabled={busy || reel.admin_priority === priority}
+                  onClick={() => void updateReelPriority(reel.id, priority)}>
+                  {priority}
+                </button>
+              ))}
             </div>
           </article>
         ))}
