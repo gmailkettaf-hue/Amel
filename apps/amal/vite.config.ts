@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   publicDir: "../core/public",
+  envPrefix: ["VITE_", "FIREBASE_WEB_API_KEY"],
   plugins: [react(), amalPwaPlugin({ appId: "amal" })],
   resolve: { dedupe: ["react", "react-dom"] },
   build: { manifest: true },
