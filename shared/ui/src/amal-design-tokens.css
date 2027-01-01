@@ -178,16 +178,6 @@ html, body {
   background-attachment: fixed;
 }
 
-/* Launcher layout tokens are shared with every AMAL surface. */
-:root {
-  --amal-launcher-content-max: 1080px;
-  --amal-launcher-grid-gap: var(--amal-space-3);
-  --amal-launcher-icon-size: 72px;
-  --amal-launcher-icon-radius: var(--amal-radius-lg);
-  --amal-launcher-nav-max-width: 440px;
-  --amal-launcher-nav-blur: 20px;
-}
-
 /* Android launcher surface tokens — shared, semantic, and reused by Core. */
 :root {
   --amal-launcher-wallpaper-base: #a5ed76;
