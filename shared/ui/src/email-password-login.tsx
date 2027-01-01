@@ -48,7 +48,7 @@ export function isAlgerianPhoneLoginIdentifier(value: string): boolean {
   return /^(?:\+213|0)(?:5|6|7)\d{8}$/.test(value.trim());
 }
 
-const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() ?? "";
+const FIREBASE_API_KEY = socialEnv.VITE_FIREBASE_API_KEY?.trim() || socialEnv.FIREBASE_WEB_API_KEY?.trim() || "";
 
 async function fetchAuthWithTimeout(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
