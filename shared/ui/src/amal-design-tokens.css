@@ -101,3 +101,56 @@ html, body {
   --amal-nav-line: #d6e9dd;
   --amal-nav-status-bg: #e6f4eb;
 }
+
+
+/* Shared glass coverage for workspace surfaces. Keep media canvases and video
+   frames untouched; feature layouts remain owned by their workspace. */
+:is(
+  .amal-workspace-content .product-card,
+  .amal-workspace-content .quote-card,
+  .amal-workspace-content .offer-card,
+  .amal-workspace-content .review-card,
+  .amal-workspace-content .message-card,
+  .amal-workspace-content .conversation-card,
+  .amal-workspace-content .notification-item,
+  .amal-workspace-content .stat-card,
+  .amal-workspace-content .settings-card,
+  .amal-workspace-content .profile-card,
+  .amal-workspace-content .workspace-card,
+  .amal-workspace-content .directory-card,
+  .amal-workspace-content .campaign-card,
+  .amal-workspace-content .admin-card,
+  .amal-workspace-content .organization-card,
+  .amal-workspace-content .community-card
+) {
+  background-color: var(--amal-glass);
+  border-color: var(--amal-glass-border);
+  box-shadow: var(--amal-glass-shadow);
+  -webkit-backdrop-filter: blur(var(--amal-glass-blur)) saturate(145%);
+  backdrop-filter: blur(var(--amal-glass-blur)) saturate(145%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(
+    .amal-workspace-content .product-card,
+    .amal-workspace-content .quote-card,
+    .amal-workspace-content .offer-card,
+    .amal-workspace-content .review-card,
+    .amal-workspace-content .message-card,
+    .amal-workspace-content .conversation-card,
+    .amal-workspace-content .notification-item,
+    .amal-workspace-content .stat-card,
+    .amal-workspace-content .settings-card,
+    .amal-workspace-content .profile-card,
+    .amal-workspace-content .workspace-card,
+    .amal-workspace-content .directory-card,
+    .amal-workspace-content .campaign-card,
+    .amal-workspace-content .admin-card,
+    .amal-workspace-content .organization-card,
+    .amal-workspace-content .community-card
+  ) {
+    background-color: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
