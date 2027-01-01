@@ -32,8 +32,9 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
     if (input.categoryId) { conditions.push("o.category_id = ?"); values.push(input.categoryId); }
     if (input.q) { conditions.push("(p.display_name LIKE ? OR p.bio LIKE ? OR o.title LIKE ? OR o.description LIKE ?)"); const term = "%" + input.q + "%"; values.push(term, term, term, term); }
     const rows = await c.env.DB.prepare("SELECT p.user_id,p.display_name,p.bio,p.commune,p.years_experience,p.is_available,p.is_showcase,o.id AS offering_id,o.category_id,o.item_id,o.title,o.description,o.price_min,o.price_max,o.price_type FROM artisan_profiles p JOIN artisan_service_offerings o ON o.artisan_id=p.user_id WHERE " + conditions.join(" AND ") + " ORDER BY p.created_at DESC,p.user_id DESC,o.id DESC LIMIT ? OFFSET ?")
-      .bind(...values, input.limit, input.offset).all();
-    return c.json({ artisans: rows.results, hasMore: rows.results.length === input.limit, nextOffset: input.offset + rows.results.length });
+      .bind(...values, input.limit + 1, input.offset).all();
+    const artisans = rows.results.slice(0, input.limit);
+    return c.json({ artisans, hasMore: rows.results.length > input.limit, nextOffset: input.offset + artisans.length });
   });
 
 
