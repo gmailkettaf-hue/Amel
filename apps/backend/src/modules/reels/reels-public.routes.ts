@@ -47,9 +47,12 @@ export function registerPublicReelsRoutes(app:Hono<AppEnv>){
 
  app.get("/api/v1/reels/feed",validateInput(reelsFeedQuerySchema,"query"),async c=>{
   const q=c.get("validatedInput") as ReelsFeedQuery,parts=q.cursor?.split(":");
-  const cursor=parts?(parts.length===3
-    ?{priority:Number(parts[0]),publishedAt:Number(parts[1]),id:parts[2]}
-    :{priority:0,publishedAt:Number(parts[0]),id:parts[1]}):undefined;
+  let cursor:{priority:number;publishedAt:number;id:string}|undefined;
+  if(parts?.length===3)cursor={priority:Number(parts[0]),publishedAt:Number(parts[1]),id:parts[2]};
+  else if(parts?.length===2){
+    const previous=await service(c).getById(parts[1]);
+    cursor={priority:previous?.admin_priority??0,publishedAt:Number(parts[0]),id:parts[1]};
+  }
   const rows=await service(c).getFeed(cursor,q.limit+1);
   const more=rows.length>q.limit,items=more?rows.slice(0,q.limit):rows,last=items[items.length-1];
   return c.json({items,nextCursor:more&&last?String(last.admin_priority)+":"+String(last.published_at)+":"+last.reel_id:null});
