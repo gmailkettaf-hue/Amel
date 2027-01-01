@@ -134,6 +134,9 @@ jobs:
                   pnpm --filter @amal/amal build
                 node scripts/verify-unified-build.mjs
                 node scripts/verify-pwa-build.mjs --unified-only
+                for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
+                  test -s "apps/amal/dist/$file" || { echo "::error::Missing public legal asset: $file"; exit 1; }
+                done
                 cd apps/amal
                 ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main
                 for legacy in customer artisan reels admin advertising community; do
