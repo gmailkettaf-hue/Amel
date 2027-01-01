@@ -20,7 +20,7 @@ jobs:
   deploy-preview:
     if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["main"]'), github.event.workflow_run.head_branch) && !contains(github.event.workflow_run.head_commit.message, '[skip staging deploy]')) || (github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher') || (github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -52,6 +52,20 @@ jobs:
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify the complete feature branch before staging
+        run: |
+          set -Eeuo pipefail
+          pnpm typecheck
+          pnpm lint
+          pnpm validate:arch
+          pnpm test
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+          pnpm build
+          node scripts/verify-unified-build.mjs
+          node scripts/check-bundle-budgets.mjs
+          node scripts/verify-pwa-build.mjs
 
       - name: Load Firebase public key from Cloudflare Pages preview configuration
         run: |
