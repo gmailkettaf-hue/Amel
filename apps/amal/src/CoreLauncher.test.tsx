@@ -73,9 +73,9 @@ describe("Android-style Core launcher", () => {
     expect(screen.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeTruthy();
   });
 
-  it("continues to the selected workspace after successful sign-in", () => {
+  it("continues to the selected workspace after successful sign-in", async () => {
     const { rerender, onAuthenticated, onNavigate } = renderLauncher();
-    fireEvent.click(screen.getByRole("button", { name: "العميل" }));
+    fireEvent.click(within(screen.getByLabelText("مساحات المنصة")).getByRole("button", { name: "العميل" }));
     fireEvent.click(screen.getByRole("button", { name: "تسجيل دخول تجريبي" }));
     expect(onAuthenticated).toHaveBeenCalledWith(signedInSession);
     rerender(
