@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeAmalAppUrl, safeCoreAppUrl } from "./config";
+import { isCoreAuthOrigin, safeAmalAppUrl, safeCoreAppUrl } from "./config";
 
 describe("safeCoreAppUrl", () => {
   it("accepts only canonical production and staging Core origins", () => {
@@ -45,5 +45,19 @@ describe("safeAmalAppUrl", () => {
       .toBe("http://127.0.0.1:4179/reels/");
     expect(safeAmalAppUrl("http://127.0.0.1:4179/admin/", "reels", "http://127.0.0.1:4179/", true)).toBeUndefined();
     expect(safeAmalAppUrl("http://evil.example/reels/", "reels", "http://127.0.0.1:4179/", true)).toBeUndefined();
+  });
+});
+
+describe("isCoreAuthOrigin", () => {
+  it("allows the canonical Core origin and the trusted green-glass preview deployment", () => {
+    expect(isCoreAuthOrigin("https://amal-core.pages.dev", "https://amal-core.pages.dev/")).toBe(true);
+    expect(isCoreAuthOrigin("https://d9269e9e.amal-glass-preview.pages.dev", "https://amal-core.pages.dev/")).toBe(true);
+    expect(isCoreAuthOrigin("https://feature-x.amal-glass-preview.pages.dev", "https://amal-core.pages.dev/")).toBe(true);
+  });
+
+  it("rejects unrelated and insecure preview origins", () => {
+    expect(isCoreAuthOrigin("https://evil.example", "https://amal-core.pages.dev/")).toBe(false);
+    expect(isCoreAuthOrigin("http://d9269e9e.amal-glass-preview.pages.dev", "https://amal-core.pages.dev/")).toBe(false);
+    expect(isCoreAuthOrigin("https://amal-glass-preview.pages.dev.evil.example", "https://amal-core.pages.dev/")).toBe(false);
   });
 });
