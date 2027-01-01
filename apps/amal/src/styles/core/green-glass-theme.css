@@ -114,3 +114,18 @@
 @media (prefers-reduced-transparency: reduce) {
   .amal-unified-header { background: var(--amal-color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Stronger page-through transparency for the bottom app dock. */
+.core-app-dock,.amal-global-nav{
+  background:rgba(145,207,171,.28)!important;
+  border-color:rgba(255,255,255,.78)!important;
+  box-shadow:0 14px 36px rgba(25,104,69,.12),inset 0 1px 0 rgba(255,255,255,.82)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%)!important;
+  backdrop-filter:blur(16px) saturate(160%)!important;
+}
+.core-app-dock-mark,.amal-global-nav-icon{background:rgba(255,255,255,.32)!important}
+.core-app-dock-button[aria-current=page],
+.amal-global-nav a[aria-current=page]{background:rgba(255,255,255,.38)!important}
+@media(prefers-reduced-transparency:reduce){
+  .core-app-dock,.amal-global-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
