@@ -4,6 +4,7 @@ import { emptyInputSchema } from "@amal/schemas";
 import { requireUlidParam, validateInput } from "../../http";
 import type { AppEnv } from "../../types";
 import { accountsAuth, getAccountById } from "../accounts";
+import { getAlgeriaDayStart } from "./services/reels-policy.service";
 
 const MAX_REEL_BYTES = 50 * 1024 * 1024;
 const MP4_CONTENT_TYPE = "video/mp4";
@@ -65,22 +66,35 @@ export function registerR2ReelManagementRoutes(app: Hono<AppEnv>) {
       throw new BadRequestError("Video size must be between 1 byte and 50 MiB");
     }
     const maxBucketBytes = c.env.APP_ENV === "production" ? 7 * 1024 * 1024 * 1024 : 1 * 1024 * 1024 * 1024;
+    const now = Date.now();
+    const dayStart = getAlgeriaDayStart(now);
     const usage = await c.env.DB.prepare(`
       SELECT COALESCE(SUM(size_bytes),0) AS used_bytes,
-        SUM(CASE WHEN owner_id=? AND media_type='reel_video' AND status IN ('uploading','ready') THEN 1 ELSE 0 END) AS owner_assets
+        SUM(CASE WHEN owner_id=? AND media_type='reel_video' AND status IN ('uploading','ready')
+          AND NOT EXISTS (
+            SELECT 1 FROM reels pending
+            WHERE pending.media_asset_id=r2_media_assets.id
+              AND pending.publication_state IN ('draft','processing','pending_review','rejected')
+          ) THEN 1 ELSE 0 END) AS pending_assets,
+        (SELECT COUNT(*) FROM reels published
+          WHERE published.publisher_type='artisan' AND published.publisher_id=?
+            AND published.published_at>=? AND published.published_at<=?) AS published_today
       FROM r2_media_assets WHERE status IN ('uploading','ready')
-    `).bind(account.user.id).first<{used_bytes:number;owner_assets:number|null}>();
+    `).bind(account.user.id, account.user.id, dayStart, now).first<{used_bytes:number;pending_assets:number|null;published_today:number}>();
     const usedBytes = Number(usage?.used_bytes ?? 0);
-    const ownerAssets = Number(usage?.owner_assets ?? 0);
+    const pendingAssets = Number(usage?.pending_assets ?? 0);
+    const publishedToday = Number(usage?.published_today ?? 0);
     const isAdmin = account.roles.some(role => role === "admin" || role === "super_admin");
     const storageAvailable = Math.max(0, maxBucketBytes - usedBytes);
     const storageAllowed = size <= storageAvailable;
-    const accountAllowed = isAdmin || ownerAssets < 1;
+    const pendingAllowed = isAdmin || pendingAssets < 1;
+    const dailyAllowed = isAdmin || publishedToday < 1;
     return c.json({
-      allowed: storageAllowed && accountAllowed,
-      reason: !storageAllowed ? "environment_storage" : !accountAllowed ? "account_reel_limit" : null,
+      allowed: storageAllowed && pendingAllowed && dailyAllowed,
+      reason: !storageAllowed ? "environment_storage" : !dailyAllowed ? "daily_publication_limit" : !pendingAllowed ? "pending_upload_limit" : null,
       isAdmin,
-      activeAccountReels: ownerAssets,
+      pendingAccountAssets: pendingAssets,
+      artisanReelsPublishedToday: publishedToday,
       storageUsedBytes: usedBytes,
       storageLimitBytes: maxBucketBytes,
       storageAvailableBytes: storageAvailable,
