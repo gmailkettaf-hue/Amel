@@ -134,7 +134,8 @@ jobs:
                   pnpm --filter @amal/amal build
                 node scripts/verify-unified-build.mjs
                 node scripts/verify-pwa-build.mjs --unified-only
-                pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/amal/dist --project-name amal-core --branch main
+                cd apps/amal
+                ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main
                 for legacy in customer artisan reels admin advertising community; do
                   redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$legacy"
                   mkdir -p "$redirect_dir"
