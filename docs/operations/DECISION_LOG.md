@@ -72,7 +72,7 @@ Historical implementation note (superseded by D-015): the former Brain prototype
 
 | ID | Decision | Authority / evidence | Status |
 |---|---|---|---|
-| D-014 | Customer, Artisan, Reels, Advertising, and Admin each own an independently buildable, testable, deployable, disableable, and removable frontend project inside the existing Monorepo. CORE navigates by full-page navigation in the same tab; it does not compose sibling app runtimes. Removing a frontend does not delete its backend domain or data. | User requested deeper research and approved the recommendation; Constitution 6.11; ADR-007 | Approved |
+| D-014 | Customer, Artisan, Reels, Advertising, and Admin each own an independently buildable, testable, deployable, disableable, and removable frontend project inside the existing Monorepo. CORE navigates by full-page navigation in the same tab; it does not compose sibling app runtimes. Removing a frontend does not delete its backend domain or data. | User requested deeper research and approved the recommendation; Constitution 6.11; ADR-007 | Superseded by D-017; retained as history |
 
 - Keep Git Monorepo; separate app packages and pipelines, not separate repositories by default.
 - No iframe, Module Federation, shared frontend runtime, or cross-app source imports in v1.
@@ -136,3 +136,14 @@ This entry resolves stale historical descriptions without deleting their history
 - This authorizes design and source implementation preparation, but it does not identify a video transcoder or authorize uncontrolled usage charges. Existing Mux remains disabled; R2 remains unprovisioned until current pricing/free allowances, account billing behavior, usage ceilings and a safe complete lifecycle are verified.
 - No provider API call, bucket creation, binding, secret change, MUX_UPLOADS_ENABLED change or production deployment was made.
 - Status: **IMPLEMENTATION REQUEST ACCEPTED / PROVIDER ACTIVATION STILL BLOCKED BY COST AND LIFECYCLE GATES**.
+
+
+## 2026-12-31 — One unified AMAL frontend (Constitution 6.21)
+
+| ID | Decision | Authority / evidence | Status |
+|---|---|---|---|
+| D-017 | All AMAL frontend spaces become one Unified SPA without exception: Core, Customer, Artisan, Reels, Advertising, Admin, Community and Organization. They share one canonical origin, one restored session and internal navigation without full-page reloads. Each space remains a logically independent, lazily loaded module with its own domain rules, source package, tests and public contracts. No micro-frontends, iframe, runtime federation, or duplicated business logic. Legacy Pages origins redirect to their corresponding unified paths during migration. | Explicit user acceptance in the 2026-12-31 “مراجعة توحيد تطبيقات AMAL” discussion; Constitution 6.21 | Approved |
+
+**Reason and alternatives:** Separate Pages applications created a disconnected user experience and repeated session/navigation concerns. The chosen solution is one SPA with lazy-loaded workspace modules. Independent deployable frontends and micro-frontends were rejected; source/domain independence is preserved without separate frontend runtimes.
+
+**Compatibility and safety:** Keep existing backend/API contracts and server-side authorization. Do not delete legacy source packages or backend services until unified parity and rollback acceptance are proven. This decision does not approve Production deployment, schema changes, paid provider activation, or bypassing existing release controls.
