@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, isAdminRole, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
@@ -33,13 +33,24 @@ export default function CoreLauncher(props: {
 }) {
   const [authOpen, setAuthOpen] = useState(false);
   const [accessError, setAccessError] = useState("");
+  const [pendingAppId, setPendingAppId] = useState<string | null>(null);
   const roles = props.session?.user.roles ?? [];
+
+  useEffect(() => {
+    if (!props.session || !pendingAppId) return;
+    const destination = appEntries.find(entry => entry.id === pendingAppId)?.href;
+    setPendingAppId(null);
+    if (destination) props.onNavigate(destination);
+  }, [props.session, pendingAppId, props.onNavigate]);
 
   function openApp(appId: string, href: string | null): void {
     if (!href) return;
     if (!canOpenApp(appId, roles)) {
       setAccessError(props.session ? "هذه المساحة تتطلب نوع حساب أو صلاحية مختلفة." : "سجّل الدخول أولاً للوصول إلى هذه المساحة.");
-      if (!props.session) setAuthOpen(true);
+      if (!props.session) {
+        setPendingAppId(appId);
+        setAuthOpen(true);
+      }
       return;
     }
     setAccessError("");
