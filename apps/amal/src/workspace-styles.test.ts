@@ -59,7 +59,7 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("#DCE7F1");
     expect(result).toContain("#71869B");
     expect(result).toContain("#EAF3FB");
-    expect(result).toContain("#234E7033");
+    expect(result).toContain("#315B8233");
     expect(result).toContain("#F7FBFF");
   });
 });
