@@ -1,5 +1,5 @@
 import { ConflictError,NotFoundError } from "@amal/errors";
-import { canPublishArtisanReel,canTransitionPublicationState,DEFAULT_REELS_PUBLISHING_POLICY,getAlgeriaDayStart,type ReelPublicationState,type ReelsPublishingPolicy } from "./reels-policy.service";
+import { canPublishArtisanReel,canTransitionPublicationState,DEFAULT_REELS_PUBLISHING_POLICY,getAlgeriaDayStart,type ReelPublicationState,type ReelDistributionState,type ReelsPublishingPolicy } from "./reels-policy.service";
 import { ReelsRepository,type CreateReelRecord,type ReelPublisherType } from "../repositories/reels.repository";
 export class ReelsService {
   private readonly repository:ReelsRepository;
@@ -22,6 +22,7 @@ export class ReelsService {
   reviewReport(id:string,actorId:string,status:"reviewing"|"resolved"|"dismissed",note?:string){return this.repository.reviewReport(id,actorId,status,note);}
   listModerationAudit(limit=100){return this.repository.listModerationAudit(limit);}
   listPublicationAudit(limit=100){return this.repository.listPublicationAudit(limit);}
+  updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null){return this.repository.updateDistribution(id,state,startsAt,endsAt);}
   countFollowers(type:ReelPublisherType,publisherId:string){return this.repository.countFollowers(type,publisherId);}
   listFollowing(userId:string){return this.repository.listFollowing(userId);}
   follow(userId:string,type:ReelPublisherType,publisherId:string){return this.repository.follow(userId,type,publisherId);}
