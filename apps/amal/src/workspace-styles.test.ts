@@ -28,6 +28,13 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("--amal-plum-950: var(--amal-color-brand-strong");
   });
 
+  it("keeps the Community hero on the shared light AMAL surface", () => {
+    const result = scopeWorkspaceStyles("community", ".community .intro{background:#30203d;color:#fff}.community .intro em{color:#d9c1d8}");
+    expect(result).toContain(":scope .community .intro { background: linear-gradient(120deg, #eaf3fb, #dcecf9)");
+    expect(result).toContain(":scope .community .intro h1");
+    expect(result).toContain(":scope .community .intro em");
+  });
+
   it("applies the shared light identity to the Advertising sign-in page", () => {
     const result = scopeWorkspaceStyles("advertising", ".auth-page{background:#101720}.auth-card{background:#18232e}");
     expect(result).toContain(":scope .auth-page { color: var(--amal-color-text");
