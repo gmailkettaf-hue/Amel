@@ -45,7 +45,7 @@ describe("scopeWorkspaceStyles", () => {
 
   it("keeps the Community hero on the shared light AMAL surface", () => {
     const result = scopeWorkspaceStyles("community", ".community .intro{background:#30203d;color:#fff}.community .intro em{color:#d9c1d8}");
-    expect(result).toContain(":scope .community .intro { background: linear-gradient(120deg, #eaf3fb, #dcecf9)");
+    expect(result).toContain(":scope .community .intro { background: linear-gradient(120deg, #eff8f2, #e6f4eb)");
     expect(result).toContain(":scope .community .intro h1");
     expect(result).toContain(":scope .community .intro em");
   });
@@ -79,7 +79,7 @@ describe("scopeWorkspaceStyles", () => {
   
   it("normalizes remaining warm and muted legacy surfaces across workspaces", () => {
     const result = scopeWorkspaceStyles("customer", ".a{background:#e1e2d8;border:#fcf8ef}.b{background:#e2e5d9;color:#d9ded5}.c{background:#ead9b420;border-color:#e9e8df}.d{background:#e8e8df;color:#e6e5db}.e{background:#e8eee4;color:#f2f4ed}.f{color:#78847b;background:#eadfc7}.g{background:#e2cfd7;border-color:#eee7ee;color:#f1eff1}");
-    for (const color of ["#D6E9DD", "#F7FBFF", "#FFF6E820", "#EFF8F2", "#688474"]) {
+    for (const color of ["#D6E9DD", "#F5FBF7", "#FFF6E820", "#EFF8F2", "#688474"]) {
       expect(result).toContain(color);
     }
   });
@@ -94,7 +94,7 @@ describe("scopeWorkspaceStyles", () => {
 
   it("normalizes residual dark-green brand and muted green palette values", () => {
     const result = scopeWorkspaceStyles("admin", ".brand{background:#174b3c;color:#173f34}.muted{color:#53645c;border:#7c8981}.surface{background:#e4e9e2}");
-    for (const color of ["#17583E", "#17583E", "#688474", "#D6E9DD"]) {
+    for (const color of ["#17583E", "#688474", "#D6E9DD"]) {
       expect(result).toContain(color);
     }
   });
@@ -105,6 +105,6 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("#688474");
     expect(result).toContain("#EFF8F2");
     expect(result).toContain("#237C5733");
-    expect(result).toContain("#F7FBFF");
+    expect(result).toContain("#F5FBF7");
   });
 });
