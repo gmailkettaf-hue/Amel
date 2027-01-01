@@ -4,6 +4,10 @@ import { FACEBOOK_WEB_APP_ID, GOOGLE_WEB_CLIENT_ID, isCoreAuthHost, redirectToCo
 
 type SocialRole = "customer" | "artisan";
 type SocialProvider = "google" | "facebook";
+
+export function parseSocialRoles(value: string): SocialRole[] {
+  return value ? value.split(",") as SocialRole[] : [];
+}
 type GoogleIdentityCredential = { credential: string };
 type FacebookLoginResponse = { authResponse?: { accessToken?: string } };
 type GoogleIdentityApi = {
@@ -88,7 +92,7 @@ export function SocialAuthButtons(props: {
           setBusy(true); setError("");
           void authenticate("/api/v1/accounts/social", {
             provider: "google", credential: response.credential, nonce: challenge.nonce,
-            roles: rolesKey.split(",") as SocialRole[],
+            roles: parseSocialRoles(rolesKey),
           }).then(session => {
             onAuthenticated.current(session);
           }).catch(reason => {
@@ -155,7 +159,7 @@ export function SocialAuthButtons(props: {
         }
         void authenticate("/api/v1/accounts/social", {
           provider: "facebook", credential, nonce,
-          roles: rolesKey.split(",") as SocialRole[],
+          roles: parseSocialRoles(rolesKey),
         }).then(session => onAuthenticated.current(session)).catch(reason => {
           if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
         }).finally(async () => {
