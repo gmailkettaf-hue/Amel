@@ -1,21 +1,21 @@
 /* Shared AMAL identity tokens. App-specific layout and component styles remain local. */
 :root {
   color-scheme: light;
-  --amal-plum-950: #30203d;
-  --amal-plum-800: #59416a;
-  --amal-mauve: #c4a5a0;
-  --amal-rose-paper: #f5f0f2;
-  --amal-charcoal: #29232d;
-  --amal-ink: #29232d;
-  --amal-muted: #766d78;
-  --amal-line: #e8dfe8;
-  --amal-paper: #fffcfe;
-  --amal-surface: #fffcfe;
-  --amal-primary: #59416a;
-  --amal-primary-hover: #30203d;
-  --amal-accent: #c4a5a0;
-  --amal-accent-soft: #f0e5e8;
-  --amal-shadow: 0 16px 42px rgba(48, 32, 61, 0.07);
+  --amal-plum-950: #233c54;
+  --amal-plum-800: #315b82;
+  --amal-mauve: #9bb8d1;
+  --amal-rose-paper: #f2f7fc;
+  --amal-charcoal: #263f57;
+  --amal-ink: #263f57;
+  --amal-muted: #71869b;
+  --amal-line: #dce7f1;
+  --amal-paper: #ffffff;
+  --amal-surface: #ffffff;
+  --amal-primary: #315b82;
+  --amal-primary-hover: #233c54;
+  --amal-accent: #9bb8d1;
+  --amal-accent-soft: #edf4fb;
+  --amal-shadow: 0 16px 42px rgba(49, 91, 130, 0.07);
   --amal-blue: #315b82;
   --amal-blue-soft: #eaf3fc;
   font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
@@ -34,7 +34,7 @@
 }
 html, body {
   background-color: #f2f7fc;
-  background-image: radial-gradient(ellipse at 8% 0%, rgba(196, 221, 244, .38), transparent 42%), radial-gradient(ellipse at 92% 12%, rgba(220, 211, 237, .26), transparent 38%);
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(196, 221, 244, .38), transparent 42%), radial-gradient(ellipse at 92% 12%, rgba(220, 235, 250, .26), transparent 38%);
 }
 :is(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .artisan-profile-section, .artisan-profile-hero, .professional-cover, .content-panel, .upload-panel, .login-modal, .auth-panel, .chat-panel, .discovery-strip, .category-tile, .app-card, .install-help) {
   background-color: var(--amal-glass);
