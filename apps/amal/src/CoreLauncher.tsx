@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, isAdminRole, logout, type AmalSession } from "@amal/ui";
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
+import { SponsoredDisplay } from "./SponsoredDisplay";
+import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 const appAccents: Record<string, string> = {
   customer: "customer",
@@ -23,6 +25,7 @@ function canOpenApp(appId: string, roles: string[]): boolean {
 
 export default function CoreLauncher(props: {
   session: AmalSession | null;
+  sponsored: SponsoredCreative[];
   authLoading: boolean;
   authError: string;
   onAuthenticated: (session: AmalSession) => void;
@@ -62,28 +65,31 @@ export default function CoreLauncher(props: {
         {props.session ? <p className="core-launcher-welcome">مرحباً {props.session.user.displayName}، اختر المساحة التي تريدها.</p> : <p className="core-launcher-welcome">يمكنك مشاهدة Reels دون تسجيل، وبقية المساحات تتطلب الدخول والصلاحية المناسبة.</p>}
       </section>
 
-      <section className="core-launcher-apps" aria-labelledby="core-launcher-apps-title">
-        <div className="launcher-section-heading"><div><span>بوابة المنصة</span><h2 id="core-launcher-apps-title">مساحات أمال</h2></div><span className="launcher-live-dot">دخول موحد</span></div>
-        {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
-        <div className="core-app-grid">
-          {appEntries.map(entry => {
-            const allowed = canOpenApp(entry.id, roles);
-            return (
-              <button
-                className={`core-app-card core-app-card--${appAccents[entry.id] ?? "customer"}`}
-                key={entry.id}
-                type="button"
-                onClick={() => openApp(entry.id, entry.href)}
-                aria-label={allowed ? entry.title : `${entry.title} — يتطلب تسجيل الدخول أو صلاحية مناسبة`}
-              >
-                <span className="core-app-mark" aria-hidden="true">{entry.mark}</span>
-                <strong>{entry.title}</strong>
-                <small>{entry.description}</small>
-                <span className="core-app-action">{allowed ? "افتح المساحة ←" : "دخول / صلاحية مطلوبة"}</span>
-              </button>
-            );
-          })}
-        </div>
+      <section className="core-launcher-layout">
+        <SponsoredDisplay creative={props.sponsored[0]} />
+        <section className="core-launcher-apps" aria-labelledby="core-launcher-apps-title">
+          <div className="launcher-section-heading"><div><span>بوابة المنصة</span><h2 id="core-launcher-apps-title">مساحات أمال</h2></div><span className="launcher-live-dot">دخول موحد</span></div>
+          {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
+          <div className="core-app-grid">
+            {appEntries.map(entry => {
+              const allowed = canOpenApp(entry.id, roles);
+              return (
+                <button
+                  className={`core-app-card core-app-card--${appAccents[entry.id] ?? "customer"}`}
+                  key={entry.id}
+                  type="button"
+                  onClick={() => openApp(entry.id, entry.href)}
+                  aria-label={allowed ? entry.title : `${entry.title} — يتطلب تسجيل الدخول أو صلاحية مناسبة`}
+                >
+                  <span className="core-app-mark" aria-hidden="true">{entry.mark}</span>
+                  <strong>{entry.title}</strong>
+                  <small>{entry.description}</small>
+                  <span className="core-app-action">{allowed ? "افتح المساحة ←" : "دخول / صلاحية مطلوبة"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </section>
 
       {authOpen ? <div className="launcher-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAuthOpen(false); }}>
