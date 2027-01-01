@@ -97,7 +97,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
   const [error, setError] = React.useState("");
   const isAdmin = isAdminRole(roles);
   const destinations = AMAL_APP_DESTINATIONS.filter((entry) => Boolean(entry.href)).map((entry) => {
-    const lockedReason = roles.length === 0 && entry.id !== "core"
+    const lockedReason = roles.length === 0 && entry.id !== "core" && entry.id !== "reels"
       ? "يتطلب اعتماد الحساب"
       : entry.id === "customer" && !roles.includes("customer")
       ? "يتطلب حساب زبون"
@@ -123,7 +123,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
   }
   return React.createElement(React.Fragment, null,
     React.createElement("style", null, AMAL_NAV_STYLES),
-    roles.length ? React.createElement("nav", { className: "amal-global-nav", "aria-label": "التنقل بين تطبيقات أمال", "aria-busy": busy },
+    React.createElement("nav", { className: "amal-global-nav", "aria-label": "التنقل بين تطبيقات أمال", "aria-busy": busy },
       ...destinations.map((entry) => React.createElement("a", {
         key: entry.id,
         href: entry.href ?? undefined,
@@ -140,7 +140,7 @@ export function AmalAppNavigation({ currentApp, roles, onNavigate }: AmalAppNavi
         React.createElement("span", { className: "amal-global-nav-icon", "aria-hidden": true }, entry.icon),
         React.createElement("span", null, entry.title),
       )),
-    ) : null,
+    ),
     error ? React.createElement("p", { className: "amal-global-nav-status", role: "alert" }, error) : null,
   );
 }
