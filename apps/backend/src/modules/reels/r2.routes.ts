@@ -148,11 +148,17 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
       const errorName = error instanceof Error ? error.name : "UnknownError";
       const errorMessage = error instanceof Error ? error.message.replace(/[\r\n]+/g, " ").slice(0, 200) : "Non-Error rejection";
       console.error("AMAL R2 Reel upload failed", { mediaAssetId: id, errorName, errorMessage });
-      await bucket.delete(key).catch(cleanupError => {
+      try {
+        await bucket.delete(key);
+      } catch (cleanupError) {
         console.error("AMAL failed to remove an incomplete Reel object:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
-      });
-      await c.env.DB.prepare("DELETE FROM r2_media_assets WHERE id=? AND owner_id=? AND status='uploading'")
-        .bind(id, account.user.id).run();
+      }
+      try {
+        await c.env.DB.prepare("DELETE FROM r2_media_assets WHERE id=? AND owner_id=? AND status='uploading'")
+          .bind(id, account.user.id).run();
+      } catch (cleanupError) {
+        console.error("AMAL failed to remove an incomplete Reel reservation:", cleanupError instanceof Error ? cleanupError.name : "UnknownError");
+      }
       if (error instanceof BadRequestError) throw error;
       throw new ServiceUnavailableError("Unable to store the video in R2");
     }
