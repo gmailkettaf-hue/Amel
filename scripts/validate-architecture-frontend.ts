@@ -54,6 +54,13 @@ export function validateFrontendArchitecture(
         }
       }
     }
+    const workspacePalettePath = join(unifiedAppRoot, "src/workspace-palette.ts");
+    const workspacePalette = existsSync(workspacePalettePath)
+      ? readFileSync(workspacePalettePath, "utf8")
+      : "";
+    if (!workspacePalette.includes("LEGACY_PALETTE") || !workspacePalette.includes("export function normalizeLegacyPalette")) {
+      failures.push("unified workspace legacy palette normalization module is missing or incomplete");
+    }
     const workspaceStylesPath = join(unifiedAppRoot, "src/workspace-styles.ts");
     const workspaceStyles = existsSync(workspaceStylesPath)
       ? readFileSync(workspaceStylesPath, "utf8")
