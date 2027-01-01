@@ -2744,3 +2744,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Reels upload لا يتضمن scanning/transcoding أو lifecycle cleanup موثوق؛ يلزم قبل فتح رفع الفيديو على نطاق عام.
 - Requests detail يكشف latitude/longitude الاختياريين لكل artisan على الطلب المفتوح/المقتبس؛ Customer UI حالياً لا يرسل إحداثيات، وProduction لديه 0 طلبات بإحداثيات، لكن يجب إخفاؤها حتى موافقة العميل/تعيين الحرفي.
 - Portfolio public comments تعيد user_id الداخلي؛ أزل الحقل من الاستجابة العامة. Quote acceptance لا يغلق عروض المنافسين pending؛ يلزم batch transition/notification.
+
+
+### تدقيق إضافي — مراجعة اختبارات الواجهات ومسارات Pages — 2027-01-01
+
+- جرى جرد 94 ملف اختبار/مواصفة تحت مجلدات `apps/` في لقطة الفرع الحالية، واستكمال مراجعة الدفعات التي تشمل Admin وAdvertising وCore/AMAL وArtisan وCustomer وCommunity وReels وBackend. وجود الاختبارات لا يعني اجتيازها؛ لم تُشغّل احتراماً لقيد القراءة فقط في المرحلة 0. لا يزال يلزم استكمال مراجعة ملفات الاختبار خارج هذا النطاق وأي محتوى لم تتم قراءته كاملاً.
+- تمت مراجعة ملفات Pages API proxy في التطبيقات الثمانية. ظهر خطر P1: اختيار Staging يعتمد حصراً على hostname يبدأ بـ `staging.`، وأي preview hostname آخر يوجّه طلبات API إلى Production. أضيف التفصيل والإغلاق المطلوب إلى `docs/quality/enterprise-code-audit.md`.
+- بقيت المرحلة 0 تدقيقاً فقط: لا إصلاحات مصدرية، ولا migrations، ولا تشغيل اختبارات/CI/build، ولا تغيير إعدادات Production أو حماية `main`.
