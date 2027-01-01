@@ -204,6 +204,36 @@ describe("Reels HTTP routes", () => {
     expect(await secondApproval.text()).toContain("one Reel per day");
   });
 
+  it("lets administrators pause, resume and set a distribution end date for published Reels", async () => {
+    const listed = await get("/api/v1/admin/reels/manage", adminToken);
+    expect(listed.status).toBe(200);
+    expect((await listed.json() as { items: Array<{ id: string }> }).items.map(item => item.id)).toContain(publishedReelId);
+
+    const paused = await send(`/api/v1/admin/reels/${publishedReelId}/distribution`, "PATCH", adminToken, {
+      state: "paused",
+      endsAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    });
+    expect(paused.status).toBe(200);
+    const pausedRow = await env.DB.prepare("SELECT distribution_state FROM reels WHERE id=?")
+      .bind(publishedReelId).first<{ distribution_state: string }>();
+    expect(pausedRow?.distribution_state).toBe("paused");
+
+    const invalid = await send(`/api/v1/admin/reels/${publishedReelId}/distribution`, "PATCH", adminToken, {
+      state: "active",
+      endsAt: Date.now() - 1000,
+    });
+    expect(invalid.status).toBe(409);
+
+    const resumed = await send(`/api/v1/admin/reels/${publishedReelId}/distribution`, "PATCH", adminToken, {
+      state: "active",
+      endsAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    });
+    expect(resumed.status).toBe(200);
+    const feedRow = await env.DB.prepare("SELECT distribution_ends_at FROM reels_feed WHERE reel_id=?")
+      .bind(publishedReelId).first<{ distribution_ends_at: number | null }>();
+    expect(feedRow?.distribution_ends_at).toBeGreaterThan(Date.now());
+  });
+
   it("checks the daily artisan publication limit before transfer and exempts administrators", async () => {
     const now = Date.now();
     await env.DB.prepare("UPDATE reels SET published_at=? WHERE id=?").bind(now, secondReelId).run();
