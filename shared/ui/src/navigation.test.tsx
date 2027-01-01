@@ -13,5 +13,8 @@ describe("AmalAppNavigation", () => {
     expect(screen.getByRole("link", { name: "Reels" }).getAttribute("aria-disabled")).toBe(null);
     expect(screen.getByRole("link", { name: /الزبائن/ }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("link", { name: "الرئيسية" }).getAttribute("aria-disabled")).toBe(null);
+    const styles = navigation.parentElement?.querySelector("style")?.textContent ?? "";
+    expect(styles).toContain("background:rgba(231,247,237,.62)");
+    expect(styles).toContain("blur(16px) saturate(160%)");
   });
 });
