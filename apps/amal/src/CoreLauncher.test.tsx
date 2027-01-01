@@ -79,4 +79,22 @@ describe("CoreLauncher authentication", () => {
     await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("/artisan/"));
   });
 
+  it("shows all workspace entries in the bottom app dock", () => {
+    render(
+      <CoreLauncher
+        session={null}
+        sponsored={[]}
+        authLoading={false}
+        authError=""
+        onAuthenticated={vi.fn()}
+        onNavigate={vi.fn()}
+      />,
+    );
+
+    const dock = screen.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
+    expect(dock.querySelectorAll("button")).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Reels" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "المؤسسات — يتطلب تسجيل الدخول أو صلاحية مناسبة" })).toBeInTheDocument();
+  });
+
 });
