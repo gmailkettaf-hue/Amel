@@ -8,6 +8,7 @@ import "./styles/01.css";
 import "./styles/02.css";
 import "./styles/03.css";
 import "@amal/ui/amal-design-tokens.css";
+import "./styles/04-android-launcher.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
