@@ -176,3 +176,65 @@ export function AdminReelAuditSection({ dashboard }: DashboardSectionProps) {
     </section>
   );
 }
+
+export function AdminReelDistributionSection({ dashboard }: DashboardSectionProps) {
+  const { managedReels, busy, updateReelDistribution, vc } = dashboard;
+
+  return (
+    <section id="reel-distribution" className={"panel" + vc("moderation")}>
+      <div className="section-head">
+        <div>
+          <h2>إدارة توزيع المقاطع المنشورة</h2>
+          <p className="muted">إيقاف المقاطع مؤقتاً أو تحديد مدة ظهورها في الخلاصة.</p>
+        </div>
+        <strong className="count">{managedReels.length}</strong>
+      </div>
+      <div className="notification-list">
+        {managedReels.map(reel => (
+          <article className="notification-item" key={reel.id}>
+            <div>
+              <b>{reel.caption || "مقطع دون وصف"}</b>
+              <p>الناشر: {reel.publisher_type} · {reel.publisher_id}</p>
+              <small>
+                الحالة: {reel.distribution_state} · {reel.distribution_ends_at
+                  ? `ينتهي في ${new Date(reel.distribution_ends_at).toLocaleString("ar-DZ")}`
+                  : "دون تاريخ انتهاء"}
+              </small>
+              <small>المعرّف: {reel.id}</small>
+            </div>
+            <div className="case-actions">
+              {reel.distribution_state === "active" ? (
+                <button type="button" className="ghost" disabled={busy}
+                  onClick={() => void updateReelDistribution(reel.id, "paused", reel.distribution_ends_at)}>
+                  إيقاف مؤقت
+                </button>
+              ) : (
+                <button type="button" className="primary" disabled={busy}
+                  onClick={() => void updateReelDistribution(reel.id, "active", reel.distribution_ends_at && reel.distribution_ends_at > Date.now() ? reel.distribution_ends_at : null)}>
+                  إعادة التفعيل
+                </button>
+              )}
+              <button type="button" className="ghost" disabled={busy}
+                onClick={() => void updateReelDistribution(reel.id, "active", Date.now() + 7 * 24 * 60 * 60 * 1000)}>
+                7 أيام
+              </button>
+              <button type="button" className="ghost" disabled={busy}
+                onClick={() => void updateReelDistribution(reel.id, "active", Date.now() + 30 * 24 * 60 * 60 * 1000)}>
+                30 يوماً
+              </button>
+              <button type="button" className="ghost" disabled={busy}
+                onClick={() => void updateReelDistribution(reel.id, "active", null)}>
+                دون انتهاء
+              </button>
+              <button type="button" className="danger" disabled={busy}
+                onClick={() => void updateReelDistribution(reel.id, "expired", Date.now())}>
+                إنهاء الآن
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!managedReels.length && <p className="muted">لا توجد مقاطع منشورة لإدارة توزيعها.</p>}
+    </section>
+  );
+}
