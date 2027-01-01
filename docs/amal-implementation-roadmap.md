@@ -2653,3 +2653,18 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - هذا التدقيق قراءة فقط: لا تغيير في الكود أو migrations أو D1 أو الأسرار أو إعدادات Cloudflare/GitHub أو Production. لم يُعلن أي اعتماد أمني أو مؤسسي نهائي.
 
 **بوابات المعالجة المرتبة:** (1) Origin/CSRF لجميع مسارات الجلسات، (2) CI على PR وقواعد required checks، (3) أدلة التشغيل ومطابقة المخططات والنسخ والاستعادة والتنبيهات، (4) validators للمigrations والحدود، (5) حوكمة ووثائق الفريق، (6) Firebase timeouts، ثم التكرار والbranding وجاهزية البيع.
+
+
+
+### استكمال التدقيق الحرفي — دفعة مراجعة المصدر والاختبارات والترحيلات والـ Workflows — 2027-01-01
+
+- خط الأساس: `911f30d1082e250fb24d29008f27066badf55009`، شجرة 955 مدخلاً دون اقتطاع.
+- جرى جلب وفحص 322 ملف مصدر إنتاجي ضمن apps و29 ملفاً ضمن shared، و113 ملف اختبار، و56 ملف SQL، و25 Workflow، و19 ملف scripts، وجرد 93 وثيقة. هذا لا يعني ادعاء مراجعة يدوية دلالية لكل سطر من كل ملف؛ سجل التدقيق يميز بين الفحص الآلي وقراءة الملفات الحساسة سطراً سطراً.
+- **تأكيد اختبار فعلي:** Workflow رقم `53130681484` نجح على SHA نفسه `911f30d...`، ونفّذ typecheck وlint وvalidate:arch وpnpm test وPlaywright E2E وbuild وunified build/bundle/PWA verification ثم نشر Staging preview وفحص المسارات وGoogle nonce والـ legacy redirects. هذا لا يثبت حماية PR أو Production.
+- تصحيح دقيق لملاحظة CSRF: Stage 2 security design يطلب Origin وX-AMAL-CSRF لكل مسارات إنشاء الجلسة وتبديلها ومسحها، بينما ADR-018 يذكر Origin على refresh/logout فقط. CORS حالياً لا يسمح X-AMAL-CSRF، وlogin/social/Firebase لا تستدعي cookieOriginAllowed. تم تصنيفها P1 كتعارض عقد أمني لا كاستغلال مثبت.
+- **P1:** أمر `pnpm test` لا يشغل 8 ملفات اختبار في shared/ui (لعدم وجود test script واكتفاء الأمر الجذري بملف index.test واحد)، ولا يشغل `community.auth.test.ts` (community-backend بلا test script). يجب جعل كل اختبارات المصدر تنفذ أو توثيق استثنائها.
+- **P1:** طلبات Firebase JWKS/account status، Google/Facebook provider وPaddle checkout لا تضبط مهلة AbortSignal صريحة؛ OIDC يطبق timeouts. مطلوب ضبط timeout آمن مع الحفاظ على Paddle idempotency.
+- **P1:** Workflows نشر Production الأساسية لا تستدعي `check-commercial-release.mjs`؛ CI يشغل self-test فقط. يلزم توحيد بوابة release profile والتأكد الحي من حماية GitHub Environment.
+- **P2:** CodeQL يدوي فقط؛ نقص test/env parity لبعض workspaces.
+- تكرار prefixes في migrations لا يثبت فشلاً؛ لا تعاد تسمية أو إعادة ترتيب migration مطبقة.
+- التفاصيل الكاملة في `docs/quality/enterprise-code-audit.md`.

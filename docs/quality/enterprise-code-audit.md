@@ -50,20 +50,30 @@ The current Constitution target also describes Jobs & Recruitment, but the curre
 
 ## 2. Prioritized findings
 
-### P0 — Authentication cookie issuance is not consistently protected by the documented Origin/CSRF contract
+### P1 — Authentication Origin/CSRF contract is inconsistent across the security design, ADR, routes, and CORS
 
 **Evidence**
-- `apps/backend/src/modules/accounts/accounts.routes.ts`: `/login`, `/social`, and `/firebase/session` all issue a session through `sessionPayload(...)`, which sets the HttpOnly refresh cookie.
-- The explicit `cookieOriginAllowed` check is applied to `/refresh` and `/logout`, but not to the three cookie-issuing session-creation routes.
-- `docs/quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md` requires Origin/CSRF checks across login, social session exchange, Firebase session, handoff exchange, refresh, and logout; its acceptance criteria require cookie-issuing/rotating/clearing endpoints to reject untrusted or missing browser Origin and require the CSRF header.
-- Current route implementations do not visibly enforce the documented CSRF header contract.
+- `docs/quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md` lines 83–89 and 97–106 requires Origin and a custom `X-AMAL-CSRF` header for password login, social session exchange, Firebase session, handoff exchange, refresh, and logout; line 115 requires the header in CORS.
+- Accepted `docs/decisions/ADR-018-first-party-refresh-cookie.md` lines 20–21 explicitly requires an allowed Origin for refresh/logout, but does not define the broader login/session-creation CSRF contract or the custom header.
+- `apps/backend/src/http.ts` line 46 does not include `X-AMAL-CSRF` in `Access-Control-Allow-Headers`.
+- `apps/backend/src/modules/accounts/accounts.routes.ts` lines 53, 65 and 72 issue session cookies through `sessionPayload` without calling `cookieOriginAllowed`. Handoff exchange has its own explicit Origin check; refresh/logout check Origin.
+- Existing route tests assert missing/untrusted Origin rejection for refresh/logout, but do not establish the complete login/social/Firebase CSRF contract.
 
-**Risk:** Login/session CSRF and inconsistent browser-origin enforcement. SameSite settings and CORS are not substitutes for a complete endpoint-level CSRF contract.
+**Interpretation:** This is a confirmed security-contract and test-coverage inconsistency. The source evidence does not, by itself, prove an exploitable CSRF vulnerability; global CORS rejects a supplied untrusted Origin, and the accepted ADR's explicit endpoint-level requirement is narrower than the threat-model document. Do not label it a confirmed exploit or silently choose which document to ignore.
 
-**Required closure:** Add an explicit browser-origin/CSRF policy for every cookie-issuing or cookie-mutating route; define a separate, documented non-browser client contract; test trusted, untrusted, missing, and null Origin plus missing/invalid CSRF header for every auth flow. Resolve the Constitution's historical cookie transport conflict through the approved security ADR before changing transport.
+**Required closure:** Reconcile ADR-018 and the Stage 2 threat model into one authoritative, minimal browser contract. At minimum, apply exact allowed-Origin validation to every browser endpoint that sets a refresh cookie; decide whether the custom header and Fetch Metadata checks remain mandatory; update CORS and add negative tests for missing, null, untrusted and allowed Origin on every cookie-issuing flow. Keep non-browser clients under a separately documented contract.
 
-**Priority:** P0, before commercial exposure.
+**Priority:** P1 security acceptance gate, before commercial exposure.
 
+### P1 — CI does not run on pull requests
+
+**Evidence:** `.github/workflows/ci.yml` is triggered by `push: branches: [main]` and `workflow_dispatch`; there is no `pull_request` trigger in this workflow. The CodeQL workflow is also manual-only.
+
+**Risk:** A proposed branch/PR workflow is not automatically checked by the principal CI workflow. The successful feature-branch staging workflow does run the full validation suite on pushes to `ui-launcher`, but it does not establish that arbitrary PRs are protected by required checks. The current branch protection/ruleset state is not proven by this repository file.
+
+**Required closure:** Add a least-privilege PR validation trigger, verify fork-safe behavior and permissions, enable and confirm required-check rules, and schedule/trigger CodeQL on supported events. Do not claim merge protection based on workflow YAML alone.
+
+**Priority:** P1 for team delivery governance.
 ### P0 — CI does not run on pull requests
 
 **Evidence:** `.github/workflows/ci.yml` is triggered by `push: branches: [main]` and `workflow_dispatch`; there is no `pull_request` trigger in this workflow.
@@ -163,6 +173,86 @@ The current Constitution target also describes Jobs & Recruitment, but the curre
 **Required closure:** Design a typed public branding/config contract separated from secrets and environment bindings; inventory direct/transitive package licenses and media/assets/font rights; document accounts, resource owners, plans, recurring/usage costs, data regions, domains, renewal and exit/export procedures. Do not place secrets in the handoff.
 
 **Priority:** P2 before sale/transfer.
+
+## 2A. Expanded file-level review and newly confirmed findings — 2027-01-01
+
+### Review coverage at this snapshot
+
+At `911f30d1082e250fb24d29008f27066badf55009`, the recursive tree has 955 entries and is not truncated. The following content sets were fetched from Git blobs and inspected with structural/pattern checks; selected security-critical files were also read line-by-line:
+
+- 322 production source/config files under `apps/` (TS/TSX/JS/JSX/MJS/CJS/CSS/SCSS; test/spec files excluded).
+- 29 production source files under `shared/`.
+- 113 test/spec files.
+- 56 SQL files: 52 Backend migrations, two Community migrations, one development seed and one FTS rebuild script.
+- 25 GitHub workflow files.
+- 19 files under `scripts/`.
+- 93 documentation files were inventoried and their headings/status markers scanned; key authority/security/release/operations documents were read in detail.
+- 17 package manifests, root TypeScript/ESLint/Playwright configuration, Wrangler configs, and six environment example files were inspected.
+
+This is broader than the initial pass but is not a claim that every line in every 795-blob repository file has received a manual semantic review. Binary assets require provenance/license review rather than line review. Remaining manual review is tracked in Section 5.
+
+### Additional findings
+
+#### P1 — Root test command omits nine existing test files
+
+**Evidence:** Root `package.json` runs recursive package test scripts and then explicitly invokes only four standalone tests. `shared/ui/package.json` has no `test` script, so eight shared UI test files other than `shared/ui/src/index.test.ts` are not run by the root command. `apps/community-backend/package.json` also has no `test` script; its `community.auth.test.ts` is not in the root explicit test list (only `request-id.test.ts` is).
+
+**Risk:** Test files exist and can create a misleading impression of coverage, while the default CI command does not execute all of them.
+
+**Required closure:** Add a test command to the two affected packages or explicitly include the missing files in the root command. Confirm that every test/spec file is either executed or deliberately excluded with a documented reason. Do not infer test coverage from file count.
+
+**Priority:** P1.
+
+#### P1 — External authentication/payment fetches lack explicit bounded timeouts
+
+**Evidence:** Firebase JWKS and account-status fetches in `apps/backend/src/modules/accounts/services/firebase-auth.service.ts` (lines 63 and 128) have no explicit AbortSignal timeout. Google/Facebook provider fetches in `social-auth.providers.ts` (lines 86, 169 and 184) have no explicit timeout. Paddle checkout fetch in `billing/paddle.routes.ts` (line 167) has no explicit timeout. The inspected OIDC service does apply explicit timeouts to outbound requests.
+
+**Risk:** Slow upstream calls can consume Worker request time and degrade login/checkout availability. This is a resilience/availability finding, not evidence that signature or issuer validation is missing.
+
+**Required closure:** Apply consistent bounded timeouts and safe failure handling to provider calls; test timeout, malformed response, oversized response, non-2xx and retry/unknown-outcome behavior. Preserve Paddle's idempotency semantics when a timeout leaves provider outcome uncertain.
+
+**Priority:** P1.
+
+#### P1 — Production deployment workflows do not visibly invoke the commercial release gate
+
+**Evidence:** `.github/workflows/deploy-production.yml` can apply production D1 migrations and deploy the Backend from `main`; `.github/workflows/deploy-unified.yml` can deploy Backend and/or unified Pages from `main`. Neither invokes `scripts/check-commercial-release.mjs` or checks the approval document before the production mutation. The CI workflow only runs the script's self-test. The separate Community production workflow also does not visibly invoke the commercial approval script, though it requires an exact-commit restore drill.
+
+**Risk:** A manually dispatched production workflow may bypass the repository's documented fail-closed commercial release profile unless GitHub Environment protection independently supplies the missing gate. Environment reviewer/ruleset configuration is not established by YAML alone.
+
+**Required closure:** Establish one explicit technical-vs-commercial gate contract for every production deployment entry point. If production deployment is allowed technically before commercial approval, encode that as a distinct, explicit profile; never silently omit the gate. Confirm GitHub Environment protection and required approvals live. Add workflow-level tests for allowed and blocked profiles.
+
+**Priority:** P1 release-control gap.
+
+#### P2 — CodeQL analysis is manual-only
+
+**Evidence:** `.github/workflows/codeql.yml` has only `workflow_dispatch`; it has no push, pull_request or schedule trigger.
+
+**Risk:** Static security analysis does not run continuously and may be stale.
+
+**Required closure:** Enable CodeQL on appropriate push/PR/default-branch schedule events after validating repository permissions and alert ownership.
+
+**Priority:** P2.
+
+#### P2 — Workspace test and environment onboarding parity is uneven
+
+**Evidence:** `apps/community-backend` has no package test script despite test files. Shared UI has test files but no package test script. Environment examples exist for Admin, Advertising, Artisan, Backend and Customer/Reels, but not for unified AMAL, Core or Community. Some workspace Vite configs and route components are compressed into one-line declarations, increasing review friction without reducing runtime complexity.
+
+**Required closure:** Add minimal test and environment documentation parity only where needed; avoid introducing generic wrappers. Reformat compressed code when a file is next touched or when it obscures security-sensitive behavior.
+
+**Priority:** P2.
+
+### Corrections to earlier findings
+
+- Duplicate migration prefixes 0020, 0021 and 0047 are a naming/order clarity concern, not proof of migration failure. The 0020 Reel file is a documented no-op; other same-prefix migrations are distinct. Do not rename or reorder applied migrations.
+- Earlier regex matches for `any` in `auth.guard.ts` and `admin-accounts.routes.ts` were false positives caused by string literals such as `accounts:read:any`; no unsafe TypeScript `any` type was confirmed in those matches.
+- Console/error logging matches were not treated as vulnerabilities without evidence of secret or personal-data leakage. Several log calls deliberately record only error class; `shared/logging` has sensitive-key redaction.
+- The auth Origin/CSRF issue is now classified as a contract inconsistency (P1), not a proven P0 exploit, because ADR-018 narrows the explicit endpoint requirement relative to the threat-model document.
+
+### Fresh verification evidence
+
+GitHub Actions run **53130681484** for exact commit `911f30d1082e250fb24d29008f27066badf55009` completed successfully. Its staging-preview workflow ran, in order, `pnpm typecheck`, `pnpm lint`, `pnpm validate:arch`, `pnpm test`, Playwright browser installation, `pnpm test:e2e`, `pnpm build`, unified build verification, bundle-budget verification, and PWA build verification. It then deployed the staging unified Pages preview and verified the unified routes, Google nonce proxy, and legacy redirects.
+
+This is valid evidence that those commands passed on this exact feature-branch commit. It does not establish PR required-check protection, production deployment safety, live restore-drill success, full manual review, or enterprise certification.
 
 ## 3. Security observations that are positive
 
