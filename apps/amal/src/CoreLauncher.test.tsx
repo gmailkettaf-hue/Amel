@@ -58,6 +58,8 @@ describe("Android-style Core launcher", () => {
     expect(within(grid).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
     expect(document.querySelector(".android-home-grid")).toBeTruthy();
     expect(document.querySelector(".android-wallpaper")).toBeTruthy();
+    expect(document.querySelector(".android-app-customer .android-home-icon")).toBeTruthy();
+    expect(document.querySelector(".android-app-artisan .android-home-icon")).toBeTruthy();
   });
 
   it("opens public Reels without requiring a session", () => {
