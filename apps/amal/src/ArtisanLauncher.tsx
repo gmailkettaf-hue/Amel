@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
+import { AmalBrandMark, isAdminRole, safeMediaUrl, type AmalSession } from "@amal/ui";
 import InstallButton from "./InstallButton";
 import ArtisanProfileDialog from "./ArtisanProfileDialog";
 import SignInDialog from "./SignInDialog";
@@ -85,91 +85,101 @@ export default function ArtisanLauncher(props: Props) {
     setActiveTab("home");
   }
 
+  const directoryTitle = activeTab === "categories"
+    ? "الفئات"
+    : directory.appliedQuery
+      ? "نتائج البحث"
+      : directory.categoryId
+        ? directory.categories.find(item => item.id === directory.categoryId)?.nameAr ?? "الحرفيون"
+        : "حرفيون من حولك";
+  const directoryCount = activeTab === "categories" ? directory.categories.length : directory.artisans.length;
+
   return (
     <main className="amal-home android-launcher" dir="rtl">
       <div className="android-wallpaper" aria-hidden="true"><i /><i /><i /><i /></div>
 
       <header className="android-launcher-header">
         <a className="android-brand" href="/" onClick={event => event.preventDefault()} aria-label="أمال، الرئيسية">
-          <span className="android-brand-icon"><AmalBrandMark size={25} /></span>
+          <span className="android-brand-icon"><AmalBrandMark size={19} /></span>
           <span>أمال</span>
         </a>
-        <div className="android-header-actions">
-          <InstallButton />
-          {props.session
-            ? <button className="android-login-trigger" type="button" onClick={() => { void logout(); }}>خروج</button>
-            : <button className="android-login-trigger" type="button" onClick={() => { setPendingWorkspace(null); setAuthOpen(true); }}>دخول</button>}
-        </div>
+        <div className="android-header-actions"><InstallButton /></div>
       </header>
 
       <section className="android-directory" aria-label="دليل الحرفيين">
         <div className="android-directory-heading">
-          <div>
-            <span>أمال · خدمات أقرب إليك</span>
-            <h1>{directory.appliedQuery ? "نتائج البحث" : directory.categoryId ? (directory.categories.find(item => item.id === directory.categoryId)?.nameAr ?? "الحرفيون") : "حرفيون من حولك"}</h1>
-          </div>
-          <span className="android-artisan-count">{directory.artisans.length.toLocaleString("ar-DZ")}</span>
+          <span>{directoryTitle}</span>
+          <small>{directoryCount.toLocaleString("ar-DZ")}</small>
         </div>
+
+        {props.authError || accessError || directory.error ? (
+          <p className="android-error" role="alert">{accessError || directory.error || props.authError}</p>
+        ) : null}
+        {directory.loading && !directory.artisans.length && activeTab === "home" ? (
+          <p className="android-loading" role="status">جارٍ تحميل الحرفيين…</p>
+        ) : null}
 
         {activeTab === "categories" ? (
-          <div className="android-category-strip" aria-label="فئات الحرفيين">
+          <div className="android-artisan-grid android-category-grid" aria-label="فئات الحرفيين">
             {directory.categories.map(category => (
               <button
+                className={"android-artisan" + (directory.categoryId === category.id ? " is-selected" : "")}
                 type="button"
                 key={category.id}
-                className={directory.categoryId === category.id ? "is-selected" : ""}
                 onClick={() => chooseCategory(category)}
+                aria-label={"فئة " + category.nameAr}
               >
-                {category.nameAr}
+                <span className="android-app-icon"><span aria-hidden="true">{professionIcon(category.nameAr)}</span></span>
+                <strong>{category.nameAr}</strong>
               </button>
             ))}
-            {!directory.categories.length ? <span>لا توجد فئات متاحة حالياً.</span> : null}
+            {!directory.categories.length ? <p className="android-empty">لا توجد فئات متاحة حالياً.</p> : null}
           </div>
-        ) : null}
-
-        {props.authError || accessError || directory.error ? <p className="android-error" role="alert">{accessError || directory.error || props.authError}</p> : null}
-        {directory.loading && !directory.artisans.length ? <p className="android-loading" role="status">جارٍ تحميل الحرفيين…</p> : null}
-        {!directory.loading && !directory.error && !directory.artisans.length ? <p className="android-empty">لا توجد نتائج حالياً. جرّب مهنة أخرى.</p> : null}
-
-        <div className="android-artisan-grid">
-          {directory.artisans.map(artisan => {
-            const image = safeMediaUrl(artisan.avatar_url ?? artisan.image_url);
-            return (
-            <button
-              className="android-artisan"
-              type="button"
-              key={artisan.user_id + ":" + artisan.offering_id}
-              onClick={() => setSelectedArtisan(artisan)}
-              aria-label={"ملف " + artisan.display_name + "، " + artisan.title}
-            >
-              <span className="android-app-icon">
-                {image
-                  ? <img src={image} alt="" loading="lazy" decoding="async" />
-                  : <span aria-hidden="true">{professionIcon(artisan.title)}</span>}
-                {artisan.is_available ? <i className="android-available-dot" aria-label="متاح" /> : null}
-              </span>
-              <strong>{artisan.display_name}</strong>
-              <small>{artisan.title}</small>
-            </button>
-          );})}
-        </div>
-
-        {directory.hasMore ? (
-          <button className="android-load-more" type="button" disabled={directory.loadingMore} onClick={directory.loadMore}>
-            {directory.loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}
-          </button>
-        ) : null}
+        ) : (
+          <>
+            {!directory.loading && !directory.error && !directory.artisans.length ? (
+              <p className="android-empty">لا توجد نتائج حالياً. جرّب مهنة أخرى.</p>
+            ) : null}
+            <div className="android-artisan-grid">
+              {directory.artisans.map(artisan => {
+                const image = safeMediaUrl(artisan.avatar_url ?? artisan.image_url);
+                return (
+                  <button
+                    className="android-artisan"
+                    type="button"
+                    key={artisan.user_id + ":" + artisan.offering_id}
+                    onClick={() => setSelectedArtisan(artisan)}
+                    aria-label={"ملف " + artisan.display_name + "، " + artisan.title}
+                  >
+                    <span className="android-app-icon">
+                      {image
+                        ? <img src={image} alt="" loading="lazy" decoding="async" />
+                        : <span aria-hidden="true">{professionIcon(artisan.title)}</span>}
+                      {artisan.is_available ? <i className="android-available-dot" aria-label="متاح" /> : null}
+                    </span>
+                    <strong>{artisan.display_name}</strong>
+                    <small>{artisan.title}</small>
+                  </button>
+                );
+              })}
+            </div>
+            {directory.hasMore ? (
+              <button className="android-load-more" type="button" disabled={directory.loadingMore} onClick={directory.loadMore}>
+                {directory.loadingMore ? "جارٍ التحميل…" : "عرض المزيد"}
+              </button>
+            ) : null}
+          </>
+        )}
       </section>
 
       <form className="android-search" role="search" onSubmit={submitSearch}>
-        <span aria-hidden="true">⌕</span>
         <input
           aria-label="ابحث عن حرفي أو خدمة"
           value={directory.query}
           onChange={event => directory.setQuery(event.target.value)}
           placeholder="بحث عن حرفي أو مهنة"
         />
-        <button type="submit" aria-label="بحث">بحث</button>
+        <button type="submit" aria-label="بحث"><span aria-hidden="true">⌕</span></button>
       </form>
 
       <nav className="android-dock" aria-label="التنقل الرئيسي">
