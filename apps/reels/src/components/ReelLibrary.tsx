@@ -22,8 +22,9 @@ type Props = {
 
 export default function ReelLibrary({
   isAuthenticated, sessionLoading, canPublish, isAdmin, library, uploadBusy, uploadProgress, selectedVideo, uploadCaption,
-  uploadStatus, onLogin, onUpload, onVideoChange, onCaptionChange, onSubmitReel,
+  uploadStatus, onLogin, onUpload, onVideoChange, onCaptionChange, onSubmitReel, onDeleteReel,
 }: Props) {
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   return (
     <section className="library">
       {isAuthenticated && canPublish && <form className="upload-panel" onSubmit={onUpload}>
