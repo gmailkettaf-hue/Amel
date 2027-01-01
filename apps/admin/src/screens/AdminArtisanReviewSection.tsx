@@ -6,8 +6,10 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
   const {
     artisanReviewQueue,
     artisanReviewReason,
+    artisanLoginEmails,
     catalogCategories,
     newArtisanName,
+    newArtisanEmail,
     newArtisanBio,
     newArtisanCommune,
     newArtisanAddress,
@@ -17,7 +19,9 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
     newArtisanDescription,
     busy,
     setArtisanReviewReason,
+    setArtisanLoginEmail,
     setNewArtisanName,
+    setNewArtisanEmail,
     setNewArtisanBio,
     setNewArtisanCommune,
     setNewArtisanAddress,
@@ -26,6 +30,7 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
     setNewArtisanService,
     setNewArtisanDescription,
     createAdminArtisan,
+    linkArtisanLoginEmail,
     deleteAdminArtisan,
     reviewArtisan,
     vc,
@@ -45,6 +50,11 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
         <label>
           اسم الحرفي
           <input required minLength={2} maxLength={80} value={newArtisanName} onChange={(event) => setNewArtisanName(event.target.value)} />
+        </label>
+        <label>
+          بريد الدخول (اختياري)
+          <input type="email" maxLength={254} value={newArtisanEmail} onChange={(event) => setNewArtisanEmail(event.target.value)} placeholder="name@example.com" />
+          <small>إذا أُدخل، ينشئ الحرفي كلمة مروره عبر Firebase ويؤكد بريده بنفسه.</small>
         </label>
         <label>
           البلدية
@@ -101,6 +111,24 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
                 {item.commune}{item.addressText ? ` · ${item.addressText}` : ""} · الخبرة: {item.yearsExperience} سنوات · الحالة: {item.approvalStatus}
               </p>
               <small>{item.bio || "لا توجد نبذة"} · المعرّف: {item.userId}</small>
+              <label>
+                ربط بريد دخول بعد التحقق من هوية الحرفي
+                <input
+                  type="email"
+                  maxLength={254}
+                  value={artisanLoginEmails[item.userId] ?? ""}
+                  onChange={(event) => setArtisanLoginEmail(item.userId, event.target.value)}
+                  placeholder="name@example.com"
+                />
+              </label>
+              <button
+                type="button"
+                className="primary"
+                disabled={busy || !(artisanLoginEmails[item.userId] ?? "").trim()}
+                onClick={() => void linkArtisanLoginEmail(item.userId)}
+              >
+                ربط البريد بحساب الحرفي
+              </button>
             </div>
             <div className="case-actions">
               {item.approvalStatus === "pending" && (
