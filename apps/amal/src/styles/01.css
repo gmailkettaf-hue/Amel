@@ -18,12 +18,12 @@ a { color: inherit; }
 .amal-home { width: min(1500px, 100%); min-height: 100vh; margin: 0 auto; padding: 0 clamp(18px, 4.2vw, 64px); display: flex; flex-direction: column; }
 .site-header { height: 82px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; border-bottom: 1px solid var(--line); }
 .wordmark { display: inline-flex; width: fit-content; align-items: center; gap: 10px; text-decoration: none; }
-.wordmark-symbol { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 13px; color: #f8faef; background: var(--deep); font-size: 25px; font-weight: 700; }
+.wordmark-symbol { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 13px; color: #f7fbff; background: var(--deep); font-size: 25px; font-weight: 700; }
 .wordmark-name { font-size: 23px; font-weight: 700; letter-spacing: -.7px; }
 .header-center { justify-self: center; display: flex; align-items: center; gap: 9px; color: #71869B; font-size: 11px; }
 .header-orbit { width: 7px; height: 7px; border-radius: 50%; background: #E8A23A; box-shadow: 0 0 0 4px #E8A23A22; }
 .admin-link { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #DCE7F1; border-radius: 99px; color: #315B82; text-decoration: none; font-size: 11px; transition: background .2s ease, border-color .2s ease; }
-.admin-link:hover { background: #fff; border-color: #b7c8b8; }
+.admin-link:hover { background: #fff; border-color: #b6cde1; }
 .admin-link-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #315B82; background: #EAF3FB; font-size: 12px; }
 .admin-link-disabled { opacity: .55; }
 .discovery-layout { flex: 1; min-height: 650px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(25px, 4vw, 62px); padding: clamp(34px, 5vh, 62px) 0 48px; align-items: stretch; }
@@ -86,7 +86,7 @@ a.app-card:hover .app-card-arrow { transform: translate(-3px, -3px); color: #315
 .ad-bottom-decoration { display: flex; gap: 4px; direction: ltr; }
 .ad-bottom-decoration i { width: 17px; height: 3px; border-radius: 99px; background: #EAF3FB; }
 .ad-bottom-decoration i:first-child { background: #E8A23A; }
-.site-footer { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); color: #89948d; font-size: 10px; }
+.site-footer { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); color: #71869b; font-size: 10px; }
 .footer-brand { display: inline-flex; align-items: center; gap: 7px; color: #315B82; font-weight: 600; }
 .footer-brand span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 7px; color: white; background: var(--deep); font-size: 13px; }
 .footer-caption { font-size: 8px; letter-spacing: 1.7px; direction: ltr; }
