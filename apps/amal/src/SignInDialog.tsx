@@ -18,7 +18,7 @@ export default function SignInDialog(props: {
         <h2>مرحباً بك في أمال</h2>
         <p>سجّل الدخول لمتابعة طلباتك والتواصل مع الحرفيين.</p>
         {props.authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
-        <EmailPasswordLogin roles={[]} onAuthenticated={props.onAuthenticated} />
+        <EmailPasswordLogin roles={["customer"]} onAuthenticated={props.onAuthenticated} />
         <SocialAuthButtons roles={[]} providers={["google"]} onAuthenticated={props.onAuthenticated} />
       </section>
     </div>
