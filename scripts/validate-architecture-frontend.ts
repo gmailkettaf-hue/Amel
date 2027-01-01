@@ -82,7 +82,6 @@ export function validateFrontendArchitecture(
     }
     for (const workflowPath of [
       ".github/workflows/deploy-staging-pages.yml",
-      ".github/workflows/deploy-frontends.yml",
       ".github/workflows/deploy-unified.yml",
     ]) {
       const workflowFile = join(root, workflowPath);
@@ -101,6 +100,7 @@ export function validateFrontendArchitecture(
     "deploy-advertising-admin.yml",
     "deploy-customer-artisan.yml",
     "deploy-reels.yml",
+    "deploy-frontends.yml",
   ]) {
     const workflowPath = join(root, ".github/workflows", workflowName);
     if (existsSync(workflowPath)) {
