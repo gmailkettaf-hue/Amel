@@ -71,7 +71,7 @@ export function validateFrontendArchitecture(
     }
     if (!workspaceStyles.includes("normalizeLegacyPalette") ||
         !workspaceStyles.includes("--amal-plum-950") ||
-        !workspaceStyles.includes("#DCECF9") ||
+        !workspacePalette.includes("#DCECF9") ||
         !workspacePalette.includes("rgba(35, 78, 112,") ||
         !workspaceStyles.includes(".org-primary") ||
         !workspaceStyles.includes(".advertising-app .side-link.selected") ||
