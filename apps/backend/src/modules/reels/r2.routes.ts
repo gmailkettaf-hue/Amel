@@ -142,7 +142,8 @@ export function registerR2ReelsRoutes(app: Hono<AppEnv>) {
         stored = result;
       } catch (transferError) {
         transferController.abort(transferError);
-        await Promise.allSettled([pipePromise, putPromise]);
+        void pipePromise.catch(() => undefined);
+        void putPromise.catch(() => undefined);
         throw transferError;
       }
       if (!stored || stored.size !== size) throw new BadRequestError("Uploaded byte count does not match the declared file size");
