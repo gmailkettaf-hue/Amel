@@ -47,4 +47,34 @@ describe("CoreLauncher authentication", () => {
     expect(emailRoles).toHaveBeenLastCalledWith([]);
     expect(socialRoles).toHaveBeenLastCalledWith([]);
   });
+  it("opens the requested artisan workspace after successful artisan authentication", async () => {
+    const onNavigate = vi.fn();
+    const props = {
+      session: null,
+      sponsored: [],
+      authLoading: false,
+      authError: "",
+      onAuthenticated: vi.fn(),
+      onNavigate,
+    };
+    const { rerender } = render(<CoreLauncher {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /الحرفي/ }));
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    rerender(
+      <CoreLauncher
+        {...props}
+        session={{
+          accessToken: "access",
+          tokenType: "Bearer",
+          expiresIn: 900,
+          user: { id: "artisan-1", phone: "0550000000", displayName: "حرفي", roles: ["artisan"] },
+        }}
+      />,
+    );
+
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith("/artisan/"));
+  });
+
 });
