@@ -19,7 +19,9 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   }, []);
   const [artisanReviewQueue, setArtisanReviewQueue] = useState<PendingArtisan[]>([]);
   const [artisanReviewReason, setArtisanReviewReason] = useState("");
+  const [artisanLoginEmails, setArtisanLoginEmails] = useState<Record<string, string>>({});
   const [newArtisanName, setNewArtisanName] = useState("");
+  const [newArtisanEmail, setNewArtisanEmail] = useState("");
   const [newArtisanBio, setNewArtisanBio] = useState("");
   const [newArtisanCommune, setNewArtisanCommune] = useState("");
   const [newArtisanAddress, setNewArtisanAddress] = useState("");
@@ -45,7 +47,9 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
     generationRef.current += 1;
     setArtisanReviewQueue([]);
     setArtisanReviewReason("");
+    setArtisanLoginEmails({});
     setNewArtisanName("");
+    setNewArtisanEmail("");
     setNewArtisanBio("");
     setNewArtisanCommune("");
     setNewArtisanAddress("");
@@ -82,6 +86,7 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       method: "POST",
       body: JSON.stringify({
         displayName: newArtisanName,
+        ...(newArtisanEmail.trim() ? { email: newArtisanEmail.trim().toLowerCase() } : {}),
         bio: newArtisanBio || null,
         commune: newArtisanCommune,
         addressText: newArtisanAddress.trim() || null,
@@ -92,12 +97,28 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       }),
     }), "تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.", "تعذرت إضافة الحرفي", () => {
       setNewArtisanName("");
+      setNewArtisanEmail("");
       setNewArtisanBio("");
       setNewArtisanCommune("");
       setNewArtisanAddress("");
       setNewArtisanYears("0");
       setNewArtisanService("");
       setNewArtisanDescription("");
+    });
+  }
+
+  async function linkArtisanLoginEmail(id: string) {
+    if (!mountedRef.current) return;
+    const email = artisanLoginEmails[id]?.trim().toLowerCase() ?? "";
+    if (!email) {
+      setError("أدخل بريداً إلكترونياً صالحاً بعد التحقق من هوية الحرفي.");
+      return;
+    }
+    await performMutation(() => api(`/api/v1/admin/artisans/${encodeURIComponent(id)}/login-email`, {
+      method: "PATCH",
+      body: JSON.stringify({ email }),
+    }), "تم ربط البريد بملف الحرفي. عليه إنشاء حساب Firebase وتأكيد البريد للدخول بنفس الصلاحيات.", "تعذر ربط بريد الدخول", () => {
+      setArtisanLoginEmails(current => ({ ...current, [id]: "" }));
     });
   }
 
@@ -123,11 +144,12 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
 
 
   return {
-    artisanReviewQueue, artisanReviewReason,
-    newArtisanName, newArtisanBio, newArtisanCommune, newArtisanAddress, newArtisanYears,
+    artisanReviewQueue, artisanReviewReason, artisanLoginEmails,
+    newArtisanName, newArtisanEmail, newArtisanBio, newArtisanCommune, newArtisanAddress, newArtisanYears,
     newArtisanCategory, newArtisanService, newArtisanDescription,
-    setArtisanReviewReason, setNewArtisanName, setNewArtisanBio, setNewArtisanCommune,
+    setArtisanReviewReason, setArtisanLoginEmail: (id: string, email: string) => setArtisanLoginEmails(current => ({ ...current, [id]: email })),
+    setNewArtisanName, setNewArtisanEmail, setNewArtisanBio, setNewArtisanCommune,
     setNewArtisanAddress, setNewArtisanYears, setNewArtisanCategory, setNewArtisanService, setNewArtisanDescription,
-    loadAdminArtisans, clearArtisanState, createAdminArtisan, deleteAdminArtisan, reviewArtisan,
+    loadAdminArtisans, clearArtisanState, createAdminArtisan, linkArtisanLoginEmail, deleteAdminArtisan, reviewArtisan,
   };
 }
