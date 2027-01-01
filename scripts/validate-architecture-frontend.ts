@@ -80,9 +80,23 @@ export function validateFrontendArchitecture(
       const workflow = readFileSync(workflowPath, "utf8");
       if (!workflow.includes("Independent AMAL frontend deployments are retired") ||
           workflow.includes("wrangler pages deploy") ||
-          /pnpm --filter @amal\\/(?:customer|artisan|admin|reels|advertising) build/.test(workflow)) {
+          ["@amal/customer build", "@amal/artisan build", "@amal/admin build", "@amal/reels build", "@amal/advertising build"].some(command => workflow.includes(command))){
         failures.push(`.github/workflows/${workflowName}: independent frontend deployment is forbidden; use the unified AMAL Pages workflow`);
       }
+    }
+  }
+
+  const communitySourcePath = join(root, "apps/community/src/App.tsx");
+  const communityApiPath = join(root, "apps/community/src/communityApi.ts");
+  if (existsSync(communitySourcePath) && existsSync(communityApiPath)) {
+    const communitySource = readFileSync(communitySourcePath, "utf8");
+    const communityApiSource = readFileSync(communityApiPath, "utf8");
+    if (/from\\s+["']firebase(?:\\/|["'])|initializeApp\\s*\\(/i.test(communitySource + communityApiSource)) {
+      failures.push("Community must remain Firebase-free");
+    }
+    if (!/import\\s*\\{[^}]*\\bapi\\b[^}]*\\}\\s*from\\s*["']@amal\\/ui["']/.test(communityApiSource) ||
+        !communityApiSource.includes("return api<T>(API+path")) {
+      failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
     }
   }
 
