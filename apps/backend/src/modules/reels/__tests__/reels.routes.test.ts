@@ -283,7 +283,7 @@ describe("Reels HTTP routes", () => {
 
   it("returns a stable storage error and clears the reservation when R2 upload and cleanup fail", async () => {
     const bucket = {
-      put: vi.fn(async () => { throw new Error("simulated R2 write failure"); }),
+      put: vi.fn(async (_key: string, body: ReadableStream<Uint8Array>) => { await new Response(body).arrayBuffer(); throw new Error("simulated R2 write failure"); }),
       delete: vi.fn(async () => { throw new Error("simulated R2 cleanup failure"); }),
     } as unknown as R2Bucket;
     const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
