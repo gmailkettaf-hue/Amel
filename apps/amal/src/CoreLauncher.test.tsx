@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CoreLauncher from "./CoreLauncher";
 
 const signedInSession = {
@@ -49,26 +49,27 @@ describe("Android-style Core launcher", () => {
   it("renders the AMAL workspaces as a four-column Android app grid", () => {
     renderLauncher();
     expect(screen.getByRole("navigation", { name: "التطبيقات السريعة" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "العميل" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "الحرفي" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "المؤسسات" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reels" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "المنشورات" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "الإعلانات" })).toBeTruthy();
+    const grid = screen.getByLabelText("مساحات المنصة");
+    expect(within(grid).getByRole("button", { name: "العميل" })).toBeTruthy();
+    expect(within(grid).getByRole("button", { name: "الحرفي" })).toBeTruthy();
+    expect(within(grid).getByRole("button", { name: "المؤسسات" })).toBeTruthy();
+    expect(within(grid).getByRole("button", { name: "Reels" })).toBeTruthy();
+    expect(within(grid).getByRole("button", { name: "المنشورات" })).toBeTruthy();
+    expect(within(grid).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
     expect(document.querySelector(".android-home-grid")).toBeTruthy();
     expect(document.querySelector(".android-wallpaper")).toBeTruthy();
   });
 
   it("opens public Reels without requiring a session", () => {
     const { onNavigate } = renderLauncher();
-    fireEvent.click(screen.getByRole("button", { name: "Reels" }));
+    fireEvent.click(within(screen.getByLabelText("مساحات المنصة")).getByRole("button", { name: "Reels" }));
     expect(onNavigate).toHaveBeenCalledWith("/reels/");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("asks for sign-in before opening a protected workspace", () => {
     renderLauncher();
-    fireEvent.click(screen.getByRole("button", { name: "العميل" }));
+    fireEvent.click(within(screen.getByLabelText("مساحات المنصة")).getByRole("button", { name: "العميل" }));
     expect(screen.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeTruthy();
   });
 
@@ -87,7 +88,7 @@ describe("Android-style Core launcher", () => {
         onNavigate={onNavigate}
       />,
     );
-    expect(onNavigate).toHaveBeenCalledWith("/customer/");
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith("/customer/"));
   });
 
   it("filters app icons using the Android-style search field", () => {
@@ -99,7 +100,7 @@ describe("Android-style Core launcher", () => {
 
   it("blocks administrator apps for a regular customer", () => {
     renderLauncher(signedInSession);
-    fireEvent.click(screen.getByRole("button", { name: "الإدارة" }));
+    fireEvent.click(within(screen.getByLabelText("مساحات المنصة")).getByRole("button", { name: "الإدارة" }));
     expect(screen.getByRole("alert").textContent).toContain("صلاحية");
   });
 });
