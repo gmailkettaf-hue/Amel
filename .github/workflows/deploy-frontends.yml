@@ -53,7 +53,7 @@ jobs:
       - name: Verify unified lazy chunks and PWA
         run: |
           node scripts/verify-unified-build.mjs
-          node scripts/verify-pwa-build.mjs
+          node scripts/verify-pwa-build.mjs --unified-only
       - name: Verify independent app destinations
         run: |
           set -Eeuo pipefail
