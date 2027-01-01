@@ -71,6 +71,15 @@ export function validateFrontendArchitecture(
         !workspaceStyles.includes(".advertising-app .welcome-copy h2")) {
       failures.push("all AMAL workspaces must inherit the shared blue, white, and amber visual identity");
     }
+    const customerCategoryStylesPath = join(root, "apps/customer/src/styles/04.css");
+    const customerCategoryStyles = existsSync(customerCategoryStylesPath)
+      ? readFileSync(customerCategoryStylesPath, "utf8")
+      : "";
+    if (!customerCategoryStyles.includes(".app-shell .category-tile") ||
+        !customerCategoryStyles.includes("var(--amal-color-brand") ||
+        !customerCategoryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))")) {
+      failures.push("Customer category discovery must use the responsive shared AMAL workspace card styling");
+    }
     if (!shell.includes("scopeWorkspaceStyles(appId, bundle.css)")) {
       failures.push("unified AMAL workspace shell must apply isolated workspace styles");
     }
