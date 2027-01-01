@@ -41,7 +41,6 @@ export default function ArtisanLauncher(props: {
   const [selected, setSelected] = useState<ArtisanProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
 
   useEffect(() => {
     let active = true;
@@ -79,7 +78,7 @@ export default function ArtisanLauncher(props: {
       <header className="launcher-header">
         <a className="launcher-brand" href="/" onClick={event => event.preventDefault()}><span className="launcher-brand-mark">أ</span><span>أمال</span></a>
         <span className="launcher-header-note">حرفيون موثوقون بالقرب منك</span>
-        <button className="launcher-login-trigger" type="button" onClick={() => { setAuthMode("login"); setAuthOpen(true); }}>{props.session ? props.session.user.displayName : "دخول"} <span aria-hidden="true">⌁</span></button>
+        <button className="launcher-login-trigger" type="button" onClick={() => setAuthOpen(true)}>{props.session ? props.session.user.displayName : "دخول"} <span aria-hidden="true">⌁</span></button>
       </header>
 
       <section className="launcher-hero">
@@ -130,11 +129,10 @@ export default function ArtisanLauncher(props: {
       {authOpen ? <div className="launcher-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAuthOpen(false); }}>
         <section className="launcher-auth glass-dialog" role="dialog" aria-modal="true" aria-label="تسجيل الدخول إلى أمال">
           <button className="launcher-close" type="button" onClick={() => setAuthOpen(false)} aria-label="إغلاق">×</button>
-          <span className="launcher-auth-mark">أ</span><h2>{authMode === "login" ? "مرحباً بعودتك" : "انضم إلى أمال"}</h2><p>حساب واحد لاكتشاف الخدمات والتواصل مع الحرفيين.</p>
+          <span className="launcher-auth-mark">أ</span><h2>مرحباً بك في أمال</h2><p>حساب واحد لاكتشاف الخدمات والتواصل مع الحرفيين.</p>
           {props.authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
           <EmailPasswordLogin roles={["customer"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
           <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={session => { props.onAuthenticated(session); setAuthOpen(false); }} />
-          <button className="launcher-mode-switch" type="button" onClick={() => setAuthMode(value => value === "login" ? "register" : "login")}>{authMode === "login" ? "إنشاء حساب جديد" : "لدي حساب بالفعل"}</button>
         </section>
       </div> : null}
     </main>
