@@ -15,14 +15,15 @@ export default function App() {
   const isAdmin = isAdminRole(roles);
   const publicApps = session ? appEntries : [];
   const adminApp = isAdmin ? appEntries.find((entry) => entry.id === "admin") : undefined;
-  const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")
+  const activeAppAllowed = activeApp === "customer" ? roles.includes("customer") || roles.includes("artisan")
     : activeApp === "artisan" ? roles.includes("artisan")
     : activeApp === "admin" ? isAdmin
     : Boolean(activeApp && roles.length > 0);
 
   const isPublicWorkspace = activeApp === "reels";
+  const isPublicCustomerDirectory = activeApp === "customer" && !session;
 
-  if (activeApp && ((session && activeAppAllowed) || isPublicWorkspace)) {
+  if (activeApp && ((session && activeAppAllowed) || isPublicWorkspace || isPublicCustomerDirectory)) {
     return (
       <main className="amal-home amal-workspace-home" dir="rtl">
         <header className="amal-unified-header">
@@ -92,6 +93,7 @@ export default function App() {
               <EmailPasswordLogin roles={[]} onAuthenticated={onAuthenticated} />
               <SocialAuthButtons roles={["customer"]} providers={["google"]} onAuthenticated={onAuthenticated} />
               <a className="public-reels-link" href="/reels/" onClick={(event) => { event.preventDefault(); navigateToWorkspace("reels"); }}>مشاهدة Reels دون تسجيل الدخول</a>
+              <a className="public-reels-link" href="/customer/?view=explore" onClick={(event) => { event.preventDefault(); navigateToWorkspace("customer", "/", "?view=explore"); }}>تصفح دليل الحرفيين دون تسجيل</a>
               
             </div>
           ) : (
