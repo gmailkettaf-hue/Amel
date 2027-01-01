@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { api, restoreSession } from "@amal/ui";
+import { restoreSession } from "@amal/ui";
 import App from "./App";
 
 const { mockApi, emailLogin } = vi.hoisted(() => ({
