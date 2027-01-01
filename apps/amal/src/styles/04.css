@@ -95,7 +95,7 @@
 .core-app-card--artisan .core-app-mark{background:#fff0df;color:#a96b25}
 .core-app-card--organization .core-app-mark{background:#e7f1fa;color:#557f9f}
 .core-app-card--reels .core-app-mark{background:#e4f1fc;color:#7554b6}
-.core-app-card--community .core-app-mark{background:#e6f4f2;color:#368477}
+.core-app-card--community .core-app-mark{background:#e5f3f8;color:#287f9a}
 .core-app-card--advertising .core-app-mark{background:#e5f1ff;color:#3976b8}
 .core-app-card--admin .core-app-mark{background:#e9eef4;color:#526b84}
 @media(max-width:760px){.core-app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.core-app-card{min-height:176px;padding:15px;border-radius:18px}.core-app-card strong{font-size:15px}.core-app-card small{font-size:11px}}
