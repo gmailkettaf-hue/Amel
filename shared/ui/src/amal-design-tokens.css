@@ -174,8 +174,10 @@ html, body {
 }
 html, body {
   background-color: #c8efd7;
-  background-image: radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.78),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(54,190,119,.34),transparent 42%),radial-gradient(ellipse at 68% 88%,rgba(10,121,72,.2),transparent 46%),linear-gradient(138deg,#d9f8e4,#a9e4c1 46%,#d2f4dc);
-  background-attachment: fixed;
+  background-image: url("/wallpapers/amal-green-glass.jpg"), radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.78),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(54,190,119,.34),transparent 42%),radial-gradient(ellipse at 68% 88%,rgba(10,121,72,.2),transparent 46%),linear-gradient(138deg,#d9f8e4,#a9e4c1 46%,#d2f4dc);
+  background-size: cover, auto, auto, auto, auto;
+  background-position: center, 0 0, 0 0, 0 0, 0 0;
+  background-attachment: scroll;
 }
 
 /* Android launcher surface tokens — shared, semantic, and reused by Core. */
