@@ -6,7 +6,7 @@ type Props = { dashboard: CustomerDashboardState };
 export default function CustomerExploreSection({ dashboard }: Props) {
   const { view, categories, items, query, commune, searchCategoryId, directoryCategoryId, hasSearched, busy, setItems, setQuery, setCommune, setSearchCategoryId, setDirectoryCategoryId, setHasSearched, search, searchByCategory, categoryPhotoPosition, isCustomer, favoriteArtisanIds, toggleFavorite } = dashboard;
   return (
-  <section className={"section "+(view==="explore"?"":"app-view-hidden")}>
+  <section className={"section category-directory "+(view==="explore"?"":"app-view-hidden")}>
    {!directoryCategoryId?<>
     <div className="section-head"><div><span className="eyebrow">دليل الحرفيين</span><h2>اختر التخصص</h2><p className="muted">اختر المجال الذي تبحث عنه لعرض الحرفيين المتخصصين فيه.</p></div></div>
     <div className="category-grid">{categories.map((category,index)=><button type="button" className="category-tile" key={category.id} onClick={()=>{setDirectoryCategoryId(category.id);void searchByCategory(category.id);}}><span className="category-tile-photo" role="img" aria-label={`صورة تمثل تخصص ${category.nameAr}`} style={{backgroundPosition:categoryPhotoPosition(category.nameAr,index)}}/><span className="category-tile-copy"><strong>{category.nameAr}</strong><small>استكشف الحرفيين في هذا التخصص</small></span><span className="category-tile-arrow" aria-hidden="true">←</span></button>)}</div>
