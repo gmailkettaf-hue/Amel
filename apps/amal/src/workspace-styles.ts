@@ -20,5 +20,5 @@ export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string
     ":scope :is(input, select, textarea) { border-color: var(--amal-color-border, #dce7f1) !important; }",
   ].join("\n");
   return (imports.length ? imports.join("\n") + "\n" : "") +
-    "@scope (" + scope + ") {\\n" + scopedRules + "\n" + sharedVisualRules + "\\n}";
+    "@scope (" + scope + ") {\n" + scopedRules + "\n" + sharedVisualRules + "\n}";
 }
