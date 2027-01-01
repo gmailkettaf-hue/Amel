@@ -1,12 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { AppErrorBoundary } from "@amal/ui";
-import App from "../../core/src/App";
+import App from "./App";
 import "@amal/ui/workspace.css";
-import "../../core/src/style.css";
-import "../../core/src/styles/01.css";
-import "../../core/src/styles/02.css";
-import "../../core/src/styles/03.css";
+import "./style.css";
+import "./styles/01.css";
+import "./styles/02.css";
+import "./styles/03.css";
 import "@amal/ui/amal-design-tokens.css";
 
 const rootElement = document.getElementById("root");

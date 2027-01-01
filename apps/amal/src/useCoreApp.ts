@@ -29,9 +29,8 @@ export function useCoreApp() {
         ? new URL(returnTo, requestedDestination.origin)
         : requestedDestination;
       const hostMatch = destination.hostname.match(/^(?:staging\.)?amal-(customer|artisan|admin|reels|community|advertising)\.pages\.dev$/);
-      const localApp = null;
       const pathApp = workspaceAppFromPath(destination.pathname);
-      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? localApp ?? pathApp;
+      const targetApp = (hostMatch?.[1] as WorkspaceAppId | undefined) ?? pathApp;
       const isCoreDestination = !targetApp && (
         destination.hostname === window.location.hostname ||
         destination.hostname === "amal-core.pages.dev" ||
@@ -54,7 +53,7 @@ export function useCoreApp() {
       ));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
-      const knownAmalHost = Boolean(hostMatch || localApp ||
+      const knownAmalHost = Boolean(hostMatch ||
         destination.hostname === window.location.hostname ||
         destination.hostname === "amal-core.pages.dev" ||
         destination.hostname === "staging.amal-core.pages.dev");
