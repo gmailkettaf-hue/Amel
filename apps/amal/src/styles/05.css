@@ -59,3 +59,18 @@
 .core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog{border-color:rgba(255,255,255,.9)!important;background:rgba(244,253,247,.62)!important;box-shadow:0 14px 34px rgba(35,124,87,.12),inset 0 1px 0 rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;backdrop-filter:blur(20px) saturate(160%)!important}
 .core-app-dock,.amal-global-nav{border-color:rgba(255,255,255,.92)!important;background:rgba(231,247,237,.84)!important;box-shadow:0 16px 42px rgba(25,104,69,.2),inset 0 1px 0 rgba(255,255,255,.98)!important;-webkit-backdrop-filter:blur(24px) saturate(175%)!important;backdrop-filter:blur(24px) saturate(175%)!important}
 @media(prefers-reduced-transparency:reduce){.core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog,.core-app-dock,.amal-global-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+
+/* Keep the sponsored hero on the same mint glass identity as the Core launcher. */
+.core-launcher .ad-canvas{color:#17583e;background:linear-gradient(135deg,rgba(232,247,237,.96) 0%,rgba(223,242,229,.92) 56%,rgba(207,232,216,.94) 100%);border:1px solid rgba(255,255,255,.92);box-shadow:0 20px 46px rgba(35,124,87,.13),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+.core-launcher .ad-canvas::before{background-image:radial-gradient(rgba(35,124,87,.14) 1px,transparent 1px);opacity:.28}
+.core-launcher .ad-copy h3 em,.core-launcher .ad-overline{color:#237c57}
+.core-launcher .ad-copy p,.core-launcher .ad-index{color:#688474}
+.core-launcher .art-sun{background:linear-gradient(145deg,#ffffff,#9bcfb3);box-shadow:0 0 90px rgba(35,124,87,.16)}
+.core-launcher .art-ring{border-color:rgba(35,124,87,.24)}
+.core-launcher .art-ring-two{border-color:rgba(35,124,87,.32)}
+.core-launcher .ad-corner-mark{border-color:rgba(35,124,87,.24);color:#237c57}
+.core-launcher .ad-bottom-decoration i{background:#9bcfb3}
+.core-launcher .ad-bottom-decoration i:first-child{background:#e8a23a}
+.core-launcher .admin-link{background:#237c57;border-color:#237c57;color:#fff}
+.core-launcher .admin-link:hover{background:#17583e}
