@@ -52,7 +52,9 @@ export function redirectToCoreAuth(): void {
   destination.searchParams.set("returnTo", window.location.href);
   window.location.assign(destination.toString());
 }
-export const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
+// Public OAuth Web Client ID shared with the Worker configuration and CI fallback.
+export const GOOGLE_WEB_CLIENT_ID = socialEnv.VITE_GOOGLE_CLIENT_ID?.trim() ||
+  "940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com";
 export const FACEBOOK_WEB_APP_ID = socialEnv.VITE_FACEBOOK_APP_ID?.trim() ?? "";
 
 type AmalWorkspaceId = "customer" | "artisan" | "reels" | "community" | "advertising" | "admin";
