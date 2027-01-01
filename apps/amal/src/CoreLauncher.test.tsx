@@ -2,13 +2,16 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CoreLauncher from "./CoreLauncher";
 
-const { emailRoles, socialRoles } = vi.hoisted(() => ({
+const { emailRoles, socialRoles, api } = vi.hoisted(() => ({
   emailRoles: vi.fn(),
   socialRoles: vi.fn(),
+  api: vi.fn(),
 }));
 
 vi.mock("@amal/ui", () => ({
   AmalBrandMark: () => null,
+  api,
+  safeMediaUrl: (value: string | null | undefined) => value?.startsWith("/") ? value : undefined,
   EmailPasswordLogin: ({ roles }: { roles: string[] }) => {
     emailRoles(roles);
     return null;
@@ -28,6 +31,7 @@ afterEach(() => cleanup());
 
 describe("CoreLauncher authentication", () => {
   beforeEach(() => {
+    api.mockResolvedValue({ items: [] });
     emailRoles.mockClear();
     socialRoles.mockClear();
   });
