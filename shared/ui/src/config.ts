@@ -27,9 +27,22 @@ export function getCoreAppUrl(developmentTarget: "current-origin" | "core" = "cu
 const isDevelopment = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true;
 export const CORE_APP_URL = safeCoreAppUrl(socialEnv.VITE_CORE_APP_URL?.trim(), isDevelopment) ||
   (isDevelopment ? "http://localhost:5173/" : "https://amal-core.pages.dev/");
+export function isCoreAuthOrigin(origin: string, coreAppUrl = CORE_APP_URL): boolean {
+  try {
+    const candidate = new URL(origin);
+    const core = new URL(coreAppUrl);
+    if (candidate.origin === core.origin) return true;
+    return candidate.protocol === "https:" && candidate.port === "" &&
+      (candidate.hostname === "amal-glass-preview.pages.dev" ||
+        candidate.hostname.endsWith(".amal-glass-preview.pages.dev"));
+  } catch {
+    return false;
+  }
+}
+
 export function isCoreAuthHost(): boolean {
   if (typeof window === "undefined") return false;
-  try { return window.location.origin === new URL(CORE_APP_URL).origin; } catch { return false; }
+  return isCoreAuthOrigin(window.location.origin);
 }
 export function redirectToCoreAuth(): void {
   if (typeof window === "undefined") return;
