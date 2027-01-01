@@ -21,7 +21,6 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
   const [artisanReviewReason, setArtisanReviewReason] = useState("");
   const [artisanLoginEmails, setArtisanLoginEmails] = useState<Record<string, string>>({});
   const [newArtisanName, setNewArtisanName] = useState("");
-  const [newArtisanEmail, setNewArtisanEmail] = useState("");
   const [newArtisanBio, setNewArtisanBio] = useState("");
   const [newArtisanCommune, setNewArtisanCommune] = useState("");
   const [newArtisanAddress, setNewArtisanAddress] = useState("");
@@ -49,7 +48,6 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
     setArtisanReviewReason("");
     setArtisanLoginEmails({});
     setNewArtisanName("");
-    setNewArtisanEmail("");
     setNewArtisanBio("");
     setNewArtisanCommune("");
     setNewArtisanAddress("");
@@ -86,7 +84,6 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       method: "POST",
       body: JSON.stringify({
         displayName: newArtisanName,
-        ...(newArtisanEmail.trim() ? { email: newArtisanEmail.trim().toLowerCase() } : {}),
         bio: newArtisanBio || null,
         commune: newArtisanCommune,
         addressText: newArtisanAddress.trim() || null,
@@ -145,10 +142,10 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
 
   return {
     artisanReviewQueue, artisanReviewReason, artisanLoginEmails,
-    newArtisanName, newArtisanEmail, newArtisanBio, newArtisanCommune, newArtisanAddress, newArtisanYears,
+    newArtisanName, newArtisanBio, newArtisanCommune, newArtisanAddress, newArtisanYears,
     newArtisanCategory, newArtisanService, newArtisanDescription,
     setArtisanReviewReason, setArtisanLoginEmail: (id: string, email: string) => setArtisanLoginEmails(current => ({ ...current, [id]: email })),
-    setNewArtisanName, setNewArtisanEmail, setNewArtisanBio, setNewArtisanCommune,
+    setNewArtisanName, setNewArtisanBio, setNewArtisanCommune,
     setNewArtisanAddress, setNewArtisanYears, setNewArtisanCategory, setNewArtisanService, setNewArtisanDescription,
     loadAdminArtisans, clearArtisanState, createAdminArtisan, linkArtisanLoginEmail, deleteAdminArtisan, reviewArtisan,
   };
