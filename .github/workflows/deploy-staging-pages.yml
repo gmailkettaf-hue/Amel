@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: amal-home-390px-preview
-          path: test-results/core-home-390.png
+          path: test-results/amal-home-390.png
           if-no-files-found: error
           retention-days: 7
 
