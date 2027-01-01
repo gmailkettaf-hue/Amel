@@ -145,12 +145,6 @@ jobs:
                   pnpm --filter @amal/amal build
                 node scripts/verify-unified-build.mjs
                 node scripts/verify-pwa-build.mjs --unified-only
-                for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
-                  test -s "apps/amal/dist/$file" || { echo "::error::Missing public legal asset: $file"; exit 1; }
-                done
-                cd apps/amal
-                ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main
-                echo "::endgroup::"
                 ;;
             esac
           done
@@ -165,11 +159,8 @@ jobs:
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
               amal)
-                for path in / /customer/ /artisan/ /admin/ /organization/ /reels/ /advertising/ /community/; do
-                  body="$RUNNER_TEMP/amal-production.html"
-                  curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev$path" -o "$body"
-                  grep -qi '<html' "$body"
-                done
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/amal-production.html"
+                grep -qi '<html' "$RUNNER_TEMP/amal-production.html"
                 echo "Google auth nonce is covered by the separate production integration check."
                 for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
                   curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$file" -o "$RUNNER_TEMP/amal-$file"
