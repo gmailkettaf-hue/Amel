@@ -4,6 +4,7 @@ import type { ReelPublisherType, ReelRow, CreateReelRecord, ReelPublicationState
 export interface ReelFeedRow extends Record<string, unknown> {
   reel_id: string;
   published_at: number;
+  admin_priority: number;
 }
 
 export class ReelsRepositoryCore {
@@ -21,17 +22,17 @@ export class ReelsRepositoryCore {
     const r=await this.db.prepare("SELECT * FROM reels WHERE publisher_type=? AND publisher_id=? ORDER BY created_at DESC LIMIT 100").bind(type,publisherId).all<ReelRow>();return r.results;
   }
 
-  async getFeed(cursor?:{publishedAt:number;id:string},limit=12):Promise<ReelFeedRow[]>{
+  async getFeed(cursor?:{priority:number;publishedAt:number;id:string},limit=12):Promise<ReelFeedRow[]>{
     const sql=cursor
-      ?"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?"
-      :"SELECT f.*,r.publication_state,r.distribution_state,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY f.published_at DESC,f.reel_id DESC LIMIT ?";
+      ?"SELECT f.*,r.publication_state,r.distribution_state,r.admin_priority,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (r.admin_priority < ? OR (r.admin_priority = ? AND (f.published_at < ? OR (f.published_at = ? AND f.reel_id < ?)))) AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY r.admin_priority DESC,f.published_at DESC,f.reel_id DESC LIMIT ?"
+      :"SELECT f.*,r.publication_state,r.distribution_state,r.admin_priority,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at > ?) ORDER BY r.admin_priority DESC,f.published_at DESC,f.reel_id DESC LIMIT ?";
     const now=Date.now();
-    const r=cursor?await this.db.prepare(sql).bind(cursor.publishedAt,cursor.publishedAt,cursor.id,now,limit).all<ReelFeedRow>():await this.db.prepare(sql).bind(now,limit).all<ReelFeedRow>();
+    const r=cursor?await this.db.prepare(sql).bind(cursor.priority,cursor.priority,cursor.publishedAt,cursor.publishedAt,cursor.id,now,limit).all<ReelFeedRow>():await this.db.prepare(sql).bind(now,limit).all<ReelFeedRow>();
     return r.results;
   }
 
   async getPublic(id:string):Promise<ReelFeedRow|null>{
-    return this.db.prepare("SELECT f.*,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<ReelFeedRow>();
+    return this.db.prepare("SELECT f.*,r.admin_priority,r.like_count,r.view_count,r.comment_count,('/api/v1/reels/media/' || m.id) AS media_url, CASE WHEN m.poster_object_key IS NOT NULL THEN ('/api/v1/reels/media/' || m.id || '/poster') ELSE NULL END AS poster_url FROM reels_feed f JOIN reels r ON r.id=f.reel_id LEFT JOIN r2_media_assets m ON m.id=f.media_asset_id AND m.status='ready' AND m.media_type='reel_video' WHERE f.reel_id=? AND r.publication_state='published' AND r.distribution_state='active' AND r.is_active=1 AND (f.distribution_ends_at IS NULL OR f.distribution_ends_at>?)").bind(id,Date.now()).first<ReelFeedRow>();
   }
 
   async submitDraftForReview(id:string,now=Date.now()):Promise<boolean>{
@@ -64,6 +65,12 @@ export class ReelsRepositoryCore {
       FROM reels WHERE id=? AND ?='published' AND publication_state='published' AND changes()=1`).bind(now,id,next));
     statements.push(this.db.prepare("DELETE FROM reels_feed WHERE reel_id=? AND ?='deleted' AND EXISTS(SELECT 1 FROM reels WHERE id=? AND publication_state='deleted' AND updated_at=?)").bind(id,next,id,now));
     const r=await this.db.batch(statements);return r[0].meta.changes===1;
+  }
+
+  async updatePriority(id:string,priority:number,now=Date.now()):Promise<boolean>{
+    const result=await this.db.prepare("UPDATE reels SET admin_priority=?,updated_at=? WHERE id=? AND publication_state='published' AND is_active=1")
+      .bind(priority,now,id).run();
+    return result.meta.changes===1;
   }
 
   async updateDistribution(id:string,state:ReelDistributionState,startsAt:number|null,endsAt:number|null,now=Date.now()):Promise<boolean>{
