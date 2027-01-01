@@ -18,7 +18,7 @@ export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string
     ":scope :is(.panel, .account-card, .artisan-card, .request-panel, .request-card, .metric-card, .service-card, .composer, .post, .empty, .empty-state, .auth-card, .auth-panel, .content-panel, .upload-panel, .chat-panel, .discovery-strip, .category-tile, .campaign-card, .notice-panel) { background-color: var(--amal-glass, rgba(255,255,255,.78)); border-color: var(--amal-color-border, #dce7f1); box-shadow: var(--amal-glass-shadow, 0 12px 34px rgba(49,91,130,.09)); }",
     ":scope :is(.primary, .primary-button, .submit-button) { background-color: var(--amal-color-brand, #2563a6); color: #fff; border-color: transparent; border-radius: var(--amal-radius-md, 10px); }",
     ":scope :is(input, select, textarea) { border-color: var(--amal-color-border, #dce7f1) !important; }",
-  ].join("\\n");
-  return (imports.length ? imports.join("\\n") + "\\n" : "") +
-    "@scope (" + scope + ") {\\n" + scopedRules + "\\n" + sharedVisualRules + "\\n}";
+  ].join("\n");
+  return (imports.length ? imports.join("\n") + "\n" : "") +
+    "@scope (" + scope + ") {\\n" + scopedRules + "\n" + sharedVisualRules + "\\n}";
 }
