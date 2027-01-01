@@ -30,16 +30,16 @@
 .artisan-launcher-card{display:flex;align-items:center;min-width:0;min-height:176px;flex-direction:column;justify-content:center;gap:7px;padding:17px 8px 13px;border:1px solid rgba(255,255,255,.74);border-radius:25px;color:#254d6b;background:rgba(255,255,255,.24);box-shadow:0 10px 26px rgba(42,100,147,.09),inset 0 1px 0 rgba(255,255,255,.72);text-align:center;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,background .25s ease}
 .artisan-launcher-card:hover{transform:translateY(-5px);background:rgba(255,255,255,.4);box-shadow:0 17px 34px rgba(42,100,147,.16),inset 0 1px 0 #fff}
 .artisan-launcher-card:active{transform:scale(.96)}
-.artisan-launcher-icon{display:grid;place-items:center;width:clamp(64px,9vw,92px);aspect-ratio:1;border:1px solid rgba(255,255,255,.9);border-radius:26px;color:#16804b;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(225,255,234,.58));box-shadow:0 11px 20px rgba(24,103,65,.16),inset 0 2px 3px #fff;font-size:clamp(29px,4vw,42px);font-weight:700}
+.artisan-launcher-icon{display:grid;place-items:center;width:clamp(64px,9vw,92px);aspect-ratio:1;border:1px solid rgba(255,255,255,.9);border-radius:26px;color:#356f9e;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(225,255,234,.58));box-shadow:0 11px 20px rgba(24,103,65,.16),inset 0 2px 3px #fff;font-size:clamp(29px,4vw,42px);font-weight:700}
 .artisan-launcher-card strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .artisan-launcher-card small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#627e99;font-size:11px}
 .artisan-launcher-location{color:#7894ac;font-size:10px}
 .launcher-load-more{display:block;min-height:44px;margin:25px auto 0;padding:0 22px;border:1px solid rgba(255,255,255,.8);border-radius:999px;color:#2c6794;background:rgba(255,255,255,.38);font:inherit;font-size:12px;cursor:pointer}
 .launcher-load-more:disabled{opacity:.5;cursor:default}
-.launcher-loading,.launcher-empty,.launcher-error{padding:25px;text-align:center;color:#356e50}
+.launcher-loading,.launcher-empty,.launcher-error{padding:25px;text-align:center;color:#617a94}
 .launcher-error{color:#8b3f43}
 .launcher-bottom-nav{position:fixed;z-index:20;inset:auto 50% calc(12px + env(safe-area-inset-bottom));transform:translateX(50%);display:flex;align-items:center;justify-content:space-around;gap:3px;width:min(540px,calc(100vw - 28px));padding:8px;border:1px solid rgba(255,255,255,.78);border-radius:26px;background:rgba(242,249,255,.78);box-shadow:0 14px 36px rgba(46,95,139,.15),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%)}
-.launcher-bottom-nav button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:51px;border:0;border-radius:17px;color:#4e7d60;background:transparent;font:inherit;font-size:10px;cursor:pointer}
+.launcher-bottom-nav button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:51px;border:0;border-radius:17px;color:#617a94;background:transparent;font:inherit;font-size:10px;cursor:pointer}
 .launcher-bottom-nav button span{font-size:21px;line-height:1}
 .launcher-bottom-nav button.is-active{color:#2b5f8b;background:rgba(255,255,255,.55)}
 .launcher-overlay{position:fixed;z-index:40;inset:0;display:grid;place-items:center;overflow:auto;padding:22px;background:rgba(30,54,78,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:launcher-fade-in .2s ease}
