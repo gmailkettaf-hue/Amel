@@ -699,3 +699,14 @@ Priority: P2 before sale or external handoff.
 **Closure:** In the same D1 batch, close the competing quotes and publish the appropriate notifications/events; test concurrent accept decisions and exactly-one service order.
 
 **Priority:** P2 workflow consistency.
+
+
+### P1 — Pages preview deployments can route API writes to Production
+
+**Evidence:** The Pages Functions proxy in each of the eight app workspaces (admin, advertising, amal, artisan, community, core, customer, and reels) chooses Staging only when the incoming hostname starts with the literal prefix `staging.`; every other hostname is sent to the Production Worker. The Core/AMAL proxy applies the same hostname test to both the main API and the Community API. This is an exact source-level routing rule, not a live request test.
+
+**Risk:** A branch/preview hostname such as `ui-launcher.amal-core.pages.dev` does not begin with `staging.` and therefore targets Production, even when the preview was created to validate Staging work. Any preview UI action that writes through `/api/*` can consequently mutate Production data or call production integrations. The current `staging.amal-core.pages.dev` alias does match the Staging branch, but that does not protect other Pages preview hostnames.
+
+**Required closure:** Replace hostname-prefix inference with an explicit, fail-closed environment mapping for the canonical Production hostname and approved Staging hostname(s). For unknown/preview hostnames, do not silently select Production: either route to Staging by an explicit Pages deployment binding/environment variable or reject API proxy requests. Apply the same policy to the Community proxy and add tests covering production, staging, branch-preview, custom-domain, and unknown hostnames. Do not change any Pages or Worker routing during this read-only phase.
+
+**Priority:** P1 — environment isolation and production data safety.
