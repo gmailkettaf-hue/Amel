@@ -167,12 +167,22 @@
     inset 0 -22px 34px rgba(22, 92, 20, 0.35),
     0 14px 32px rgba(20, 80, 20, 0.22);
 }
-.android-green-bg > * {
+.android-green-bg > .launcher-header,
+.android-green-bg > .launcher-hero,
+.android-green-bg > .core-launcher-layout {
   position: relative;
   z-index: 1;
 }
 .android-green-bg > .launcher-atmosphere {
   z-index: 0;
+}
+.android-green-bg > .core-app-dock {
+  position: fixed;
+  z-index: 30;
+}
+.android-green-bg > .launcher-overlay {
+  position: fixed;
+  z-index: 40;
 }
 @media (max-width: 680px) {
   .android-green-bg::before { width: 78%; right: -24%; }
