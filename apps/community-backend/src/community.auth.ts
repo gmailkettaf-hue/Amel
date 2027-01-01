@@ -29,13 +29,13 @@ export async function auth(c: Context<CommunityEnv>, next: Next) {
   if (!token) return c.json({ message: "تسجيل الدخول مطلوب." }, 401);
 
   try {
-    const response = await fetch(c.env.AMAL_AUTH_ORIGIN + "/api/v1/accounts/me", {
+    const response = await c.env.AMAL_AUTH.fetch(new Request("https://amal-auth.internal/api/v1/accounts/me", {
       headers: {
         Authorization: "Bearer " + token,
         Accept: "application/json",
         "X-Request-Id": c.get("requestId"),
       },
-    });
+    }));
     if (response.status === 401) {
       return c.json({ message: "الجلسة غير صالحة. سجّل الدخول مجدداً." }, 401);
     }
