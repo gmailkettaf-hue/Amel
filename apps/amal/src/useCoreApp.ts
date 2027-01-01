@@ -58,12 +58,12 @@ export function useCoreApp() {
 
       const roles = currentSession?.user.roles ?? [];
       const isAdmin = isAdminRole(roles);
-      const allowed = Boolean(targetApp && roles.length > 0 && (
+      const allowed = Boolean(targetApp && (targetApp === "reels" || (roles.length > 0 && (
         (targetApp === "customer" && roles.includes("customer")) ||
         (targetApp === "artisan" && roles.includes("artisan")) ||
         (targetApp === "admin" && isAdmin) ||
         (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin")
-      ));
+      ))));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
       const knownAmalHost = Boolean(hostMatch ||
