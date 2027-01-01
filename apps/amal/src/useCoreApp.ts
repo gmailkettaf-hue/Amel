@@ -4,18 +4,31 @@ import { workspaceAppFromPath } from "./core-routing";
 import type { WorkspaceAppId } from "./UnifiedWorkspace";
 import { useCoreSponsoredInventory } from "./useCoreSponsoredInventory";
 
-/** Coordinates Core authentication, session restoration, and workspace routing. */
+const CORE_WORKSPACE_STATE = "amalCoreWorkspaceNavigation";
+
+function hasCoreWorkspaceEntry(): boolean {
+  const state: unknown = window.history.state;
+  return Boolean(state && typeof state === "object" && (state as Record<string, unknown>)[CORE_WORKSPACE_STATE] === true);
+}
+
+/** Coordinates Core authentication, session restoration, and Core-only workspace routing. */
 export function useCoreApp() {
   const sponsoredInventory = useCoreSponsoredInventory();
   const [session, setSession] = useState<AmalSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const authGenerationRef = useRef(0);
-  const [activeApp, setActiveApp] = useState<WorkspaceAppId | null>(() => workspaceAppFromPath(window.location.pathname));
+  const [activeApp, setActiveApp] = useState<WorkspaceAppId | null>(() => {
+    const requestedApp = workspaceAppFromPath(window.location.pathname);
+    if (!requestedApp || hasCoreWorkspaceEntry()) return requestedApp;
+    // A workspace URL is not an entry point: only Core-created history entries may open it.
+    window.history.replaceState({}, "", "/");
+    return null;
+  });
 
   function navigateToWorkspace(appId: WorkspaceAppId | null, suffix = "", search = "", hash = ""): void {
     const pathname = appId ? `/${appId}${suffix}` : "/";
-    window.history.pushState({}, "", new URL(`${pathname}${search}${hash}`, window.location.origin));
+    window.history.pushState(appId ? { [CORE_WORKSPACE_STATE]: true } : {}, "", new URL(`${pathname}${search}${hash}`, window.location.origin));
     window.dispatchEvent(new PopStateEvent("popstate"));
     setActiveApp(appId);
     setAuthError("");
@@ -113,7 +126,15 @@ export function useCoreApp() {
     };
   }, []);
   useEffect(() => {
-    const syncRoute = () => setActiveApp(workspaceAppFromPath(window.location.pathname));
+    const syncRoute = () => {
+      const requestedApp = workspaceAppFromPath(window.location.pathname);
+      if (requestedApp && !hasCoreWorkspaceEntry()) {
+        window.history.replaceState({}, "", "/");
+        setActiveApp(null);
+        return;
+      }
+      setActiveApp(requestedApp);
+    };
     const syncLogout = () => {
       authGenerationRef.current += 1;
       setSession(null);
