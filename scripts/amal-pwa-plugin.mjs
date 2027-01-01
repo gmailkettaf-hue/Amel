@@ -26,7 +26,6 @@ const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(PRECACHE.map(path => new Request(path, { cache: "reload" })));
-  await self.skipWaiting();
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const names = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX)).sort().reverse();
