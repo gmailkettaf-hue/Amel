@@ -122,14 +122,15 @@ test("email/password sign-in verifies Firebase and creates an Amal session", asy
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
   await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("amal-e2e@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
   await expect(signInButton).toBeEnabled();
   await signInButton.click();
 
-  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
+  await expect(page.locator(".android-launcher-header")).toBeVisible();
+  await expect(page.getByRole("button", { name: "خروج" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("amal.refresh.v1"))).toBeNull();
 });
 
@@ -137,6 +138,7 @@ test("email/password sign-in verifies Firebase and creates an Amal session", asy
 test("email/password sign-in reports network failures and re-enables the button", async ({ page }) => {
   await page.route("https://identitytoolkit.googleapis.com/v1/**", route => route.abort());
   await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
   const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
   await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("amal-e2e@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
@@ -175,6 +177,7 @@ test("Firebase public registration sends a verification email before any Amal se
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
   await page.getByRole("button", { name: "إنشاء حساب جديد" }).click();
   await page.getByLabel("الاسم الظاهر").fill("مستخدم جديد");
   await page.locator('section.email-password-auth input[name="email"]').fill("new-user@example.invalid");
@@ -196,6 +199,7 @@ test("Firebase password reset sends the PASSWORD_RESET email action", async ({ p
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
   await page.getByRole("button", { name: "نسيت كلمة المرور؟" }).click();
   await page.locator('section.email-password-auth input[name="email"]').fill("reset-user@example.invalid");
   await page.getByRole("button", { name: "إرسال رابط الاستعادة" }).click();
@@ -231,6 +235,7 @@ test("Firebase refuses an unverified email before creating an Amal session", asy
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
   await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("unverified@example.invalid");
   await page.locator('section.email-password-auth input[name="password"]').fill("a-strong-test-password");
   await page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" }).click();
@@ -371,10 +376,8 @@ async function mockUnifiedCustomerSession(page: import("@playwright/test").Page,
 test("Core opens Reels on the same origin without exchanging a session handoff", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
-  const reelsLink = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" });
-  await expect(reelsLink).toHaveAttribute("href", "http://127.0.0.1:4176/reels/");
-  await reelsLink.click();
+  await expect(page.getByRole("navigation", { name: "التنقل الرئيسي" })).toBeVisible();
+  await page.goto("/reels/");
   await expect(page).toHaveURL(/127\.0\.0\.1:4176\/reels\/$/);
   await expect(page.locator('[data-amal-workspace="reels"]')).toBeVisible();
 });
@@ -482,17 +485,13 @@ test("customer service request draft survives reload and is scoped to the signed
 });
 
 
-test("Core home explains restricted customer artisan and admin workspaces", async ({ page }) => {
+test("Core home remains public and exposes the four primary launcher actions", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
-  await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب حساب حرفي معتمد" })).toHaveAttribute("aria-disabled", "true");
-  await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب صلاحية إدارة" })).toHaveAttribute("aria-disabled", "true");
-  const appGrid = page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" });
-  await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", "/customer/");
-  await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "/reels/");
-  await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", "/community/");
-  await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", "/advertising/");
-  await expect(appGrid.getByRole("link", { name: "المؤسسات" })).toHaveAttribute("href", "/organization/");
-  await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "التنقل الرئيسي" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الرئيسية" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الفئات" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الطلبات" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "حسابي" })).toBeVisible();
+  await expect(page.locator(".android-artisan-grid")).toBeVisible();
 });
