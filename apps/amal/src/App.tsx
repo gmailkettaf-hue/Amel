@@ -5,7 +5,7 @@ import UnifiedWorkspace from "./UnifiedWorkspace";
 import { useCoreApp } from "./useCoreApp";
 
 export default function App() {
-  const { session, authLoading, authError, activeApp, navigateToWorkspace, continueToDestination, onAuthenticated } = useCoreApp();
+  const { sponsored, session, authLoading, authError, activeApp, navigateToWorkspace, continueToDestination, onAuthenticated } = useCoreApp();
   const roles = session?.user.roles ?? [];
   const isAdmin = isAdminRole(roles);
   const activeAppAllowed = activeApp === "customer" ? roles.includes("customer")
@@ -36,6 +36,7 @@ export default function App() {
   return (
     <CoreLauncher
       session={session}
+      sponsored={sponsored}
       authLoading={authLoading}
       authError={authError}
       onAuthenticated={onAuthenticated}
