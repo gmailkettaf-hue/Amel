@@ -191,3 +191,21 @@ html, body {
   --amal-launcher-dock-blur: 16px;
   --amal-launcher-search-width: 340px;
 }
+
+:root {
+  --amal-launcher-header-height: 64px;
+  --amal-launcher-content-width: 620px;
+  --amal-launcher-grid-gap-x: var(--amal-space-2);
+  --amal-launcher-grid-gap-y: var(--amal-space-5);
+  --amal-launcher-search-height: 44px;
+  --amal-launcher-search-bottom: 86px;
+  --amal-launcher-dock-bottom: 8px;
+  --amal-launcher-dock-height: 64px;
+  --amal-launcher-dialog-radius: 27px;
+  --amal-launcher-dialog-padding: var(--amal-space-6);
+  --amal-launcher-type-xs: 10px;
+  --amal-launcher-type-sm: 11px;
+  --amal-launcher-type-md: 12px;
+  --amal-launcher-type-lg: 18px;
+  --amal-launcher-type-xl: 22px;
+}
