@@ -1,119 +1,227 @@
-# AMAL Enterprise Code Audit
+# AMAL Enterprise Transformation — Phase 0 Audit
 
-**Baseline commit:** `3e41241c1cba3addb5e5a0321c972abe9ada9947`  
-**Branch:** `ui-launcher`  
-**Date:** 2027-01-01  
-**Status:** Initial repository-wide inventory; detailed module-by-module review remains open.
+**Repository:** `gmailkettaf-hue/Amel`  
+**Branch / baseline:** `ui-launcher`  
+**Exact baseline:** `b0da9edaeae75033e3a31e48c6576891311d44c0`  
+**Audit date:** 2027-01-01  
+**Mode:** Read-only source and repository audit. No application source, schema, secret, environment, or production resource was changed in this phase.
 
-## 1. Baseline evidence
+## 0. Executive result
 
-The Git tree was enumerated recursively at the baseline commit.
+AMAL already has substantial foundations: a pnpm TypeScript monorepo, strict TypeScript base settings, Cloudflare Workers/Pages, D1 migrations, module ownership maps, route/schema validators, module public entry points, Vitest, Playwright, dependency auditing, migration documentation checks, encrypted backup scripts, restore-drill workflows, and a fail-closed commercial gate.
 
-| Measure | Observed |
+The repository is **not yet evidenced as a complete sellable enterprise product**. The most important gaps are not a lack of frameworks. They are gaps in auth-origin/CSRF enforcement, CI merge enforcement, completeness of architecture/migration validators, release and environment evidence, operational alert ownership, and team handoff governance.
+
+This phase does **not** certify every source line as reviewed. It combines a current recursive tree inventory, full reads of core architecture/configuration and critical authentication/security/migration/CI paths, and reconciliation against existing dated source/security/operations audits. The remaining per-file line-by-line review is explicitly tracked below. Do not treat this report as a security certification.
+
+## 1. Repository inventory at the exact baseline
+
+Recursive Git tree at `b0da9edaeae75033e3a31e48c6576891311d44c0` returned 955 entries, 795 blobs, and no truncated tree response.
+
+| Area | Observed inventory |
 |---|---:|
-| Tree entries (files + directories) | 953 |
-| Files (blobs) | 793 |
-| TypeScript/TSX/JavaScript/CSS production-source candidates (excluding tests and declaration files) | 369 |
-| Production-source files over 16 KiB | 0 |
-| Production-source files over 32 KiB | 0 |
-| Exact duplicate-content groups | 30 |
-| Files participating in those duplicate groups | 89 |
-| Exact same-content files shared between `apps/core` and `apps/amal` | 15 |
+| TypeScript files | 295 |
+| TSX files | 128 |
+| JavaScript files | 18 |
+| CSS files | 39 |
+| SQL migrations (backend) | 52 |
+| GitHub workflow files | 26 |
+| Backend source/test files | 166 |
+| Backend modules with `module.md` and `index.ts` | 16 |
+| Frontend/backend package workspaces | 10 |
+| Vitest configs | 9 |
+| Playwright config | 1 |
 
-These are reproducible inventory measurements, not a code-quality score. File size alone does not establish readability or correctness.
+The TypeScript base config enables `strict: true`. `apps/backend` and `apps/amal` also extend strict settings. The root workspace includes all `apps/*` and `shared/*`.
 
-## 2. Findings requiring engineering action
+### Current backend module inventory
 
-### F-01 — Legacy Core and unified AMAL overlap
-**Evidence:** `apps/core/package.json` and `apps/amal/package.json` define near-identical Vite/React build workspaces. The recursive Git tree shows 15 byte-identical files between the two trees, including the HTML entry, InstallButton, Organization workspace files, sponsored inventory hook, routing config, and styles. The unified shell entry is `apps/amal/src/main.tsx`; `apps/amal/src/workspace-loader.tsx` imports feature workspaces directly.
+Accounts, Admin, Advertising, Artisans, Billing, Catalog, Customers, Messaging, Notifications, Organizations, Quotes, Reels, Requests, Reviews, Services, Support.
 
-**Risk:** Two Core-like workspaces can drift, duplicate tests and build work, and confuse new contributors or agents about the canonical shell.
+The current Constitution target also describes Jobs & Recruitment, but the current backend tree has no Jobs module. This is a planned domain, not a delivered backend module. Billing and Support are present and must be reflected in the canonical module map.
 
-**Required closure:** Trace package scripts, imports, CI jobs, bundle budgets, Pages projects, redirect targets, rollback paths, and all references to `@amal/core`. Decide whether `apps/core` is an intentional legacy/compatibility package or retired. Only then consolidate or remove files.
+### Existing quality controls observed in source
 
-**Priority:** P0 architecture clarity; no blind deletion.
+- Root commands for TypeScript, ESLint, Vitest, architecture validation, workspace builds, Playwright, bundle budgets, and PWA verification.
+- Backend architecture validator checks table ownership/classification, selected cross-module imports, route guard ordering, module public entry points/docs, direct outbox writes, and selected D1 batch placement.
+- CI includes high/critical dependency audit, TypeScript, lint, backup-script self-test, commercial-gate self-test, context validation, architecture validation, migration validation, unit/integration tests, Playwright, workspace builds, unified build verification, bundle budgets, and PWA output checks.
+- Encrypted D1 backup and disposable-database restore-drill workflows exist.
+- Six PWA-enabled apps have build-level safe-update verification documented; real-device acceptance remains open in the current maintainability register.
 
-### F-02 — Repeated legacy Pages plumbing and static assets
-**Evidence:** Exact duplicate groups include seven copies of `functions/api/[[path]].ts`, repeated `public/_redirects`, repeated `public/icons/amal.svg`, and repeated headers/configuration across legacy workspace directories.
+## 2. Prioritized findings
 
-**Risk:** Security headers, proxy behavior, redirects, and branding can diverge when one copy changes and others do not.
+### P0 — Authentication cookie issuance is not consistently protected by the documented Origin/CSRF contract
 
-**Required closure:** Map each copy to an active Pages project and its current deployment status. Prefer a single canonical template or shared generation step only if Cloudflare Pages packaging and rollback remain reliable. Keep retired-origin redirects where they are still required.
+**Evidence**
+- `apps/backend/src/modules/accounts/accounts.routes.ts`: `/login`, `/social`, and `/firebase/session` all issue a session through `sessionPayload(...)`, which sets the HttpOnly refresh cookie.
+- The explicit `cookieOriginAllowed` check is applied to `/refresh` and `/logout`, but not to the three cookie-issuing session-creation routes.
+- `docs/quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md` requires Origin/CSRF checks across login, social session exchange, Firebase session, handoff exchange, refresh, and logout; its acceptance criteria require cookie-issuing/rotating/clearing endpoints to reject untrusted or missing browser Origin and require the CSRF header.
+- Current route implementations do not visibly enforce the documented CSRF header contract.
 
-**Priority:** P1 after F-01 dependency tracing.
+**Risk:** Login/session CSRF and inconsistent browser-origin enforcement. SameSite settings and CORS are not substitutes for a complete endpoint-level CSRF contract.
 
-### F-03 — Repeated workspace build configuration
-**Evidence:** Multiple app package manifests repeat the same React, Vite, TypeScript, Testing Library, jsdom, Tailwind, and PostCSS versions. Some app packages have different test scripts and dependency sets.
+**Required closure:** Add an explicit browser-origin/CSRF policy for every cookie-issuing or cookie-mutating route; define a separate, documented non-browser client contract; test trusted, untrusted, missing, and null Origin plus missing/invalid CSRF header for every auth flow. Resolve the Constitution's historical cookie transport conflict through the approved security ADR before changing transport.
 
-**Risk:** Version drift and unnecessary maintenance overhead.
+**Priority:** P0, before commercial exposure.
 
-**Required closure:** Identify truly common dev dependencies and workspace-level config. Hoist only dependencies proven to be used consistently; keep feature-specific dependencies local. Validate lockfile reproducibility and every workspace build.
+### P0 — CI does not run on pull requests
+
+**Evidence:** `.github/workflows/ci.yml` is triggered by `push: branches: [main]` and `workflow_dispatch`; there is no `pull_request` trigger in this workflow.
+
+**Risk:** A proposed branch/PR workflow is not automatically checked by the principal CI workflow. A passing main push after merge is too late to prevent an invalid merge. The current branch protection/ruleset state is not proven by this repository file.
+
+**Required closure:** Add a least-privilege PR validation trigger, verify fork-safe behavior and permissions, then confirm repository required-check rules are actually enabled and block merge. Do not claim merge protection based on workflow YAML alone.
+
+**Priority:** P0 for team delivery governance.
+
+### P1 — Migration validation is incomplete and does not detect version-prefix collisions
+
+**Evidence:** `scripts/validate-migrations.mjs` only scans filenames matching `004[1-9]_*.sql`. It therefore does not validate the full migration history and will stop checking future migrations numbered 0050 and above. It does not check unique numeric prefixes or monotonic/explicit migration order. The current tree contains duplicate prefixes 0020, 0021, and 0047; 0020's Reel file is a no-op explaining that the change moved to 0023, while the other duplicate pairs contain separate schema changes.
+
+**Risk:** Future migrations may bypass additive/rollback-documentation checks; migration ordering and environment ledger reconciliation become harder to reason about. Existing migration filenames must not be renamed without comparing all remote D1 ledgers.
+
+**Required closure:** Validate every migration file; validate matching rollback documentation for every new migration; detect and explicitly account for existing duplicate prefixes; add a deterministic migration inventory/order test. Preserve every applied filename and reconcile staging/production/loadtest ledgers before any migration or deploy.
+
+**Priority:** P1, with production deployment remaining subject to the existing schema-drift gate.
+
+### P1 — Backend module-boundary enforcement has identifiable bypass classes
+
+**Evidence:** `scripts/module-boundaries.ts` resolves only relative import specifiers. The architecture validator extracts imports with a regular expression and checks relative cross-module imports. This is useful but does not prove that package aliases, non-relative aliases, computed/dynamic imports, or every TypeScript import form cannot reach private module implementation files. The validator also applies its backend route-guard inspection to source patterns rather than proving route behavior at runtime.
+
+**Risk:** A future refactor can bypass the intended public `index.ts` contract without an obvious failing architecture check.
+
+**Required closure:** Resolve TypeScript module specifiers using the compiler's module resolver and configured path aliases; cover static imports, re-exports, and literal dynamic imports; fail closed on unresolved internal aliases. Add fixtures for bypass cases. Keep runtime authorization tests separate from static route-shape checks.
 
 **Priority:** P1.
 
-### F-04 — Large documentation surface and context ambiguity
-**Evidence:** `CONSTITUTION.md` is approximately 79 KiB; the implementation roadmap is a long chronological log. Multiple readiness, audit, and engineering documents exist.
+### P1 — Governance and handoff files required by the approved enterprise proposal are absent
 
-**Risk:** Agents may read conflicting or stale documents, repeat decisions, or spend context on history instead of current contracts.
+**Evidence:** No root or `.github/CODEOWNERS`, `CONTRIBUTING.md`, root `ARCHITECTURE.md`, or `docs/architecture/ARCHITECTURE.md` exists at the baseline. No per-workspace `README.md` exists for the ten app workspaces. The backend has 16 `module.md` files, which are a useful starting point.
 
-**Required closure:** Keep the Constitution authoritative, make `AGENTS.md` the concise entry point, and create a small architecture index linking only current contracts. Preserve historical evidence; do not delete history to make documents shorter. Label superseded decisions clearly.
+**Risk:** Ownership, contribution rules, setup expectations, and workspace boundaries depend on tribal knowledge or broad project documents. CODEOWNERS cannot enforce review ownership until real GitHub users/teams are mapped.
 
-**Priority:** P1.
-
-### F-05 — CSS ownership and legacy style duplication
-**Evidence:** UI architecture documentation specifies one shared design-system entry and lazy workspace-scoped styles. The unified loader imports feature styles from legacy workspace folders; duplicate files also exist across legacy app trees.
-
-**Risk:** Accidental global leakage, order-dependent overrides, duplicated palette rules, and visual regression across workspaces.
-
-**Required closure:** Trace actual runtime imports and generated CSS chunks. Consolidate only after confirming scoping, import order, lazy loading, RTL, reduced-transparency behavior, and mobile visual snapshots.
+**Required closure:** Define actual maintainers/teams with the owner; add CODEOWNERS only for confirmed identities; create concise root architecture index, contribution guide, and workspace READMEs with purpose, owner, commands, environment bindings, dependencies, contracts, tests, and operational notes.
 
 **Priority:** P1.
 
-## 3. Existing quality controls observed
+### P1 — README deployment topology conflicts with the current unified-SPA architecture
 
-- Root scripts include typecheck, ESLint, Vitest, architecture validation, workspace builds, and Playwright E2E.
-- CI runs dependency audit at high severity, TypeScript, lint, migration validation, unit/integration tests, E2E, all workspace builds, unified chunk verification, bundle budgets, and PWA verification.
-- Architecture validators enforce module boundaries, source-file size budgets, workspace entry-point budgets, unified SPA constraints, and selected UX invariants.
-- The preview workflow for the baseline commit completed successfully. Its run is recorded at https://github.com/gmailkettaf-hue/Amel/actions/runs/53128460482.
+**Evidence:** `CONSTITUTION.md` describes one unified SPA on the Core Pages origin with internal workspaces and legacy-origin redirects. Root `README.md` still describes independently built/deployed frontends and lists seven independent production URLs as current product surfaces.
 
-These controls are valuable but do not replace manual review of every security-sensitive path or prove operational readiness.
+**Risk:** A new developer or AI agent can follow stale deployment instructions, change the wrong app entry point, or mistake legacy URLs for the current canonical topology.
 
-## 4. Prioritized audit execution
+**Required closure:** Reconcile README and current project-state docs against the actual current workflow and exact deployed SHA. Distinguish canonical unified origin from legacy redirects and keep a clear legacy retirement/rollback note.
 
-| Priority | Workstream | Exit evidence |
-|---|---|---|
-| P0 | Resolve canonical shell and legacy Core ownership | Complete dependency map; one documented source of truth; no broken rollback/deploy path |
-| P0 | Backend module and authorization review | Public API boundary checks; ownership/tenant tests; sensitive mutation/idempotency tests |
-| P0 | Authentication/session review | Threat-oriented tests for token refresh, logout, provider callbacks, role changes, and origin handling |
-| P1 | CSS/UI ownership and duplicate Pages plumbing | Runtime import map; visual regression; no unintended global styles |
-| P1 | Dependency and workspace config rationalization | Frozen lockfile; all workspaces build/test; no unused dependency removals without proof |
-| P1 | API contracts and error handling | Schema/route consistency and integration coverage |
-| P1 | Documentation and AI onboarding | One authoritative index; ADR links; reproducible setup and test instructions |
-| P2 | Performance and bundle optimization | Before/after gzip and runtime measurements |
-| P2 | Operations and recoverability | Documented staging/prod separation, backup/restore drill evidence, observability and incident runbooks |
+**Priority:** P1.
 
-## 5. Review checklist for every module
+### P1 — Firebase session validation has weaker bounded-network guarantees than OIDC
 
-- Read every production source file and its tests in full.
-- Map inbound callers, exports, cross-module imports, environment bindings, API routes, DB tables, and workflow references.
-- Check correctness, error paths, input validation, authorization, ownership, idempotency, concurrency, and logging.
-- Identify duplicate logic, unused exports, dead files, oversized responsibilities, and avoidable dependencies.
-- Check accessibility, RTL, responsive behavior, reduced motion/transparency, and CSS leakage for UI modules.
-- Add regression tests before behavior changes or deletion.
-- Record evidence, decisions, and residual risks in the roadmap.
+**Evidence:** `apps/backend/src/modules/accounts/services/firebase-auth.service.ts` performs JWKS and account-status fetches without an explicit `AbortSignal.timeout`, while the OIDC service applies 7-second timeouts to discovery, token exchange, and JWKS requests.
 
-## 6. Non-negotiable guardrails
+**Risk:** Slow or stalled upstream calls can consume Worker request time and degrade authentication availability. This is an availability/reliability gap, not evidence that token signature validation is absent.
 
-- No merge to `main`, branch protection changes, or Production deployment as part of this audit.
-- No destructive D1 operations or migration-history rewrites.
-- No deleting exact duplicates until all consumers and deployment/rollback paths are traced.
-- No new framework, service, dependency, or abstraction without a measured need.
-- A successful CI run is evidence for that commit and those checks only; it is not a 10/10 enterprise certification.
+**Required closure:** Add bounded timeouts and safe response-size/error handling to external Firebase calls; test timeout, malformed payload, non-2xx, key rotation, disabled account, and revoked session. Confirm timeout values against provider latency and Worker limits.
 
-## 7. Completion status
+**Priority:** P1.
 
-**Initial inventory:** complete.  
-**Agent instructions:** established in `AGENTS.md`.  
-**Detailed line-by-line review:** open.  
-**Findings F-01 to F-05:** recorded; closure work not yet complete.  
-**Enterprise readiness:** not certified.
+### P1 — Operational readiness is documented but not uniformly evidenced
+
+**Evidence:** Existing operations/release documents record isolated D1 backup/restore workflows and staging drills, but also identify disabled Worker Logs/Traces/Logpush in the last documented provider audit, missing external alert delivery/on-call acknowledgement, production schema drift from source, and incomplete real-device/user acceptance. The docs explicitly warn that production migration/deploy must remain blocked until the schema/backup/deploy sequence is approved and verified.
+
+**Risk:** A product may pass source CI while operators cannot reliably detect, diagnose, restore, or safely roll forward a production incident.
+
+**Required closure:** Refresh live provider evidence at the time of release; run and retain recent restore-drill artifacts; define RPO/RTO and incident ownership; configure and test actionable alerts; reconcile all D1 migration ledgers and schema objects; verify rollback procedure. Do not change provider settings or production data during code audit.
+
+**Priority:** P0 for production release; P1 for engineering preparation.
+
+### P2 — Coverage diagnostics omit several app workspaces
+
+**Evidence:** CI uploads coverage diagnostics only from Customer, Artisan, Admin, and unified AMAL paths. Core, Reels, Advertising, and Community have test configuration or package test scripts but are not included in that artifact path list. Community Backend has no package-level test script in its manifest.
+
+**Risk:** Coverage visibility is uneven and some runtime contracts may have no repeatable test command.
+
+**Required closure:** Establish an explicit test inventory per workspace; add missing test commands only where meaningful; upload all actual coverage outputs; define risk-based thresholds rather than chasing a vanity global percentage.
+
+**Priority:** P2.
+
+### P2 — Duplicate source/configuration and legacy workspace ownership need traceable disposition
+
+**Evidence:** The earlier exact-content hash audit found 30 duplicate-content groups (89 files), including 15 identical files shared between `apps/core` and `apps/amal`. The current workspace still contains both `@amal/core` and `@amal/amal`; the unified shell uses `apps/amal`.
+
+**Risk:** Duplicated Pages functions, manifests, redirects, CSS and workspace code can drift. Blind consolidation can break legacy redirects, standalone builds, or rollback.
+
+**Required closure:** Produce an import/workflow/Pages-project/redirect/rollback dependency map for every duplicate group. Keep the canonical unified SPA and explicit legacy compatibility paths; remove only copies proven unreferenced by all active workflows and rollback plans.
+
+**Priority:** P2 after P0 auth and CI controls.
+
+### P2 — Branding and commercial due diligence are not yet evidenced as complete
+
+**Evidence:** The approved enterprise proposal requires a configurable product identity and commercial handoff materials. Current inventory includes commercial/legal documents and environment-specific values in Wrangler configuration, but no verified complete branding configuration contract, third-party license inventory, service/account ownership matrix, or current cost schedule was established in this read-only source pass.
+
+**Risk:** White-label/domain changes can require source edits; a buyer/team may not know which services, contracts, licenses, and recurring costs are required.
+
+**Required closure:** Design a typed public branding/config contract separated from secrets and environment bindings; inventory direct/transitive package licenses and media/assets/font rights; document accounts, resource owners, plans, recurring/usage costs, data regions, domains, renewal and exit/export procedures. Do not place secrets in the handoff.
+
+**Priority:** P2 before sale/transfer.
+
+## 3. Security observations that are positive
+
+- Access tokens use HS256 verification with explicit algorithm/type checks, expiry and session identifiers.
+- Authenticated requests re-check active account state, active session and current roles from D1, so suspended accounts/role changes are not trusted solely from stale JWT claims.
+- Refresh tokens are opaque and stored as hashes; session revocation is checked.
+- Firebase token validation checks signature, issuer, audience, subject/user ID, verified email, expiry and auth time; account disabled/revocation state is queried.
+- Social authentication has nonce consumption and IP-scoped request buckets.
+- OIDC validates issuer, audience, authorized party, nonce, signature, key algorithm and time claims; outbound requests use HTTPS, reject redirects and apply timeouts.
+- Organization membership is checked against the authenticated user and active organization state.
+- SQL uses parameter binding in the inspected critical paths.
+- Security headers, request IDs, input validation helpers, rate-limit tables, audit events and idempotency helpers exist.
+
+These controls reduce risk but do not close the P0/P1 findings above. The audit has not performed a penetration test or a complete route-by-route authorization proof.
+
+## 4. Contradictions and source-of-truth cleanup
+
+1. Root README deployment topology conflicts with Constitution's unified SPA direction.
+2. Historical handoff notes refer to main-only work and holds that are not the current approved execution contract; the live branch/commit and current explicit approval take precedence.
+3. Current source includes 16 backend modules; the product target includes an additional planned Jobs domain. Status documents must distinguish target from implementation.
+4. The security design document describes a complete Origin/CSRF contract that the inspected cookie-issuing routes do not yet implement.
+5. Old operations/release notes include dated environment facts. They must be refreshed before any release and must not be copied forward as live state.
+
+## 5. Phase 0 coverage and remaining line-by-line work
+
+**Completed in this pass**
+- Exact recursive tree inventory at the stated commit.
+- Root manifests, workspace map, TypeScript base and key project references.
+- Constitution, README, AI work protocol, UI architecture and API conventions.
+- Backend module inventory and critical auth/session/crypto/Firebase/OIDC/organization access paths.
+- HTTP security headers, CORS and validation helper.
+- Backend module boundary and architecture validator.
+- CI, unified deploy, backup and restore-drill workflow review.
+- Wrangler environment bindings and D1 migration inventory.
+- Migration validation script and duplicate numeric-prefix inventory.
+- Existing source/security/operations/maintainability audit reconciliation.
+
+**Still required before marking Phase 0 complete**
+- Full-file review of every remaining production TypeScript/TSX/JavaScript/CSS file, all 52 SQL migrations, all test files and all GitHub workflows.
+- Route-by-route authorization/ownership matrix across all modules.
+- Complete import graph and frontend workspace/CSS runtime graph.
+- Full dependency/license and media/font/asset rights inventory.
+- Current live staging/production configuration, migration ledger, secrets-presence metadata and Pages/Worker parity evidence (read-only, with credentials never displayed).
+- Review of all E2E journeys and negative security cases.
+- Reproducible command/test execution on the exact baseline or a dedicated audit checkout.
+
+No file should be deleted or rewritten as a result of this partial coverage. The findings above are actionable audit results, not a claim that every source line has been inspected.
+
+## 6. Ordered remediation gates
+
+1. P0 Auth Origin/CSRF coverage and negative security tests.
+2. P0 PR-triggered CI and verified required-check branch rules.
+3. P0 production operations/schema-drift/backup/alert evidence before release.
+4. P1 complete migration validation and import-boundary enforcement.
+5. P1 documentation/governance and workspace ownership.
+6. P1 Firebase bounded network calls and auth reliability.
+7. P2 test/coverage parity, duplication disposition, branding and commercial handoff.
+8. Final independent review, regression suite, staging acceptance and signed release evidence.
+
+## 7. Audit boundary
+
+This audit did not change application source, SQL migrations, D1 data, secrets, GitHub rulesets, Cloudflare configuration, paid services, or Production. No security or enterprise-readiness certification is issued.

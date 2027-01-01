@@ -2634,3 +2634,22 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - لا حذف لملفات أو اعتماديات في هذه الدفعة لأن جرد الشجرة وحده لا يثبت عدم الاستخدام. لا دمج إلى `main` ولا نشر Production.
 
 **الدفعة التالية:** تتبع تبعيات الملفات المتطابقة وازدواجية التطبيقات/الـ CSS، ثم معالجة أعلى مخاطر Backend والمصادقة والصلاحيات وعقود API، مع اختبارات انحدار قبل كل إزالة أو نقل.
+
+
+### تدقيق التحول المؤسسي — المرحلة 0، خط أساس محدث — 2027-01-01
+
+- خط الأساس الدقيق: `ui-launcher` عند `b0da9edaeae75033e3a31e48c6576891311d44c0`؛ الشجرة أعادت 955 مدخلاً و795 ملفاً دون اقتطاع.
+- جرد الحزم: 10 workspaces، و16 backend modules موثقة بـ `module.md` ومدخل `index.ts`، و52 migration، و9 Vitest configs وPlaywright config واحد.
+- راجعت ملفات المصدر الحرجة بالكامل أو في نطاقاتها ذات الصلة: مصادقة الحسابات والجلسات وJWT وFirebase وOIDC، حواجز العضوية، HTTP/CORS/headers/validation، تسجيل الوحدات، مدقق المعمارية وحدود الاستيراد، CI والنشر الموحد والنسخ الاحتياطي/الاستعادة وWrangler وخرائط ملكية الجداول والترحيلات. كما تمت مطابقة ذلك مع تقارير الأمن والتشغيل والصيانة الموجودة.
+- سجل التدقيق المحدث: `docs/quality/enterprise-code-audit.md`، ويتضمن أدلة P0/P1/P2، الإيجابيات الأمنية، التناقضات، حدود التغطية، وترتيب الإغلاق.
+- P0 مؤكد: مسارات `/login` و`/social` و`/firebase/session` تصدر Refresh Cookie عبر `sessionPayload` دون تطبيق `cookieOriginAllowed` أو عقد CSRF الموثق، بينما يطبق فحص Origin على `/refresh` و`/logout` فقط. وثيقة الأمن نفسها تشترط تغطية جميع مسارات إصدار/تدوير/مسح الكوكي.
+- P0 مؤكد: `.github/workflows/ci.yml` يعمل على push إلى `main` و`workflow_dispatch` فقط ولا يحتوي `pull_request` trigger؛ لذلك لا يثبت YAML أن PRs تخضع للفحوص قبل الدمج.
+- P1 مؤكد: `scripts/validate-migrations.mjs` يفحص فقط `0041–0049` ولا يغطي جميع migrations أو الأرقام المستقبلية أو ازدواج بادئة الإصدار. الشجرة الحالية تحتوي بادئات مكررة 0020 و0021 و0047؛ لا يجوز إعادة ترقيم أي ملف مطبق دون مطابقة سجلات D1.
+- P1 مؤكد: مدقق حدود الوحدات يعتمد على imports النسبية؛ يلزم تغطية aliases وre-exports وliteral dynamic imports عبر TypeScript module resolver.
+- P1 مؤكد: غياب CODEOWNERS وCONTRIBUTING.md وARCHITECTURE.md وREADME لكل workspace. توجد 16 وثيقة module.md في Backend كبداية جيدة.
+- P1 مؤكد: README الجذري ما زال يصف frontends منفصلة مستقلة النشر، بينما Constitution يحدد SPA موحدة ومسارات داخلية؛ يجب توحيد الوثائق على topology الفعلية.
+- P1 مؤكد: طلبات Firebase الخارجية في `firebase-auth.service.ts` لا تضبط AbortSignal timeout صريحاً، بخلاف OIDC؛ يلزم تحسين bounded network calls واختبارها.
+- سجل الفحص يوضح ما اكتمل وما لا يزال مطلوباً قبل إعلان المرحلة 0 مكتملة: مراجعة بقية ملفات المصدر والاختبارات و52 SQL و26 workflow، مصفوفة التفويض لكل Route، import graph كامل، تدقيق تراخيص شامل، وإعادة تحقق تشغيلية حديثة.
+- هذا التدقيق قراءة فقط: لا تغيير في الكود أو migrations أو D1 أو الأسرار أو إعدادات Cloudflare/GitHub أو Production. لم يُعلن أي اعتماد أمني أو مؤسسي نهائي.
+
+**بوابات المعالجة المرتبة:** (1) Origin/CSRF لجميع مسارات الجلسات، (2) CI على PR وقواعد required checks، (3) أدلة التشغيل ومطابقة المخططات والنسخ والاستعادة والتنبيهات، (4) validators للمigrations والحدود، (5) حوكمة ووثائق الفريق، (6) Firebase timeouts، ثم التكرار والbranding وجاهزية البيع.
