@@ -281,6 +281,28 @@ describe("Reels HTTP routes", () => {
     expect(new Uint8Array(await posterResponse.arrayBuffer())).toEqual(posterBytes);
   });
 
+  it("returns a stable storage error and clears the reservation when R2 upload and cleanup fail", async () => {
+    const bucket = {
+      put: vi.fn(async () => { throw new Error("simulated R2 write failure"); }),
+      delete: vi.fn(async () => { throw new Error("simulated R2 cleanup failure"); }),
+    } as unknown as R2Bucket;
+    const r2Env: Env = { ...workerEnv, MEDIA_BUCKET: bucket };
+    const bytes = Uint8Array.from([0,0,0,16,102,116,121,112,105,115,111,109,0,0,0,0]);
+    const response = await app.request("/api/v1/reels/uploads", {
+      method: "POST",
+      headers: { ...headers(adminToken), "Content-Type": "video/mp4", "Content-Length": String(bytes.byteLength) },
+      body: bytes.buffer as ArrayBuffer,
+    }, r2Env);
+    expect(response.status).toBe(503);
+    expect((await response.json() as { code: string }).code).toBe("SERVICE_UNAVAILABLE");
+    expect(bucket.put).toHaveBeenCalledTimes(1);
+    expect(bucket.delete).toHaveBeenCalledTimes(1);
+    const reservation = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM r2_media_assets WHERE owner_id=? AND status='uploading' AND created_at>=?",
+    ).bind(adminId, Date.now() - 60_000).first<{ count: number }>();
+    expect(Number(reservation?.count ?? 0)).toBe(0);
+  });
+
   it("keeps R2 uploads fail-closed when the environment has no bucket binding", async () => {
     const upload = await send("/api/v1/reels/uploads", "POST", artisanToken);
     expect(upload.status).toBe(503);
