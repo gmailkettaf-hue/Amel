@@ -373,3 +373,76 @@ No file should be deleted or rewritten as a result of this partial coverage. The
 ## 7. Audit boundary
 
 This audit did not change application source, SQL migrations, D1 data, secrets, GitHub rulesets, Cloudflare configuration, paid services, or Production. No security or enterprise-readiness certification is issued.
+
+
+## 2C. Additional validation findings — 2027-01-01
+
+### P1 — Architecture validation has no explicit public-route allowlist
+
+Evidence: `scripts/validate-architecture.ts` lines 115–132 checks guard order only when at least one auth, role, or permission middleware is present. A route with none of these guards is treated as public and passes without comparison to an approved public-route inventory.
+
+Risk: Removing all guards from a sensitive route can make it appear public to the validator instead of failing CI.
+
+Closure: Maintain a reviewed allowlist of intentionally public method/path pairs. Fail validation when a route has no guard and is not allowlisted. Add fixtures for accidental unguarded private routes.
+
+Priority: P1.
+
+### P1 — Frontend architecture validator checks legacy Core instead of the canonical unified shell
+
+Evidence: `scripts/validate-architecture-frontend.ts` line 244 reads `apps/core/src/UnifiedWorkspace.tsx`; lines 245–247 check its error/retry boundary. The canonical production shell is `apps/amal/src/UnifiedWorkspace.tsx`. The thin-entry-point list also measures `apps/core/src/OrganizationWorkspace.tsx` at line 204 rather than the canonical unified workspace file.
+
+Risk: CI may pass while the actual unified shell loses its retry/error-boundary behavior or the canonical organization workspace grows beyond its intended budget.
+
+Closure: Point the checks at `apps/amal`; keep separate legacy checks only where legacy behavior is supported. Add a regression fixture that removes the unified boundary and must fail validation.
+
+Priority: P1.
+
+### P1 — JSON and webhook bodies have no explicit application-level size limit
+
+Evidence: `apps/backend/src/http.ts` lines 93–101 calls `c.req.json()` in `validateInput` without a content-length or streaming byte limit. `apps/backend/src/index.ts` registers no global body-limit middleware. `apps/backend/src/modules/billing/paddle-webhook.routes.ts` lines 124–137 reads the full raw body before parsing and verifying the signature. Community JSON routes also parse request bodies directly.
+
+Risk: Oversized unauthenticated requests can consume Worker memory and CPU before schema/signature rejection.
+
+Closure: Add a small configurable JSON limit, a separate webhook limit, and a bounded streaming media limit. Reject oversized declared and chunked bodies before full buffering; test boundaries.
+
+Priority: P1 availability/security hardening.
+
+### P1 — Community mutation endpoints have no visible application rate limits
+
+Evidence: `apps/community-backend/src/index.ts` installs request ID, CORS and security headers, then authentication, but no rate-limit middleware. `community.routes.ts` accepts post, comment, like and report mutations without D1/Worker rate-limit checks. No community rate-limit table appears in its migration inventory. Edge/WAF rules are not verified.
+
+Risk: Authenticated automation can generate high-volume writes and notifications.
+
+Closure: Add per-account and per-IP limits to high-write routes with bounded storage and 429 responses; verify edge rules separately.
+
+Priority: P1.
+
+### P1 — Production observability is not declared in Wrangler configuration
+
+Evidence: `apps/backend/wrangler.toml` configures observability for staging and loadtest but has no `[env.production.observability]` block. `apps/community-backend/wrangler.toml` likewise configures staging but not production. This is a source-config finding; dashboard overrides have not been inspected.
+
+Risk: The source of truth does not guarantee production logs, traces, issue capture, retention or sampling.
+
+Closure: Inspect live settings read-only, choose privacy-safe sampling/redaction/retention, declare intended configuration in Wrangler and test alert delivery/ownership.
+
+Priority: P1 before commercial release.
+
+### P2 — Community media URLs accept arbitrary HTTPS hosts
+
+Evidence: `apps/community-backend/src/community.routes.ts` postSchema accepts any HTTPS URL (up to four) without an asset-host allowlist or owned-upload check.
+
+Risk: Embedded third-party media can track viewers, disappear or change outside AMAL moderation and retention controls.
+
+Closure: Decide whether Community supports external media links or only AMAL-owned assets; document and enforce the selected policy.
+
+Priority: P2.
+
+### P2 — Repository license and asset provenance are not explicit
+
+Evidence: The repository root has no `LICENSE` file. Root `public/artisans/` contains image/video assets without an adjacent provenance/license manifest. Dependency license inventory remains incomplete.
+
+Risk: Ownership and reuse permissions for code, images, video, fonts and third-party assets are not evidenced for commercial transfer.
+
+Closure: Confirm proprietary/open-source licensing, add the approved ownership notice, create an asset provenance register, and complete direct/transitive dependency license review.
+
+Priority: P2 before sale or external handoff.

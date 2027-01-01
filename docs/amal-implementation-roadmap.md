@@ -2688,3 +2688,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - مسارات Firebase/social/phone الحالية لا تنفذ claim لهذه الحسابات؛ الهوية الجديدة غير المرتبطة تحصل على حساب مستقل بدور customer. لا يوجد دليل على مسار claim موثق في وحدة Accounts.
 - هذا يخلق حسابات دليل عامة لا يستطيع أصحابها الدخول لإدارة ملفاتهم، ويؤدي إلى احتمال إنشاء حسابات مكررة. يجب اتخاذ قرار: directory-only مع آلية opt-out/correction، أو claim آمن بإثبات ملكية مستقل. يمنع الربط بالاسم وحده.
 - لا تعديل على Production أو بيانات الدليل في هذه المراجعة.
+
+
+### مراجعة إضافية — حدود المسارات والتحميل والتشغيل — 2027-01-01
+
+- مدقق المعمارية لا يفرض allowlist للمسارات العامة؛ أي route بلا auth/role/permission يُعامل كعام. أضف قائمة صريحة للمسارات العامة وامنع أي route غير محمي وغير مدرج.
+- مدقق الواجهة يقرأ `apps/core/src/UnifiedWorkspace.tsx` و`apps/core/src/OrganizationWorkspace.tsx` بدلاً من shell الموحد الفعلي في `apps/amal`. يجب تصحيح مرجع التحقق حتى لا يحمي legacy بدل production.
+- `validateInput` وPaddle webhook وCommunity تقرأ JSON/raw body دون حد حجم تطبيقي واضح. أضف حدوداً منفصلة لـ JSON/webhook/media streaming.
+- Community mutations لا تظهر عليها rate limits داخل التطبيق، ولا يوجد community rate-limit table في migrations. يلزم per-account/per-IP throttling.
+- Wrangler يعرّف observability في staging/loadtest لكنه لا يعرّفها في production للـ Backend أو Community. يجب فحص dashboard read-only ثم توثيق الإعداد المقصود وتنبيهات قابلة للتسليم.
+- Community يقبل روابط وسائط من أي HTTPS host؛ يجب تحديد سياسة وسائط خارجية أو أصول مملوكة لـ AMAL.
+- لا يوجد LICENSE جذري ولا asset provenance manifest للصور والفيديو والخطوط؛ يلزم قبل البيع أو نقل الملكية.
