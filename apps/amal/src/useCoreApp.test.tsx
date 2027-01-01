@@ -110,7 +110,7 @@ describe("useCoreApp", () => {
   });
 
   it("keeps public Reels open when an unauthenticated session is cleared", async () => {
-    window.history.replaceState({}, "", "/reels/");
+    window.history.replaceState({ amalCoreWorkspaceNavigation: true }, "", "/reels/");
     const { result } = renderHook(() => useCoreApp());
     await act(async () => window.dispatchEvent(new Event("amal:session-cleared")));
     expect(result.current.session).toBeNull();
