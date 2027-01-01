@@ -1,69 +1,17 @@
-name: AMAL Legacy Customer and Artisan Redirects
+name: AMAL Legacy Customer and Artisan Redirects (retired)
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: amal-customer-artisan-production
-  cancel-in-progress: false
-
-env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
 jobs:
-  customer:
-    if: ${{ github.ref == 'refs/heads/main' }}
+  retired:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build Customer
-        run: pnpm --filter @amal/customer build
-      - name: Deploy Customer
-        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/customer --project-name amal-customer --branch main
-      - name: Verify Customer
+      - name: Reject independent frontend deployment
         run: |
-          set -Eeuo pipefail
-          headers="$RUNNER_TEMP/customer-redirect-headers.txt"
-          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-customer.pages.dev/")"
-          test "$status" = "302"
-          grep -Fqi "location: https://amal-core.pages.dev/customer/" "$headers"
-
-  artisan:
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build Artisan
-        run: pnpm --filter @amal/artisan build
-      - name: Deploy Artisan
-        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/artisan --project-name amal-artisan --branch main
-      - name: Verify Artisan
-        run: |
-          set -Eeuo pipefail
-          headers="$RUNNER_TEMP/artisan-redirect-headers.txt"
-          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-artisan.pages.dev/")"
-          test "$status" = "302"
-          grep -Fqi "location: https://amal-core.pages.dev/artisan/" "$headers"
+          echo "::error::Independent AMAL frontend deployments are retired. All frontend workspaces are built and deployed together from apps/amal by the unified Pages workflow."
+          exit 1
