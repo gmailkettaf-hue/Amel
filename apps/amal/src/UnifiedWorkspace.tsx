@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useMemo, useState, type ComponentType, type LazyExoticComponent, type MouseEvent, type ReactNode } from "react";
 import { loadWorkspace, type WorkspaceAppId } from "./workspace-loader";
+import { scopeWorkspaceStyles } from "./workspace-styles";
 
 export type { WorkspaceAppId } from "./workspace-loader";
 
@@ -9,7 +10,7 @@ function createLazyWorkspace(appId: WorkspaceAppId): LazyExoticComponent<Compone
     const Screen = bundle.Screen;
     const LoadedWorkspace: ComponentType = () => (
       <>
-        <style data-amal-workspace-style>{bundle.css}</style>
+        <style data-amal-workspace-style>{scopeWorkspaceStyles(appId, bundle.css)}</style>
         <Screen />
       </>
     );
