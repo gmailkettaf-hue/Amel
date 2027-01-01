@@ -93,10 +93,17 @@ export function validateFrontendArchitecture(
   const communityDeployPath = join(root, ".github/workflows/deploy-community.yml");
   if (existsSync(communityDeployPath)) {
     const workflow = readFileSync(communityDeployPath, "utf8");
-    if (/^\s+push:/m.test(workflow) ||
+    if (/^\\s+push:/m.test(workflow) ||
         !workflow.includes("AMAL Community Production Backup Restore Drill") ||
         !workflow.includes("production amal-community")) {
       failures.push("Community production deploy must be manual, backed up, and gated by its own restore drill");
+    }
+    if (workflow.includes("wrangler pages deploy") ||
+        workflow.includes("apps/core/dist") ||
+        workflow.includes("apps/amal/dist") ||
+        workflow.includes("Build Community frontend") ||
+        workflow.includes("Build Core with Community entry")) {
+      failures.push("Community backend deployment must not overwrite the single unified AMAL Pages application");
     }
   }
   if (!existsSync(join(root, ".github/workflows/codeql.yml"))) {
