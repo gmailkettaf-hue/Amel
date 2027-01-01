@@ -1,30 +1,83 @@
-import { expect, test } from "@playwright/test";
+async function mockPublicArtisanDirectory(page: import("@playwright/test").Page) {
+  const artisans = [
+    { user_id: "artisan-1", offering_id: "offer-1", display_name: "أحمد بن صالح", title: "كهربائي", commune: "سطيف", bio: "خبرة كهرباء", years_experience: 8, is_available: 1, is_showcase: 0, price_min: 1500, price_max: 3000 },
+    { user_id: "artisan-2", offering_id: "offer-2", display_name: "سمير قادري", title: "سباك", commune: "العلمة", bio: null, years_experience: 5, is_available: 1, is_showcase: 0, price_min: 1000, price_max: null },
+    { user_id: "artisan-3", offering_id: "offer-3", display_name: "ليلى مراد", title: "خياطة", commune: "سطيف", bio: null, years_experience: 4, is_available: 0, is_showcase: 0, price_min: null, price_max: null },
+    { user_id: "artisan-4", offering_id: "offer-4", display_name: "عمر بوزيد", title: "نجار", commune: "عين أرنات", bio: null, years_experience: 11, is_available: 1, is_showcase: 1, price_min: 2500, price_max: null },
+    { user_id: "artisan-5", offering_id: "offer-5", display_name: "نذير بوعلام", title: "دهان", commune: "سطيف", bio: null, years_experience: 6, is_available: 1, is_showcase: 0, price_min: 1200, price_max: null },
+    { user_id: "artisan-6", offering_id: "offer-6", display_name: "مريم عيسى", title: "حلويات", commune: "العلمة", bio: null, years_experience: 3, is_available: 1, is_showcase: 0, price_min: 900, price_max: null },
+    { user_id: "artisan-7", offering_id: "offer-7", display_name: "مراد شريف", title: "حداد", commune: "سطيف", bio: null, years_experience: 9, is_available: 1, is_showcase: 0, price_min: 1800, price_max: null },
+    { user_id: "artisan-8", offering_id: "offer-8", display_name: "سفيان ناصر", title: "تكييف", commune: "عين أرنات", bio: null, years_experience: 7, is_available: 1, is_showcase: 0, price_min: 2000, price_max: null },
+  ];
+  await page.route("**/api/v1/**", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/accounts/refresh")) {
+      await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
+      return;
+    }
+    if (url.pathname.endsWith("/catalog/categories")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ categories: [{ id: "01J00000000000000000000000", nameAr: "كهرباء" }] }) });
+      return;
+    }
+    if (url.pathname === "/api/v1/artisans") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ artisans, hasMore: false, nextOffset: artisans.length }) });
+      return;
+    }
+    if (url.pathname.endsWith("/artisans/artisan-1/profile")) {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        artisan: { user_id: "artisan-1", display_name: "أحمد بن صالح", bio: "حرفي متخصص في الكهرباء المنزلية.", commune: "سطيف", years_experience: 8, is_available: 1 },
+        offerings: [{ offering_id: "offer-1", title: "تركيب وصيانة كهربائية", description: "خدمات منزلية", price_min: 1500, price_max: 3000 }],
+      }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) });
+  });
+}
 
-test("Core is the only email and Google sign-in gateway", async ({ page }) => {
+test("Core displays the public artisan directory without requiring sign-in", async ({ page }) => {
+  await mockPublicArtisanDirectory(page);
   await page.goto("/");
   await expect(page).toHaveTitle(/أمال/);
-  await expect(page.getByRole("heading", { name: "مرحباً بك في أمال" })).toBeVisible();
-  await expect(page.locator("section.email-password-auth")).toHaveAttribute("aria-label", "المصادقة بالبريد الإلكتروني");
-  await expect(page.locator("section.social-auth")).toHaveAttribute("aria-label", "تسجيل الدخول");
-  await expect(page.getByText(/Facebook/i)).toHaveCount(0);
-  await expect(page.locator("button.social-facebook-button")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "التطبيقات المستقلة" })).toHaveCount(0);
-  await expect(page.getByText(/ستظهر هنا الحملات الإعلانية بعد اعتمادها/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "حرفيون من حولك" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ملف أحمد بن صالح، كهربائي" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ملف سمير قادري، سباك" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "التنقل الرئيسي" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الطلبات" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "حسابي" })).toBeVisible();
 });
 
-test("Core keeps the sign-in gateway usable on a mobile viewport", async ({ page }) => {
+test("390px Android launcher screenshot has four icon columns, search and glass dock", async ({ page }) => {
+  await mockPublicArtisanDirectory(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator(".auth-panel")).toBeVisible();
-  await expect(page.locator("section.email-password-auth")).toBeVisible();
-  const signInButton = page.getByRole("button", { name: "تسجيل الدخول بالبريد الإلكتروني" });
-  await expect(signInButton).toBeVisible();
-  await expect(signInButton).toBeDisabled();
-  await page.getByLabel("البريد الإلكتروني أو رقم الهاتف").fill("mobile-e2e@example.invalid");
-  await page.locator('section.email-password-auth input[name="password"]').fill("not-a-real-password");
-  await expect(signInButton).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ملف أحمد بن صالح، كهربائي" })).toBeVisible();
+  await expect(page.locator(".android-search")).toBeVisible();
+  await expect(page.locator(".android-dock")).toBeVisible();
+  const columns = await page.locator(".android-artisan-grid").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(4);
+  await page.screenshot({ path: "test-results/amal-home-390.png", fullPage: false });
 });
 
+test("Core opens one glass sign-in dialog with email and Google controls", async ({ page }) => {
+  await mockPublicArtisanDirectory(page);
+  await page.route("https://accounts.google.com/gsi/client", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.google={accounts:{id:{initialize:function(){},renderButton:function(el){var b=document.createElement('button');b.textContent='Continue with Google';el.appendChild(b);}}}};",
+  }));
+  await page.route("**/api/v1/accounts/social/nonce", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ nonce: "e2e-google-nonce-value-0123456789" }),
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "دخول" }).click();
+  await expect(page.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeVisible();
+  await expect(page.locator("section.email-password-auth")).toHaveAttribute("aria-label", "المصادقة بالبريد الإلكتروني");
+  await expect(page.locator("section.social-auth")).toHaveAttribute("aria-label", "تسجيل الدخول");
+  await expect(page.locator(".social-google-button button")).toHaveText("Continue with Google");
+  await expect(page.locator("button.social-facebook-button")).toHaveCount(0);
+});
 
 test("email/password sign-in verifies Firebase and creates an Amal session", async ({ page }) => {
   const session = {
