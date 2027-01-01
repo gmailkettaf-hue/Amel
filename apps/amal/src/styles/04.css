@@ -64,3 +64,17 @@
 @media(max-width:680px){.launcher{padding-inline:15px}.launcher-header{min-height:64px}.launcher-header-note{display:none}.launcher-hero{margin:46px auto 42px}.launcher-subtitle{font-size:12px}.artisan-launcher-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.artisan-launcher-card{min-height:132px;padding:10px 3px;border-radius:18px;gap:5px}.artisan-launcher-icon{width:clamp(54px,14vw,76px);border-radius:19px}.artisan-launcher-card strong{font-size:11px}.artisan-launcher-card small{font-size:9px}.artisan-launcher-location{font-size:9px}.glass-dialog{padding:25px 18px}.launcher-bottom-nav{bottom:calc(9px + env(safe-area-inset-bottom))}}
 @media(max-width:360px){.artisan-launcher-grid{gap:6px}.artisan-launcher-card{min-height:122px}.artisan-launcher-icon{width:51px;border-radius:16px}.artisan-launcher-card strong{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.artisan-launcher-card,.launcher-overlay,.glass-dialog{animation:none;transition:none}}
+
+
+/* Distinct, restrained trade colors: each profession remains recognizable at a glance. */
+.artisan-launcher-card:nth-child(6n+1) .artisan-launcher-icon{color:#2875c7;background:linear-gradient(145deg,#f4f9ff,#dcecff);box-shadow:0 11px 20px rgba(40,117,199,.15),inset 0 2px 3px #fff}
+.artisan-launcher-card:nth-child(6n+2) .artisan-launcher-icon{color:#0b9188;background:linear-gradient(145deg,#f0fffd,#d5f5f0);box-shadow:0 11px 20px rgba(11,145,136,.15),inset 0 2px 3px #fff}
+.artisan-launcher-card:nth-child(6n+3) .artisan-launcher-icon{color:#a66b22;background:linear-gradient(145deg,#fffaf0,#f8e9cf);box-shadow:0 11px 20px rgba(166,107,34,.15),inset 0 2px 3px #fff}
+.artisan-launcher-card:nth-child(6n+4) .artisan-launcher-icon{color:#7658c5;background:linear-gradient(145deg,#faf7ff,#e9e0ff);box-shadow:0 11px 20px rgba(118,88,197,.15),inset 0 2px 3px #fff}
+.artisan-launcher-card:nth-child(6n+5) .artisan-launcher-icon{color:#cf6477;background:linear-gradient(145deg,#fff7f8,#ffe1e7);box-shadow:0 11px 20px rgba(207,100,119,.15),inset 0 2px 3px #fff}
+.artisan-launcher-card:nth-child(6n) .artisan-launcher-icon{color:#527c36;background:linear-gradient(145deg,#f8fff2,#e4f1d5);box-shadow:0 11px 20px rgba(82,124,54,.15),inset 0 2px 3px #fff}
+.launcher-bottom-nav button:nth-child(1)>span{color:#2679c9}
+.launcher-bottom-nav button:nth-child(2)>span{color:#0b9188}
+.launcher-bottom-nav button:nth-child(3)>span{color:#a66b22}
+.launcher-bottom-nav button:nth-child(4)>span{color:#7658c5}
+.launcher-bottom-nav button.is-active>span{filter:saturate(1.15)}
