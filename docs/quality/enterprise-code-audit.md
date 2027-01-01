@@ -191,6 +191,48 @@ At `911f30d1082e250fb24d29008f27066badf55009`, the recursive tree has 955 entrie
 
 This is broader than the initial pass but is not a claim that every line in every 795-blob repository file has received a manual semantic review. Binary assets require provenance/license review rather than line review. Remaining manual review is tracked in Section 5.
 
+
+## 2B. Production data and media verification — read-only Cloudflare evidence
+
+### P0 — Production already contains an automatically seeded public artisan directory and portfolio media without completed data-governance evidence
+
+**Read-only live evidence**
+- Production D1 migration ledger confirms `0034_seed_setif_artisan_directory.sql`, `0035_fix_setif_artisan_directory_profiles.sql`, and `0036_artisan_portfolio_interactions.sql` are applied.
+- Read-only aggregate queries returned: 310 directory accounts; 310 directory artisan profiles; 310 profiles with `approval_status='approved'` and `is_available=1`; 310 active directory service offerings; 16 active portfolio items.
+- No names, phone numbers, email addresses, or individual records were extracted or included in this report.
+- The public Artisan API returns approved/available profiles and active offerings without authentication (`apps/backend/src/modules/artisans/artisans.routes.ts`, lines 27–36 and 40–51). Public portfolio reads are also exposed by the portfolio routes for active approved profiles.
+- `0034` labels the records as user-supplied and intentionally excludes synthetic phone/email/password columns. The repository does not contain a record-level source/provenance/consent/accuracy/opt-out register establishing that every named person authorized a public profile.
+- `0036` inserts 15 image URLs and one video URL as active portfolio items for the first directory profile. The corresponding media files exist in the repository's root `public/artisans/artisan-001/` directory.
+- `apps/backend/src/modules/artisans/module.md` says the sample media seed is source-only until separately approved for an environment. This is contradicted by the live migration ledger: the migration was applied to Production.
+- `docs/legal/ALGERIA-PRIVACY-REVIEW.md` records that the processing register is not approved, the Arabic privacy notice requires drafting/review, and counsel approval is still required. The published privacy page describes user-provided professional profiles generally but does not establish the legal basis/provenance for this imported directory.
+
+**Risk:** Personal names, commune/profile data and associated media are already publicly eligible. The repository does not evidence consent/legal basis, accuracy verification, content rights, or a data-subject removal path specific to the imported dataset. A source-only statement did not prevent a production migration from applying the seed.
+
+**Required closure (no destructive action during this audit):**
+1. Reconcile the original user-supplied source file and provenance for all 310 entries; establish the legal basis and notice/consent status for each source category.
+2. Verify profile accuracy and whether each person is actually a practicing artisan and wishes to be publicly listed; do not treat a directory import as proof of an account claim or identity verification.
+3. Verify rights/permission for the 15 portfolio images and video, including depicted people and creator rights; retain evidence.
+4. Confirm an effective opt-out/access/correction/deletion process for directory-only accounts that cannot sign in with synthetic legacy identifiers.
+5. Have qualified Algerian counsel approve the data processing register, notice, retention and cross-border processing before further commercial exposure.
+6. Only after the owner approves the remediation plan, decide whether to keep, correct, unpublish or remove any affected records. Do not issue a blind delete or destructive migration.
+
+**Priority:** P0 release blocker. Production data was inspected read-only; no records were changed.
+
+### P1 — Unified AMAL build does not include the root artisan media directory referenced by Production records
+
+**Evidence**
+- The 16 active portfolio rows point to `/artisans/artisan-001/...`.
+- The files are stored under repository-root `public/artisans/artisan-001/`.
+- `apps/amal/vite.config.ts` sets `publicDir: "../core/public"`, which resolves to `apps/core/public`; the recursive tree contains no `apps/core/public/artisans/` directory.
+- The legacy Customer Vite config explicitly uses `publicDir: "../../public"` and a copy overlay for the root public assets, but the unified AMAL config does not.
+
+**Risk:** The unified Pages build is not configured to package the root artisan media files, so the seeded portfolio URLs are expected to be missing from the canonical unified origin unless another deployment layer supplies them. Existing staging route checks verify HTML/API routes but do not verify these media paths.
+
+**Required closure:** Confirm the built `apps/amal/dist/artisans/` contents and request status for every seeded asset on the exact staging preview. Then choose one canonical media asset location and add a build assertion for referenced media paths. Preserve existing media files and avoid duplicate public copies.
+
+**Priority:** P1 functional defect and content-integrity issue.
+
+
 ### Additional findings
 
 #### P1 — Root test command omits nine existing test files

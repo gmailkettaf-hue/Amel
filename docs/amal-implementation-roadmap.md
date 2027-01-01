@@ -2668,3 +2668,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **P2:** CodeQL يدوي فقط؛ نقص test/env parity لبعض workspaces.
 - تكرار prefixes في migrations لا يثبت فشلاً؛ لا تعاد تسمية أو إعادة ترتيب migration مطبقة.
 - التفاصيل الكاملة في `docs/quality/enterprise-code-audit.md`.
+
+
+### تدقيق بيانات Production والأصول العامة — 2027-01-01 (قراءة فقط)
+
+- تم الاستعلام من Production D1 عبر SELECT فقط. سجل الترحيلات يؤكد تطبيق 0034 و0035 و0036.
+- النتائج الإجمالية دون استخراج أي أسماء أو بيانات اتصال: 310 حسابات دليل، 310 ملفات حرفيين بحالة approved ومتاحة، 310 عروض نشطة، و16 مادة معرض أعمال نشطة.
+- واجهة Artisan العامة في `artisans.routes.ts` تعرض الملفات الموافق عليها والمتاحة والعروض دون تسجيل دخول. لذلك هذه السجلات ليست مجرد بيانات مخفية.
+- الترحيل 0036 يضيف 15 صورة وفيديو واحد كمواد معرض نشطة. وثيقة module.md تصفها بأنها source-only حتى اعتماد بيئة، لكن سجل Production يؤكد أن الترحيل مطبق بالفعل؛ هذا تناقض خطير يجب إغلاقه.
+- لم يعثر التدقيق على سجل provenance/consent/accuracy/opt-out خاص بهذه البيانات. كما أن وثيقة المراجعة القانونية تسجل أن processing register غير معتمد وأن الإشعار العربي ومراجعة المحامي ما زالا مطلوبين. **هذه بوابة P0 قبل أي إطلاق تجاري إضافي**.
+- عيب بناء مؤكد بالمصدر: الملفات في root `public/artisans` بينما unified `apps/amal/vite.config.ts` يشير إلى `../core/public`; Customer legacy وحده لديه `publicDir: ../../public` وcopy overlay. يلزم التحقق من `apps/amal/dist/artisans` ثم إضافة اختبار يضمن كل media URL مزروع موجود في build.
+- لم يتم حذف أو تعديل أو إخفاء أي سجل أو أصل من Production. جميع استعلامات Cloudflare كانت SELECT فقط، دون كتابة.
+- لا تذكر أسماء الأفراد أو بيانات الاتصال في تقارير التدقيق؛ احتفظ بالتقرير على مستوى العدد والمسار والقرار المطلوب.
