@@ -18,7 +18,7 @@ import type { Category, RequestRow, Review, Service, View } from "./types";
 export function useCustomerDashboard() {
   const { requestsLoadRef, mountedRef } = useCustomerDashboardLifecycle();
   const [session, setSession] = useState<AmalSession | null>(null);
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<View>(() => new URLSearchParams(window.location.search).get("view") === "explore" ? "explore" : "home");
   const [categories, setCategories] = useState<Category[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [services, setServices] = useState<Service[]>([]);
