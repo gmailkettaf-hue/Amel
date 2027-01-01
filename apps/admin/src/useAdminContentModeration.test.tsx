@@ -103,6 +103,17 @@ describe("useAdminContentModeration", () => {
     expect(state.setNotice).toHaveBeenCalledWith("تم تفعيل توزيع المقطع.");
   });
 
+  it("updates the admin priority used to rank the Reels feed", async () => {
+    const state = setup();
+    vi.mocked(api).mockResolvedValue({} as never);
+    await act(async () => state.result.current.updateReelPriority("reel-2", 50));
+    expect(api).toHaveBeenCalledWith("/api/v1/admin/reels/reel-2/priority", {
+      method: "PATCH",
+      body: JSON.stringify({ priority: 50 }),
+    });
+    expect(state.setNotice).toHaveBeenCalledWith("تم تحديث أولوية المقطع في الخلاصة.");
+  });
+
   it("reviews Reel reports and handles server errors", async () => {
     const state = setup();
     vi.mocked(api).mockResolvedValue({} as never);
