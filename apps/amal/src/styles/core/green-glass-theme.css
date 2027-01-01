@@ -129,3 +129,28 @@
 @media(prefers-reduced-transparency:reduce){
   .core-app-dock,.amal-global-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+
+
+/* Finish the Android-inspired mint glass treatment for every Core launcher state. */
+.core-launcher :is(.launcher-header-note,.launcher-eyebrow,.launcher-live-dot,.launcher-subtitle,.launcher-section-heading>div>span,.launcher-search>span,.launcher-search input,.launcher-search input::placeholder,.launcher-search kbd,.launcher-load-more,.launcher-loading,.launcher-empty,.launcher-error,.launcher-auth>p,.launcher-profile>p,.launcher-offering span){color:var(--amal-color-muted)!important}
+.core-launcher .launcher-search{border-color:var(--amal-glass-border)!important;background:rgba(245,253,248,.58)!important;box-shadow:0 12px 30px rgba(26,104,65,.1),inset 0 1px 0 rgba(255,255,255,.92)!important;-webkit-backdrop-filter:blur(var(--amal-glass-blur)) saturate(155%)!important;backdrop-filter:blur(var(--amal-glass-blur)) saturate(155%)!important}
+.core-launcher .launcher-search input{color:var(--amal-color-text)!important}
+.core-launcher .launcher-search kbd,.core-launcher .launcher-load-more,.core-launcher .launcher-login-trigger{border-color:var(--amal-glass-border)!important;background:rgba(255,255,255,.42)!important;color:var(--amal-color-brand)!important}
+.core-launcher .core-app-card{color:var(--amal-color-text)!important;border-color:var(--amal-glass-border)!important;background:var(--amal-glass)!important;box-shadow:var(--amal-glass-shadow)!important;-webkit-backdrop-filter:blur(var(--amal-glass-blur)) saturate(150%)!important;backdrop-filter:blur(var(--amal-glass-blur)) saturate(150%)!important}
+.core-launcher .core-app-card :is(strong,.core-app-action){color:var(--amal-color-brand-strong)!important}
+.core-launcher .core-app-card small{color:var(--amal-color-muted)!important}
+.core-launcher .core-app-mark{color:var(--amal-color-brand)!important;background:rgba(255,255,255,.52)!important}
+.core-launcher .launcher-overlay{background:rgba(24,70,48,.2)!important}
+.core-launcher .glass-dialog{color:var(--amal-color-text)!important;border-color:var(--amal-glass-border)!important;background:rgba(244,252,247,.84)!important;box-shadow:0 24px 70px rgba(37,78,118,.13),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:blur(24px) saturate(160%)!important;backdrop-filter:blur(24px) saturate(160%)!important}
+.core-launcher :is(.launcher-auth h2,.launcher-profile h2,.launcher-profile h3){color:var(--amal-color-brand-strong)!important}
+.core-launcher :is(.launcher-auth-mark,.launcher-profile-mark){color:var(--amal-color-brand)!important;background:linear-gradient(145deg,#fff,#dff3e7)!important}
+.core-launcher .launcher-profile-bio{background:rgba(255,255,255,.4)!important}
+.core-launcher .launcher-offering{border-color:var(--amal-color-border)!important;color:var(--amal-color-text)!important}
+.core-launcher .launcher-primary{background:var(--amal-color-brand)!important;color:#fff!important}
+.core-launcher .launcher-bottom-nav{border-color:var(--amal-glass-border)!important;background:rgba(145,207,171,.28)!important;box-shadow:var(--amal-glass-shadow)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;backdrop-filter:blur(16px) saturate(160%)!important}
+.core-launcher .launcher-bottom-nav button{color:var(--amal-color-muted)!important}
+.core-launcher .launcher-bottom-nav button.is-active{color:var(--amal-color-brand-strong)!important;background:rgba(255,255,255,.38)!important}
+.core-launcher .launcher-bottom-nav button>span{color:var(--amal-color-brand)!important}
+@media(prefers-reduced-transparency:reduce){
+ .core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog,.core-launcher .launcher-bottom-nav{background:#edf8f1!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
