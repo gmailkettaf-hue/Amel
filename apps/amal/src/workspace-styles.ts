@@ -122,6 +122,21 @@ const LEGACY_PALETTE: ReadonlyArray<readonly [RegExp, string]> = [
   [/#d7c1d4([0-9a-f]{2})?\b/gi, "#D8E6F4"],
   [/#e6dde8([0-9a-f]{2})?\b/gi, "#DCE7F1"],
   [/#e3d8e6([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#e1e2d8([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#fcf8ef([0-9a-f]{2})?\b/gi, "#F7FBFF"],
+  [/#e2e5d9([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#d9ded5([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#ead9b4([0-9a-f]{2})?\b/gi, "#FFF6E8"],
+  [/#e9e8df([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#e8e8df([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#e6e5db([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#e8eee4([0-9a-f]{2})?\b/gi, "#EAF3FB"],
+  [/#f2f4ed([0-9a-f]{2})?\b/gi, "#EAF3FB"],
+  [/#78847b([0-9a-f]{2})?\b/gi, "#71869B"],
+  [/#eadfc7([0-9a-f]{2})?\b/gi, "#FFF6E8"],
+  [/#e2cfd7([0-9a-f]{2})?\b/gi, "#DCE7F1"],
+  [/#eee7ee([0-9a-f]{2})?\b/gi, "#EAF3FB"],
+  [/#f1eff1([0-9a-f]{2})?\b/gi, "#EAF3FB"],
 ];
 
 function normalizeLegacyPalette(css: string): string {
