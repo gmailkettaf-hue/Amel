@@ -16,7 +16,6 @@ name = "amal-community-backend"
 main = "src/index.ts"
 [env.production.vars]
 APP_ENV = "production"
-AMAL_AUTH_ORIGIN = "https://amal-backend.wissal-algeria.workers.dev"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "amal-community"
