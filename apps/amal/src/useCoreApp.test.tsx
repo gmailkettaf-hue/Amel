@@ -27,12 +27,19 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("useCoreApp", () => {
   it("restores a session and derives the current workspace from the URL", async () => {
-    window.history.replaceState({}, "", "/customer");
+    window.history.replaceState({ amalCoreWorkspaceNavigation: true }, "", "/customer");
     vi.mocked(restoreSession).mockResolvedValue(customerSession);
     const { result } = renderHook(() => useCoreApp());
     await waitFor(() => expect(result.current.session).toEqual(customerSession));
     expect(result.current.activeApp).toBe("customer");
     expect(result.current.authLoading).toBe(false);
+  });
+
+  it("rejects direct workspace URLs without a Core-created history entry", async () => {
+    window.history.replaceState({}, "", "/customer/requests");
+    const { result } = renderHook(() => useCoreApp());
+    expect(result.current.activeApp).toBeNull();
+    expect(window.location.pathname).toBe("/");
   });
 
   it("navigates to a workspace and writes the complete destination to browser history", async () => {
