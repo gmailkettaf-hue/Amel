@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isStaleSessionRequest, runAction } from "@amal/ui";
-import type { PendingReel, ReelReport, PortfolioComment, PublicationAudit } from "./types";
+import type { PendingReel, ManagedReel, ReelReport, PortfolioComment, PublicationAudit } from "./types";
 
 type AdminContentModerationOptions = {
   setBusy: (busy: boolean) => void;
@@ -18,6 +18,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     return () => { mountedRef.current = false; };
   }, []);
   const [pendingReels, setPendingReels] = useState<PendingReel[]>([]);
+  const [managedReels, setManagedReels] = useState<ManagedReel[]>([]);
   const [reelReports, setReelReports] = useState<ReelReport[]>([]);
   const [portfolioComments, setPortfolioComments] = useState<PortfolioComment[]>([]);
   const [publicationAudit, setPublicationAudit] = useState<PublicationAudit[]>([]);
@@ -32,6 +33,16 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
       if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return false;
       setPendingReels([]);
       onPartialError("مراجعة Reels");
+    }
+    if (!mountedRef.current || !isCurrent()) return false;
+    try {
+      const result = await api<{ items: ManagedReel[] }>("/api/v1/admin/reels/manage");
+      if (!mountedRef.current || !isCurrent()) return false;
+      setManagedReels(result?.items ?? []);
+    } catch (error) {
+      if (!mountedRef.current || isStaleSessionRequest(error) || !isCurrent()) return false;
+      setManagedReels([]);
+      onPartialError("إدارة توزيع Reels");
     }
     if (!mountedRef.current || !isCurrent()) return false;
     try {
@@ -69,6 +80,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
   function clearContentModerationState() {
     generationRef.current += 1;
     setPendingReels([]);
+    setManagedReels([]);
     setReelReports([]);
     setPortfolioComments([]);
     setPublicationAudit([]);
@@ -97,6 +109,18 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
     );
   }
 
+  async function updateReelDistribution(id: string, state: ManagedReel["distribution_state"], endsAt: number | null) {
+    if (!mountedRef.current) return;
+    await performMutation(
+      () => api(`/api/v1/admin/reels/${encodeURIComponent(id)}/distribution`, {
+        method: "PATCH",
+        body: JSON.stringify({ state, endsAt }),
+      }),
+      state === "active" ? "تم تفعيل توزيع المقطع." : state === "paused" ? "تم إيقاف توزيع المقطع مؤقتاً." : "تم تحديث مدة توزيع المقطع.",
+      "تعذر تحديث توزيع المقطع",
+    );
+  }
+
   async function reviewReelReport(id: string, status: "reviewing" | "resolved" | "dismissed") {
     if (!mountedRef.current) return;
     await performMutation(
@@ -117,7 +141,7 @@ export function useAdminContentModeration({ setBusy, setError, setNotice, reload
 
 
   return {
-    pendingReels, reelReports, portfolioComments, publicationAudit,
-    loadContentModeration, clearContentModerationState, reviewReel, reviewReelReport, reviewPortfolioComment,
+    pendingReels, managedReels, reelReports, portfolioComments, publicationAudit,
+    loadContentModeration, clearContentModerationState, reviewReel, updateReelDistribution, reviewReelReport, reviewPortfolioComment,
   };
 }
