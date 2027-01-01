@@ -58,7 +58,8 @@ export function validateFrontendArchitecture(
     const workspaceStyles = existsSync(workspaceStylesPath)
       ? readFileSync(workspaceStylesPath, "utf8")
       : "";
-    if (!workspaceStyles.includes("@scope (") || !workspaceStyles.includes(":scope")) {
+    if (!workspaceStyles.includes("@scope (") || !workspaceStyles.includes(":scope") ||
+        !workspaceStyles.includes("var(--amal-color-brand") || !workspaceStyles.includes(".topbar, .site-header, .sidebar")) {
       failures.push("unified AMAL workspace styles must be scoped to their own workspace root");
     }
     if (!shell.includes("scopeWorkspaceStyles(appId, bundle.css)")) {
