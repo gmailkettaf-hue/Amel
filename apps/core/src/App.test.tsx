@@ -16,6 +16,7 @@ const signedInSession = {
 
 vi.mock("@amal/ui", () => ({
   api: mockApi,
+  safeMediaUrl: (value: string | null | undefined) => value?.startsWith("/") ? value : undefined,
   getAmalAppUrl: (app: string) => "https://amal-" + app + ".pages.dev/",
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
   AmalAppNavigation: () => null,
