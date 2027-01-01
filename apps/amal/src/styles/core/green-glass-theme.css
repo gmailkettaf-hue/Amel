@@ -1,6 +1,6 @@
 /* AMAL green-glass launcher and Android-style bottom app dock. */
-.launcher.core-launcher{color:#173f35;background:radial-gradient(ellipse at 12% 5%,rgba(178,232,207,.55),transparent 38%),linear-gradient(145deg,#f5fcf8 0%,#e5f5ed 48%,#d8eee3 100%)}
-.core-launcher .launcher-atmosphere i{border-color:rgba(255,255,255,.82);background:linear-gradient(135deg,rgba(255,255,255,.68),rgba(122,196,159,.2) 48%,rgba(45,133,94,.16));box-shadow:inset 8px 10px 24px rgba(255,255,255,.72),inset -16px -22px 36px rgba(45,133,94,.12),0 30px 60px rgba(45,133,94,.12)}
+
+
 .core-launcher .launcher-brand,.core-launcher .launcher-login-trigger{color:#176347}
 .core-launcher .launcher-brand-mark{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(194,235,214,.52));box-shadow:0 8px 20px rgba(30,112,76,.14)}
 .core-launcher .launcher-header{border-color:rgba(65,142,105,.16)}
@@ -53,8 +53,8 @@
 
 /* Strong, unmistakable green-glass identity: keep the launcher and shared workspace surfaces on the same mint palette. */
 :root{--amal-glass:rgba(232,247,237,.78);--amal-glass-strong:rgba(250,255,251,.92);--amal-glass-border:rgba(255,255,255,.9);--amal-glass-shadow:0 14px 38px rgba(28,105,69,.14);--amal-glass-blur:20px;--amal-color-brand:#237c57;--amal-color-brand-strong:#17583e;--amal-color-brand-soft:#e6f4eb;--amal-color-text:#254b3a;--amal-color-muted:#688474;--amal-color-border:#cfe5d7;--amal-nav-page-bg:#edf8f1;--amal-nav-page-text:#254b3a;--amal-nav-bg:rgba(231,247,237,.86);--amal-nav-bg-strong:#237c57;--amal-nav-text:#254b3a;--amal-nav-line:#cfe5d7}
-.launcher.core-launcher{color:#173f35!important;background:radial-gradient(ellipse at 12% 5%,rgba(178,232,207,.72),transparent 40%),radial-gradient(ellipse at 88% 78%,rgba(160,218,184,.38),transparent 42%),linear-gradient(145deg,#f4fcf7 0%,#e0f3e8 48%,#d1ebdc 100%)!important}
-.core-launcher .launcher-atmosphere i{border-color:rgba(255,255,255,.9)!important;background:linear-gradient(135deg,rgba(255,255,255,.76),rgba(122,196,159,.28) 48%,rgba(45,133,94,.2))!important;box-shadow:inset 8px 10px 24px rgba(255,255,255,.82),inset -16px -22px 36px rgba(45,133,94,.16),0 30px 60px rgba(45,133,94,.16)!important}
+
+
 .core-launcher .launcher-header{border-color:rgba(65,142,105,.22)!important}
 .core-launcher .launcher-search,.core-launcher .core-app-card,.core-launcher .glass-dialog{border-color:rgba(255,255,255,.9)!important;background:rgba(244,253,247,.62)!important;box-shadow:0 14px 34px rgba(35,124,87,.12),inset 0 1px 0 rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(20px) saturate(160%)!important;backdrop-filter:blur(20px) saturate(160%)!important}
 /* Floating transparent app bar: 62% mint tint, visible page-through, soft 16px glass blur. */
@@ -187,13 +187,7 @@ html, body, .amal-home {
     radial-gradient(ellipse at 62% 90%, rgba(5,111,66,.22), transparent 44%),
     linear-gradient(135deg,#d9f8e4 0%,#a8e5c0 52%,#c9f1d7 100%) !important;
 }
-.core-launcher .launcher-atmosphere i {
-  border: 1px solid rgba(255,255,255,.88) !important;
-  background: linear-gradient(138deg,rgba(255,255,255,.72),rgba(116,220,158,.30) 48%,rgba(8,122,75,.22)) !important;
-  box-shadow: inset 10px 12px 28px rgba(255,255,255,.82), inset -18px -24px 42px rgba(7,105,63,.2), 0 30px 76px rgba(5,93,55,.2) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  backdrop-filter: blur(24px) saturate(185%);
-}
+
 :is(.amal-workspace-content .panel,.amal-workspace-content .account-card,.amal-workspace-content .artisan-card,.amal-workspace-content .request-panel,.amal-workspace-content .request-card,.amal-workspace-content .metric-card,.amal-workspace-content .service-card,.amal-workspace-content .composer,.amal-workspace-content .post,.amal-workspace-content .content-panel,.amal-workspace-content .upload-panel,.amal-workspace-content .chat-panel,.amal-workspace-content .discovery-strip,.amal-workspace-content .category-tile,.amal-workspace-content .product-card,.amal-workspace-content .quote-card,.amal-workspace-content .offer-card,.amal-workspace-content .review-card,.amal-workspace-content .message-card,.amal-workspace-content .conversation-card,.amal-workspace-content .notification-item,.amal-workspace-content .stat-card,.amal-workspace-content .settings-card,.amal-workspace-content .profile-card,.amal-workspace-content .workspace-card,.amal-workspace-content .directory-card,.amal-workspace-content .campaign-card,.amal-workspace-content .admin-card,.amal-workspace-content .organization-card,.amal-workspace-content .community-card,.amal-workspace-content .app-card) {
   background: linear-gradient(138deg,rgba(255,255,255,.68),rgba(218,248,229,.42) 52%,rgba(117,207,153,.24)) !important;
   border: 1px solid rgba(255,255,255,.86) !important;
