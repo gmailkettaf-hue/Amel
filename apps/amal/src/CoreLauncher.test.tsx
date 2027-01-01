@@ -93,8 +93,8 @@ describe("CoreLauncher authentication", () => {
 
     const dock = screen.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
     expect(dock.querySelectorAll("button")).toHaveLength(7);
-    expect(screen.getByRole("button", { name: "Reels" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "المؤسسات — يتطلب تسجيل الدخول أو صلاحية مناسبة" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reels" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "المؤسسات — يتطلب تسجيل الدخول أو صلاحية مناسبة" })).toBeTruthy();
   });
 
 });
