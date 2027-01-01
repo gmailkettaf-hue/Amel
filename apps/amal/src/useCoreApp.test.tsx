@@ -90,6 +90,18 @@ describe("useCoreApp", () => {
     expect(result.current.activeApp).toBeNull();
   });
 
+  it("keeps public Reels open for an authenticated account without workspace roles", async () => {
+    const unassignedSession: AmalSession = {
+      ...customerSession,
+      user: { ...customerSession.user, roles: [] },
+    };
+    const { result } = renderHook(() => useCoreApp());
+    await act(async () => result.current.continueToDestination("https://amal-reels.pages.dev/", unassignedSession));
+    await waitFor(() => expect(result.current.activeApp).toBe("reels"));
+    expect(result.current.authError).toBe("");
+    expect(window.location.pathname).toBe("/reels/");
+  });
+
   it("keeps public Reels open when an unauthenticated session is cleared", async () => {
     window.history.replaceState({}, "", "/reels/");
     const { result } = renderHook(() => useCoreApp());
