@@ -10,7 +10,7 @@ afterEach(async () => {
   await Promise.all(temporaryDirectories.splice(0).map(path => rm(path, { recursive: true, force: true })));
 });
 
-it("activates new service workers silently and checks for updates on return", async () => {
+it("waits for existing clients before activating and checks for updates on return", async () => {
   const root = await mkdtemp(join(tmpdir(), "amal-pwa-test-"));
   temporaryDirectories.push(root);
   const plugin = amalPwaPlugin({ appId: "test" });
@@ -20,7 +20,8 @@ it("activates new service workers silently and checks for updates on return", as
 
   const worker = await readFile(join(root, "dist", "sw.js"), "utf8");
   const registration = await readFile(join(root, "dist", "pwa-register.js"), "utf8");
-  expect(worker).toContain("await self.skipWaiting()");
+  expect(worker).not.toContain("skipWaiting");
+  expect(worker).toContain("self.addEventListener(\"activate\"");
   expect(worker).toContain("self.clients.claim()");
   expect(registration).toContain("registration.update()");
   expect(registration).toContain('document.visibilityState === "visible"');
