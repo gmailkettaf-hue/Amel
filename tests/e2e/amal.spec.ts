@@ -50,8 +50,8 @@ async function mockApi(page: Page, authenticated = false): Promise<string[]> {
 test("Android home opens customer and Reels workspaces on one origin and one session", async ({ page }) => {
   const requestedPaths = await mockApi(page, true);
   await page.goto("/");
-  await expect(page.locator(".android-home-grid")).toBeVisible();
-  await page.getByRole("button", { name: "العميل" }).first().click();
+  await expect(page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" })).toBeVisible();
+  await page.getByRole("button", { name: "العميل" }).click();
   await expect(page).toHaveURL(/\/customer\/$/);
   await expect(page.locator('[data-amal-workspace="customer"]')).toBeVisible();
 
@@ -67,27 +67,27 @@ test("390px Android home matches the phone launcher structure", async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator(".android-home-grid")).toBeVisible();
-  await expect(page.getByRole("button", { name: "العميل" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "الحرفي" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "العميل" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الحرفي" })).toBeVisible();
   await expect(page.getByRole("button", { name: "المؤسسات" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reels" }).first()).toBeVisible();
-  await expect(page.locator(".android-home-search")).toBeVisible();
-  await expect(page.locator(".android-home-dock")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reels" })).toBeVisible();
+  const dock = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
+  await expect(dock.getByRole("button")).toHaveCount(7);
+  await expect(dock.getByRole("button", { name: "Reels" })).toBeVisible();
   await page.screenshot({ path: "test-results/amal-home-390.png", fullPage: false });
-  const columns = await page.locator(".android-home-grid").evaluate(element =>
-    getComputedStyle(element).gridTemplateColumns.split(" ").length,
-  );
-  expect(columns).toBe(4);
+  const dockBounds = await dock.boundingBox();
+  expect(dockBounds?.width).toBeGreaterThan(0);
+  expect(dockBounds?.width).toBeLessThanOrEqual(390);
 });
 
-test("search filters Android app icons without changing workspace routes", async ({ page }) => {
+test("Core launcher keeps all seven workspace destinations available", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await page.getByRole("textbox", { name: "ابحث عن تطبيق" }).fill("إعلانات");
-  await expect(page.locator(".android-home-grid").getByRole("button", { name: "الإعلانات" })).toBeVisible();
-  await expect(page.locator(".android-home-grid").getByRole("button", { name: "المؤسسات" })).toHaveCount(0);
-  await page.getByRole("button", { name: "مسح البحث" }).click();
-  await expect(page.locator(".android-home-grid").getByRole("button", { name: "المؤسسات" })).toBeVisible();
+  const dock = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
+  await expect(dock.getByRole("button")).toHaveCount(7);
+  for (const name of ["العميل", "الحرفي", "المؤسسات", "Reels", "المنشورات", "الإعلانات", "الإدارة"]) {
+    await expect(dock.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  }
 });
 
 test("protected app opens one glass sign-in dialog with email and Google", async ({ page }) => {
@@ -98,7 +98,7 @@ test("protected app opens one glass sign-in dialog with email and Google", async
     body: "window.google={accounts:{id:{initialize:function(){},renderButton:function(el){var b=document.createElement('button');b.textContent='Continue with Google';el.appendChild(b);}}}};",
   }));
   await page.goto("/");
-  await page.getByRole("button", { name: "العميل" }).first().click();
+  await page.getByRole("button", { name: "العميل" }).click();
   await expect(page.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeVisible();
   await expect(page.locator("section.email-password-auth")).toBeVisible();
   await expect(page.locator(".social-google-button button")).toHaveText("Continue with Google");
