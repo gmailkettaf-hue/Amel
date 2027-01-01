@@ -2699,3 +2699,14 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - Wrangler يعرّف observability في staging/loadtest لكنه لا يعرّفها في production للـ Backend أو Community. يجب فحص dashboard read-only ثم توثيق الإعداد المقصود وتنبيهات قابلة للتسليم.
 - Community يقبل روابط وسائط من أي HTTPS host؛ يجب تحديد سياسة وسائط خارجية أو أصول مملوكة لـ AMAL.
 - لا يوجد LICENSE جذري ولا asset provenance manifest للصور والفيديو والخطوط؛ يلزم قبل البيع أو نقل الملكية.
+
+
+### تحقق إعدادات Production الحية — 2027-01-01 (قراءة فقط)
+
+- **P0 Paddle Live:** Worker الإنتاج يحتوي API base Live وprice IDs ووجود bindings لأسرار API/Webhook. Worker staging يحتوي Sandbox base فقط ولا يحتوي API key أو webhook secret أو Sandbox price IDs؛ لذلك checkout غير قابل للاختبار في staging بينما Production route مهيأ للـ Live. D1 الإنتاج: 0 subscriptions، 0 checkout requests، 0 webhook events، 0 quarantine. لم يتم إنشاء معاملة. وثائق ADR-014 وpaddle-billing-integration تقول إن التفعيل التجاري في الإنتاج ينتظر موافقة صريحة. لا تبدأ أي Live checkout.
+- **P1 R2:** bucket `amalmedia` موجود ومربوط بكل من Staging وProduction، والـ upload routes مسجلة في Worker. مفاتيح الكائنات تحتوي بادئة APP_ENV، وتقلل التداخل المنطقي، لكن التخزين والفوترة مشتركان. لا توجد صفوف R2 media أو Reels في D1 الإنتاج حالياً. هذا يخالف وثيقة media contract التي تقول إن لا provider أو upload endpoint مفعّل قبل الموافقة. لم يتم رفع أو حذف أي كائن.
+- **P1 Observability:** إعدادات Cloudflare الحية تؤكد أن staging observability مفعّل (logs/traces/issues، sampling 5%، redaction)، بينما production Worker settings لا تحتوي observability object، وlogpush=false وtail_consumers فارغة. يلزم تفعيل مدروس بعد قرار الخصوصية والتكلفة والتنبيه.
+- **P1 Edge rate limiting:** Cloudflare يعيد 0 Zones، وAccount Rulesets تحتوي Managed Free Ruleset فقط، ولا يوجد Worker Rate Limiting binding. طبقة Edge المطلوبة في الدستور غير متاحة حالياً ضمن الحساب المتصل.
+- **P1 GitHub governance:** `main.protected=false` ولا توجد repository rulesets. لا تغيير لأن المالك سبق أن طلب تأجيل حماية main حتى انتهاء العمل الحالي.
+- **P2 توثيق:** Constitution inventory التاريخي (6 frontends/13 modules) وREADME المستقل وPROJECT_STATE القديم يتعارض مع التنفيذ الموحد و16 Backend modules. كما أن PROJECT_STATE ما زال يصف migration 0036 بأنه غير مطبق رغم أن Production ledger يؤكد تطبيقه. وثيقة Stage2 CSRF تحتاج أن تتوافق مع Constitution v6.22 وADR-018: Origin validation للـ refresh/logout فقط، ولا custom X-AMAL-CSRF header في القرار الأعلى.
+- جميع استعلامات Cloudflare/GitHub كانت GET أو SELECT. لم يتم تغيير أي secret أو bucket أو D1 row أو Worker setting أو GitHub protection.

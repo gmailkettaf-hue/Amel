@@ -50,21 +50,18 @@ The current Constitution target also describes Jobs & Recruitment, but the curre
 
 ## 2. Prioritized findings
 
-### P1 — Authentication Origin/CSRF contract is inconsistent across the security design, ADR, routes, and CORS
+### P2 — Lower-level security design document is stale about CSRF headers (not a confirmed vulnerability)
 
-**Evidence**
-- `docs/quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md` lines 83–89 and 97–106 requires Origin and a custom `X-AMAL-CSRF` header for password login, social session exchange, Firebase session, handoff exchange, refresh, and logout; line 115 requires the header in CORS.
-- Accepted `docs/decisions/ADR-018-first-party-refresh-cookie.md` lines 20–21 explicitly requires an allowed Origin for refresh/logout, but does not define the broader login/session-creation CSRF contract or the custom header.
-- `apps/backend/src/http.ts` line 46 does not include `X-AMAL-CSRF` in `Access-Control-Allow-Headers`.
-- `apps/backend/src/modules/accounts/accounts.routes.ts` lines 53, 65 and 72 issue session cookies through `sessionPayload` without calling `cookieOriginAllowed`. Handoff exchange has its own explicit Origin check; refresh/logout check Origin.
-- Existing route tests assert missing/untrusted Origin rejection for refresh/logout, but do not establish the complete login/social/Firebase CSRF contract.
+**Authority and evidence**
+- Constitution v6.22 sections 2/5.2 and line 82 define the current browser contract: Refresh Token in a first-party HttpOnly Cookie, and exact Origin validation on `/refresh` and `/logout`. No custom `X-AMAL-CSRF` header is specified.
+- Accepted ADR-018 matches that narrower Origin requirement.
+- `docs/quality/SECURITY_DESIGN_STAGE_2_2026-12-31.md` describes a broader custom `X-AMAL-CSRF` requirement across login/social/Firebase/handoff/refresh/logout. That lower-level document conflicts with the Constitution and ADR.
+- `apps/backend/src/http.ts` uses an exact CORS allowlist; `apps/backend/src/modules/accounts/accounts.routes.ts` applies `cookieOriginAllowed` to refresh/logout. The current implementation matches the higher-authority contract.
+- CORS does not allow `X-AMAL-CSRF`, but that is not a code defect while the authoritative contract does not require the header.
 
-**Interpretation:** This is a confirmed security-contract and test-coverage inconsistency. The source evidence does not, by itself, prove an exploitable CSRF vulnerability; global CORS rejects a supplied untrusted Origin, and the accepted ADR's explicit endpoint-level requirement is narrower than the threat-model document. Do not label it a confirmed exploit or silently choose which document to ignore.
+**Required closure:** Update the Stage 2 security design document to match Constitution v6.22 and ADR-018. Keep tests for missing, null, untrusted and allowed Origin on refresh/logout. Do not introduce a custom header or broaden endpoint requirements without a superseding ADR/Constitution decision.
 
-**Required closure:** Reconcile ADR-018 and the Stage 2 threat model into one authoritative, minimal browser contract. At minimum, apply exact allowed-Origin validation to every browser endpoint that sets a refresh cookie; decide whether the custom header and Fetch Metadata checks remain mandatory; update CORS and add negative tests for missing, null, untrusted and allowed Origin on every cookie-issuing flow. Keep non-browser clients under a separately documented contract.
-
-**Priority:** P1 security acceptance gate, before commercial exposure.
-
+**Priority:** P2 documentation/decision drift. No CSRF exploit was established by this review.
 ### P1 — CI does not run on pull requests
 
 **Evidence:** `.github/workflows/ci.yml` is triggered by `push: branches: [main]` and `workflow_dispatch`; there is no `pull_request` trigger in this workflow. The CodeQL workflow is also manual-only.
@@ -446,3 +443,85 @@ Risk: Ownership and reuse permissions for code, images, video, fonts and third-p
 Closure: Confirm proprietary/open-source licensing, add the approved ownership notice, create an asset provenance register, and complete direct/transitive dependency license review.
 
 Priority: P2 before sale or external handoff.
+
+
+
+## 2D. Live production configuration and release-control verification — read-only — 2027-01-01
+
+### P0 — Paddle Live checkout is configured in Production while its own activation checklist remains pending
+
+**Read-only live evidence**
+- The production Worker settings expose `APP_ENV=production`, `PADDLE_API_BASE_URL=https://api.paddle.com`, both Live price-ID variables, and present secret bindings for `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET`. Secret values were not requested or displayed.
+- The production Worker has the `DB` binding and the billing route is registered unconditionally. `POST /api/v1/billing/checkout` accepts authenticated active artisans and calls the configured Paddle endpoint; there is no `PADDLE_ENABLED`/commercial-approval feature flag.
+- The staging Worker has the Sandbox API base URL, but no API key, webhook secret, or Sandbox price IDs; checkout therefore fails closed in staging and cannot currently validate the integration end to end.
+- Production D1 aggregate counts show zero subscriptions, zero checkout requests, zero webhook events and zero quarantined events. No checkout or transaction was initiated during this audit.
+- `docs/paddle-billing-integration.md` lines 3 and 55–66 say production activation is pending explicit approval and require Sandbox validation before a controlled Live checkout. ADR-014 lines 21 and 28 also require explicit production approval.
+
+**Risk:** Live credentials and price IDs are present in Production and the API route is enabled, despite documentation saying production activation has not been approved. An authenticated artisan could attempt a real Live checkout without the documented staging acceptance sequence.
+
+**Required closure:** Do not initiate a Live checkout. Verify whether an explicit production approval exists outside this repository. If not, the owner must decide whether to disable the route/configuration safely or formally approve the release sequence. First configure and validate Sandbox in Staging, then require an explicit release approval and controlled Live smoke test. Do not delete or rotate secrets during this read-only audit.
+
+**Priority:** P0 financial-release control blocker.
+
+### P1 — R2 upload capability is active in Production despite the provider-neutral contract saying no provider/upload endpoint is enabled
+
+**Evidence**
+- Cloudflare lists an R2 bucket named `amalmedia`, created 2026-12-29. Production and Staging Worker settings both bind `MEDIA_BUCKET` to that bucket.
+- `apps/backend/src/modules/reels/r2.routes.ts` registers upload, status, delete, poster and public media routes. Upload fails closed only when the bucket binding is absent; the Production binding is present. Object keys include an `APP_ENV` prefix, which is a useful logical namespace between Staging and Production.
+- Production D1 currently has zero rows in `r2_media_assets`, `media_assets`, `reels` and `reels_feed`; no media upload was performed in this audit.
+- `docs/architecture/provider-neutral-media-contract.md` lines 3 and 40–49 says no provider is selected, no upload endpoint is enabled, and a bucket may be created only after explicit approval. README and the Constitution also describe R2/media activation as deferred.
+
+**Risk:** The source and deployed configuration make R2 uploads available even though the approved media contract says activation is pending. Staging and Production share one physical bucket; environment-prefixed object keys reduce accidental cross-environment access, but do not provide separate billing or bucket-level isolation.
+
+**Required closure:** Confirm explicit owner cost approval and the intended environment model. If R2 remains deferred, close the upload capability through a safe source/config gate before public use. If approved, provision separate Staging and Production buckets or document the prefix-isolation decision and shared billing risk, then verify private delivery, quotas, lifecycle cleanup and usage alerts. No bucket or secret was changed.
+
+**Priority:** P1 provider activation and environment-isolation gap.
+
+### P1 — Production Worker observability is disabled/unconfigured while Staging observability is enabled
+
+**Live evidence**
+- Cloudflare Worker settings for Production `amal-backend` and `amal-community-backend` contain no `observability` object, `logpush=false`, and empty `tail_consumers`.
+- Staging `amal-backend-staging` has observability enabled: logs, traces and issues, persisted logs/traces, query-string redaction, and 5% sampling.
+- The corresponding production Wrangler configurations also omit `[env.production.observability]`.
+- No secret values or log contents were accessed.
+
+**Risk:** Production lacks the same configured logs/traces/issues evidence available in Staging, weakening incident diagnosis and release assurance.
+
+**Required closure:** Enable privacy-safe production observability only after confirming retention/cost and PII redaction, set a modest sampling rate, configure an approved alert destination and assign an on-call owner. Keep invocation logs disabled unless a reviewed need exists.
+
+**Priority:** P1 operational readiness.
+
+### P1 — Required Cloudflare Edge rate limiting is not configured in the connected account
+
+**Live evidence**
+- Cloudflare account zone listing returns zero zones.
+- Account ruleset listing contains only the Cloudflare Managed Free Ruleset; no custom account ruleset is present.
+- Production and Staging Worker settings contain no Worker Rate Limiting binding.
+- The Constitution §5.3 requires Edge Rate Limiting in addition to D1 throttling; the Project State document already records this as unverified.
+
+**Risk:** The mandatory Edge layer protecting IP/phone before Worker execution is absent. D1 application limits remain useful defense in depth but are not equivalent.
+
+**Required closure:** Since there is no connected DNS zone, choose an approved supported protection path for Pages.dev/Workers (for example Worker rate-limit binding or an owned zone with rate-limit rules), then test thresholds and fail behavior. Do not create a paid zone/service without approval.
+
+**Priority:** P1 abuse prevention.
+
+### P1 — Main branch has no branch protection or repository rulesets
+
+**Live evidence:** GitHub reports `main.protected=false`; the repository rulesets endpoint returns an empty list. The primary `ci.yml` has no `pull_request` trigger. A feature-branch staging workflow did successfully run the full test/build checks on an exact push, but it does not establish PR required-check protection.
+
+**Owner constraint:** The user has explicitly deferred enabling protection on `main` until the current work is finished. This audit does not change that setting.
+
+**Required closure:** Keep this unchanged during the current task. Before independent team delivery, add PR validation and required checks, configure branch protection/rulesets and verify them live after the owner authorizes it.
+
+**Priority:** P1 team-governance gate, intentionally deferred.
+
+### P2 — Source-of-truth and state documents contain superseded implementation claims
+
+- Constitution v6.22 section 7 labels its 23-Dec inventory as historical (six frontends/13 backend modules), while the current tree has ten app workspaces and 16 backend modules. Refresh the inventory while preserving planned Jobs as unimplemented.
+- README still describes independently built/deployed frontends and lists old production URLs as independent surfaces, conflicting with Constitution v6.22's single unified SPA on `amal-core.pages.dev`.
+- `docs/operations/PROJECT_STATE.md` still says migration 0036 was not applied to Production (lines 694–697), says media upload endpoints are not enabled (lines 697/704), and says automated Staging validation is pending (lines 767–775). Live D1 and Worker evidence supersedes those statements.
+- The same Project State file contains a historical note that Constitution §5.2 prohibits cookies (lines 755 and 764); Constitution v6.22 now explicitly specifies first-party refresh cookies. Remove/supersede that stale conflict note.
+- Stage 2 security design's custom CSRF header statement is superseded by Constitution v6.22 and ADR-018; see the P2 finding above.
+
+**Required closure:** Reconcile current-state documents against exact source and provider evidence; mark historical snapshots as superseded and update the top-level canonical summary. Do not erase historical evidence.
+
