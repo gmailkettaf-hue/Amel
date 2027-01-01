@@ -1,70 +1,17 @@
-name: AMAL Legacy Advertising and Admin Redirects
+name: AMAL Legacy Advertising and Admin Redirects (retired)
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: amal-advertising-admin-production
-  cancel-in-progress: false
-
-env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
 jobs:
-  advertising:
-    if: ${{ github.ref == 'refs/heads/main' }}
+  retired:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build Advertising
-        run: pnpm --filter @amal/advertising build
-      - name: Deploy Advertising
-        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/advertising --project-name amal-advertising --branch main
-      - name: Verify Advertising
+      - name: Reject independent frontend deployment
         run: |
-          set -Eeuo pipefail
-          headers="$RUNNER_TEMP/advertising-redirect-headers.txt"
-          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-advertising.pages.dev/")"
-          test "$status" = "302"
-          grep -Fqi "location: https://amal-core.pages.dev/advertising/" "$headers"
-
-  admin:
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-          # Admin is independently built and deployed; it does not depend on Advertising.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build Admin
-        run: pnpm --filter @amal/admin build
-      - name: Deploy Admin
-        run: pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/admin --project-name amal-admin --branch main
-      - name: Verify Admin
-        run: |
-          set -Eeuo pipefail
-          headers="$RUNNER_TEMP/admin-redirect-headers.txt"
-          status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors -D "$headers" -o /dev/null -w '%{http_code}' "https://amal-admin.pages.dev/")"
-          test "$status" = "302"
-          grep -Fqi "location: https://amal-core.pages.dev/admin/" "$headers"
+          echo "::error::Independent AMAL frontend deployments are retired. All frontend workspaces are built and deployed together from apps/amal by the unified Pages workflow."
+          exit 1
