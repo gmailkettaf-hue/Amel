@@ -2343,3 +2343,10 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 
 - متابعة التحقق على `ui-launcher`: صُحح جسم JSON في فحص Google nonce داخل Workflow بعد مراجعة الأمر المولّد؛ الطلب الآن يرسل `{"provider":"google"}` فعلياً. تم أيضاً احترام الحد الأدنى لطول عبارة البحث (حرفان) وفق `artisanSearchSchema` لتجنب 422 عند إدخال حرف واحد.
 - لم تظهر أي GitHub Actions run مرتبطة بآخر commit على هذا الفرع؛ CI الحالي يستمع إلى `main`، ونشر Staging يبدأ بعد نجاح CI على `main`. لذلك لا يوجد حتى الآن إثبات build أو نشر لهذه الدفعة، ولا يُسمح باعتبار فحص nonce ناجحاً قبل تشغيل Workflow على نسخة منشورة.
+
+### إتاحة نشر ui-launcher إلى Staging دون دمج main — 2027-01-01
+
+- أظهر التحقق أن فرع `ui-launcher` متقدم على `main` بـ15 commit ولا يتأخر عنه، وأن CI السابق على commit الأساس مكتمل بنجاح (22 خطوة تحقق رئيسية ناجحة).
+- كان Workflow نشر Staging يقبل `workflow_dispatch` فقط عندما يكون المرجع `main`؛ لذلك تعذّر اختبار نسخة الفرع دون دمجها إلى main.
+- عُدّل شرط التشغيل اليدوي في `.github/workflows/deploy-staging-pages.yml` ليقبل الفرع الذي يختاره المشغّل في GitHub Actions، مع بقاء النشر إلى مشروع Cloudflare Pages الخاص بـStaging فقط. مسار التشغيل التلقائي بعد CI على main لم يتغير، وWorkflow الإنتاج لم يتغير.
+- لم يتم تشغيل النشر بعد. الخطوة اللازمة: تشغيل Workflow `AMAL Staging Pages Preview Deploy` يدوياً مع اختيار الفرع `ui-launcher`، ثم التحقق من نشر Functions وHTTP 201 لطلب Google nonce. لا يُعد نجاح CI السابق إثباتاً لنشر هذه النسخة.
