@@ -36,4 +36,14 @@ describe("scopeWorkspaceStyles", () => {
     expect(advertising).toContain(".advertising-app .metric-card strong");
     expect(advertising).toContain(".advertising-app .welcome-panel");
   });
+
+  it("normalizes legacy green, beige, and translucent palette values without losing alpha", () => {
+    const result = scopeWorkspaceStyles("artisan", ".hero{background:#21483c;color:#98713d;box-shadow:0 0 0 #21483c20}.surface{background:#fffefa}.community{background:#e8dce9}");
+    expect(result).toContain("background:#234E70");
+    expect(result).toContain("color:#A96B25");
+    expect(result).toContain("#234E7020");
+    expect(result).toContain("background:#FFFFFF");
+    expect(result).toContain("background:#DCECF9");
+    expect(result).toContain("rgba(35, 78, 112,");
+  });
 });
