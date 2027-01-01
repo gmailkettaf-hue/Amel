@@ -91,8 +91,8 @@ describe("Android-style Core launcher", () => {
   it("shows categories from the bottom dock and filters artisans", async () => {
     renderLauncher();
     fireEvent.click(screen.getByRole("button", { name: "الفئات" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "كهرباء" })).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "كهرباء" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "فئة كهرباء" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "فئة كهرباء" }));
     await waitFor(() => expect(mockApi).toHaveBeenCalledWith(expect.stringContaining("categoryId=01J00000000000000000000000")));
   });
 
