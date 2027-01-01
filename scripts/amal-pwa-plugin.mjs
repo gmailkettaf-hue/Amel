@@ -26,6 +26,7 @@ const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(PRECACHE.map(path => new Request(path, { cache: "reload" })));
+  await self.skipWaiting();
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const names = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX)).sort().reverse();
@@ -68,7 +69,19 @@ self.addEventListener("fetch", event => {
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/")) event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(url.pathname)).then(cached => cached || fetch(request)));
 });`;
       await mkdir(outDir, { recursive: true });
-      const registration = `if ("serviceWorker" in navigator) { window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(error => console.error("AMAL PWA registration failed:", error instanceof Error ? error.name : "UnknownError")); }); }`;
+      const registration = `if ("serviceWorker" in navigator) {
+  const reportUpdateFailure = error => console.error("AMAL PWA update check failed:", error instanceof Error ? error.name : "UnknownError");
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(registration => {
+      const checkForUpdate = () => { void registration.update().catch(reportUpdateFailure); };
+      checkForUpdate();
+      window.addEventListener("focus", checkForUpdate, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkForUpdate();
+      }, { passive: true });
+    }).catch(error => console.error("AMAL PWA registration failed:", error instanceof Error ? error.name : "UnknownError"));
+  });
+}`;
       await writeFile(resolve(outDir, "pwa-register.js"), registration, "utf8");
       await writeFile(resolve(outDir, "sw.js"), source, "utf8");
     }
