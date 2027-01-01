@@ -320,7 +320,7 @@ test("Core opens Reels on the same origin without exchanging a session handoff",
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" })).toBeVisible();
   const reelsLink = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" }).getByRole("link", { name: "Reels" });
-  await expect(reelsLink).toHaveAttribute("href", "http://127.0.0.1:4177/");
+  await expect(reelsLink).toHaveAttribute("href", "http://127.0.0.1:4176/reels/");
   await reelsLink.click();
   await expect(page).toHaveURL(/127\.0\.0\.1:4176\/reels\/$/);
   await expect(page.locator('[data-amal-workspace="reels"]')).toBeVisible();
@@ -436,10 +436,10 @@ test("Core home explains restricted customer artisan and admin workspaces", asyn
   await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب حساب حرفي معتمد" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".app-card-unavailable").filter({ hasText: "يتطلب صلاحية إدارة" })).toHaveAttribute("aria-disabled", "true");
   const appGrid = page.getByRole("navigation", { name: "التطبيقات المتاحة لحسابك" });
-  await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", /amal-customer\.pages\.dev\/$/);
+  await expect(appGrid.getByRole("link", { name: /العميل/ })).toHaveAttribute("href", "/customer/");
   await expect(appGrid.getByRole("link", { name: "Reels" })).toHaveAttribute("href", "http://127.0.0.1:4177/");
-  await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", /amal-community\.pages\.dev\/$/);
-  await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", /amal-advertising\.pages\.dev\/$/);
+  await expect(appGrid.getByRole("link", { name: "المنشورات" })).toHaveAttribute("href", "/community/");
+  await expect(appGrid.getByRole("link", { name: "الإعلانات" })).toHaveAttribute("href", "/advertising/");
   await expect(appGrid.getByRole("link", { name: "المؤسسات" })).toHaveAttribute("href", "/organization/");
   await expect(page.getByRole("link", { name: /العميل/ })).toBeVisible();
 });

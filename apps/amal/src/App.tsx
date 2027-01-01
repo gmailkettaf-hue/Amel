@@ -31,6 +31,7 @@ export default function App() {
             <span>أمال</span>
           </a>
           <span className="amal-unified-caption">منصة واحدة · تجربة متصلة</span>
+          <InstallButton />
           {session ? <button type="button" className="amal-unified-logout" onClick={() => { void logout(); }}>تسجيل الخروج</button> : <button type="button" className="amal-unified-logout" onClick={() => navigateToWorkspace(null)}>الرئيسية</button>}
         </header>
         <AmalAppNavigation currentApp={activeApp} roles={roles} onNavigate={(url) => continueToDestination(url, session)} />

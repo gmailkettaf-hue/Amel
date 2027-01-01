@@ -1,31 +1,20 @@
-import { Component, useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { loadWorkspace, type WorkspaceAppId, type WorkspaceBundle } from "./workspace-loader";
+import { Component, lazy, Suspense, useMemo, useState, type ComponentType, type LazyExoticComponent, type MouseEvent, type ReactNode } from "react";
+import { loadWorkspace, type WorkspaceAppId } from "./workspace-loader";
 
 export type { WorkspaceAppId } from "./workspace-loader";
 
-class WorkspaceErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error) {
-    console.error("AMAL workspace render failed:", error);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <section className="amal-workspace-error" role="alert">
-          <h2>تعذر عرض هذه المساحة</h2>
-          <p>حدث خلل داخل هذه المساحة. يمكنك إعادة المحاولة دون مغادرة بقية منصة أمال.</p>
-          <button type="button" onClick={() => this.setState({ hasError: false })}>إعادة المحاولة</button>
-        </section>
-      );
-    }
-    return this.props.children;
-  }
+function createLazyWorkspace(appId: WorkspaceAppId): LazyExoticComponent<ComponentType> {
+  return lazy(async () => {
+    const bundle = await loadWorkspace(appId);
+    const Screen = bundle.Screen;
+    const LoadedWorkspace: ComponentType = () => (
+      <>
+        <style data-amal-workspace-style>{bundle.css}</style>
+        <Screen />
+      </>
+    );
+    return { default: LoadedWorkspace };
+  });
 }
 
 function workspaceLoadErrorMessage(cause: unknown): string {
@@ -42,22 +31,52 @@ function workspaceLoadErrorMessage(cause: unknown): string {
   return "تعذر تحميل هذه المساحة. تحقق من الاتصال ثم أعد المحاولة.";
 }
 
-export default function UnifiedWorkspace({ appId, onNavigate }: { appId: WorkspaceAppId; onNavigate: (url: string) => void }) {
-  const [bundle, setBundle] = useState<WorkspaceBundle | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
+class WorkspaceErrorBoundary extends Component<
+  { children: ReactNode; onRetry: () => void },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
 
-  useEffect(() => {
-    let active = true;
-    setBundle(null);
-    setError("");
-    void loadWorkspace(appId).then((loaded) => {
-      if (active) setBundle(loaded);
-    }).catch((cause: unknown) => {
-      if (active) setError(workspaceLoadErrorMessage(cause));
-    });
-    return () => { active = false; };
-  }, [appId, attempt]);
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("AMAL workspace load or render failed:", error);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <section className="amal-workspace-error" role="alert">
+          <h2>تعذر فتح هذه المساحة</h2>
+          <p>{workspaceLoadErrorMessage(this.state.error)}</p>
+          <button type="button" onClick={this.props.onRetry}>إعادة المحاولة</button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function WorkspaceLoading() {
+  return (
+    <section className="amal-workspace-loading" role="status" aria-live="polite">
+      <span className="amal-workspace-spinner" aria-hidden="true" />
+      <p>جارٍ تحميل المساحة المطلوبة…</p>
+    </section>
+  );
+}
+
+export default function UnifiedWorkspace({
+  appId,
+  onNavigate,
+}: {
+  appId: WorkspaceAppId;
+  onNavigate: (url: string) => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const WorkspaceScreen = useMemo(() => createLazyWorkspace(appId), [appId, attempt]);
 
   function handleNavigationClick(event: MouseEvent<HTMLElement>): void {
     const target = event.target;
@@ -78,26 +97,16 @@ export default function UnifiedWorkspace({ appId, onNavigate }: { appId: Workspa
     onNavigate(destination.toString());
   }
 
-  if (error) {
-    return <section className="amal-workspace-error" role="alert">
-      <h2>تعذر فتح هذه المساحة</h2>
-      <p>{error}</p>
-      <button type="button" onClick={() => setAttempt(value => value + 1)}>إعادة المحاولة</button>
-    </section>;
-  }
-
-  if (!bundle) {
-    return <section className="amal-workspace-loading" role="status" aria-live="polite">
-      <span className="amal-workspace-spinner" aria-hidden="true" />
-      <p>جارٍ تحميل المساحة المطلوبة…</p>
-    </section>;
-  }
-
-  const Screen = bundle.Screen;
   return (
     <section className="amal-workspace-content" data-amal-workspace={appId} onClick={handleNavigationClick}>
-      <style data-amal-workspace-style>{bundle.css}</style>
-      <WorkspaceErrorBoundary key={appId}><Screen /></WorkspaceErrorBoundary>
+      <WorkspaceErrorBoundary
+        key={appId + ":" + attempt}
+        onRetry={() => setAttempt((value) => value + 1)}
+      >
+        <Suspense fallback={<WorkspaceLoading />}>
+          <WorkspaceScreen />
+        </Suspense>
+      </WorkspaceErrorBoundary>
     </section>
   );
 }

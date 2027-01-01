@@ -62,6 +62,16 @@ export function validateFrontendArchitecture(
     const loader = readFileSync(unifiedLoaderPath, "utf8");
     const auth = readFileSync(unifiedAuthPath, "utf8");
     const vite = readFileSync(unifiedVitePath, "utf8");
+    const shellPath = join(unifiedAppRoot, "src/UnifiedWorkspace.tsx");
+    const entryPath = join(unifiedAppRoot, "src/main.tsx");
+    const shell = existsSync(shellPath) ? readFileSync(shellPath, "utf8") : "";
+    const entry = existsSync(entryPath) ? readFileSync(entryPath, "utf8") : "";
+    if (!shell.includes("lazy(") || !shell.includes("<Suspense") || !shell.includes("WorkspaceErrorBoundary")) {
+      failures.push("apps/amal: each workspace must load through React.lazy, Suspense, and an isolated retry boundary");
+    }
+    if (!entry.includes('import App from "./App"') || entry.includes("../../core/src/App")) {
+      failures.push("apps/amal: the unified entry must own its app shell rather than importing the legacy Core entry");
+    }
     for (const app of [...unifiedApps, "organization"]) {
       const expected = app === "organization"
         ? 'import("./OrganizationWorkspace")'
