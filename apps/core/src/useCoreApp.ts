@@ -49,11 +49,13 @@ export function useCoreApp() {
 
       const roles = currentSession?.user.roles ?? [];
       const isAdmin = isAdminRole(roles);
-      const allowed = Boolean(targetApp && roles.length > 0 && (
-        (targetApp === "customer" && roles.includes("customer")) ||
-        (targetApp === "artisan" && roles.includes("artisan")) ||
-        (targetApp === "admin" && isAdmin) ||
-        (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin")
+      const allowed = Boolean(targetApp && (
+        (targetApp === "customer" && (!currentSession || roles.includes("customer") || roles.includes("artisan"))) ||
+        (roles.length > 0 && (
+          (targetApp === "artisan" && roles.includes("artisan")) ||
+          (targetApp === "admin" && isAdmin) ||
+          (targetApp !== "customer" && targetApp !== "artisan" && targetApp !== "admin")
+        ))
       ));
       const localDevelopment = import.meta.env.DEV && destination.protocol === "http:" &&
         (destination.hostname === "localhost" || destination.hostname === "127.0.0.1");
@@ -139,7 +141,7 @@ export function useCoreApp() {
   useEffect(() => {
     if (!session || !activeApp) return;
     const roles = session.user.roles ?? [];
-    const allowed = activeApp === "customer" ? roles.includes("customer")
+    const allowed = activeApp === "customer" ? roles.includes("customer") || roles.includes("artisan")
       : activeApp === "artisan" ? roles.includes("artisan")
       : activeApp === "admin" ? isAdminRole(roles)
       : roles.length > 0;
