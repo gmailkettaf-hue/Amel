@@ -92,11 +92,14 @@ export function validateFrontendArchitecture(
   if (existsSync(communitySourcePath) && existsSync(communityApiPath)) {
     const communitySource = readFileSync(communitySourcePath, "utf8");
     const communityApiSource = readFileSync(communityApiPath, "utf8");
-    if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\\(/i.test(communitySource + communityApiSource)) {
+    if (communitySource.toLowerCase().includes("firebase") ||
+        communityApiSource.toLowerCase().includes("firebase") ||
+        communitySource.includes("initializeApp(") ||
+        communityApiSource.includes("initializeApp(")) {
       failures.push("Community must remain Firebase-free");
     }
-    if (!/import\s*\\{[^}]*\bapi\b[^}]*\\}\s*from\s*["']@amal\/ui["']/.test(communityApiSource) ||
-        !communityApiSource.includes("return api<T>(API+path")) {
+    if (!communityApiSource.includes('from "@amal/ui"') ||
+        !communityApiSource.includes("api<T>(API+path")) {
       failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
     }
   }
