@@ -2320,3 +2320,9 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - صُحح التوقع إلى استدعاء واحد، دون تغيير كود الإنتاج أو تخفيف التحقق من طول الدفق في `FixedLengthStream`.
 - يلزم تشغيل CI جديد والتحقق من جميع خطواته قبل نشر Staging أو اختبار رفع MP4 فعلياً.
 - الحالة: **IMPLEMENTED — CI VERIFICATION PENDING**.
+
+### إصلاح تحميل Google وتطبيق الزجاج الشفاف — 2027-01-01
+
+- أصلحنا سباق تحميل Google Identity Services/Facebook SDK في `shared/ui/src/social-auth.tsx`: كان عنصر script يُضاف إلى الصفحة قبل تسجيل مستمعي `load` و`error`، ما قد يفوّت حدث التحميل عند الاستجابة السريعة/من الذاكرة المؤقتة ويترك زر Google في حالة تجهيز مستمرة. تُسجل المستمعات الآن قبل إدراج script، ويُفحص توفر SDK أولاً.
+- أضيفت طبقة زجاج شفافة مشتركة في `shared/ui/src/amal-design-tokens.css` لتطبيقات AMAL التي تستورد design tokens: خلفيات زجاجية، blur/saturate، حدود وظلال ناعمة، وخلفية أزرق فاتح هادئة. تم استثناء الشريط الجانبي الداكن لتطبيق Advertising حفاظاً على تباينه.
+- هذا إصلاح كودي لا يثبت وحده نجاح تسجيل Google الحقيقي؛ ما زال يلزم اختبار رحلة Google الحية والتحقق من إعداد Authorized JavaScript origins وClient ID وتوافق Worker في Staging. لم يتم إجراء أي تغيير على Production.
