@@ -29,12 +29,21 @@ describe("Core session recovery", () => {
     expect(alert.textContent).toContain("refresh unavailable");
   });
 
-  it("keeps the public Reels workspace accessible without signing in", async () => {
+  it("redirects a direct workspace URL to the Core launcher", async () => {
     window.history.replaceState({}, "", "/reels/");
     vi.mocked(restoreSession).mockResolvedValue(null);
     vi.mocked(api).mockResolvedValue({ items: [] } as never);
     render(<App />);
+    expect(await screen.findByRole("heading", { name: /كل أمال/ })).toBeTruthy();
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("allows public Reels when entered through Core navigation", async () => {
+    window.history.replaceState({ amalCoreWorkspaceNavigation: true }, "", "/reels/");
+    vi.mocked(restoreSession).mockResolvedValue(null);
+    vi.mocked(api).mockResolvedValue({ items: [] } as never);
+    render(<App />);
     expect(await screen.findByText("منصة واحدة · تجربة متصلة")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "مرحباً بك في أمال" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /كل أمال/ })).toBeNull();
   });
 });
