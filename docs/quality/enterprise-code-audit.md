@@ -463,6 +463,22 @@ Priority: P2 before sale or external handoff.
 
 **Priority:** P0 financial-release control blocker.
 
+
+### P1 — Staging uses the Production Firebase project and allows Production web origins
+
+**Read-only live evidence**
+- Production and Staging Worker settings both expose the same `FIREBASE_PROJECT_ID` and the same Google OAuth client ID. Secret API keys were not read.
+- Staging `CORS_ALLOWED_ORIGINS` includes both the Production Pages origins and Staging Pages origins; Production's own allowlist contains the Production origins.
+- Staging and Production D1 are distinct database IDs, which is a positive isolation control.
+- Staging D1 also contains the same 310 directory accounts, 310 profiles and 16 portfolio items as Production; this is not a synthetic-only staging dataset.
+
+**Risk:** Staging sign-ins verify against the Production Firebase identity project, and Production browser origins are permitted to call the Staging Worker. This can mix real identities and test activity across environments and contradicts the principle that Staging should be isolated/minimized.
+
+**Required closure:** Decide explicitly whether Firebase identity is intentionally shared. Prefer a separate Firebase project and OAuth client for Staging with synthetic test identities. Restrict Staging CORS to Staging origins only. Replace copied personal directory data in Staging with minimized/synthetic fixtures only after the owner approves a safe data-handling plan. Do not change Firebase projects, CORS or D1 data during this audit.
+
+**Priority:** P1 environment isolation and privacy.
+
+
 ### P1 — R2 upload capability is active in Production despite the provider-neutral contract saying no provider/upload endpoint is enabled
 
 **Evidence**
@@ -525,3 +541,13 @@ Priority: P2 before sale or external handoff.
 
 **Required closure:** Reconcile current-state documents against exact source and provider evidence; mark historical snapshots as superseded and update the top-level canonical summary. Do not erase historical evidence.
 
+
+
+
+## 2E. Staging/Production identity and data isolation — read-only evidence
+
+- Cloudflare Worker settings show the same Firebase project ID and Google OAuth client ID in Staging and Production. Staging's `CORS_ALLOWED_ORIGINS` includes both production and staging Pages origins. Production and Staging D1 database IDs are separate.
+- Staging D1 contains the same 310 directory accounts, 310 profiles and 16 portfolio items found in Production. This is not synthetic/minimized staging data.
+- These facts create a P1 environment-isolation/privacy gap. Decide whether Firebase identity sharing is intentional; prefer a separate staging Firebase project/client and synthetic test accounts. Restrict Staging CORS to Staging origins. Do not change external identity settings or copy/delete records during audit.
+- The R2 bucket is physically shared by Staging and Production, but the inspected upload code prefixes object keys with `APP_ENV`; this is a logical namespace mitigation, not separate billing/bucket isolation.
+- No user identities, names, emails or phone values were queried or emitted; only aggregate counts and configuration names were inspected.

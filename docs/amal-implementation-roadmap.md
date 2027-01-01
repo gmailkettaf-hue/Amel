@@ -2710,3 +2710,12 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - **P1 GitHub governance:** `main.protected=false` ولا توجد repository rulesets. لا تغيير لأن المالك سبق أن طلب تأجيل حماية main حتى انتهاء العمل الحالي.
 - **P2 توثيق:** Constitution inventory التاريخي (6 frontends/13 modules) وREADME المستقل وPROJECT_STATE القديم يتعارض مع التنفيذ الموحد و16 Backend modules. كما أن PROJECT_STATE ما زال يصف migration 0036 بأنه غير مطبق رغم أن Production ledger يؤكد تطبيقه. وثيقة Stage2 CSRF تحتاج أن تتوافق مع Constitution v6.22 وADR-018: Origin validation للـ refresh/logout فقط، ولا custom X-AMAL-CSRF header في القرار الأعلى.
 - جميع استعلامات Cloudflare/GitHub كانت GET أو SELECT. لم يتم تغيير أي secret أو bucket أو D1 row أو Worker setting أو GitHub protection.
+
+
+### تحقق عزل Staging/Production — 2027-01-01 (قراءة فقط)
+
+- Worker settings تؤكد أن Staging وProduction يستخدمان نفس Firebase project ID وGoogle OAuth client ID. لم تُقرأ قيم الأسرار.
+- CORS في Staging يسمح بأصول Pages الخاصة بالإنتاج وبـ Staging معاً؛ يجب أن تقتصر Staging على أصولها الرسمية فقط.
+- قواعد D1 منفصلة، لكن Staging D1 يحتوي أيضاً على 310 حسابات دليل و310 ملفات و16 مادة معرض أعمال، وهي نفس البيانات الموجودة في Production، وليست بيانات اصطناعية.
+- هذا P1 لعزل البيئات والخصوصية. الأفضل Firebase project/client منفصل للـ Staging وحسابات اختبار اصطناعية. لا تغيير في إعدادات Firebase أو CORS أو البيانات ضمن التدقيق.
+- R2 bucket واحد مشترك بين Staging وProduction، لكن مفاتيح الملفات تبدأ بـ APP_ENV؛ هذا فصل منطقي فقط وليس فصل bucket أو billing.
