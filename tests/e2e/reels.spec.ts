@@ -73,3 +73,43 @@ test("Reels distinguishes an empty feed from a failed feed and retries successfu
   await expect(page.getByRole("heading", { name: "تعذر تحميل المقاطع" })).toHaveCount(0);
   expect(successfulRetries).toBeGreaterThan(0);
 });
+
+test("mobile Reels feed uses full-height vertical snap paging", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/v1/reels/feed*", async route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      items: [1, 2].map(index => ({
+        reel_id: `01J0000000000000000000000${index}`,
+        publisher_id: "01J00000000000000000000001",
+        publisher_type: "artisan",
+        media_asset_id: `media-test-${index}`,
+        caption: `مقطع تجريبي ${index}`,
+        published_at: 1797850000 - index,
+        like_count: 0,
+        view_count: 0,
+        comment_count: 0,
+      })),
+      nextCursor: null,
+    }),
+  }));
+
+  await page.goto("/");
+  const feed = page.locator(".feed");
+  await expect(feed).toBeVisible();
+  const metrics = await feed.evaluate(element => ({
+    snap: getComputedStyle(element).scrollSnapType,
+    overflowY: getComputedStyle(element).overflowY,
+    height: element.getBoundingClientRect().height,
+    firstCardHeight: element.querySelector(".reel-card")?.getBoundingClientRect().height ?? 0,
+  }));
+  expect(metrics.snap).toContain("mandatory");
+  expect(metrics.snap).toContain("y");
+  expect(metrics.overflowY).toBe("auto");
+  expect(metrics.height).toBeGreaterThan(600);
+  expect(metrics.firstCardHeight).toBeGreaterThan(600);
+
+  await page.locator(".reel-card").nth(1).scrollIntoViewIfNeeded();
+  await expect.poll(() => feed.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+});
