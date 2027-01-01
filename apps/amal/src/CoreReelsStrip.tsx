@@ -26,8 +26,6 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
     return () => { active = false; };
   }, []);
 
-  if (!items.length) return null;
-
   return (
     <section className="core-home-reels" aria-labelledby="core-home-reels-title" dir="rtl">
       <div className="core-home-reels-heading">
@@ -38,7 +36,7 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
         <button type="button" className="core-home-reels-all" onClick={onOpen}>عرض الكل <span aria-hidden="true">←</span></button>
       </div>
       <div className="core-home-reels-rail" aria-label="مقاطع Reels الأخيرة">
-        {items.map((item, index) => {
+        {items.length ? items.map((item, index) => {
           const poster = safeMediaUrl(item.poster_url);
           return (
             <button
@@ -55,7 +53,15 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
               <span className="core-home-reel-caption">{item.caption?.trim() || (item.publisher_type === "artisan" ? "عمل حرفي جديد" : "من مجتمع أمال")}</span>
             </button>
           );
-        })}
+        }) : (
+          <button className="core-home-reel core-home-reel--discover" type="button" onClick={onOpen} aria-label="اكتشف Reels">
+            <span className="core-home-reel-poster">
+              <span className="core-home-reel-fallback" aria-hidden="true">▶</span>
+              <span className="core-home-reel-play" aria-hidden="true">▶</span>
+            </span>
+            <span className="core-home-reel-caption">اكتشف المقاطع</span>
+          </button>
+        )}
       </div>
     </section>
   );

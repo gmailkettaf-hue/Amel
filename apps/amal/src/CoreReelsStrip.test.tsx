@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CoreReelsStrip from "./CoreReelsStrip";
 
@@ -31,14 +31,17 @@ describe("CoreReelsStrip", () => {
     expect(screen.getByRole("button", { name: "مشاهدة المقطع 2" })).toBeTruthy();
   });
 
-  it("keeps the Core home clean when the public feed is empty or unavailable", async () => {
+  it("keeps a visible Reels entry point when the public feed is empty or unavailable", async () => {
     api.mockResolvedValue({ items: [] });
-    const empty = render(<CoreReelsStrip onOpen={vi.fn()} />);
-    await waitFor(() => expect(empty.container.firstChild).toBeNull());
+    const onOpen = vi.fn();
+    const empty = render(<CoreReelsStrip onOpen={onOpen} />);
+    expect(await screen.findByRole("button", { name: "اكتشف Reels" })).toBeTruthy();
     empty.unmount();
 
     api.mockRejectedValueOnce(new Error("offline"));
-    const failed = render(<CoreReelsStrip onOpen={vi.fn()} />);
-    await waitFor(() => expect(failed.container.firstChild).toBeNull());
+    render(<CoreReelsStrip onOpen={onOpen} />);
+    expect(await screen.findByRole("button", { name: "اكتشف Reels" })).toBeTruthy();
+    screen.getByRole("button", { name: "اكتشف Reels" }).click();
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 });
