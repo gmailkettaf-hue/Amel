@@ -71,8 +71,8 @@ export function validateFrontendArchitecture(
     }
     if (!workspaceStyles.includes("normalizeLegacyPalette") ||
         !workspaceStyles.includes("--amal-plum-950") ||
-        !workspacePalette.includes("#DCECF9") ||
-        !workspacePalette.includes("rgba(35, 78, 112,") ||
+        !workspacePalette.includes("#E6F4EB") ||
+        !workspacePalette.includes("rgba(35, 124, 87,") ||
         !workspaceStyles.includes(".org-primary") ||
         !workspaceStyles.includes(".advertising-app .side-link.selected") ||
         !workspaceStyles.includes(".advertising-app .welcome-copy h2") ||
@@ -83,7 +83,7 @@ export function validateFrontendArchitecture(
         !workspaceStyles.includes(".advertising-app .table-wrap th") ||
         !workspaceStyles.includes(".status-pill.status-approved") ||
         !workspaceStyles.includes(".status-pill.status-rejected")) {
-      failures.push("all AMAL workspaces must inherit the shared blue, white, and amber visual identity");
+      failures.push("all AMAL workspaces must inherit the shared green, white, and amber visual identity");
     }
     const customerCategoryStylesPath = join(root, "apps/customer/src/styles/04.css");
     const customerCategoryStyles = existsSync(customerCategoryStylesPath)
