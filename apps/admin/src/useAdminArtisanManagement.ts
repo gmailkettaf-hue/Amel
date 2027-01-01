@@ -94,7 +94,6 @@ export function useAdminArtisanManagement({ setBusy, setError, setNotice, reload
       }),
     }), "تم إنشاء ملف الحرفي ومعرّفه الداخلي. الملف بانتظار الاعتماد.", "تعذرت إضافة الحرفي", () => {
       setNewArtisanName("");
-      setNewArtisanEmail("");
       setNewArtisanBio("");
       setNewArtisanCommune("");
       setNewArtisanAddress("");
