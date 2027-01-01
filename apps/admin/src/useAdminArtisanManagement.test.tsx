@@ -84,28 +84,6 @@ describe("useAdminArtisanManagement", () => {
     expect(state.reload).toHaveBeenCalled();
   });
 
-  it("creates an artisan profile with a Firebase login email but no legacy password", async () => {
-    const state = setup();
-    await act(async () => {
-      state.result.current.setNewArtisanName("حرفي");
-      state.result.current.setNewArtisanEmail("Artisan@Example.com");
-      state.result.current.setNewArtisanCommune("سطيف");
-    });
-    vi.mocked(api).mockResolvedValue({} as never);
-    await act(async () => state.result.current.createAdminArtisan({ preventDefault: vi.fn() }));
-    expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans", {
-      method: "POST",
-      body: JSON.stringify({
-        displayName: "حرفي",
-        email: "artisan@example.com",
-        bio: null,
-        commune: "سطيف",
-        addressText: null,
-        yearsExperience: 0,
-      }),
-    });
-  });
-
   it("links an existing directory artisan to a Firebase email after admin verification", async () => {
     const state = setup();
     vi.mocked(api).mockResolvedValue({} as never);
@@ -172,7 +150,6 @@ describe("useAdminArtisanManagement", () => {
     await act(async () => {
       state.result.current.setArtisanReviewReason("سبب");
       state.result.current.setNewArtisanName("اسم");
-      state.result.current.setNewArtisanEmail("email@example.com");
       state.result.current.setArtisanLoginEmail("directory-310-001", "craft@example.com");
       state.result.current.setNewArtisanBio("نبذة");
       state.result.current.setNewArtisanCommune("بلدية");
@@ -189,7 +166,6 @@ describe("useAdminArtisanManagement", () => {
     expect(state.result.current.artisanReviewQueue).toEqual([]);
     expect(state.result.current.artisanReviewReason).toBe("");
     expect(state.result.current.newArtisanName).toBe("");
-    expect(state.result.current.newArtisanEmail).toBe("");
     expect(state.result.current.artisanLoginEmails).toEqual({});
     expect(state.result.current.newArtisanBio).toBe("");
     expect(state.result.current.newArtisanCommune).toBe("");
