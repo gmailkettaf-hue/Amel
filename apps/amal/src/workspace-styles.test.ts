@@ -8,6 +8,8 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain(":scope{color:red}");
     expect(result).toContain("body{margin:0}");
     expect(result).toContain(".topbar{position:sticky}");
+    expect(result).toContain(".topbar, .site-header, .sidebar");
+    expect(result).toContain("var(--amal-color-brand, #2563a6)");
     expect(result).not.toContain(":root{");
   });
 
