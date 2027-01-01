@@ -28,6 +28,13 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain("--amal-plum-950: var(--amal-color-brand-strong");
   });
 
+  it("applies light surfaces and readable controls to Advertising forms and tables", () => {
+    const result = scopeWorkspaceStyles("advertising", ".data-form{background:#14212b}.data-form input{background:#101922}.table-wrap th{background:#14212b}");
+    expect(result).toContain(":scope .advertising-app .data-form { background: var(--amal-glass");
+    expect(result).toContain(":scope .advertising-app :is(.data-form input");
+    expect(result).toContain(":scope .advertising-app .table-wrap th");
+  });
+
   it("keeps the Community hero on the shared light AMAL surface", () => {
     const result = scopeWorkspaceStyles("community", ".community .intro{background:#30203d;color:#fff}.community .intro em{color:#d9c1d8}");
     expect(result).toContain(":scope .community .intro { background: linear-gradient(120deg, #eaf3fb, #dcecf9)");

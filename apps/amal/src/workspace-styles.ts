@@ -73,6 +73,17 @@ export function scopeWorkspaceStyles(appId: WorkspaceAppId, css: string): string
     ":scope .advertising-app .app-footer { border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-muted, #71869b); }",
     ":scope .advertising-app .app-footer a { color: var(--amal-color-brand, #2563a6); }",
     ":scope .advertising-app .status-banner.info { background: var(--amal-color-brand-soft, #eaf3fb); border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-brand, #2563a6); }",
+    ":scope .advertising-app .data-form { background: var(--amal-glass, rgba(255,255,255,.92)); border-color: var(--amal-color-border, #dce7f1); }",
+    ":scope .advertising-app :is(.data-form label, .field-inline) { color: var(--amal-color-text, #263f57); }",
+    ":scope .advertising-app :is(.data-form input, .data-form select, .field-inline select) { background: #fff; border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-text, #263f57); }",
+    ":scope .advertising-app .table-wrap th { background: var(--amal-color-surface-subtle, #f8fafc); color: var(--amal-color-muted, #71869b); }",
+    ":scope .advertising-app .table-wrap :is(th, td) { border-color: var(--amal-color-border, #dce7f1); }",
+    ":scope .advertising-app .table-wrap td { color: var(--amal-color-text, #263f57); }",
+    ":scope .advertising-app .table-wrap tbody tr:hover { background: var(--amal-color-brand-soft, #eaf3fb); }",
+    ":scope .advertising-app :is(.table-action, .action-row button, .secondary-button) { background: var(--amal-color-surface-subtle, #f8fafc); border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-brand, #2563a6); }",
+    ":scope .advertising-app .status-pill { border-color: var(--amal-color-border, #dce7f1); color: var(--amal-color-muted, #71869b); }",
+    ":scope .advertising-app .account-details :is(dt, dd) { color: var(--amal-color-text, #263f57); }",
+    ":scope .advertising-app .muted-copy { color: var(--amal-color-muted, #71869b); }",
   ].join("\n");
   return (imports.length ? imports.join("\n") + "\n" : "") +
     "@scope (" + scope + ") {\n" + scopedRules + "\n" + sharedVisualRules + "\n}";

@@ -52,6 +52,9 @@ const LEGACY_PALETTE: ReadonlyArray<readonly [RegExp, string]> = [
   [/#927b8d([0-9a-f]{2})?\b/gi, "#71869B"],
   // Previous green/earth artisan palettes; retain semantic success/error colors.
   [/#21483c([0-9a-f]{2})?\b/gi, "#234E70"],
+  [/#254c3b([0-9a-f]{2})?\b/gi, "#234E70"],
+  [/#294c3c([0-9a-f]{2})?\b/gi, "#234E70"],
+  [/#7b8981([0-9a-f]{2})?\b/gi, "#71869B"],
   [/#174b3c([0-9a-f]{2})?\b/gi, "#234E70"],
   [/#173f34([0-9a-f]{2})?\b/gi, "#174B7D"],
   [/#315346([0-9a-f]{2})?\b/gi, "#315B82"],
