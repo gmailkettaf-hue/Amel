@@ -14,7 +14,7 @@ describe("scopeWorkspaceStyles", () => {
   });
 
   it("keeps external font imports outside the scope block", () => {
-    const result = scopeWorkspaceStyles("reels", "@import url(\'https://fonts.example.test/arabic.css\');\n.reels-app{font-family:Arabic,sans-serif}");
+    const result = scopeWorkspaceStyles("reels", "@import url('https://fonts.example.test/arabic.css');\n.reels-app{font-family:Arabic,sans-serif}");
     expect(result.indexOf("@import")).toBeLessThan(result.indexOf("@scope"));
     expect(result).toContain(".reels-app{font-family:Arabic,sans-serif}");
   });
