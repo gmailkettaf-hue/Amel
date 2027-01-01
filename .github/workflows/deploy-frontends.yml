@@ -1,4 +1,4 @@
-name: AMAL Core Pages Deploy
+name: AMAL Unified Pages Deploy
 
 on:
   workflow_dispatch:
@@ -7,18 +7,27 @@ permissions:
   actions: read
 
 concurrency:
-  group: amal-core-production
+  group: amal-unified-production
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy-core:
+  deploy:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      VITE_API_BASE_URL: https://amal-backend.wissal-algeria.workers.dev
+      VITE_API_BASE_URL: ""
+      VITE_COMMUNITY_API_BASE_URL: ""
+      VITE_CORE_APP_URL: https://amal-core.pages.dev/
+      VITE_CUSTOMER_APP_URL: https://amal-core.pages.dev/customer/
+      VITE_ARTISAN_APP_URL: https://amal-core.pages.dev/artisan/
+      VITE_REELS_APP_URL: https://amal-core.pages.dev/reels/
+      VITE_COMMUNITY_APP_URL: https://amal-core.pages.dev/community/
+      VITE_ADVERTISING_APP_URL: https://amal-core.pages.dev/advertising/
+      VITE_ADMIN_APP_URL: https://amal-core.pages.dev/admin/
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
       VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
     steps:
@@ -35,17 +44,21 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Require Google provider ID for Core authentication
+      - name: Require Google provider ID for unified AMAL authentication
         run: test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set the existing GitHub Actions variable VITE_GOOGLE_CLIENT_ID to the Google OAuth Web Client ID.'; exit 1; }
-      - name: Require Firebase public key for Core authentication
+      - name: Require Firebase public key for unified AMAL authentication
         run: test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set the GitHub repository variable FIREBASE_WEB_API_KEY.'; exit 1; }
-      - name: Build the single AMAL Core entry interface
-        run: pnpm --filter @amal/core build
+      - name: Build the unified AMAL application
+        run: pnpm --filter @amal/amal build
+      - name: Verify unified lazy chunks and PWA
+        run: |
+          node scripts/verify-unified-build.mjs
+          node scripts/verify-pwa-build.mjs
       - name: Verify independent app destinations
         run: |
           set -Eeuo pipefail
-          grep -R -q "/reels/" apps/core/dist/assets
-          grep -R -q "/customer/" apps/core/dist/assets
+          grep -R -q "/reels/" apps/amal/dist/assets
+          grep -R -q "/customer/" apps/amal/dist/assets
           grep -R -q "/artisan/" apps/core/dist/assets
           grep -R -q "/advertising/" apps/core/dist/assets
           grep -R -q "/admin/" apps/core/dist/assets
@@ -58,10 +71,21 @@ jobs:
       - name: Deploy the single Core interface
         run: |
           set -Eeuo pipefail
-          pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd ../../apps/core --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
+          pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/amal/dist --project-name amal-core --branch main 2>&1 | tee "$RUNNER_TEMP/pages-deploy.log"
           DEPLOY_URL="$(grep -Eo 'https://[[:alnum:]-]+\.amal-core\.pages\.dev' "$RUNNER_TEMP/pages-deploy.log" | tail -n1)"
           test -n "$DEPLOY_URL" || { echo "::error::Could not identify the immutable Pages deployment URL."; exit 1; }
           echo "PAGES_DEPLOY_URL=$DEPLOY_URL" >> "$GITHUB_ENV"
+      - name: Deploy legacy workspace redirects
+        run: |
+          set -Eeuo pipefail
+          for app in customer artisan reels admin advertising community; do
+            redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$app"
+            mkdir -p "$redirect_dir"
+            printf '/* https://amal-core.pages.dev/%s/:splat 302\n' "$app" > "$redirect_dir/_redirects"
+            printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$app" > "$redirect_dir/index.html"
+            pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$app" --branch main
+          done
+
       - name: Verify the deployed Core entry interface and legal pages
         run: |
           set -Eeuo pipefail
@@ -119,4 +143,4 @@ jobs:
             echo "::error::$failures deployed legal asset(s) failed verification. See HTTP diagnostics above."
             exit 1
           fi
-          echo "Verified immutable Pages deployment, Core entry, bundles, all four legal pages, and legal stylesheet."
+          echo "Verified unified AMAL deployment, bundles, legal pages, and legacy workspace redirects."

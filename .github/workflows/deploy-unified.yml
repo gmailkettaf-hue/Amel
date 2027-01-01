@@ -12,7 +12,7 @@ on:
           - partial
         default: full
       applications:
-        description: "For partial releases only: comma-separated core,customer,artisan,reels,admin,advertising,community,backend"
+        description: "For partial releases only: comma-separated amal,backend"
         required: false
         type: string
 
@@ -65,14 +65,14 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [[ "$RELEASE_SCOPE" == "full" ]]; then
-            echo "APPS=core,customer,artisan,reels,admin,advertising,community,backend" >> "$GITHUB_ENV"
+            echo "APPS=amal,backend" >> "$GITHUB_ENV"
           else
             [[ -n "${SELECTED_APPS//[[:space:]]/}" ]] || { echo "::error::Select at least one application for a partial release."; exit 1; }
             normalized="$(echo "$SELECTED_APPS" | tr -d '[:space:]')"
             IFS=',' read -ra items <<< "$normalized"
             declare -A seen=()
             for app in "${items[@]}"; do
-              case "$app" in core|customer|artisan|reels|admin|advertising|community|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
+              case "$app" in amal|backend) ;; *) echo "::error::Unknown application: $app"; exit 1;; esac
               [[ -z "${seen[$app]+x}" ]] || { echo "::error::Duplicate application: $app"; exit 1; }
               seen[$app]=1
             done
@@ -89,17 +89,17 @@ jobs:
           [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID."; exit 1; }
           git fetch origin main --depth=1
           [[ "$GITHUB_SHA" == "$(git rev-parse FETCH_HEAD)" ]] || { echo "::error::The dispatched commit is not the current main head."; exit 1; }
-      - name: Validate Core build configuration
+      - name: Validate unified AMAL build configuration
         env:
           VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}
         run: |
           set -Eeuo pipefail
-          if [[ ",$APPS," == *",core,"* ]]; then
-            test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the Core authentication build.'; exit 1; }
-            test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the Core authentication build.'; exit 1; }
+          if [[ ",$APPS," == *",amal,"* ]]; then
+            test -n "$VITE_FIREBASE_API_KEY" || { echo '::error::Set FIREBASE_WEB_API_KEY for the unified AMAL authentication build.'; exit 1; }
+            test -n "$VITE_GOOGLE_CLIENT_ID" || { echo '::error::Set GOOGLE_CLIENT_ID for the unified AMAL authentication build.'; exit 1; }
           else
-            echo "Core not selected; Firebase and Google build variables are not required."
+            echo "Unified AMAL not selected; Firebase and Google build variables are not required."
           fi
       - name: Build and deploy selected components
         shell: bash
@@ -118,23 +118,30 @@ jobs:
                 pnpm deploy:prod
                 echo "::endgroup::"
                 ;;
-              core|customer|artisan|reels|admin|advertising|community)
-                echo "::group::Build and deploy $app"
-                if [[ "$app" == "core" ]]; then
-                  VITE_API_BASE_URL="https://amal-backend.wissal-algeria.workers.dev" \
-                  VITE_CORE_APP_URL="https://amal-core.pages.dev/" \
-                  VITE_FIREBASE_API_KEY="${{ vars.FIREBASE_WEB_API_KEY }}" \
-                  VITE_GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}" \
-                  pnpm --filter "@amal/$app" build
-                else
-                  pnpm --filter "@amal/$app" build
-                fi
-                if [[ "$app" != "core" ]]; then
-                  redirect_file="apps/$app/dist/_redirects"
-                  test -s "$redirect_file" || { echo "::error::$app build is missing its Pages _redirects file."; exit 1; }
-                  grep -Fqx "/* /index.html 200" "$redirect_file" || { echo "::error::$app Pages SPA fallback is missing or incorrect."; exit 1; }
-                fi
-                pnpm --filter @amal/backend exec wrangler pages deploy dist --cwd "../../apps/$app" --project-name "amal-$app" --branch main
+              amal)
+                echo "::group::Build and deploy unified AMAL"
+                VITE_API_BASE_URL="" \
+                VITE_COMMUNITY_API_BASE_URL="" \
+                VITE_CORE_APP_URL="https://amal-core.pages.dev/" \
+                VITE_CUSTOMER_APP_URL="https://amal-core.pages.dev/customer/" \
+                VITE_ARTISAN_APP_URL="https://amal-core.pages.dev/artisan/" \
+                VITE_REELS_APP_URL="https://amal-core.pages.dev/reels/" \
+                VITE_COMMUNITY_APP_URL="https://amal-core.pages.dev/community/" \
+                VITE_ADVERTISING_APP_URL="https://amal-core.pages.dev/advertising/" \
+                VITE_ADMIN_APP_URL="https://amal-core.pages.dev/admin/" \
+                VITE_FIREBASE_API_KEY="${{ vars.FIREBASE_WEB_API_KEY }}" \
+                VITE_GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID || '940636767744-qn83qab8gq83qrlof3c1cjmv1e2816dp.apps.googleusercontent.com' }}" \
+                  pnpm --filter @amal/amal build
+                node scripts/verify-unified-build.mjs
+                node scripts/verify-pwa-build.mjs
+                pnpm --filter @amal/backend exec wrangler pages deploy ../../apps/amal/dist --project-name amal-core --branch main
+                for legacy in customer artisan reels admin advertising community; do
+                  redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$legacy"
+                  mkdir -p "$redirect_dir"
+                  printf '/* https://amal-core.pages.dev/%s/:splat 302\n' "$legacy" > "$redirect_dir/_redirects"
+                  printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$legacy" > "$redirect_dir/index.html"
+                  pnpm --filter @amal/backend exec wrangler pages deploy "$redirect_dir" --project-name "amal-$legacy" --branch main
+                done
                 echo "::endgroup::"
                 ;;
             esac
@@ -149,16 +156,17 @@ jobs:
               backend)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-backend.wissal-algeria.workers.dev/health"
                 ;;
-              core)
-                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/core.html"
-                grep -q "أمال" "$RUNNER_TEMP/core.html"
-                ;;
-              customer|artisan|reels|admin|advertising|community)
-                url="https://amal-$app.pages.dev/"
-                body="$RUNNER_TEMP/$app.html"
-                status="$(curl --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors --max-redirs 0 -o "$body" -w '%{http_code}' "$url")"
-                test "$status" = "200"
-                test -s "$body"
+              amal)
+                for path in / /customer/ /artisan/ /admin/ /organization/ /reels/ /advertising/ /community/; do
+                  body="$RUNNER_TEMP/amal-production.html"
+                  curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev$path" -o "$body"
+                  grep -q '<div id="root">' "$body"
+                done
+                for legacy in customer artisan reels admin advertising community; do
+                  effective="$(curl --fail --silent --show-error --location --retry 8 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{url_effective}' "https://amal-$legacy.pages.dev/legacy-check?migration=1")"
+                  expected="https://amal-core.pages.dev/$legacy/legacy-check?migration=1"
+                  [[ "$effective" == "$expected" ]] || { echo "::error::Legacy $legacy redirect failed: $effective"; exit 1; }
+                done
                 ;;
             esac
             echo "Verified: $app"
