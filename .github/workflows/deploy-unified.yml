@@ -150,13 +150,6 @@ jobs:
                 done
                 cd apps/amal
                 ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main
-                for legacy in customer artisan reels admin advertising community; do
-                  redirect_dir="$RUNNER_TEMP/amal-legacy-redirects/$legacy"
-                  mkdir -p "$redirect_dir"
-                  printf '/* https://amal-core.pages.dev/%s/:splat 302\n' "$legacy" > "$redirect_dir/_redirects"
-                  printf '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أمال</title><a href="https://amal-core.pages.dev/%s/">المتابعة إلى أمال</a></html>\n' "$legacy" > "$redirect_dir/index.html"
-                  ../backend/node_modules/.bin/wrangler pages deploy "$redirect_dir" --project-name "amal-$legacy" --branch main
-                done
                 echo "::endgroup::"
                 ;;
             esac
@@ -183,11 +176,6 @@ jobs:
                   curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$file" -o "$RUNNER_TEMP/amal-$file"
                   test -s "$RUNNER_TEMP/amal-$file"
                   if [[ "$file" == *.html ]]; then grep -qi '<html' "$RUNNER_TEMP/amal-$file"; fi
-                done
-                for legacy in customer artisan reels admin advertising community; do
-                  effective="$(curl --fail --silent --show-error --location --retry 8 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{url_effective}' "https://amal-$legacy.pages.dev/legacy-check?migration=1")"
-                  expected="https://amal-core.pages.dev/$legacy/legacy-check?migration=1"
-                  [[ "$effective" == "$expected" ]] || { echo "::error::Legacy $legacy redirect failed: $effective"; exit 1; }
                 done
                 ;;
             esac
