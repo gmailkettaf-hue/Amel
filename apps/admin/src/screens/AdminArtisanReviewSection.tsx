@@ -9,7 +9,6 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
     artisanLoginEmails,
     catalogCategories,
     newArtisanName,
-    newArtisanEmail,
     newArtisanBio,
     newArtisanCommune,
     newArtisanAddress,
@@ -21,7 +20,6 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
     setArtisanReviewReason,
     setArtisanLoginEmail,
     setNewArtisanName,
-    setNewArtisanEmail,
     setNewArtisanBio,
     setNewArtisanCommune,
     setNewArtisanAddress,
@@ -50,11 +48,6 @@ export function AdminArtisanReviewSection({ dashboard }: DashboardSectionProps) 
         <label>
           اسم الحرفي
           <input required minLength={2} maxLength={80} value={newArtisanName} onChange={(event) => setNewArtisanName(event.target.value)} />
-        </label>
-        <label>
-          بريد الدخول (اختياري)
-          <input type="email" maxLength={254} value={newArtisanEmail} onChange={(event) => setNewArtisanEmail(event.target.value)} placeholder="name@example.com" />
-          <small>إذا أُدخل، ينشئ الحرفي كلمة مروره عبر Firebase ويؤكد بريده بنفسه.</small>
         </label>
         <label>
           البلدية
