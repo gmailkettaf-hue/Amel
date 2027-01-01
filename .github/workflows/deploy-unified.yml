@@ -145,6 +145,10 @@ jobs:
                   pnpm --filter @amal/amal build
                 node scripts/verify-unified-build.mjs
                 node scripts/verify-pwa-build.mjs --unified-only
+                echo "::group::Deploy unified AMAL Pages production"
+                cd apps/amal
+                ../backend/node_modules/.bin/wrangler pages deploy dist --project-name amal-core --branch main --commit-hash "$GITHUB_SHA"
+                echo "::endgroup::"
                 ;;
             esac
           done
@@ -161,6 +165,14 @@ jobs:
               amal)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/amal-production.html"
                 grep -qi '<html' "$RUNNER_TEMP/amal-production.html"
+                for route in customer artisan admin; do
+                  curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/$route/" -o "$RUNNER_TEMP/amal-$route.html"
+                  grep -q '<div id="root">' "$RUNNER_TEMP/amal-$route.html"
+                  echo "Verified unified route: /$route/"
+                done
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/wallpapers/amal-green-glass.jpg" -o "$RUNNER_TEMP/amal-green-glass.jpg"
+                test -s "$RUNNER_TEMP/amal-green-glass.jpg"
+                echo "Verified production wallpaper asset."
                 echo "Google auth nonce is covered by the separate production integration check."
                 for file in pricing.html terms.html privacy.html refunds.html data-deletion.html legal.css; do
                   curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-all-errors "https://amal-core.pages.dev/$file" -o "$RUNNER_TEMP/amal-$file"
