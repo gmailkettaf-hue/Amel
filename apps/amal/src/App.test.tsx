@@ -16,7 +16,7 @@ vi.mock("@amal/ui", () => ({
   logout: vi.fn(),
 }));
 vi.mock("./InstallButton", () => ({ default: () => null }));
-vi.mock("./UnifiedWorkspace", () => ({ default: () => null }));
+vi.mock("./UnifiedWorkspace", () => ({ default: () => <div data-testid="unified-workspace" /> }));
 
 afterEach(() => cleanup());
 
@@ -29,13 +29,13 @@ describe("Core session recovery", () => {
     expect(alert.textContent).toContain("refresh unavailable");
   });
 
-  it("redirects a direct workspace URL to the Core launcher", async () => {
+  it("opens a direct public Reels URL without requiring a Core history entry", async () => {
     window.history.replaceState({}, "", "/reels/");
     vi.mocked(restoreSession).mockResolvedValue(null);
     vi.mocked(api).mockResolvedValue({ items: [] } as never);
     render(<App />);
-    expect(await screen.findByRole("heading", { name: /كل أمال/ })).toBeTruthy();
-    expect(window.location.pathname).toBe("/");
+    expect(await screen.findByTestId("unified-workspace")).toBeTruthy();
+    expect(window.location.pathname).toBe("/reels/");
   });
 
   it("allows public Reels when entered through Core navigation", async () => {
