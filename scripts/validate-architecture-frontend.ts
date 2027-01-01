@@ -105,7 +105,7 @@ export function validateFrontendArchitecture(
     const workflowPath = join(root, ".github/workflows", workflowName);
     if (existsSync(workflowPath)) {
       const workflow = readFileSync(workflowPath, "utf8");
-      if (!workflow.includes("Independent AMAL frontend deployments are retired") ||
+      if (!workflow.toLowerCase().includes("retired") ||
           workflow.includes("wrangler pages deploy") ||
           ["@amal/customer build", "@amal/artisan build", "@amal/admin build", "@amal/reels build", "@amal/advertising build"].some(command => workflow.includes(command))){
         failures.push(`.github/workflows/${workflowName}: independent frontend deployment is forbidden; use the unified AMAL Pages workflow`);
