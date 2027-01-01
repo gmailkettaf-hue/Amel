@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { ConflictError, NotFoundError } from "@amal/errors";
 
 import { emptyInputSchema, passwordSchema, emailSchema } from "@amal/schemas";
 import { hashPassword } from "../accounts";
