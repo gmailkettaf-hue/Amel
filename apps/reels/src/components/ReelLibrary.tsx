@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { LibraryReel } from "../types";
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
   onVideoChange: (file: File | null) => void;
   onCaptionChange: (caption: string) => void;
   onSubmitReel: (id: string) => void;
+  onDeleteReel: (id: string) => void;
 };
 
 export default function ReelLibrary({
@@ -43,6 +44,15 @@ export default function ReelLibrary({
           <span>{item.is_free ? "مجاني" : "مدفوع"}</span>
           {isAdmin && item.publication_state === "published" && <small>نُشر مباشرة بواسطة الإدارة</small>}
           {!isAdmin && (item.publication_state === "draft" || item.publication_state === "processing") && <button type="button" disabled={uploadBusy} onClick={() => onSubmitReel(item.id)}>إرسال للمراجعة الإدارية</button>}
+          {pendingDeleteId === item.id ? (
+            <div className="library-delete-confirm" role="group" aria-label={`تأكيد حذف ${item.caption || "المقطع"}`}>
+              <span>حذف هذا المقطع نهائياً؟</span>
+              <button type="button" disabled={uploadBusy} onClick={() => { setPendingDeleteId(null); onDeleteReel(item.id); }}>تأكيد الحذف</button>
+              <button type="button" disabled={uploadBusy} onClick={() => setPendingDeleteId(null)}>إلغاء</button>
+            </div>
+          ) : (
+            <button type="button" className="library-delete-button" disabled={uploadBusy} onClick={() => setPendingDeleteId(item.id)}>حذف المقطع</button>
+          )}
         </article>
       )) : <div className="empty-state"><h3>مكتبتك جاهزة لاستقبال أعمالك</h3><p>لا توجد مقاطع في المكتبة بعد. يمكنك رفع أول فيديو من النموذج أعلاه.</p></div> :
         <div className="empty-state"><h3>مساحة النشر والإدارة</h3><p>يمكن لحساب المالك والإدارة إدارة مقاطع الحساب نفسه، دون الحاجة إلى حساب حرفي.</p></div>}
