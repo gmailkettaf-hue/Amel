@@ -55,7 +55,7 @@ test("390px Android launcher screenshot has four icon columns, search and glass 
   await expect(page.locator(".android-dock")).toBeVisible();
   const columns = await page.locator(".android-artisan-grid").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(4);
-  await page.screenshot({ path: "test-results/amal-home-390.png", fullPage: false });
+  await page.screenshot({ path: "test-results/core-home-390.png", fullPage: false });
 });
 
 test("Core opens one glass sign-in dialog with email and Google controls", async ({ page }) => {
