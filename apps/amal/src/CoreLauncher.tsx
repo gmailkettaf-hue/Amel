@@ -142,16 +142,16 @@ export default function CoreLauncher(props: Props) {
       </form>
 
       <nav className="android-dock android-home-dock" aria-label="التطبيقات السريعة">
-        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "customer")!)}>
+        <button type="button" aria-label="فتح مساحة العميل" onClick={() => openApp(appEntries.find(entry => entry.id === "customer")!)}>
           <span aria-hidden="true">◉</span><small>العميل</small>
         </button>
-        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "artisan")!)}>
+        <button type="button" aria-label="فتح مساحة الحرفي" onClick={() => openApp(appEntries.find(entry => entry.id === "artisan")!)}>
           <span aria-hidden="true">⚒</span><small>الحرفي</small>
         </button>
-        <button type="button" onClick={() => openApp(appEntries.find(entry => entry.id === "reels")!)}>
+        <button type="button" aria-label="فتح Reels" onClick={() => openApp(appEntries.find(entry => entry.id === "reels")!)}>
           <span aria-hidden="true">▶</span><small>Reels</small>
         </button>
-        <button type="button" onClick={openAccount}>
+        <button type="button" aria-label="فتح حسابي" onClick={openAccount}>
           <span aria-hidden="true">●</span><small>حسابي</small>
         </button>
       </nav>
