@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { api, safeMediaUrl } from "@amal/ui";
+
+type ReelPreview = {
+  reel_id: string;
+  caption: string | null;
+  publisher_type: string;
+  poster_url?: string | null;
+};
+
+type ReelFeedResponse = { items: ReelPreview[] };
+
+export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
+  const [items, setItems] = useState<ReelPreview[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void api<ReelFeedResponse>("/api/v1/reels/feed?limit=8")
+      .then(result => {
+        if (active) setItems(result.items.slice(0, 8));
+      })
+      .catch(error => {
+        if (active) setItems([]);
+        console.warn("AMAL home Reels preview unavailable:", error instanceof Error ? error.name : "UnknownError");
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (!items.length) return null;
+
+  return (
+    <section className="core-home-reels" aria-labelledby="core-home-reels-title" dir="rtl">
+      <div className="core-home-reels-heading">
+        <div>
+          <span className="core-home-reels-eyebrow">من مجتمع أمال</span>
+          <h2 id="core-home-reels-title">لقطات Reels</h2>
+        </div>
+        <button type="button" className="core-home-reels-all" onClick={onOpen}>عرض الكل <span aria-hidden="true">←</span></button>
+      </div>
+      <div className="core-home-reels-rail" aria-label="مقاطع Reels الأخيرة">
+        {items.map((item, index) => {
+          const poster = safeMediaUrl(item.poster_url);
+          return (
+            <button
+              className="core-home-reel"
+              type="button"
+              key={item.reel_id}
+              onClick={onOpen}
+              aria-label={item.caption?.trim() || `مشاهدة المقطع ${index + 1}`}
+            >
+              <span className="core-home-reel-poster">
+                {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className="core-home-reel-fallback" aria-hidden="true">أ</span>}
+                <span className="core-home-reel-play" aria-hidden="true">▶</span>
+              </span>
+              <span className="core-home-reel-caption">{item.caption?.trim() || (item.publisher_type === "artisan" ? "عمل حرفي جديد" : "من مجتمع أمال")}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

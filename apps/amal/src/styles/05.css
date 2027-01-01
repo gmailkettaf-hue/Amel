@@ -31,3 +31,21 @@
 
 
 @media(prefers-reduced-transparency:reduce){.core-app-dock{background:#eff8f2;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Small, touch-first Reels preview on the Core home screen. */
+.core-home-reels{position:relative;z-index:1;width:min(1160px,calc(100% - 32px));margin:0 auto 26px}
+.core-home-reels-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:0 2px 12px}
+.core-home-reels-eyebrow{color:#56836b;font-size:10px;font-weight:700}
+.core-home-reels-heading h2{margin:3px 0 0;color:#174c39;font-size:19px;font-weight:800}
+.core-home-reels-all{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid rgba(45,133,94,.18);border-radius:12px;color:#237c57;background:rgba(255,255,255,.66);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.core-home-reels-rail{display:flex;flex-direction:row;gap:11px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 1px 8px}
+.core-home-reels-rail::-webkit-scrollbar{display:none}
+.core-home-reel{display:flex;flex:0 0 94px;min-width:0;flex-direction:column;gap:6px;padding:0;border:0;text-align:start;color:#315b46;background:transparent;font:inherit;cursor:pointer;scroll-snap-align:start}
+.core-home-reel-poster{position:relative;display:grid;place-items:center;overflow:hidden;width:94px;height:124px;border:1px solid rgba(255,255,255,.94);border-radius:16px;background:linear-gradient(145deg,#d9f0e2,#a9d9bd 52%,#eff9f2);box-shadow:0 7px 18px rgba(31,103,68,.11)}
+.core-home-reel-poster img{width:100%;height:100%;object-fit:cover}
+.core-home-reel-fallback{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.78);border-radius:14px;color:#237c57;background:rgba(255,255,255,.56);font-size:23px;font-weight:800}
+.core-home-reel-play{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(255,255,255,.8);border-radius:50%;color:#fff;background:rgba(23,76,57,.64);font-size:10px}
+.core-home-reel-caption{display:block;overflow:hidden;max-width:94px;color:#496b58;font-size:10px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.core-home-reel:focus-visible .core-home-reel-poster,.core-home-reel:hover .core-home-reel-poster{outline:2px solid #4c9a70;outline-offset:2px}
+@media(min-width:760px){.core-home-reel{flex-basis:108px}.core-home-reel-poster{width:108px;height:142px}.core-home-reel-caption{max-width:108px}}
+@media(max-width:680px){.core-home-reels{width:calc(100% - 30px);margin-bottom:22px}.core-home-reels-heading h2{font-size:17px}.core-home-reel{flex-basis:82px}.core-home-reel-poster{width:82px;height:110px;border-radius:14px}.core-home-reel-caption{max-width:82px;font-size:9px}}

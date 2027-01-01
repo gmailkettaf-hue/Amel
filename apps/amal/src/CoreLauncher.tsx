@@ -3,6 +3,7 @@ import { AmalBrandMark, EmailPasswordLogin, SocialAuthButtons, isAdminRole, logo
 import { appEntries } from "./config/apps";
 import InstallButton from "./InstallButton";
 import { SponsoredDisplay } from "./SponsoredDisplay";
+import CoreReelsStrip from "./CoreReelsStrip";
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 const appAccents: Record<string, string> = {
@@ -76,6 +77,8 @@ export default function CoreLauncher(props: {
         {props.session ? <p className="core-launcher-welcome">مرحباً {props.session.user.displayName}، اختر المساحة التي تريدها.</p> : <p className="core-launcher-welcome">يمكنك مشاهدة Reels دون تسجيل، وبقية المساحات تتطلب الدخول والصلاحية المناسبة.</p>}
         {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
       </section>
+
+      <CoreReelsStrip onOpen={() => props.onNavigate("/reels/")} />
 
       <section className="core-launcher-layout" aria-label="المحتوى المميز">
         <SponsoredDisplay creative={props.sponsored[0]} />
