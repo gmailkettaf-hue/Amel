@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import console from "node:console";
 
 const manifestPath = resolve("apps/amal/dist/.vite/manifest.json");
 if (!existsSync(manifestPath)) throw new Error("Unified AMAL build manifest is missing");
