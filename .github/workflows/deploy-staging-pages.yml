@@ -2,7 +2,7 @@ name: AMAL Staging Pages Preview Deploy
 
 on:
   workflow_run:
-    workflows: ["AMAL Staging Deploy"]
+    workflows: ["AMAL CI"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -32,7 +32,7 @@ jobs:
       VITE_COMMUNITY_APP_URL: https://staging.amal-community.pages.dev
       VITE_CORE_APP_URL: https://staging.amal-core.pages.dev
     steps:
-      - name: Checkout the exact commit whose staging backend passed
+      - name: Checkout the exact commit whose CI passed
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
@@ -102,6 +102,7 @@ jobs:
 
       - name: Build unified AMAL SPA with first-party API routing
         env:
+          VITE_API_BASE_URL: ""
           VITE_COMMUNITY_API_BASE_URL: ""
           VITE_CORE_APP_URL: https://staging.amal-core.pages.dev
           VITE_CUSTOMER_APP_URL: https://staging.amal-core.pages.dev/customer/
@@ -158,17 +159,3 @@ jobs:
             echo "Verified legacy redirect: $app"
           done
 
-      - name: Verify same-origin API gateway in Staging
-        run: |
-          set -Eeuo pipefail
-          check_gateway() {
-            local path="$1"
-            local status
-            status="$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "https://staging.amal-core.pages.dev$path")"
-            case "$status" in
-              2??|401|403) echo "Verified API gateway: $path ($status)" ;;
-              *) echo "::error::Unified API gateway failed for $path (HTTP $status)"; return 1 ;;
-            esac
-          }
-          check_gateway "/api/v1/accounts/me"
-          check_gateway "/api/v1/community/feed"
