@@ -8,49 +8,15 @@ export function validateFrontendArchitecture(
   failures: string[],
   posix: (path: string) => string,
 ): void {
-  const unifiedWorkspacePath = join(root, "apps/core/src/UnifiedWorkspace.tsx");
-  const coreAppPath = join(root, "apps/core/src/App.tsx");
+  // The production frontend is apps/amal: one SPA with lazy internal workspaces.
   const unifiedApps = ["customer", "artisan", "admin", "reels", "advertising", "community"];
-  if (!existsSync(unifiedWorkspacePath) || !existsSync(coreAppPath)) {
-    failures.push("unified Amal SPA shell is missing");
-  } else {
-    const workspaceLoaderPath = join(root, "apps/core/src/workspace-loader.tsx");
-    const workspaceLoaderSource = existsSync(workspaceLoaderPath)
-      ? readFileSync(workspaceLoaderPath, "utf8")
-      : "";
-    const coreSource = readFileSync(coreAppPath, "utf8");
-    for (const app of unifiedApps) {
-      if (!workspaceLoaderSource.includes(`../../${app}/src/App`) ||
-          !workspaceLoaderSource.includes(`../../${app}/src/style.css?inline`)) {
-        failures.push(`unified workspace is missing lazy screen or scoped style loading for ${app}`);
-      }
-      const appEntry = join(root, `apps/${app}/src/App.tsx`);
-      if (existsSync(appEntry) && readFileSync(appEntry, "utf8").includes("AmalAppNavigation")) {
-        failures.push(`apps/${app}: duplicate global navigation is forbidden inside unified workspace screens`);
-      }
-      // Each application owns an independent Pages origin. Its _redirects file
-      // must preserve SPA deep links rather than redirecting to the Core origin.
-      const redirects = join(root, `apps/${app}/public/_redirects`);
-      if (!existsSync(redirects) ||
-          !readFileSync(redirects, "utf8").includes("/* /index.html 200")) {
-        failures.push(`apps/${app}: independent Pages SPA fallback is missing`);
-      }
-    }
-    if (!coreSource.includes("<UnifiedWorkspace appId={activeApp}") ||
-        coreSource.includes("/api/v1/accounts/handoff")) {
-      failures.push("Core must mount workspace screens internally without URL handoff tokens");
-    }
-    const communitySource = readFileSync(join(root, "apps/community/src/App.tsx"), "utf8");
-    const communityApiSource = readFileSync(join(root, "apps/community/src/communityApi.ts"), "utf8");
-    if (/from\s+["']firebase(?:\/|["'])|initializeApp\s*\(/i.test(communitySource + communityApiSource)) {
-      failures.push("Community must remain Firebase-free");
-    }
-    if (!/import\s*\{[^}]*\bapi\b[^}]*\}\s*from\s*["']@amal\/ui["']/.test(communityApiSource) ||
-        !communityApiSource.includes("return api<T>(API+path")) {
-      failures.push("Community must use the shared API client for bounded 401 refresh and request ID handling");
+  const legacyApps = ["customer", "artisan", "admin", "reels", "advertising", "community"];
+  for (const app of legacyApps) {
+    const appEntry = join(root, `apps/${app}/src/App.tsx`);
+    if (existsSync(appEntry) && readFileSync(appEntry, "utf8").includes("AmalAppNavigation")) {
+      failures.push(`apps/${app}: duplicate global navigation is forbidden inside unified workspace screens`);
     }
   }
-
   const unifiedAppRoot = join(root, "apps/amal");
   const unifiedLoaderPath = join(root, "apps/amal/src/workspace-loader.tsx");
   const unifiedAuthPath = join(root, "apps/amal/src/useCoreApp.ts");
@@ -99,6 +65,23 @@ export function validateFrontendArchitecture(
             !workflow.includes("../backend/node_modules/.bin/wrangler pages deploy dist")) {
           failures.push(`${workflowPath}: Pages must deploy from apps/amal so its Functions directory is packaged`);
         }
+      }
+    }
+  }
+
+  // Retired legacy workflows must never build or publish independent frontend applications.
+  for (const workflowName of [
+    "deploy-advertising-admin.yml",
+    "deploy-customer-artisan.yml",
+    "deploy-reels.yml",
+  ]) {
+    const workflowPath = join(root, ".github/workflows", workflowName);
+    if (existsSync(workflowPath)) {
+      const workflow = readFileSync(workflowPath, "utf8");
+      if (!workflow.includes("Independent AMAL frontend deployments are retired") ||
+          workflow.includes("wrangler pages deploy") ||
+          /pnpm --filter @amal\\/(?:customer|artisan|admin|reels|advertising) build/.test(workflow)) {
+        failures.push(`.github/workflows/${workflowName}: independent frontend deployment is forbidden; use the unified AMAL Pages workflow`);
       }
     }
   }
