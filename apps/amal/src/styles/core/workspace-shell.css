@@ -1,6 +1,6 @@
-/* AMAL identity refresh — light blue / white shared visual language */
+/* AMAL identity refresh — mint glass, white surfaces, and accessible focus states */
 
-::selection{background:#E8A23A;color:#254B3A}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #7DA8CC;outline-offset:3px}
+::selection{background:#E8A23A;color:#254B3A}:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--amal-color-brand, #237C57);outline-offset:3px}
 
 html,body,.amal-home{background:#F2F9F4;color:#254B3A}.site-header{background:#17583E;border-color:#237C57}.wordmark,.wordmark-name{color:#FFFFFF}.wordmark-symbol{background:#E8A23A;color:#17583E}.header-center,.header-center a,.header-actions a{color:#E6F4EB}.header-orbit{background:#E8A23A;box-shadow:0 0 0 4px rgba(232,162,58,.18)}
 .apps-intro h1{color:#17583E}.apps-intro h1 span,.section-kicker,.intro-spark{color:#237C57}.intro-spark{background:#EFF8F2}.app-card{background:#FFFFFF;border-color:#D6E9DD;box-shadow:0 6px 22px rgba(35,124,87,.05)}.app-card:hover{border-color:#E8A23A;box-shadow:0 12px 28px rgba(35,124,87,.09)}.app-card-copy strong{color:#17583E}.app-card-copy small,.apps-footnote,.ad-bottom{color:#688474}
