@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AmalBrandMark, isAdminRole, logout, type AmalSession } from "@amal/ui";
+import { AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
 import InstallButton from "./InstallButton";
 import ArtisanProfileDialog from "./ArtisanProfileDialog";
 import SignInDialog from "./SignInDialog";
@@ -132,7 +132,9 @@ export default function ArtisanLauncher(props: Props) {
         {!directory.loading && !directory.error && !directory.artisans.length ? <p className="android-empty">لا توجد نتائج حالياً. جرّب مهنة أخرى.</p> : null}
 
         <div className="android-artisan-grid">
-          {directory.artisans.map(artisan => (
+          {directory.artisans.map(artisan => {
+            const image = safeMediaUrl(artisan.avatar_url ?? artisan.image_url);
+            return (
             <button
               className="android-artisan"
               type="button"
@@ -141,15 +143,15 @@ export default function ArtisanLauncher(props: Props) {
               aria-label={"ملف " + artisan.display_name + "، " + artisan.title}
             >
               <span className="android-app-icon">
-                {artisan.avatar_url || artisan.image_url
-                  ? <img src={artisan.avatar_url ?? artisan.image_url ?? ""} alt="" loading="lazy" decoding="async" />
+                {image
+                  ? <img src={image} alt="" loading="lazy" decoding="async" />
                   : <span aria-hidden="true">{professionIcon(artisan.title)}</span>}
                 {artisan.is_available ? <i className="android-available-dot" aria-label="متاح" /> : null}
               </span>
               <strong>{artisan.display_name}</strong>
               <small>{artisan.title}</small>
             </button>
-          ))}
+          );})}
         </div>
 
         {directory.hasMore ? (
