@@ -27,8 +27,17 @@ declare global {
 function loadExternalScript(id: string, src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const existing = document.getElementById(id) as HTMLScriptElement | null;
-    if (existing?.dataset.loaded === "true") { resolve(); return; }
+    if ((id.includes("google") && window.google) || (id.includes("facebook") && window.FB)) {
+      resolve();
+      return;
+    }
+    if (existing?.dataset.loaded === "true") {
+      reject(new Error("تم تحميل مكتبة تسجيل الدخول لكن واجهتها غير متاحة. أعد تحميل الصفحة."));
+      return;
+    }
     const script = existing ?? document.createElement("script");
+    script.addEventListener("load", () => { script.dataset.loaded = "true"; resolve(); }, { once: true });
+    script.addEventListener("error", () => reject(new Error("تعذر تحميل خدمة تسجيل الدخول الخارجية.")), { once: true });
     if (!existing) {
       script.id = id;
       script.src = src;
@@ -36,9 +45,6 @@ function loadExternalScript(id: string, src: string): Promise<void> {
       script.defer = true;
       document.head.appendChild(script);
     }
-    script.addEventListener("load", () => { script.dataset.loaded = "true"; resolve(); }, { once: true });
-    script.addEventListener("error", () => reject(new Error("تعذر تحميل خدمة تسجيل الدخول الخارجية.")), { once: true });
-    if (existing && ((id.includes("google") && window.google) || (id.includes("facebook") && window.FB))) resolve();
   });
 }
 
