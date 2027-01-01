@@ -84,6 +84,41 @@ describe("useAdminArtisanManagement", () => {
     expect(state.reload).toHaveBeenCalled();
   });
 
+  it("creates an artisan profile with a Firebase login email but no legacy password", async () => {
+    const state = setup();
+    await act(async () => {
+      state.result.current.setNewArtisanName("حرفي");
+      state.result.current.setNewArtisanEmail("Artisan@Example.com");
+      state.result.current.setNewArtisanCommune("سطيف");
+    });
+    vi.mocked(api).mockResolvedValue({} as never);
+    await act(async () => state.result.current.createAdminArtisan({ preventDefault: vi.fn() }));
+    expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans", {
+      method: "POST",
+      body: JSON.stringify({
+        displayName: "حرفي",
+        email: "artisan@example.com",
+        bio: null,
+        commune: "سطيف",
+        addressText: null,
+        yearsExperience: 0,
+      }),
+    });
+  });
+
+  it("links an existing directory artisan to a Firebase email after admin verification", async () => {
+    const state = setup();
+    vi.mocked(api).mockResolvedValue({} as never);
+    await act(async () => state.result.current.setArtisanLoginEmail("directory-310-001", "Craft@Example.com"));
+    await act(async () => state.result.current.linkArtisanLoginEmail("directory-310-001"));
+    expect(api).toHaveBeenCalledWith("/api/v1/admin/artisans/directory-310-001/login-email", {
+      method: "PATCH",
+      body: JSON.stringify({ email: "craft@example.com" }),
+    });
+    expect(state.result.current.artisanLoginEmails["directory-310-001"]).toBe("");
+    expect(state.setNotice).toHaveBeenCalledWith(expect.stringContaining("Firebase"));
+  });
+
   it("creates a profile without optional offering and handles failures", async () => {
     const state = setup();
     vi.mocked(api).mockRejectedValue(new Error("create failed"));
@@ -137,6 +172,8 @@ describe("useAdminArtisanManagement", () => {
     await act(async () => {
       state.result.current.setArtisanReviewReason("سبب");
       state.result.current.setNewArtisanName("اسم");
+      state.result.current.setNewArtisanEmail("email@example.com");
+      state.result.current.setArtisanLoginEmail("directory-310-001", "craft@example.com");
       state.result.current.setNewArtisanBio("نبذة");
       state.result.current.setNewArtisanCommune("بلدية");
       state.result.current.setNewArtisanAddress("عنوان");
@@ -152,6 +189,8 @@ describe("useAdminArtisanManagement", () => {
     expect(state.result.current.artisanReviewQueue).toEqual([]);
     expect(state.result.current.artisanReviewReason).toBe("");
     expect(state.result.current.newArtisanName).toBe("");
+    expect(state.result.current.newArtisanEmail).toBe("");
+    expect(state.result.current.artisanLoginEmails).toEqual({});
     expect(state.result.current.newArtisanBio).toBe("");
     expect(state.result.current.newArtisanCommune).toBe("");
     expect(state.result.current.newArtisanAddress).toBe("");
