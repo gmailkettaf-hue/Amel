@@ -72,9 +72,9 @@ describe("Reels HTTP routes", () => {
       env.DB.prepare("INSERT INTO r2_media_assets(id,owner_id,media_type,object_key,content_type,size_bytes,status,created_at,updated_at) VALUES(?,?,'reel_video',?,'video/mp4',100,'uploading',?,?)")
         .bind(waitingMediaId, artisanId, `test/reels/${waitingMediaId}.mp4`, now, now),
       env.DB.prepare("INSERT INTO reels(id,publisher_type,publisher_id,created_by,media_asset_id,caption,publication_state,distribution_state,is_free,is_active,published_at,created_at,updated_at) VALUES(?,'artisan',?,?,?,'Public Reel','published','active',0,1,?,?,?)")
-        .bind(publishedReelId, artisanId, artisanId, publishedMediaId, now, now, now),
+        .bind(publishedReelId, artisanId, artisanId, publishedMediaId, now - 86_400_000 - 1000, now - 86_400_000 - 1000, now - 86_400_000 - 1000),
       env.DB.prepare("INSERT INTO reels(id,publisher_type,publisher_id,created_by,media_asset_id,caption,publication_state,distribution_state,is_free,is_active,published_at,created_at,updated_at) VALUES(?,'artisan',?,?,?,'Second Reel','published','active',0,1,?,?,?)")
-        .bind(secondReelId, artisanId, artisanId, secondMediaId, now - 1000, now - 1000, now - 1000),
+        .bind(secondReelId, artisanId, artisanId, secondMediaId, now - 86_400_000 - 2000, now - 86_400_000 - 2000, now - 86_400_000 - 2000),
       env.DB.prepare("INSERT INTO reels(id,publisher_type,publisher_id,created_by,media_asset_id,caption,publication_state,distribution_state,is_free,is_active,created_at,updated_at) VALUES(?,'artisan',?,?,?,'Pending Reel','pending_review','paused',0,0,?,?)")
         .bind(pendingReelId, artisanId, artisanId, secondMediaId, now, now),
       env.DB.prepare("INSERT INTO reels_feed(reel_id,publisher_type,publisher_id,media_asset_id,caption,published_at,distribution_ends_at,created_at) VALUES(?,'artisan',?,?, 'Public Reel', ?,NULL,?)")
@@ -191,11 +191,26 @@ describe("Reels HTTP routes", () => {
     expect((await send("/api/v1/reels/" + draftId, "DELETE", artisanToken)).status).toBe(204);
   });
 
-  it("checks upload quota before transfer and exempts administrators from the one-Reel account cap", async () => {
+  it("allows one artisan publication per Algeria day and blocks the second", async () => {
+    const firstApproval = await send("/api/v1/admin/reels/" + pendingReelId + "/review", "PATCH", adminToken, { decision: "approve" });
+    expect(firstApproval.status).toBe(200);
+
+    const draft = await send("/api/v1/reels/drafts", "POST", artisanToken, { mediaAssetId: draftMediaId, caption: "Second same-day Reel" });
+    expect(draft.status).toBe(201);
+    const draftId = (await draft.json() as { id: string }).id;
+    expect((await send("/api/v1/reels/" + draftId + "/submit", "POST", artisanToken, {})).status).toBe(200);
+    const secondApproval = await send("/api/v1/admin/reels/" + draftId + "/review", "PATCH", adminToken, { decision: "approve" });
+    expect(secondApproval.status).toBe(409);
+    expect(await secondApproval.text()).toContain("one Reel per day");
+  });
+
+  it("checks the daily artisan publication limit before transfer and exempts administrators", async () => {
+    const now = Date.now();
+    await env.DB.prepare("UPDATE reels SET published_at=? WHERE id=?").bind(now, secondReelId).run();
     const quotaEnv: Env = { ...workerEnv, MEDIA_BUCKET: {} as R2Bucket };
     const artisanQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", artisanToken, quotaEnv);
     expect(artisanQuota.status).toBe(200);
-    expect(await artisanQuota.json()).toMatchObject({ allowed: false, reason: "account_reel_limit", isAdmin: false });
+    expect(await artisanQuota.json()).toMatchObject({ allowed: false, reason: "daily_publication_limit", isAdmin: false, artisanReelsPublishedToday: 1 });
     const adminQuota = await get("/api/v1/reels/uploads/quota?sizeBytes=1024", adminToken, quotaEnv);
     expect(adminQuota.status).toBe(200);
     expect(await adminQuota.json()).toMatchObject({ allowed: true, reason: null, isAdmin: true });
