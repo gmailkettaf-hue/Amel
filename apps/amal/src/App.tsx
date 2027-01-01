@@ -1,5 +1,5 @@
 import { AmalAppNavigation, AmalBrandMark, isAdminRole, logout } from "@amal/ui";
-import ArtisanLauncher from "./ArtisanLauncher";
+import CoreLauncher from "./CoreLauncher";
 import InstallButton from "./InstallButton";
 import UnifiedWorkspace from "./UnifiedWorkspace";
 import { useCoreApp } from "./useCoreApp";
@@ -34,7 +34,7 @@ export default function App() {
   }
 
   return (
-    <ArtisanLauncher
+    <CoreLauncher
       session={session}
       authLoading={authLoading}
       authError={authError}
