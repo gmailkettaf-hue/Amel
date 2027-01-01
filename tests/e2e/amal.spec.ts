@@ -27,33 +27,35 @@ async function mockDirectory(page: Page, authenticated = false) {
   const requestedPaths: string[] = [];
   await page.route("**/api/v1/**", async route => {
     const url = new URL(route.request().url());
-    requestedPaths.push(url.pathname);
+    const pathname = url.pathname.replace(/\/+$/, "");
+    requestedPaths.push(pathname);
+    if (pathname.startsWith("/api/v1/artisans")) console.log("AMAL_E2E_ARTISAN_API", route.request().method(), url.toString());
     if (url.pathname === "/api/v1/accounts/refresh") {
       await route.fulfill(authenticated
         ? { status: 200, contentType: "application/json", body: JSON.stringify(customerSession) }
         : { status: 401, contentType: "application/json", body: JSON.stringify({ message: "Unauthenticated" }) });
       return;
     }
-    if (url.pathname.endsWith("/catalog/categories")) {
+    if (pathname.endsWith("/catalog/categories")) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ categories: [{ id: "01J00000000000000000000000", nameAr: "كهرباء" }] }) });
       return;
     }
-    if (url.pathname === "/api/v1/artisans") {
+    if (pathname === "/api/v1/artisans") {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ artisans, hasMore: false, nextOffset: artisans.length }) });
       return;
     }
-    if (url.pathname.endsWith("/artisans/artisan-1/profile")) {
+    if (pathname.endsWith("/artisans/artisan-1/profile")) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
         artisan: { user_id: "artisan-1", display_name: "أحمد بن صالح", bio: "حرفي متخصص في الكهرباء المنزلية.", commune: "سطيف", years_experience: 8, is_available: 1 },
         offerings: [{ offering_id: "offer-1", title: "تركيب وصيانة كهربائية", description: "خدمات منزلية", price_min: 1500, price_max: 3000 }],
       }) });
       return;
     }
-    if (url.pathname.endsWith("/accounts/social/nonce")) {
+    if (pathname.endsWith("/accounts/social/nonce")) {
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ nonce: "e2e-google-nonce-value-0123456789" }) });
       return;
     }
-    const body = url.pathname.endsWith("/advertising/inventory")
+    const body = pathname.endsWith("/advertising/inventory")
       ? { items: [] }
       : { items: [], artisans: [], categories: [], requests: [], conversations: [], notifications: [], count: 0, nextCursor: null };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
