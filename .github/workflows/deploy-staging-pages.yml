@@ -158,29 +158,17 @@ jobs:
             echo "Verified legacy redirect: $app"
           done
 
-      - name: Verify cross-origin access to both staging APIs
+      - name: Verify same-origin API gateway in Staging
         run: |
           set -Eeuo pipefail
-          MAIN_API="https://amal-backend-staging.wissal-algeria.workers.dev"
-          COMMUNITY_API="https://amal-community-backend-staging.wissal-algeria.workers.dev"
-          check_cors() {
-            local base="$1"
-            local origin="$2"
-            local route="$3"
-            local headers
-            headers="$(mktemp)"
-            curl --silent --show-error -D "$headers" -o /dev/null -X OPTIONS "$base$route" \
-              -H "Origin: $origin" \
-              -H "Access-Control-Request-Method: GET" \
-              -H "Access-Control-Request-Headers: authorization"
-            if ! grep -qi "access-control-allow-origin: $origin" "$headers"; then
-              echo "::error::CORS preflight did not allow $origin on $base$route"
-              cat "$headers"
-              rm -f "$headers"
-              return 1
-            fi
-            rm -f "$headers"
+          check_gateway() {
+            local path="$1"
+            local status
+            status="$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "https://staging.amal-core.pages.dev$path")"
+            case "$status" in
+              2??|401|403) echo "Verified API gateway: $path ($status)" ;;
+              *) echo "::error::Unified API gateway failed for $path (HTTP $status)"; return 1 ;;
+            esac
           }
-          check_cors "$MAIN_API" "https://staging.amal-core.pages.dev" "/api/v1/accounts/me"
-          check_cors "$COMMUNITY_API" "https://staging.amal-core.pages.dev" "/api/v1/community/feed"
-          echo "CORS checks passed for the unified AMAL origin."
+          check_gateway "/api/v1/accounts/me"
+          check_gateway "/api/v1/community/feed"
