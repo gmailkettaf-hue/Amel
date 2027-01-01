@@ -90,7 +90,7 @@ export default function CoreLauncher(props: {
               type="button"
               onClick={() => openApp(entry.id, entry.href)}
               aria-label={allowed ? entry.title : `${entry.title} — يتطلب تسجيل الدخول أو صلاحية مناسبة`}
-              aria-disabled={!allowed}
+              data-requires-auth={!allowed}
               title={allowed ? entry.title : "يتطلب تسجيل الدخول أو صلاحية مناسبة"}
             >
               <span className="core-app-dock-mark" aria-hidden="true">{entry.mark}</span>
