@@ -70,6 +70,39 @@ export function useReelsLibrary(
     }
   }
 
+  async function deleteReel(id: string) {
+    if (!mountedRef.current) return;
+    if (!session) {
+      if (!sessionLoading) setShowLogin(true);
+      return;
+    }
+    if (!session.user.roles.some(role => ["artisan", "admin", "super_admin"].includes(role))) {
+      setError("حذف المقاطع متاح لصاحب المقطع فقط.");
+      return;
+    }
+    const actionVersion = sessionActionRef.current;
+    if (pendingUploadActionsRef.current.has(actionVersion)) return;
+    pendingUploadActionsRef.current.add(actionVersion);
+    libraryRequestRef.current += 1;
+    setUploadBusy(true);
+    setError("");
+    setUploadStatus("جارٍ حذف المقطع…");
+    try {
+      await api(`/api/v1/reels/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!mountedRef.current || actionVersion !== sessionActionRef.current) return;
+      setLibrary(current => current.filter(item => item.id !== id));
+      setUploadStatus("تم حذف المقطع من مكتبتك.");
+    } catch (cause) {
+      if (mountedRef.current && !isStaleSessionRequest(cause) && actionVersion === sessionActionRef.current) {
+        setError(cause instanceof Error ? cause.message : "تعذر حذف المقطع.");
+        setUploadStatus("");
+      }
+    } finally {
+      pendingUploadActionsRef.current.delete(actionVersion);
+      if (mountedRef.current && actionVersion === sessionActionRef.current) setUploadBusy(false);
+    }
+  }
+
   async function createPoster(file: File): Promise<Blob | null> {
     if (typeof URL.createObjectURL !== "function") return null;
     let source: string;
@@ -171,6 +204,6 @@ export function useReelsLibrary(
   return {
     libraryRequestRef, library, setLibrary, selectedVideo, setSelectedVideo,
     uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadProgress, uploadStatus,
-    setUploadStatus, loadLibrary, submitReel, uploadVideo,
+    setUploadStatus, loadLibrary, submitReel, deleteReel, uploadVideo,
   };
 }
