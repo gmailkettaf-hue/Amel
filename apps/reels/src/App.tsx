@@ -6,7 +6,7 @@ import { useReelsDashboard } from "./useReelsDashboard";
 const coreAppUrl = getCoreAppUrl("core");
 
 export default function App() {
-  const { session, sessionLoading, setSession, feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, setError, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadProgress, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();
+  const { session, sessionLoading, setSession, feed, sponsoredAds, feedLoading, feedLoadFailed, nextCursor, loadingMore, comments, commentsLoading, setCommentsLoading, commentsLoadFailed, commentsRequestRef, libraryRequestRef, followingRequestRef, sessionActionRef, likedReels, setLikedReels, followedPublishers, setFollowedPublishers, active, body, setBody, error, setError, showLogin, setShowLogin, loginDialogRef, tab, setTab, library, setLibrary, selectedVideo, setSelectedVideo, uploadCaption, setUploadCaption, uploadBusy, setUploadBusy, uploadProgress, uploadStatus, setUploadStatus, loadFeed, loadComments, openComments, like, toggleFollow, comment, loadLibrary, submitReel, deleteReel, recordReelView, loadMoreFeed, canPublish, uploadVideo } = useReelsDashboard();
   return (
     <main className="reels-app" dir="rtl">
       <header className="topbar">
@@ -92,6 +92,7 @@ export default function App() {
           onVideoChange={setSelectedVideo}
           onCaptionChange={setUploadCaption}
           onSubmitReel={id => void submitReel(id)}
+          onDeleteReel={id => void deleteReel(id)}
         />
       )}
 
