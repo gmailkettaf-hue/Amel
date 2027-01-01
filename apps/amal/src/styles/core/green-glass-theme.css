@@ -114,3 +114,78 @@
 @media (prefers-reduced-transparency: reduce) {
   .amal-unified-header { background: var(--amal-color-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* User-provided Android green glass background, adapted to preserve page scrolling. */
+.android-green-bg {
+  --bg-light: #e6f2e4;
+  --pill-top: #7ee369;
+  --pill-mid: #92eb7e;
+  --pill-bot: #1f8a1e;
+  --glow-edge: rgba(255, 255, 255, 0.72);
+  --shadow-deep: rgba(14, 72, 16, 0.45);
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: linear-gradient(180deg, #f3f7f2 0%, #dcecd9 55%, #b7cfa8 100%) !important;
+  isolation: isolate;
+}
+.android-green-bg::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: -12%;
+  right: -14%;
+  width: 62%;
+  height: 64%;
+  border-radius: 0 0 260px 260px;
+  background:
+    radial-gradient(circle at 75% 20%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #6bd856 0%, #8de879 58%, #349b2d 100%);
+  box-shadow:
+    inset 0 -24px 36px var(--shadow-deep),
+    inset 10px 0 22px var(--glow-edge),
+    0 18px 40px rgba(24, 96, 24, 0.25);
+}
+.android-green-bg::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 45%;
+  left: -18%;
+  width: 132%;
+  height: 36%;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse at 25% 35%, rgba(255, 255, 255, 0.5), transparent 60%),
+    linear-gradient(90deg, #2d9629 0%, #84e271 38%, #a6f294 75%, #5ec74c 100%);
+  box-shadow:
+    inset 0 12px 24px var(--glow-edge),
+    inset 0 -22px 34px rgba(22, 92, 20, 0.35),
+    0 14px 32px rgba(20, 80, 20, 0.22);
+}
+.android-green-bg > .launcher-header,
+.android-green-bg > .launcher-hero,
+.android-green-bg > .core-launcher-layout {
+  position: relative;
+  z-index: 1;
+}
+.android-green-bg > .launcher-atmosphere {
+  z-index: 0;
+}
+.android-green-bg > .core-app-dock {
+  position: fixed;
+  z-index: 30;
+}
+.android-green-bg > .launcher-overlay {
+  position: fixed;
+  z-index: 40;
+}
+@media (max-width: 680px) {
+  .android-green-bg::before { width: 78%; right: -24%; }
+  .android-green-bg::after { top: 42%; height: 30%; }
+}
+
