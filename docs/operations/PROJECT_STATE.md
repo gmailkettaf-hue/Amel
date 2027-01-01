@@ -1,15 +1,15 @@
 # AMAL — Canonical Project State
 
-**Last reconciled:** 2026-12-29; main baseline `a504fa930bde642aea80e8631dfe6d1d72f903c7`; temporary hardening PR #175 is open on `fix/production-hardening-2026-12`; CI results for that PR are not yet confirmed  
+**Last reconciled:** 2027-01-01; current main baseline `c03fa4a46ff63c8cc2d0b57855a3e61ae3146608` (documentation/source updates in progress)  
 **Repository:** `gmailkettaf-hue/Amel`  
 **Default branch:** `main`  
-**Authority:** live source and environment evidence first; Constitution v6.17 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
+**Authority:** live source and environment evidence first; Constitution v6.21 and accepted ADRs for approved intent. This file is a navigation/status ledger, never a substitute for live verification.
 
 ## 1. Product and architecture decisions
 
 - AMAL is a service and artisan marketplace initially targeting Sétif, Algeria.
 - Backend: one codebase/Worker application using Modular Monolith + DDD + vertical slices. Each environment has its own D1 database binding named `DB`; dev, staging, production and loadtest databases are isolated. "One Worker" does not mean one shared database across environments.
-- Frontend: seven independent packages in the monorepo: Core, Customer, Artisan, Reels, Advertising, Admin and Community. Core is presentation/navigation only; apps can also be reached directly. App independence does not require separate Git repositories, Workers or databases.
+- Frontend: one deployed Unified SPA in `apps/amal`, containing Core, Customer, Artisan, Reels, Advertising, Admin, Community and Organization as same-origin, lazily loaded workspace modules. Domain/source packages remain logically independent in the monorepo; they are not separate frontend runtimes or deployments. Legacy Pages origins redirect to the corresponding unified paths.
 - Customer and Artisan are separate frontend/product experiences, with shared account/auth contracts. Do not revive the stale "one role-adaptive frontend" note from the 2026-12-22 snapshot.
 - Core's approved home is one vertically scrollable page, initially 60% advertising display and 40% application entry points. It does not own business logic.
 - Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
@@ -58,7 +58,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - Customer and Artisan have independent deployment jobs in `.github/workflows/deploy-customer-artisan.yml`.
 - Reels Pages deployment: `.github/workflows/deploy-reels.yml`.
 - Advertising and Admin have independent deployment jobs in `.github/workflows/deploy-advertising-admin.yml`.
-- Staging deployment pipeline: `.github/workflows/deploy-staging.yml` backs up/migrates and smoke-tests the main and Community Workers; `.github/workflows/deploy-staging-pages.yml` then builds and deploys all seven Pages preview apps. This is staging-only and does not establish a Community Production deploy workflow.
+- Staging deployment pipeline: `.github/workflows/deploy-staging.yml` backs up/migrates and smoke-tests the main and Community Workers; `.github/workflows/deploy-staging-pages.yml` builds one `apps/amal` SPA and deploys it to `amal-core` plus legacy-origin redirects. Production unified Pages deployment is owned by `.github/workflows/deploy-frontends.yml`.
 - Each of the six frontends has an independent build/deploy/verification job targeting its own Pages project. Some pairs share a workflow file, but not a job or deployment lifecycle. Production jobs require the `production` GitHub Environment.
 - All production frontend deploy workflows now require the commercial release gate; Core additionally requires an explicit `workflow_dispatch` boolean approval. Pushes to `main` no longer deploy Core. Required reviewers on the GitHub `production` Environment remain unverified. The six production Pages apps retain their existing production origins; seven staging preview origins are recorded in the 2026-12-28 deployment section below.
 - Backend CORS source includes Core and the standalone app origins; staging additionally includes Community. Staging runtime evidence is recorded below. Community production CORS and production runtime remain unverified; do not infer a production deployment.
@@ -763,3 +763,12 @@ Real-account sign-in and email verification/reset, human UAT on supported phones
 - Updated the five corresponding test modules to use the real shared runner while retaining API mocks. No tests were run.
 - **Architecture conflict:** `CONSTITUTION.md` §5.2 specifies no Cookies in MVP, while current frontend/backend source uses an HttpOnly refresh cookie. This was not silently resolved; it needs an approved ADR/constitution decision before auth work can be called closed.
 - Current source baseline before this documentation update: 8f640b6fd7c7f8b32e618dbe1717d426827f7b1b. Status: IMPLEMENTED — NOT VERIFIED.
+
+## Unified frontend architecture reconciliation — 2027-01-01
+
+- User-approved decision D-017 and Constitution v6.21 supersede the former independently deployed frontend architecture: Core, Customer, Artisan, Reels, Advertising, Admin, Community and Organization are now one Unified SPA with same-origin internal navigation and shared session.
+- The existing `apps/amal` entry loads workspace source packages lazily; domain ownership, server-side authorization, tests and backend/API contracts remain separate. Legacy frontend packages are retained for source reuse and rollback until parity is proven.
+- Fixed `.github/workflows/deploy-community.yml` so its manually gated Community Worker deployment no longer builds or deploys the legacy Community/Core Pages applications, which could overwrite the unified SPA. It now verifies only the Community Worker after its existing backup, restore-drill and migration steps.
+- Added an architecture-validator regression guard in `scripts/validate-architecture-frontend.ts` preventing the Community Worker workflow from deploying Pages or rebuilding Core.
+- Source changes: `ed0e627bcfee19189beb4ce9dafa4a5d44af0a02`, `aaf51309ed953354cbec3daa362704f8bd4508df`; Constitution update `10bcdd5933c71972fc067723519fed7bc1bc14cd`; D-017 record `c03fa4a46ff63c8cc2d0b57855a3e61ae3146608`.
+- Automated validation and Staging deployment for these latest commits are pending; no Production deployment, Production D1 mutation, secret operation or paid-provider activation was performed.
