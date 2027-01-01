@@ -82,19 +82,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Diagnose live Google nonce POST through Pages and Worker
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher' }}
+      - name: Diagnose live Google nonce and credential POST through Pages and Worker
+        if: \${{ github.event_name == 'push' && github.ref == 'refs/heads/ui-launcher' }}
         shell: bash
         run: |
           set +e
-          for target in "https://amal-core.pages.dev/api/v1/accounts/social/nonce" "https://amal-backend.wissal-algeria.workers.dev/api/v1/accounts/social/nonce"; do
+          for target in "https://amal-core.pages.dev" "https://amal-backend.wissal-algeria.workers.dev"; do
             body_file="$(mktemp)"
             request_id="$(cat /proc/sys/kernel/random/uuid)"
-            status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data '{"provider":"google"}')"
-            printf '\nTARGET: %s\nHTTP: %s\nBODY: ' "$target" "$status"
-            cat "$body_file"
-            printf '\n'
+            nonce_status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target/api/v1/accounts/social/nonce" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data '{"provider":"google"}')"
+            nonce="$(jq -r '.nonce // empty' "$body_file" 2>/dev/null)"
+            printf '\\nTARGET: %s\\nNONCE_HTTP: %s\\nNONCE_PRESENT: %s\\n' "$target" "$nonce_status" "$([[ -n "$nonce" ]] && echo yes || echo no)"
+            if [[ -n "$nonce" ]]; then
+              auth_body="$(jq -cn --arg nonce "$nonce" '{provider:"google",credential:"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",nonce:$nonce,roles:["customer"]}')"
+              request_id="$(cat /proc/sys/kernel/random/uuid)"
+              auth_status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' --request POST "$target/api/v1/accounts/social" --header 'Content-Type: application/json' --header 'Origin: https://amal-core.pages.dev' --header "X-Request-Id: $request_id" --header "Idempotency-Key: $request_id" --data "$auth_body")"
+              printf 'SOCIAL_AUTH_HTTP: %s\\n' "$auth_status"
+              if [[ "$auth_status" == "405" || "$auth_status" == "404" || "$auth_status" == "500" ]]; then cat "$body_file"; printf '\\n'; fi
+            fi
             rm -f "$body_file"
+            options_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request OPTIONS "$target/api/v1/accounts/social/nonce" --header 'Origin: https://amal-core.pages.dev' --header 'Access-Control-Request-Method: POST' --header 'Access-Control-Request-Headers: content-type,idempotency-key,x-request-id')"
+            printf 'PREFLIGHT_HTTP: %s\\n' "$options_status"
           done
 
       - name: Load Firebase public key from Cloudflare Pages preview configuration
