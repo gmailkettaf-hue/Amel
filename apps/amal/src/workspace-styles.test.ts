@@ -18,4 +18,22 @@ describe("scopeWorkspaceStyles", () => {
     expect(result.indexOf("@import")).toBeLessThan(result.indexOf("@scope"));
     expect(result).toContain(".reels-app{font-family:Arabic,sans-serif}");
   });
+
+  it("normalizes legacy purple and green palettes to the shared blue identity", () => {
+    const result = scopeWorkspaceStyles("customer", ":root{--amal-primary:#59416A;color:#29232D}.category-chip{background:#F0E5E8}");
+    expect(result).toContain("--amal-primary:#315B82");
+    expect(result).toContain("color:#263F57");
+    expect(result).toContain("background:#EAF3FB");
+    expect(result).toContain("--amal-plum-950: var(--amal-color-brand-strong");
+  });
+
+  it("applies shared light surfaces and controls to Organization and Advertising", () => {
+    const organization = scopeWorkspaceStyles("organization", ".org-primary{background:#59416A}");
+    const advertising = scopeWorkspaceStyles("advertising", ".sidebar{background:#17232e}.metric-card{background:#192631}");
+    expect(organization).toContain(".org-primary { background-color: var(--amal-color-brand");
+    expect(organization).toContain(".org-panel");
+    expect(advertising).toContain(".advertising-app .side-link.selected");
+    expect(advertising).toContain(".advertising-app .metric-card strong");
+    expect(advertising).toContain(".advertising-app .welcome-panel");
+  });
 });
