@@ -94,7 +94,7 @@ export default function App() {
   const [directoryError, setDirectoryError] = useState("");
   const [activeTab, setActiveTab] = useState<"home" | "categories">("home");
   const [authOpen, setAuthOpen] = useState(false);
-  const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceId | null>(null);
+  const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceId | "account" | null>(null);
   const [selectedArtisan, setSelectedArtisan] = useState<ArtisanPreview | null>(null);
   const [profile, setProfile] = useState<ArtisanProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -142,9 +142,11 @@ export default function App() {
 
   useEffect(() => {
     if (!session || !pendingWorkspace) return;
-    const destination = pendingWorkspace;
+    const destination = pendingWorkspace === "account" ? accountWorkspace(session)
+      : pendingWorkspace === "customer" && session.user.roles.includes("artisan") ? "artisan"
+      : pendingWorkspace;
     setPendingWorkspace(null);
-    void continueToDestination("/" + destination + "/", session);
+    if (destination) void continueToDestination("/" + destination + "/", session);
   }, [session, pendingWorkspace, continueToDestination]);
 
   useEffect(() => {
@@ -180,7 +182,9 @@ export default function App() {
       setAuthOpen(true);
       return;
     }
-    const destination = workspace === "account" ? accountWorkspace(session) : workspace;
+    const destination = workspace === "account" ? accountWorkspace(session)
+      : workspace === "customer" && session.user.roles.includes("artisan") ? "artisan"
+      : workspace;
     if (destination) void continueToDestination("/" + destination + "/", session);
     else setAuthOpen(true);
   }
