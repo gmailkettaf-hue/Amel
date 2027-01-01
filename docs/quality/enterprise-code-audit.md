@@ -309,6 +309,41 @@ GitHub Actions run **53130681484** for exact commit `911f30d1082e250fb24d29008f2
 
 This is valid evidence that those commands passed on this exact feature-branch commit. It does not establish PR required-check protection, production deployment safety, live restore-drill success, full manual review, or enterprise certification.
 
+
+## 2F. Decision records and password-credential review — 2027-01-01
+
+### P1 — Password hashing implementation diverges from ADR-001 and cannot verify hashes after iteration changes
+
+**Evidence**
+- ADR-001 specifies PBKDF2-HMAC-SHA-256 with 600,000 iterations and says any benchmark-driven reduction must revise the ADR.
+- `apps/backend/src/modules/accounts/services/crypto.ts` lines 5–7 and 49–60 instead use 100,000 PBKDF2 iterations and a separate HMAC-SHA-256 pepper prehash.
+- Lines 64–68 require `iterations === PASSWORD_ITERATIONS`; a hash with a different iteration count is rejected before derivation.
+- `passwordNeedsRehash` lines 187–190 reports a different iteration count as needing rehash, but `AccountsService.login` can call it only after `verifyPassword` succeeds. Therefore an older hash with a different iteration count cannot reach the rehash path.
+- The current Production `user_credentials` table contains one credential, using `pbkdf2-sha256-peppered` with 100,000 iterations. No credential hash or password value was read.
+
+**Risk:** The actual security/performance decision is not documented by ADR-001, and future parameter upgrades or old 600,000-iteration credentials cannot be migrated through successful login. Pepper rotation also has no stored key version or dual-verification path; changing `AUTH_PEPPER` would invalidate all existing hashes.
+
+**Required closure:** Benchmark the current 100,000+pepper design on the actual Workers plan and document why it meets the CPU budget and security target. Supersede ADR-001 with the measured parameter/pepper contract. Define a bounded parser for supported historical formats and a safe pepper-key version/rotation plan before increasing iterations or rotating secrets. Do not raise the iteration count blindly.
+
+**Priority:** P1 security and credential lifecycle.
+
+### P2 — Accepted ADRs and module documents are inconsistent with current live state
+
+- ADR-006 still states R2 is deferred and no bucket/object binding exists; ADR-011 supersedes ADR-005 and selects R2. Update ADR-006's status/scope rather than leaving two competing decisions.
+- ADR-011 says no production deployment or migration is authorized by that implementation branch. Production has the R2 bucket binding and the ledger contains `0047_r2_media_assets.sql`; confirm the separate approval record or document the deviation.
+- ADR-014 says staging Sandbox API key/webhook secret/price IDs must be configured before checkout is enabled, and production Live activation requires separate explicit approval. Live Production configuration is present while Staging is missing the Sandbox secrets/IDs; see P0 Paddle finding.
+- ADR-010 says migration `0028_social_auth_rate_limits.sql` remains unapplied to Production. Production's migration ledger confirms it is applied.
+- ADR-008 says Reels requires a session, while the product decision and Reels module implementation expose public feed/detail reads without login. Update the access table to distinguish public viewing from authenticated interactions/publishing.
+- Organizations `module.md` says OIDC provider metadata does not implement a login flow, but `organizations-oidc-auth.routes.ts` and `oidc.service.ts` implement start/callback and identity linking. The provider remains disabled by default; document the implemented but opt-in flow.
+- Reels `module.md` contains contradictory sections: R2 upload/playback implemented and bucket bound, but later says no provider/upload lifecycle is implemented and no production resource was deployed. Reconcile status against the exact production configuration and migrations.
+- ADR-001's 600,000 iteration decision conflicts with the actual 100,000 peppered implementation; see P1 finding above.
+
+**Priority:** P2 decision/documentation integrity, with the production approval discrepancies elevated under their corresponding P0/P1 findings.
+
+### Audit execution constraint
+
+Constitution v6.22 §14.2–14.3 explicitly says this source-quality audit phase is read-only, tests are written/reviewed but not executed, and no CI/build/typecheck/lint is to be run during this task. No test command or manual workflow dispatch was executed by this audit. A push to `ui-launcher` automatically triggered the repository's existing staging-preview workflow (run `53133811443` on commit `d581ea70...`), which completed successfully and deployed Staging; this was an automatic workflow side effect, not a manual test invocation. After discovering the Constitution restriction, no further workflow was manually initiated. The latest documentation-only commit is not covered by that run; application source did not change between the run and the documentation-only updates.
+
 ## 3. Security observations that are positive
 
 - Access tokens use HS256 verification with explicit algorithm/type checks, expiry and session identifiers.

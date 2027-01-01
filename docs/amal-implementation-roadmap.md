@@ -2719,3 +2719,15 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - قواعد D1 منفصلة، لكن Staging D1 يحتوي أيضاً على 310 حسابات دليل و310 ملفات و16 مادة معرض أعمال، وهي نفس البيانات الموجودة في Production، وليست بيانات اصطناعية.
 - هذا P1 لعزل البيئات والخصوصية. الأفضل Firebase project/client منفصل للـ Staging وحسابات اختبار اصطناعية. لا تغيير في إعدادات Firebase أو CORS أو البيانات ضمن التدقيق.
 - R2 bucket واحد مشترك بين Staging وProduction، لكن مفاتيح الملفات تبدأ بـ APP_ENV؛ هذا فصل منطقي فقط وليس فصل bucket أو billing.
+
+
+### مراجعة ADRs والمصادقة وكلمات المرور — 2027-01-01
+
+- ADR-001 يحدد PBKDF2 عند 600,000 iteration، بينما الكود يستخدم PBKDF2 عند 100,000 مع HMAC pepper. يجب اعتماد ADR محدث بناءً على benchmark Workers الفعلي.
+- `verifyPassword` يرفض أي iteration غير 100,000، بينما `passwordNeedsRehash` يعتبر القيم المختلفة بحاجة لإعادة hash؛ لذلك لا يمكن إعادة ترحيل hash ذي iteration مختلف عبر تسجيل الدخول. كما أن pepper غير ذي إصدار، وتدويره سيبطل كلمات المرور الحالية. Production يحتوي credential واحداً بتنسيق peppered/100000؛ لم تُقرأ قيمة hash.
+- Production ledger يؤكد تطبيق `0028_social_auth_rate_limits.sql` رغم أن ADR-010 يقول إنه غير مطبق.
+- ADR-006 ما زال يقول إن R2 مؤجل، بينما ADR-011 اختار R2؛ يجب تحديث حالة ADR-006. Production يحتوي binding وmigration `0047_r2_media_assets.sql`، ويلزم إثبات الموافقة المنفصلة المذكورة في ADR-011.
+- ADR-008 يقول إن Reels تتطلب جلسة، بينما المشاهدة العامة دون تسجيل دخول موجودة في API والمنتج. حدّث القرار ليفصل المشاهدة العامة عن التفاعل والنشر المحميين.
+- وثائق Organizations تقول إن OIDC لا ينفذ login flow، لكن الكود ينفذ start/callback وربط الهوية مع بقاء المزود disabled by default.
+- وثيقة Reels متناقضة حول جاهزية R2 upload والـ pipeline؛ يجب توحيدها مع الكود والبيئة الفعلية.
+- دستور v6.22 §14.2–14.3 يمنع تشغيل الاختبارات/CI خلال مرحلة التدقيق. لم أشغّل اختباراً أو workflow يدوياً؛ workflow Staging رقم `53133811443` انطلق تلقائياً من push إلى `ui-launcher` ونجح، ثم أوقفت أي تشغيل إضافي. لا يغطي هذا التشغيل آخر commit الوثائقي، ولم يتغير كود التطبيق بعده.
