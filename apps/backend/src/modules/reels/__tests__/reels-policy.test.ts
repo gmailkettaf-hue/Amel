@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { reelDraftSchema, reelReportReviewSchema } from "@amal/schemas";
 import {
-  canPublishFreeReel,
+  canPublishArtisanReel,
   canTransitionPublicationState,
   DEFAULT_REELS_PUBLISHING_POLICY,
+  getAlgeriaDayStart,
   isPubliclyDistributable,
   remainsInOwnerLibrary,
   REEL_PUBLICATION_STATES,
@@ -50,20 +51,27 @@ describe("Reels publication lifecycle policy", () => {
     }
   });
 
-  it("applies the one-active-free-Reel policy from one configurable source", () => {
-    expect(DEFAULT_REELS_PUBLISHING_POLICY.freeActiveReelsPerArtisan).toBe(1);
-    expect(canPublishFreeReel(0)).toBe(true);
-    expect(canPublishFreeReel(1)).toBe(false);
-    expect(canPublishFreeReel(1, { freeActiveReelsPerArtisan: 2 })).toBe(true);
-    expect(canPublishFreeReel(2, { freeActiveReelsPerArtisan: 2 })).toBe(false);
-    expect(canPublishFreeReel(0, { freeActiveReelsPerArtisan: 0 })).toBe(false);
+  it("allows one artisan Reel publication per Algeria calendar day", () => {
+    expect(DEFAULT_REELS_PUBLISHING_POLICY.artisanReelsPerDay).toBe(1);
+    expect(canPublishArtisanReel(0)).toBe(true);
+    expect(canPublishArtisanReel(1)).toBe(false);
+    expect(canPublishArtisanReel(1, { artisanReelsPerDay: 2 })).toBe(true);
+    expect(canPublishArtisanReel(2, { artisanReelsPerDay: 2 })).toBe(false);
+    expect(canPublishArtisanReel(0, { artisanReelsPerDay: 0 })).toBe(false);
   });
 
-  it("rejects invalid counts and invalid policy values", () => {
-    expect(() => canPublishFreeReel(-1)).toThrow(RangeError);
-    expect(() => canPublishFreeReel(0.5)).toThrow(RangeError);
-    expect(() => canPublishFreeReel(0, { freeActiveReelsPerArtisan: -1 })).toThrow(RangeError);
-    expect(() => canPublishFreeReel(0, { freeActiveReelsPerArtisan: 1.5 })).toThrow(RangeError);
+  it("calculates the Algeria calendar day boundary in UTC+1", () => {
+    const justAfterMidnightAlgeria = Date.UTC(2027, 0, 1, 0, 30);
+    expect(getAlgeriaDayStart(justAfterMidnightAlgeria)).toBe(Date.UTC(2026, 11, 31, 23));
+    expect(getAlgeriaDayStart(Date.UTC(2027, 0, 1, 22))).toBe(Date.UTC(2026, 11, 31, 23));
+    expect(() => getAlgeriaDayStart(-1)).toThrow(RangeError);
+  });
+
+  it("rejects invalid daily counts and policy values", () => {
+    expect(() => canPublishArtisanReel(-1)).toThrow(RangeError);
+    expect(() => canPublishArtisanReel(0.5)).toThrow(RangeError);
+    expect(() => canPublishArtisanReel(0, { artisanReelsPerDay: -1 })).toThrow(RangeError);
+    expect(() => canPublishArtisanReel(0, { artisanReelsPerDay: 1.5 })).toThrow(RangeError);
   });
 
   it("distributes only published Reels whose distribution is active", () => {
