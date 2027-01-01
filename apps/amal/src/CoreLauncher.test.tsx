@@ -98,7 +98,7 @@ describe("Android-style Core launcher", () => {
 
   it("opens one glass login dialog with email and official Google sign-in", async () => {
     renderLauncher();
-    fireEvent.click(screen.getByRole("button", { name: "دخول" }));
+    fireEvent.click(screen.getByRole("button", { name: "حسابي" }));
     expect(screen.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "تسجيل دخول تجريبي" })).toBeTruthy();
     expect(screen.getByTestId("google-login")).toBeTruthy();
