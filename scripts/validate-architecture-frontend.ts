@@ -62,6 +62,12 @@ export function validateFrontendArchitecture(
         !workspaceStyles.includes("var(--amal-color-brand") || !workspaceStyles.includes(".topbar, .site-header, .sidebar")) {
       failures.push("unified AMAL workspace styles must be scoped to their own workspace root");
     }
+    if (!workspaceStyles.includes("normalizeLegacyPalette") ||
+        !workspaceStyles.includes("--amal-plum-950") ||
+        !workspaceStyles.includes(".org-primary") ||
+        !workspaceStyles.includes(".advertising-app .side-link.selected")) {
+      failures.push("all AMAL workspaces must inherit the shared blue, white, and amber visual identity");
+    }
     if (!shell.includes("scopeWorkspaceStyles(appId, bundle.css)")) {
       failures.push("unified AMAL workspace shell must apply isolated workspace styles");
     }
