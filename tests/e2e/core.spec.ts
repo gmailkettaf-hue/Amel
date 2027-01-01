@@ -485,7 +485,7 @@ test("customer service request draft survives reload and is scoped to the signed
 });
 
 
-test("Core home remains public and exposes the four primary launcher actions", async ({ page }) => {
+test("Core home explains restricted customer artisan and admin workspaces", async ({ page }) => {
   await mockUnifiedCustomerSession(page);
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "التنقل الرئيسي" })).toBeVisible();
