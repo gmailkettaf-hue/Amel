@@ -23,6 +23,31 @@ function setup(sessionActionRef = { current: 0 }) {
 }
 
 describe("Reels library lifecycle", () => {
+  it("deletes an owned Reel and removes it from the visible library", async () => {
+    vi.mocked(api)
+      .mockResolvedValueOnce({
+        items: [{
+          id: "reel-1",
+          caption: "عمل تجريبي",
+          publication_state: "draft",
+          distribution_state: "active",
+          created_at: 1,
+          is_free: 1,
+        }],
+      } as never)
+      .mockResolvedValueOnce({} as never);
+    const { result } = setup();
+
+    await act(async () => { await result.current.loadLibrary(); });
+    expect(result.current.library).toHaveLength(1);
+
+    await act(async () => { await result.current.deleteReel("reel-1"); });
+
+    expect(api).toHaveBeenLastCalledWith("/api/v1/reels/reel-1", { method: "DELETE" });
+    expect(result.current.library).toHaveLength(0);
+    expect(result.current.uploadStatus).toContain("تم حذف المقطع");
+  });
+
   it("checks quota before transferring any video bytes", async () => {
     vi.mocked(api).mockResolvedValue({ allowed: false, reason: "account_reel_limit" } as never);
     const { result } = setup();
