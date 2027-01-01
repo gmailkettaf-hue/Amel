@@ -24,14 +24,14 @@
   --amal-font-body: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --amal-nav-page-bg: #F2F9F4;
   --amal-nav-page-text: #254B3A;
-  --amal-nav-bg: #174C39;
+  --amal-nav-bg: #EAF7EF;
   --amal-nav-bg-strong: #237C57;
-  --amal-nav-text: #FFFFFF;
-  --amal-nav-muted: #D9EEE1;
+  --amal-nav-text: #245B43;
+  --amal-nav-muted: #688474;
   --amal-nav-accent: #F0BD67;
-  --amal-nav-border: #78A88C;
+  --amal-nav-border: #CFE5D7;
   --amal-nav-line: #D6E9DD;
-  --amal-nav-status-bg: #245B43;
+  --amal-nav-status-bg: #E6F4EB;\n  --amal-glass: rgba(232, 247, 237, .84);\n  --amal-glass-strong: rgba(255, 255, 255, .95);\n  --amal-glass-border: rgba(255, 255, 255, .94);\n  --amal-glass-shadow: 0 14px 38px rgba(35, 124, 87, .12);\n  --amal-glass-blur: 22px;
 }
 
 .notification-list{display:flex;flex-direction:column;gap:var(--amal-space-2)}

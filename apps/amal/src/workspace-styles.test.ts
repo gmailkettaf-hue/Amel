@@ -10,7 +10,7 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).not.toContain("body{");
     expect(result).toContain(".topbar{position:sticky}");
     expect(result).toContain(".topbar, .site-header, .sidebar");
-    expect(result).toContain("var(--amal-color-brand, #2563a6)");
+    expect(result).toContain("var(--amal-color-brand, #237c57)");
     expect(result).not.toContain(":root{");
   });
 
@@ -20,11 +20,11 @@ describe("scopeWorkspaceStyles", () => {
     expect(result).toContain(".reels-app{font-family:Arabic,sans-serif}");
   });
 
-  it("normalizes legacy purple and green palettes to the shared blue identity", () => {
+  it("normalizes legacy purple and green palettes to the shared green identity", () => {
     const result = scopeWorkspaceStyles("customer", ":root{--amal-primary:#59416A;color:#29232D}.category-chip{background:#F0E5E8}");
-    expect(result).toContain("--amal-primary:#315B82");
-    expect(result).toContain("color:#263F57");
-    expect(result).toContain("background:#EAF3FB");
+    expect(result).toContain("--amal-primary:#237C57");
+    expect(result).toContain("color:#254B3A");
+    expect(result).toContain("background:#EFF8F2");
     expect(result).toContain("--amal-plum-950: var(--amal-color-brand-strong");
   });
 
@@ -69,17 +69,17 @@ describe("scopeWorkspaceStyles", () => {
 
   it("normalizes legacy green, beige, and translucent palette values without losing alpha", () => {
     const result = scopeWorkspaceStyles("artisan", ".hero{background:#21483c;color:#98713d;box-shadow:0 0 0 #21483c20;outline-color:rgba(48,32,61,.14)}.surface{background:#fffefa}.community{background:#e8dce9}");
-    expect(result).toContain("background:#234E70");
+    expect(result).toContain("background:#17583E");
     expect(result).toContain("color:#A96B25");
-    expect(result).toContain("#234E7020");
+    expect(result).toContain("#17583E20");
     expect(result).toContain("background:#FFFFFF");
-    expect(result).toContain("background:#DCECF9");
-    expect(result).toContain("rgba(35, 78, 112,");
+    expect(result).toContain("background:#E6F4EB");
+    expect(result).toContain("rgba(35, 124, 87,");
   });
   
   it("normalizes remaining warm and muted legacy surfaces across workspaces", () => {
     const result = scopeWorkspaceStyles("customer", ".a{background:#e1e2d8;border:#fcf8ef}.b{background:#e2e5d9;color:#d9ded5}.c{background:#ead9b420;border-color:#e9e8df}.d{background:#e8e8df;color:#e6e5db}.e{background:#e8eee4;color:#f2f4ed}.f{color:#78847b;background:#eadfc7}.g{background:#e2cfd7;border-color:#eee7ee;color:#f1eff1}");
-    for (const color of ["#DCE7F1", "#F7FBFF", "#FFF6E820", "#EAF3FB", "#71869B"]) {
+    for (const color of ["#D6E9DD", "#F7FBFF", "#FFF6E820", "#EFF8F2", "#688474"]) {
       expect(result).toContain(color);
     }
   });
@@ -94,17 +94,17 @@ describe("scopeWorkspaceStyles", () => {
 
   it("normalizes residual dark-green brand and muted green palette values", () => {
     const result = scopeWorkspaceStyles("admin", ".brand{background:#174b3c;color:#173f34}.muted{color:#53645c;border:#7c8981}.surface{background:#e4e9e2}");
-    for (const color of ["#234E70", "#174B7D", "#71869B", "#DCE7F1"]) {
+    for (const color of ["#17583E", "#17583E", "#688474", "#D6E9DD"]) {
       expect(result).toContain(color);
     }
   });
 
   it("normalizes residual cool-neutral and purple legacy surfaces with alpha preserved", () => {
     const result = scopeWorkspaceStyles("reels", ".feed{background:#e8dfe8;color:#52645a}.card{background:#f5f0f2;border:#e2d6e4}.overlay{background:#59416a33}.surface{background:#f7faf5}");
-    expect(result).toContain("#DCE7F1");
-    expect(result).toContain("#71869B");
-    expect(result).toContain("#EAF3FB");
-    expect(result).toContain("#315B8233");
+    expect(result).toContain("#D6E9DD");
+    expect(result).toContain("#688474");
+    expect(result).toContain("#EFF8F2");
+    expect(result).toContain("#237C5733");
     expect(result).toContain("#F7FBFF");
   });
 });

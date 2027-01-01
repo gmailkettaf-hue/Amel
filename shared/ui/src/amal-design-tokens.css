@@ -26,11 +26,11 @@
 
 /* AMAL frosted-glass system — shared across all workspaces. */
 :root {
-  --amal-glass: rgba(246, 253, 248, .76);
-  --amal-glass-strong: rgba(255, 255, 255, .9);
-  --amal-glass-border: rgba(255, 255, 255, .86);
-  --amal-glass-shadow: 0 12px 34px rgba(35, 124, 87, .1);
-  --amal-glass-blur: 18px;
+  --amal-glass: rgba(232, 247, 237, .84);
+  --amal-glass-strong: rgba(255, 255, 255, .95);
+  --amal-glass-border: rgba(255, 255, 255, .94);
+  --amal-glass-shadow: 0 14px 38px rgba(35, 124, 87, .12);
+  --amal-glass-blur: 22px;
 }
 html, body {
   background-color: #f2f9f4;
