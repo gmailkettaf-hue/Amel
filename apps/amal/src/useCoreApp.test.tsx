@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, restoreSession, type AmalSession } from "@amal/ui";
 import { useCoreApp } from "./useCoreApp";
@@ -23,7 +23,10 @@ beforeEach(() => {
   vi.mocked(api).mockResolvedValue({ items: [] } as never);
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("useCoreApp", () => {
   it("restores a session and derives the current workspace from the URL", async () => {
