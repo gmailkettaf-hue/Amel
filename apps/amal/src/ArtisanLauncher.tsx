@@ -47,7 +47,7 @@ export default function ArtisanLauncher(props: {
     setLoading(true);
     setLoadError("");
     const timer = window.setTimeout(() => {
-      void api<{ artisans: Artisan[] }>(`/api/v1/artisans?limit=${limit}${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`)
+      void api<{ artisans: Artisan[] }>(`/api/v1/artisans?limit=${limit}${query.trim().length >= 2 ? `&q=${encodeURIComponent(query.trim())}` : ""}`)
         .then(result => { if (active) setArtisans(result.artisans ?? []); })
         .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : "تعذر تحميل الحرفيين."); })
         .finally(() => { if (active) setLoading(false); });
