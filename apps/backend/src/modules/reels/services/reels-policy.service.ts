@@ -19,15 +19,12 @@ export const REEL_DISTRIBUTION_STATES = [
 export type ReelDistributionState = (typeof REEL_DISTRIBUTION_STATES)[number];
 
 export interface ReelsPublishingPolicy {
-  freeActiveReelsPerArtisan: number;
+  artisanReelsPerDay: number;
 }
 
-/**
- * Initial product policy. Keep it in one place so Reels can change it
- * without changing other applications or spreading constants across routes.
- */
+/** Artisans may publish one Reel per Algeria calendar day. Admin publishing is exempt. */
 export const DEFAULT_REELS_PUBLISHING_POLICY: Readonly<ReelsPublishingPolicy> = {
-  freeActiveReelsPerArtisan: 1,
+  artisanReelsPerDay: 1,
 };
 
 const PUBLICATION_TRANSITIONS: Readonly<
@@ -48,26 +45,36 @@ export function canTransitionPublicationState(
   return PUBLICATION_TRANSITIONS[current].includes(next);
 }
 
-export function canPublishFreeReel(
-  activeFreeReels: number,
+export function canPublishArtisanReel(
+  publishedToday: number,
   policy: Readonly<ReelsPublishingPolicy> = DEFAULT_REELS_PUBLISHING_POLICY,
 ): boolean {
-  if (!Number.isSafeInteger(activeFreeReels) || activeFreeReels < 0) {
-    throw new RangeError("activeFreeReels must be a non-negative safe integer");
+  if (!Number.isSafeInteger(publishedToday) || publishedToday < 0) {
+    throw new RangeError("publishedToday must be a non-negative safe integer");
   }
-
-  if (!Number.isSafeInteger(policy.freeActiveReelsPerArtisan) ||
-      policy.freeActiveReelsPerArtisan < 0) {
-    throw new RangeError("freeActiveReelsPerArtisan must be a non-negative safe integer");
+  if (!Number.isSafeInteger(policy.artisanReelsPerDay) || policy.artisanReelsPerDay < 0) {
+    throw new RangeError("artisanReelsPerDay must be a non-negative safe integer");
   }
-
-  return activeFreeReels < policy.freeActiveReelsPerArtisan;
+  return publishedToday < policy.artisanReelsPerDay;
 }
 
-/**
- * Publication and distribution are independent. A published Reel may stop
- * appearing in the public feed while remaining in its owner's library.
- */
+/** Start of the current calendar day in Algeria (Africa/Algiers timezone). */
+export function getAlgeriaDayStart(now = Date.now()): number {
+  if (!Number.isSafeInteger(now) || now < 0) throw new RangeError("now must be a non-negative timestamp");
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(now));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const year = Number(values.year);
+  const month = Number(values.month);
+  const day = Number(values.day);
+  if (!year || !month || !day) throw new Error("Unable to determine Algeria calendar date");
+  return Date.UTC(year, month - 1, day) - 60 * 60 * 1000;
+}
+
 export function isPubliclyDistributable(
   publication: ReelPublicationState,
   distribution: ReelDistributionState,
