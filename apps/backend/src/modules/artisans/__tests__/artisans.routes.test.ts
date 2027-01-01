@@ -65,6 +65,33 @@ describe("Artisans routes", () => {
     }
   });
 
+  it("allows Admin to create an artisan account with an email for Firebase self-registration", async () => {
+    const email = `new-artisan-${Date.now()}@example.test`;
+    let createdId = "";
+    try {
+      const response = await app.request("/api/v1/admin/artisans", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + adminToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "حرفي جديد", commune: "سطيف", email }),
+      }, workerEnv);
+      expect(response.status).toBe(201);
+      createdId = (await response.json() as { userId: string }).userId;
+      const account = await env.DB.prepare("SELECT email,firebase_uid FROM users WHERE id=?")
+        .bind(createdId).first<{ email: string | null; firebase_uid: string | null }>();
+      expect(account).toEqual({ email, firebase_uid: null });
+      const roles = await env.DB.prepare("SELECT role FROM user_roles WHERE user_id=?").bind(createdId).all<{ role: string }>();
+      expect(roles.results.map(row => row.role)).toContain("artisan");
+    } finally {
+      if (createdId) {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM artisan_profiles WHERE user_id=?").bind(createdId),
+          env.DB.prepare("DELETE FROM user_roles WHERE user_id=?").bind(createdId),
+          env.DB.prepare("DELETE FROM users WHERE id=?").bind(createdId),
+        ]);
+      }
+    }
+  });
+
   it("returns an approved public profile even when it has no active offerings", async () => {
     await env.DB.prepare("UPDATE artisan_profiles SET approval_status='approved', is_available=1 WHERE user_id=?").bind(userId).run();
     const response = await app.request("/api/v1/artisans/" + userId + "/profile", {}, workerEnv);
