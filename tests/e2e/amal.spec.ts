@@ -28,7 +28,9 @@ test("unified AMAL keeps customer and Reels navigation on one origin and one ses
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
 
-  await page.goto("/customer/");
+  await page.goto("/");
+  await expect(page.getByText("مستخدم اختبار")).toBeVisible();
+  await page.getByRole("button", { name: "العميل" }).click();
   await expect(page.locator('[data-amal-workspace="customer"]')).toBeVisible();
   await expect(page).toHaveURL(/\/customer\/$/);
 
