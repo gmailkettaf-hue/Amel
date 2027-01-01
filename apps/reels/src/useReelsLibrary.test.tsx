@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, uploadApiWithProgress } from "@amal/ui";
 import { useReelsLibrary } from "./useReelsLibrary";
@@ -53,6 +53,7 @@ describe("Reels library lifecycle", () => {
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let pending!: Promise<void>;
     act(() => { pending = result.current.uploadVideo({ preventDefault: vi.fn() } as never); });
+    await waitFor(() => expect(uploadApiWithProgress).toHaveBeenCalledOnce());
     unmount();
 
     await act(async () => {
@@ -65,7 +66,9 @@ describe("Reels library lifecycle", () => {
   it("prevents duplicate upload requests while an upload is pending", async () => {
     let resolveUpload!: (value: { mediaAssetId: string; status: string }) => void;
     vi.mocked(uploadApiWithProgress).mockImplementation(() => new Promise(resolve => { resolveUpload = resolve; }) as never);
-    vi.mocked(api).mockResolvedValue({} as never);
+    vi.mocked(api).mockImplementation(path => path.startsWith("/api/v1/reels/uploads/quota")
+      ? Promise.resolve({ allowed: true }) as never
+      : Promise.resolve({}) as never);
     const { result, unmount } = setup();
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let first!: Promise<void>;
@@ -75,7 +78,7 @@ describe("Reels library lifecycle", () => {
       second = result.current.uploadVideo({ preventDefault: vi.fn() } as never);
     });
 
-    expect(uploadApiWithProgress).toHaveBeenCalledOnce();
+    await waitFor(() => expect(uploadApiWithProgress).toHaveBeenCalledOnce());
     unmount();
     await act(async () => {
       resolveUpload({ mediaAssetId: "asset-duplicate", status: "ready" });
@@ -100,11 +103,12 @@ describe("Reels library lifecycle", () => {
     act(() => { result.current.setSelectedVideo(new File(["video"], "clip.mp4", { type: "video/mp4" })); });
     let oldUpload!: Promise<void>;
     act(() => { oldUpload = result.current.uploadVideo({ preventDefault: vi.fn() } as never); });
+    await waitFor(() => expect(uploadResolvers).toHaveLength(1));
     actionRef.current += 1;
     rerender({ currentSession: nextSession });
     let newUpload!: Promise<void>;
     act(() => { newUpload = result.current.uploadVideo({ preventDefault: vi.fn() } as never); });
-    expect(uploadResolvers).toHaveLength(2);
+    await waitFor(() => expect(uploadResolvers).toHaveLength(2));
     await act(async () => {
       uploadResolvers[0]({ mediaAssetId: "asset-old", status: "ready" });
       uploadResolvers[1]({ mediaAssetId: "asset-new", status: "ready" });
