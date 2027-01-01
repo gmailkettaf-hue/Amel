@@ -9,6 +9,10 @@ const artisans = [
   { user_id: "artisan-6", offering_id: "offer-6", display_name: "مريم عيسى", title: "حلويات", commune: "العلمة", bio: null, years_experience: 3, is_available: 1, is_showcase: 0, price_min: 900, price_max: null },
   { user_id: "artisan-7", offering_id: "offer-7", display_name: "مراد شريف", title: "حداد", commune: "سطيف", bio: null, years_experience: 9, is_available: 1, is_showcase: 0, price_min: 1800, price_max: null },
   { user_id: "artisan-8", offering_id: "offer-8", display_name: "سفيان ناصر", title: "تكييف", commune: "عين أرنات", bio: null, years_experience: 7, is_available: 1, is_showcase: 0, price_min: 2000, price_max: null },
+  { user_id: "artisan-9", offering_id: "offer-9", display_name: "مروان خليف", title: "تنظيف", commune: "سطيف", bio: null, years_experience: 6, is_available: 1, is_showcase: 0, price_min: 1200, price_max: null },
+  { user_id: "artisan-10", offering_id: "offer-10", display_name: "سليم بوعزة", title: "بناء", commune: "العلمة", bio: null, years_experience: 10, is_available: 1, is_showcase: 0, price_min: 2500, price_max: null },
+  { user_id: "artisan-11", offering_id: "offer-11", display_name: "ناصر زروقي", title: "ميكانيكي", commune: "سطيف", bio: null, years_experience: 12, is_available: 0, is_showcase: 0, price_min: 3000, price_max: null },
+  { user_id: "artisan-12", offering_id: "offer-12", display_name: "آمال بن يحيى", title: "حلويات", commune: "عين أرنات", bio: null, years_experience: 4, is_available: 1, is_showcase: 0, price_min: 1000, price_max: null },
 ];
 
 const customerSession = {
