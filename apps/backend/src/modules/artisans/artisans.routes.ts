@@ -21,7 +21,7 @@ const adminArtisanCreateSchema=z.object({
  email:emailSchema.optional(),
  password:passwordSchema.optional(),
  initialOffering:artisanOfferingCreateSchema.optional(),
-}).strict().refine(value => Boolean(value.email) === Boolean(value.password), { message: "Email and password must be provided together", path: ["email"] });
+}).strict().refine(value => !value.password || Boolean(value.email), { message: "A password requires an email address", path: ["email"] });
 const artisanReviewSchema=z.object({decision:z.enum(["approve","reject"]),reason:z.string().trim().min(5).max(500).optional()}).strict().superRefine((value,context)=>{if(value.decision==="reject"&&!value.reason)context.addIssue({code:z.ZodIssueCode.custom,path:["reason"],message:"A rejection reason is required"});});
 const artisanLoginEmailSchema=z.object({email:emailSchema}).strict();
 function artisanAccountIdParam(c:Context<AppEnv>){
