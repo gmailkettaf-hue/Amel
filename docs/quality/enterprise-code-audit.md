@@ -586,3 +586,116 @@ Priority: P2 before sale or external handoff.
 - These facts create a P1 environment-isolation/privacy gap. Decide whether Firebase identity sharing is intentional; prefer a separate staging Firebase project/client and synthetic test accounts. Restrict Staging CORS to Staging origins. Do not change external identity settings or copy/delete records during audit.
 - The R2 bucket is physically shared by Staging and Production, but the inspected upload code prefixes object keys with `APP_ENV`; this is a logical namespace mitigation, not separate billing/bucket isolation.
 - No user identities, names, emails or phone values were queried or emitted; only aggregate counts and configuration names were inspected.
+
+
+
+## 2G. Marketplace ownership, moderation, advertising and tenant-boundary review — 2027-01-01
+
+### P1 — Public artisan search does not filter suspended/inactive accounts
+
+**Evidence:** `apps/backend/src/modules/artisans/artisans.routes.ts` lines 22–29 queries `artisan_profiles` joined to active offerings and checks profile approval/availability, but does not join `users` or require `users.status='active'`. The public profile detail route does check account status. Admin account suspension in `accounts.repository.admin.ts` updates only `users.status`, not the artisan profile or offerings.
+
+**Impact:** A suspended artisan with an approved/available profile and active offering can remain in public search results, while their detail route returns 404. A removed artisan role can also leave a public profile unless the profile is separately archived.
+
+**Live status:** A read-only Production aggregate query found zero currently suspended public artisans. This is a latent code-path defect, not a claim that a suspended profile is currently exposed.
+
+**Closure:** Make public search and detail share one eligibility predicate that includes active account, active artisan role, approved profile and active offering. On suspension/role removal, either atomically unpublish profile/reels or have public queries enforce account state. Add regression tests.
+
+**Priority:** P1 moderation correctness.
+
+### P1 — Public Reels feed does not re-check publisher account status
+
+**Evidence:** `apps/backend/src/modules/reels/repositories/reels.repository.core.ts` `getFeed` and `getPublic` filter Reel publication/distribution/active state and feed dates, but do not join `users` or the artisan profile/role state. Admin account suspension changes `users.status` only. The public watch-session route relies on `getPublic`.
+
+**Impact:** If a publisher is suspended after publication, their Reel can remain publicly visible and continue collecting watch analytics. This is separate from public viewing without login, which is an intentional product requirement.
+
+**Live status:** Production currently has zero published active Reels; no current Reel was affected.
+
+**Closure:** Add a publisher-eligibility predicate for public feed/detail/media/watch paths. Preserve anonymous viewing for eligible published Reels. Add tests for suspended artisan/admin publishers and role removal.
+
+**Priority:** P1 moderation correctness.
+
+### P1 — Admin direct Reel publishing bypasses publication audit
+
+**Evidence:** `reels-publishing.routes.ts` lines 20–22 directly publishes an administrator draft via `transitionPublication(draft.id, 'draft', 'published', actorId)`. `reels.repository.core.ts` only writes `reel_publication_audit` when the previous state is `pending_review` and the next state is published/rejected. Its comment explicitly excludes direct administrator publishing from review audit.
+
+**Risk:** Admin-created Reels can be published without a durable actor/action record, even though admin publishing is a required product capability.
+
+**Closure:** Record every admin publish, schedule, pause, unpublish and delete action with actor, previous/new state, reason, request ID and timestamp. Keep moderation-review records distinct from direct admin publishing.
+
+**Priority:** P1 auditability.
+
+### P1 — Advertising campaign deletion is hard and unaudited; paid activation is not enforced
+
+**Evidence**
+- `advertising-admin.routes.ts` DELETE `/admin/campaigns/:id` directly deletes a campaign without status restriction, soft-delete, reason, audit event or outbox event.
+- `AdvertisingService.createAdminCampaign` inserts approved campaign/creative rows but does not add an admin audit event.
+- Campaign creation schema accepts `budgetMinor=0`; campaigns can be reviewed and activated without a billing/checkout or payment-confirmation state.
+- The advertising module documents no billing/payment integration. The user-approved commercial direction records a weekly DZD advertising price, but no matching price/term/payment enforcement is present in the inspected campaign schema/routes.
+
+**Risk:** Active campaign history and event/creative relationships may be permanently removed; admin publishing actions are not fully traceable; campaign activation can be free even where the business model expects paid promotion.
+
+**Closure:** Replace hard delete with audited pause/archive/retention policy; record admin campaign creation and activation; add a payment/entitlement contract before paid campaigns are enabled. Keep manual/admin-sponsored campaigns as a separately identified no-charge class if intended.
+
+**Priority:** P1 commercial controls and audit trail.
+
+### P1 — Community moderation lacks an audit trail and account-suspension propagation
+
+**Evidence**
+- `community-admin.routes.ts` directly updates report/post/comment status based on role checks, without an admin action log, moderation reason, request ID, or audit record.
+- Community posts/comments are stored in a separate D1 database without a user foreign key or account-status snapshot invalidation. Feed queries filter only `community_posts.status='published'`, not the current status of the author in the Accounts service.
+- Main account suspension does not publish a Community moderation action or automatically hide the user's existing posts/comments.
+
+**Risk:** Moderation decisions cannot be reconstructed reliably, and content from an account later suspended in AMAL may remain visible in Community.
+
+**Closure:** Add a small Community moderation audit table and require a reason for hide/delete/restore; define whether account suspension hides existing content or leaves it published, then implement that policy consistently. Keep account verification via the main Accounts service.
+
+**Priority:** P1 governance and moderation.
+
+### P1 — End-to-end tenant isolation is not implemented across marketplace modules
+
+**Evidence:** `apps/backend/src/modules/organizations/module.md` explicitly says existing marketplace modules are not fully tenant-scoped and that the presence of Organizations does not establish end-to-end multi-tenancy. Current marketplace tables/queries for requests, quotes, services, messaging, catalog and reviews are user/artisan scoped, not consistently scoped by `organization_id`.
+
+**Risk:** Do not sell or describe the current product as a multi-tenant B2B marketplace with organization-level data isolation. Organization workspace features exist, but business records remain primarily individual-account scoped.
+
+**Closure:** Decide whether organizations are only a team workspace or a true tenant boundary. If true tenancy is required, define tenancy ownership per domain/table and migrate queries/contracts with cross-tenant negative tests before claiming enterprise multi-tenancy.
+
+**Priority:** P1 if multi-tenant enterprise sales are in scope; otherwise clearly document the current single-marketplace/user-scoped model.
+
+### P1 — Reels media processing/scanning and retention lifecycle remain incomplete
+
+**Evidence:** The R2 upload route validates MP4 container signatures and size, then stores the uploaded object. The Reels module document states that a trusted processing worker, media scanning/transcoding, deletion/retention automation and full lifecycle monitoring remain outstanding. No media scanning or transcoding implementation was found in the inspected source tree.
+
+**Risk:** Untrusted media is delivered after moderation without a controlled transcode/scan pipeline; abandoned uploads can remain in storage, and deletion/retention behavior is not fully automated.
+
+**Closure:** Before broad public uploads, add a trusted processing state machine, safe media inspection/transcoding, publication only after processing success, orphan cleanup and retention/deletion tests. If the MVP intentionally accepts browser-compatible MP4 directly, document the reduced threat model and restrict uploads/visibility accordingly.
+
+**Priority:** P1 before broad public upload activation.
+
+### P2 — Request details expose optional precise customer coordinates to every artisan
+
+**Evidence:** `requestCreateSchema` accepts latitude/longitude. `GET /api/v1/requests/:id` returns both values to any authenticated artisan when request status is open/quoted; the `/open` list itself returns only commune. The current Customer form collects commune only, not coordinates.
+
+**Live status:** Production currently has zero requests with non-null coordinates; no current customer coordinate was exposed in the read-only query.
+
+**Closure:** Do not return precise coordinates to all artisans. Keep commune-level discovery; reveal exact location only after an explicit customer-controlled acceptance/assignment step. Add tests for open, quoted, accepted and owner access.
+
+**Priority:** P2 privacy-by-design.
+
+### P2 — Public portfolio comments include stable commenter account IDs
+
+**Evidence:** `portfolio.routes.ts` public comments query selects `c.user_id` and returns the entire comment object with display name. The stable account ID is not needed to display the comment.
+
+**Closure:** Return only public display fields and omit internal account identifiers unless a documented feature requires them.
+
+**Priority:** P2 data minimization.
+
+### P2 — Quote acceptance leaves competing pending quotes open
+
+**Evidence:** `quotes.decision.routes.ts` accepts one pending quote and moves the request to accepted, but does not transition the other pending quotes for the same request to rejected/closed or notify their authors.
+
+**Risk:** Customer and artisans may see stale pending offers after a service has already been accepted.
+
+**Closure:** In the same D1 batch, close the competing quotes and publish the appropriate notifications/events; test concurrent accept decisions and exactly-one service order.
+
+**Priority:** P2 workflow consistency.

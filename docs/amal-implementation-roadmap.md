@@ -2731,3 +2731,16 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - وثائق Organizations تقول إن OIDC لا ينفذ login flow، لكن الكود ينفذ start/callback وربط الهوية مع بقاء المزود disabled by default.
 - وثيقة Reels متناقضة حول جاهزية R2 upload والـ pipeline؛ يجب توحيدها مع الكود والبيئة الفعلية.
 - دستور v6.22 §14.2–14.3 يمنع تشغيل الاختبارات/CI خلال مرحلة التدقيق. لم أشغّل اختباراً أو workflow يدوياً؛ workflow Staging رقم `53133811443` انطلق تلقائياً من push إلى `ui-launcher` ونجح، ثم أوقفت أي تشغيل إضافي. لا يغطي هذا التشغيل آخر commit الوثائقي، ولم يتغير كود التطبيق بعده.
+
+
+### تدقيق مسارات السوق والمحتوى — 2027-01-01
+
+- Artisan public search لا يربط `users` ولا يشترط `users.status='active'`، بينما profile detail يفعل؛ تعليق حساب artisan لا يزيله من نتائج البحث. استعلام Production وجد حالياً 0 حسابات موقوفة ظاهرة، لذا هو عيب مسار كامن.
+- Reels public feed/detail/watch لا تعيد التحقق من حالة الناشر؛ استعلام Production وجد حالياً 0 Reels منشورة، لكن يلزم إخفاء محتوى الناشر عند التعليق/سحب الدور مع الحفاظ على المشاهدة العامة للحسابات المؤهلة.
+- نشر Admin Reel مباشرة من draft لا يسجل `reel_publication_audit`؛ السجل الحالي يغطي قرارات pending_review فقط.
+- Advertising admin delete يحذف الحملة نهائياً دون audit، وadmin create لا يسجل audit؛ لا يوجد تحقق دفع/استحقاق ولا سعر 2000 دج/أسبوع في schema/routes، كما أن budgetMinor يقبل الصفر. لا تعتبر monetization جاهزة.
+- Community moderation لا يسجل audit/reason/requestId، وتعليق حساب في Accounts لا يخفي منشوراته الحالية تلقائياً. Community لا يملك rate limits ولا body limits.
+- Organizations module يصرح أن Marketplace modules ليست tenant-scoped بالكامل؛ لا تدّعِ end-to-end multi-tenancy حالياً.
+- Reels upload لا يتضمن scanning/transcoding أو lifecycle cleanup موثوق؛ يلزم قبل فتح رفع الفيديو على نطاق عام.
+- Requests detail يكشف latitude/longitude الاختياريين لكل artisan على الطلب المفتوح/المقتبس؛ Customer UI حالياً لا يرسل إحداثيات، وProduction لديه 0 طلبات بإحداثيات، لكن يجب إخفاؤها حتى موافقة العميل/تعيين الحرفي.
+- Portfolio public comments تعيد user_id الداخلي؛ أزل الحقل من الاستجابة العامة. Quote acceptance لا يغلق عروض المنافسين pending؛ يلزم batch transition/notification.
