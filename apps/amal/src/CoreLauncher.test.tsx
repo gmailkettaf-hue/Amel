@@ -51,6 +51,7 @@ describe("Green glass Core launcher", () => {
   it("renders the green glass home, sponsored area and app dock", () => {
     renderLauncher();
     expect(document.querySelector(".launcher.core-launcher")).toBeTruthy();
+    expect(document.querySelector(".launcher.core-launcher.android-green-bg")).toBeTruthy();
     expect(document.querySelector(".launcher-atmosphere")).toBeTruthy();
     expect(screen.getByLabelText("المساحة الإعلانية")).toBeTruthy();
     const dock = screen.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
