@@ -22,16 +22,16 @@
   --amal-space-6: 24px;
   --amal-space-8: 32px;
   --amal-font-body: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --amal-nav-page-bg: #F5F0F2;
-  --amal-nav-page-text: #29232D;
-  --amal-nav-bg: #30203D;
-  --amal-nav-bg-strong: #59416A;
-  --amal-nav-text: #FFFCFE;
-  --amal-nav-muted: #E9DFEA;
-  --amal-nav-accent: #C4A5A0;
-  --amal-nav-border: #806A89;
-  --amal-nav-line: #E8DFE8;
-  --amal-nav-status-bg: #29232D;
+  --amal-nav-page-bg: #F7FBFF;
+  --amal-nav-page-text: #263F57;
+  --amal-nav-bg: #234E70;
+  --amal-nav-bg-strong: #315B82;
+  --amal-nav-text: #FFFFFF;
+  --amal-nav-muted: #D8E6F4;
+  --amal-nav-accent: #E8A23A;
+  --amal-nav-border: #6F8EAA;
+  --amal-nav-line: #DCE7F1;
+  --amal-nav-status-bg: #263F57;
 }
 
 .notification-list{display:flex;flex-direction:column;gap:var(--amal-space-2)}
