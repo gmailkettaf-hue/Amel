@@ -2680,3 +2680,11 @@ No source app/workflow or Cloudflare configuration was changed in this pass, spe
 - عيب بناء مؤكد بالمصدر: الملفات في root `public/artisans` بينما unified `apps/amal/vite.config.ts` يشير إلى `../core/public`; Customer legacy وحده لديه `publicDir: ../../public` وcopy overlay. يلزم التحقق من `apps/amal/dist/artisans` ثم إضافة اختبار يضمن كل media URL مزروع موجود في build.
 - لم يتم حذف أو تعديل أو إخفاء أي سجل أو أصل من Production. جميع استعلامات Cloudflare كانت SELECT فقط، دون كتابة.
 - لا تذكر أسماء الأفراد أو بيانات الاتصال في تقارير التدقيق؛ احتفظ بالتقرير على مستوى العدد والمسار والقرار المطلوب.
+
+
+### تدقيق دورة ملكية ملفات الدليل — 2027-01-01
+
+- استعلام Production للعدد فقط أكد أن 310 حسابات الدليل نشطة، لكن كل الحسابات الـ310 بلا phone أو email أو firebase_uid. الموجود هو phone_legacy اصطناعي فقط.
+- مسارات Firebase/social/phone الحالية لا تنفذ claim لهذه الحسابات؛ الهوية الجديدة غير المرتبطة تحصل على حساب مستقل بدور customer. لا يوجد دليل على مسار claim موثق في وحدة Accounts.
+- هذا يخلق حسابات دليل عامة لا يستطيع أصحابها الدخول لإدارة ملفاتهم، ويؤدي إلى احتمال إنشاء حسابات مكررة. يجب اتخاذ قرار: directory-only مع آلية opt-out/correction، أو claim آمن بإثبات ملكية مستقل. يمنع الربط بالاسم وحده.
+- لا تعديل على Production أو بيانات الدليل في هذه المراجعة.

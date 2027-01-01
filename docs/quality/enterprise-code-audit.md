@@ -218,6 +218,22 @@ This is broader than the initial pass but is not a claim that every line in ever
 
 **Priority:** P0 release blocker. Production data was inspected read-only; no records were changed.
 
+
+### P1 — Directory-backed artisan accounts have no login identity or implemented claim path
+
+**Read-only live evidence**
+- Production aggregate query returned 310 directory accounts, all active, with `phone IS NULL`, `email IS NULL`, and `firebase_uid IS NULL` (310 in each null category).
+- The seed uses synthetic `phone_legacy` identifiers, not user contact channels.
+- The public account registration/authentication implementation creates a new account for an unlinked Firebase identity and assigns the customer role. The inspected Accounts module has no directory-account claim/link route or verified ownership proof flow.
+- The Artisan API test explicitly treats `directory-310-001` as a public directory profile, but tests do not demonstrate that the listed person can authenticate and claim it.
+
+**Risk:** A listed artisan can be publicly represented by an active profile but cannot sign in to manage it through the standard phone/email/Firebase paths. A real artisan who signs up may receive a separate customer account, creating duplicate identities and a difficult correction/deletion process.
+
+**Required closure:** Decide whether directory-only profiles are intentionally public listings or claimable accounts. If claimable, implement a proof-based claim flow using a verified channel that is independently tied to the source record; never link by display-name equality. If directory-only, keep them out of authenticated-account semantics and clearly document how the subject can claim, correct, opt out, or request removal. Test collision, wrong claimant, duplicate claim, revoked claim and account merge behavior.
+
+**Priority:** P1, linked to the P0 data-governance gate above.
+
+
 ### P1 — Unified AMAL build does not include the root artisan media directory referenced by Production records
 
 **Evidence**
