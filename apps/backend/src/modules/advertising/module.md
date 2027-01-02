@@ -51,3 +51,5 @@ Advertising owns `advertising_campaigns`, `advertising_creatives`, `advertising_
 - Quotas are bounded to 100 MiB in Production and 50 MiB in other environments. The bucket remains shared with Reels; existing Reels quotas remain independently enforced.
 - Public delivery is restricted to ready assets attached to approved creatives in approved, activated, in-window campaigns. Owner/admin preview uses authenticated download.
 - Budget values remain planning metadata; upload does not charge an advertiser or activate billing.
+
+- Private media previews use the dedicated `advertising:media:preview` permission for customers, artisans, and administrators; owner/admin checks remain enforced by the route.
