@@ -146,3 +146,5 @@ html,body,.dashboard{background:#F5F0F2;color:#29232D}.dashboard .topbar{backgro
 .artisan-own-job small{color:#766D78;font-size:11px}
 .artisan-own-job .danger{color:#9a424d;border-color:#e8cfd3;white-space:nowrap}
 @media(max-width:600px){.artisan-job-fields{grid-template-columns:1fr}.artisan-own-job{align-items:flex-start;flex-direction:column}.artisan-own-job .danger{align-self:flex-start}}
+
+.artisan-job-actions{display:flex;flex-wrap:wrap;gap:8px}

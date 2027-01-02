@@ -110,6 +110,7 @@
     "../customer/src/useCustomerBootstrap.ts",
     "../customer/src/customerSignOut.ts",
     "../customer/src/useCustomerDashboardLifecycle.ts",
-    "../customer/src/customerNavigation.ts"
+    "../customer/src/customerNavigation.ts",
+    "../artisan/src/screens/ArtisanJobsWorkspace.tsx"
   ]
 }
