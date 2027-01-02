@@ -13,6 +13,8 @@ type Props = {
 
 export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, preloadHint = "none", onPlay }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const preloadHintRef = useRef(preloadHint);
+  preloadHintRef.current = preloadHint;
   const watchSessionRef = useRef<string | null>(null);
   const watchSessionPromiseRef = useRef<Promise<string | null> | null>(null);
   const lastWatchSentAtRef = useRef(0);
@@ -35,7 +37,7 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.target !== video) continue;
-        const desiredPreload = entry.isIntersecting && entry.intersectionRatio >= 0.65 ? "auto" : preloadHint;
+        const desiredPreload = entry.isIntersecting && entry.intersectionRatio >= 0.65 ? "auto" : preloadHintRef.current;
         if (video.preload !== desiredPreload) {
           video.preload = desiredPreload;
           if (desiredPreload !== "none" && video.readyState === 0) video.load();
@@ -70,7 +72,14 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       releasePlayback();
     };
-  }, [activeVideoRef, preloadHint]);
+  }, [activeVideoRef]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || video.preload === preloadHint) return;
+    video.preload = preloadHint;
+    if (preloadHint !== "none" && video.readyState === 0) video.load();
+  }, [preloadHint]);
 
   useEffect(() => {
     const video = videoRef.current;
