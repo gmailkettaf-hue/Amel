@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { API_BASE, AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
 import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
@@ -181,7 +182,7 @@ export default function CoreLauncher(props: Props) {
         })}
       </nav>
 
-      {activeReel ? (
+      {activeReel ? createPortal((
         <div
           className="core-reels-viewer"
           role="dialog"
@@ -246,7 +247,7 @@ export default function CoreLauncher(props: Props) {
             </div>
           </section>
         </div>
-      ) : null}
+      ), document.body) : null}
 
       {jobsDirectoryOpen ? <JobsDirectoryDialog onClose={() => setJobsDirectoryOpen(false)} /> : null}
 
