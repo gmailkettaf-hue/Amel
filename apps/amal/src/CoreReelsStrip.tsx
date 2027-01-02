@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
-import { api, safeMediaUrl } from "@amal/ui";
+import { API_BASE, api, safeMediaUrl } from "@amal/ui";
 
-type ReelPreview = {
+export type ReelPreview = {
   reel_id: string;
   caption: string | null;
   publisher_type: string;
+  media_url?: string | null;
   poster_url?: string | null;
 };
 
 type ReelFeedResponse = { items: ReelPreview[] };
 
-export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
+export default function CoreReelsStrip({
+  onOpen,
+  onOpenAll,
+}: {
+  onOpen: (reel: ReelPreview) => void;
+  onOpenAll: () => void;
+}) {
   const [items, setItems] = useState<ReelPreview[]>([]);
 
   useEffect(() => {
@@ -26,6 +33,12 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
     return () => { active = false; };
   }, []);
 
+  function resolveMedia(value: string | null | undefined): string | undefined {
+    const url = safeMediaUrl(value);
+    if (!url) return undefined;
+    return url.startsWith("/") ? `${API_BASE}${url}` : url;
+  }
+
   return (
     <section className="core-home-reels" aria-labelledby="core-home-reels-title" dir="rtl">
       <div className="core-home-reels-heading">
@@ -33,17 +46,17 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
           <span className="core-home-reels-eyebrow">من مجتمع أمال</span>
           <h2 id="core-home-reels-title">لقطات Reels</h2>
         </div>
-        <button type="button" className="core-home-reels-all" onClick={onOpen}>عرض الكل <span aria-hidden="true">←</span></button>
+        <button type="button" className="core-home-reels-all" onClick={onOpenAll}>عرض الكل <span aria-hidden="true">←</span></button>
       </div>
       <div className="core-home-reels-rail" aria-label="مقاطع Reels الأخيرة">
         {items.length ? items.map((item, index) => {
-          const poster = safeMediaUrl(item.poster_url);
+          const poster = resolveMedia(item.poster_url);
           return (
             <button
               className="core-home-reel"
               type="button"
               key={item.reel_id}
-              onClick={onOpen}
+              onClick={() => onOpen(item)}
               aria-label={item.caption?.trim() || `مشاهدة المقطع ${index + 1}`}
             >
               <span className="core-home-reel-poster">
@@ -54,7 +67,7 @@ export default function CoreReelsStrip({ onOpen }: { onOpen: () => void }) {
             </button>
           );
         }) : (
-          <button className="core-home-reel core-home-reel--discover" type="button" onClick={onOpen} aria-label="اكتشف Reels">
+          <button className="core-home-reel core-home-reel--discover" type="button" onClick={onOpenAll} aria-label="اكتشف Reels">
             <span className="core-home-reel-poster">
               <span className="core-home-reel-fallback" aria-hidden="true">▶</span>
               <span className="core-home-reel-play" aria-hidden="true">▶</span>
