@@ -432,7 +432,7 @@ describe("Accounts HTTP routes", () => {
       };
       expect(session.user.id).toBe(ownerId);
       expect(session.user.phone).toBe("+213551234567");
-      expect(session.user.roles).toEqual(["admin", "customer", "super_admin"]);
+      expect(session.user.roles).toEqual(["admin", "super_admin"]);
 
       const linked = await env.DB.prepare(
         "SELECT user_id FROM user_identities WHERE provider = 'google' AND provider_subject = ?",
