@@ -91,7 +91,24 @@ describe("Advertising HTTP routes", () => {
     }, workerEnv);
     expect(response.status).toBe(503);
   });
-  it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
+  it("allows owner and admin preview authorization but denies unrelated accounts", async () => {
+    const ownerPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    }, workerEnv);
+    expect(ownerPreview.status).toBe(503);
+
+    const adminPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    }, workerEnv);
+    expect(adminPreview.status).toBe(503);
+
+    const foreignPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${otherToken}` },
+    }, workerEnv);
+    expect(foreignPreview.status).toBe(403);
+  });
+
+  it("requires an authenticated advertiser and creates and lists owned campaigns", async () => 
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
     const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET)).token;
     expect((await jsonRequest("/api/v1/advertising/campaigns", "POST", {}, forbiddenToken)).status).toBe(403);
