@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import { AmalBrandMark, isAdminRole, logout, type AmalSession } from "@amal/ui";
+import { useEffect, useRef, useState } from "react";
+import { API_BASE, AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
 import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
 import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
-import CoreReelsStrip from "./CoreReelsStrip";
+import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
+import ReelVideo from "../../reels/src/components/ReelVideo";
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 type Props = {
@@ -26,10 +27,39 @@ function canOpen(entry: AppEntry, session: AmalSession | null): boolean {
   return roles.length > 0;
 }
 
+function resolveReelMediaUrl(value: string | null | undefined): string | undefined {
+  const mediaUrl = safeMediaUrl(value);
+  if (!mediaUrl) return undefined;
+  return mediaUrl.startsWith("/") ? `${API_BASE}${mediaUrl}` : mediaUrl;
+}
+
 export default function CoreLauncher(props: Props) {
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [accessError, setAccessError] = useState("");
+  const [activeReel, setActiveReel] = useState<ReelPreview | null>(null);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (!activeReel) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setActiveReel(null);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+    };
+  }, [activeReel]);
 
   useEffect(() => {
     if (!props.session || !pendingPath) return;
@@ -41,8 +71,6 @@ export default function CoreLauncher(props: Props) {
   }, [props.session, pendingPath, props.onNavigate]);
 
   function handleAuthenticated(session: AmalSession): void {
-    // Close the login overlay immediately after the API confirms a valid session.
-    // Keep pendingPath intact so the existing effect can continue protected navigation.
     setAuthOpen(false);
     setAccessError("");
     props.onAuthenticated(session);
@@ -66,6 +94,9 @@ export default function CoreLauncher(props: Props) {
     if (canOpen(entry, props.session)) props.onNavigate(entry.href);
     else setAccessError("لا يملك هذا الحساب صلاحية فتح هذه المساحة.");
   }
+
+  const activeReelMediaUrl = resolveReelMediaUrl(activeReel?.media_url);
+  const activeReelPosterUrl = resolveReelMediaUrl(activeReel?.poster_url);
 
   return (
     <main className="launcher core-launcher android-green-bg" dir="rtl">
@@ -102,7 +133,10 @@ export default function CoreLauncher(props: Props) {
         <SponsoredDisplay creative={props.sponsored?.[0]} />
       </section>
 
-      <CoreReelsStrip onOpen={() => props.onNavigate("/reels/")} />
+      <CoreReelsStrip
+        onOpen={reel => setActiveReel(reel)}
+        onOpenAll={() => props.onNavigate("/reels/")}
+      />
 
       <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
         {appEntries.map(entry => {
@@ -123,6 +157,41 @@ export default function CoreLauncher(props: Props) {
           );
         })}
       </nav>
+
+      {activeReel ? (
+        <div
+          className="core-reels-viewer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="مشاهدة Reel"
+          onClick={event => { if (event.target === event.currentTarget) setActiveReel(null); }}
+        >
+          <section className="core-reels-viewer-panel" dir="rtl">
+            <header className="core-reels-viewer-header">
+              <span className="core-reels-viewer-brand"><AmalBrandMark size={20} /> أمال <b>REELS</b></span>
+              <button type="button" className="core-reels-viewer-close" autoFocus onClick={() => setActiveReel(null)} aria-label="إغلاق المشاهدة">×</button>
+            </header>
+            <div className="core-reels-viewer-stage">
+              {activeReelMediaUrl ? (
+                <ReelVideo
+                  src={activeReelMediaUrl}
+                  reelId={activeReel.reel_id}
+                  poster={activeReelPosterUrl}
+                  title={activeReel.caption?.trim() || "مقطع من مجتمع أمال"}
+                  activeVideoRef={activeVideoRef}
+                  onPlay={() => {}}
+                />
+              ) : (
+                <div className="core-reels-viewer-unavailable">
+                  {activeReelPosterUrl ? <img src={activeReelPosterUrl} alt="" /> : <span aria-hidden="true">أ</span>}
+                  <p>الفيديو غير متاح حالياً.</p>
+                </div>
+              )}
+            </div>
+            <p className="core-reels-viewer-caption">{activeReel.caption?.trim() || (activeReel.publisher_type === "artisan" ? "عمل حرفي جديد" : "من مجتمع أمال")}</p>
+          </section>
+        </div>
+      ) : null}
 
       {authOpen ? (
         <SignInDialog
