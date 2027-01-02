@@ -212,3 +212,20 @@
 
 .core-launcher .ad-copy-link{color:inherit;text-decoration:none;pointer-events:auto}
 .core-launcher .ad-copy-link:hover{text-decoration:underline;text-underline-offset:4px}
+
+ 
+/* Compact, consistent Core home layout. */
+.launcher.core-launcher{padding-bottom:0}
+.core-launcher-layout .ad-canvas{min-height:clamp(220px,25vw,300px);padding:clamp(20px,3vw,36px)}
+@media(max-width:980px){.core-launcher-layout .ad-canvas{min-height:250px}}
+@media(max-width:680px){
+ .core-launcher-layout .ad-canvas{min-height:210px;padding:22px;border-radius:18px}
+ .core-launcher .ad-copy{width:72%}
+ .core-launcher .ad-copy h3{margin:12px 0 8px;font-size:clamp(28px,8vw,40px);line-height:1.25;letter-spacing:-.8px}
+ .core-launcher .art-sun{width:120px;height:120px}
+ .core-launcher .art-ring-one{width:240px;height:240px}
+ .core-launcher .art-ring-two{width:190px;height:190px}
+ .core-launcher .art-word{font-size:42px}
+ .core-launcher .ad-bottom{padding-top:9px}
+}
+@media(max-width:390px){.core-launcher-layout .ad-canvas{min-height:190px;padding:18px}}
