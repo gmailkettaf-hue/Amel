@@ -41,7 +41,7 @@ export default function CoreLauncher(props: Props) {
   const [activeReelIndex, setActiveReelIndex] = useState(0);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const reelsStageRef = useRef<HTMLDivElement | null>(null);
-  const touchStartYRef = useRef<number | null>(null);
+  const initialReelIndexRef = useRef(0);
   const activeReel = activeReels[activeReelIndex] ?? null;
 
   useEffect(() => {
@@ -74,9 +74,9 @@ export default function CoreLauncher(props: Props) {
 
   useEffect(() => {
     const stage = reelsStageRef.current;
-    if (!activeReel || !stage) return;
-    stage.scrollTop = activeReelIndex * stage.clientHeight;
-  }, [activeReels, activeReelIndex, activeReel]);
+    if (!activeReels.length || !stage) return;
+    stage.scrollTop = initialReelIndexRef.current * stage.clientHeight;
+  }, [activeReels]);
 
   useEffect(() => {
     if (!props.session || !pendingPath) return;
@@ -149,7 +149,11 @@ export default function CoreLauncher(props: Props) {
       </section>
 
       <CoreReelsStrip
-        onOpen={(reels, index) => { setActiveReels(reels); setActiveReelIndex(index); }}
+        onOpen={(reels, index) => {
+          initialReelIndexRef.current = index;
+          setActiveReelIndex(index);
+          setActiveReels(reels);
+        }}
         onOpenAll={() => props.onNavigate("/reels/")}
       />
 
@@ -190,18 +194,6 @@ export default function CoreLauncher(props: Props) {
             <div
               className="core-reels-viewer-stage"
               ref={reelsStageRef}
-              onTouchStartCapture={event => {
-                touchStartYRef.current = event.touches[0]?.clientY ?? null;
-              }}
-              onTouchEndCapture={event => {
-                const startY = touchStartYRef.current;
-                const endY = event.changedTouches[0]?.clientY;
-                touchStartYRef.current = null;
-                if (startY === null || endY === undefined) return;
-                const deltaY = startY - endY;
-                if (Math.abs(deltaY) < 45) return;
-                setActiveReelIndex(current => Math.max(0, Math.min(activeReels.length - 1, current + (deltaY > 0 ? 1 : -1))));
-              }}
               onScroll={event => {
                 const stage = event.currentTarget;
                 if (stage.clientHeight > 0) {
