@@ -178,6 +178,14 @@ describe("foundation D1 migrations", () => {
   });
 
 
+  it("creates Jobs listings and applications without salary fields", async () => {
+    const listings = await env.DB.prepare("PRAGMA table_info(job_listings)").all<{ name: string }>();
+    const applications = await env.DB.prepare("PRAGMA table_info(job_applications)").all<{ name: string }>();
+    expect(listings.results.map(column => column.name)).toEqual(expect.arrayContaining(["title","description","occupation","requirements","wilaya","commune","work_arrangement","published_at","expires_at","publisher_type","publisher_id"]));
+    expect(listings.results.map(column => column.name).some(name => /salary|wage|pay/i.test(name))).toBe(false);
+    expect(applications.results.map(column => column.name)).toEqual(expect.arrayContaining(["job_id","candidate_user_id","cover_note","status"]));
+  });
+
   it("keeps the complete migration chain referentially consistent", async () => {
     const violations = await env.DB.prepare("PRAGMA foreign_key_check").all<{
       table: string;

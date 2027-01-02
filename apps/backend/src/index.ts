@@ -7,6 +7,7 @@ import { registerArtisanRoutes } from "./modules/artisans";
 import { registerReelsRoutes, registerR2ReelsRoutes, registerR2ReelManagementRoutes } from "./modules/reels";
 import { registerAdvertisingRoutes } from "./modules/advertising";
 import { registerRequestRoutes } from "./modules/requests";
+import { registerJobsRoutes, runJobsMaintenance } from "./modules/jobs";
 import { registerQuoteRoutes } from "./modules/quotes";
 import { registerServiceRoutes } from "./modules/services";
 import { registerReviewRoutes } from "./modules/reviews";
@@ -37,6 +38,7 @@ registerR2ReelsRoutes(app);
 registerR2ReelManagementRoutes(app);
 registerAdvertisingRoutes(app);
 registerRequestRoutes(app);
+registerJobsRoutes(app);
 registerQuoteRoutes(app);
 registerServiceRoutes(app);
 registerReviewRoutes(app);
@@ -57,6 +59,7 @@ export default {
     }
     ctx.waitUntil(Promise.all([
       runMaintenance(env.DB),
+      runJobsMaintenance(env.DB),
       runAccountsMaintenance(env.DB),
       consumeOutboxNotifications(env.DB),
     ]).then(() => undefined));

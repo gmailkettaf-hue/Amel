@@ -98,7 +98,7 @@ The following are **not to be represented as complete** until evidence is attach
 1. Real registration/login and account recovery journeys with the currently approved identity providers.
 2. OTP/SMS delivery: disabled until an Algeria-capable provider is approved, configured and tested.
 3. Media: upload, validation, processing/transcoding, moderation, playback, retention and deletion. The legacy Mux route is fail-closed. No storage/video provider is approved or enabled by this README.
-4. Jobs & Recruitment: optional planned domain; not implemented in the current backend inventory.
+4. Jobs & Recruitment: backend domain module in the Modular Monolith; deployment and runtime acceptance are tracked separately.
 5. Production observability: logs, traces, actionable alerts and tested incident response.
 6. Real-user UAT on supported mobile devices and constrained networks.
 7. Privacy/e-commerce legal review and publication of approved notices/terms.

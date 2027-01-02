@@ -1,0 +1,10 @@
+import {z} from "zod";
+export const jobWorkArrangementSchema=z.enum(["full_time","part_time","temporary","project"]);
+export const jobCreateSchema=z.object({title:z.string().trim().min(3).max(120),description:z.string().trim().min(10).max(5000),occupation:z.string().trim().min(2).max(100),requirements:z.string().trim().min(2).max(2000),wilaya:z.string().trim().min(2).max(100),commune:z.string().trim().min(2).max(100).nullable().optional(),workArrangement:jobWorkArrangementSchema}).strict();
+export const jobUpdateSchema=jobCreateSchema.partial().strict().refine(v=>Object.keys(v).length>0,"At least one field must be updated");
+export const jobListQuerySchema=z.object({q:z.string().trim().min(1).max(120).optional(),occupation:z.string().trim().min(2).max(100).optional(),wilaya:z.string().trim().min(2).max(100).optional(),commune:z.string().trim().min(2).max(100).optional(),workArrangement:jobWorkArrangementSchema.optional(),limit:z.coerce.number().int().min(1).max(50).default(20),offset:z.coerce.number().int().min(0).max(10000).default(0)}).strict();
+export const jobApplicationSchema=z.object({coverNote:z.string().trim().max(2000).optional()}).strict();
+export type JobCreateInput=z.infer<typeof jobCreateSchema>;
+export type JobUpdateInput=z.infer<typeof jobUpdateSchema>;
+export type JobListQuery=z.infer<typeof jobListQuerySchema>;
+export type JobApplicationInput=z.infer<typeof jobApplicationSchema>;

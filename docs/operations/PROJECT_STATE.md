@@ -15,7 +15,7 @@
 - Display is a future presentation-only concept, not a seventh implemented frontend: no `apps/display` package was found. Do not claim it exists or create it without a bounded approved scope.
 - Reels is an independent product/application. Reels public viewing does not require login. Media storage/transcoding provider remains deferred pending a separate decision and explicit cost approval.
 - Paddle is approved only for artisan platform subscriptions (Professional USD 10/month and Premium USD 20/month); it must not collect customer-to-artisan service payments (ADR-014).
-- Commercial Advertising and Jobs & Recruitment are distinct product domains. Backend Jobs & Recruitment is planned, not implemented in the current module inventory.
+- Commercial Advertising and Jobs & Recruitment are distinct product domains. Jobs has its own backend module and tables inside the existing Modular Monolith.
 - No AMAL BRAIN or MCP transport/endpoints are part of the AMAL v1 product runtime (Decision D-015); internal modules use public TypeScript APIs and Outbox only for asynchronous work. This does **not** prohibit external developer/admin tooling such as GitHub MCP or Cloudflare MCP; those tools operate outside the product runtime and must not be mistaken for an in-product service or deployed AMAL component.
 - No production deployment, destructive migration, paid provisioning, secret rotation or production D1 write without the applicable explicit approval and release gates. Never touch the unrelated Worker named `amel`.
 
@@ -49,7 +49,7 @@ All seven packages have independent build/typecheck scripts. Each frontend now h
 Thirteen implemented module directories were found, each with `module.md` and public `index.ts`:
 Accounts, Admin, Advertising, Artisans, Catalog, Customers, Messaging, Notifications, Quotes, Reels, Requests, Reviews and Services.
 
-Constitution §4.1 defines fourteen target domains. The thirteen implemented modules are Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, Reels, Advertising and Admin. Jobs & Recruitment is the missing fourteenth domain; no `apps/backend/src/modules/jobs` directory or route registration was found. Status: **PLANNED / NOT IMPLEMENTED**. Do not count it as a delivered backend module.
+Constitution §4.1 defines fourteen target domains. The thirteen implemented modules are Accounts, Catalog, Customers, Artisans, Requests, Quotes, Services, Reviews, Messaging, Notifications, Reels, Advertising and Admin. Jobs & Recruitment is now present as the fourteenth domain module at apps/backend/src/modules/jobs, with route registration and owned tables. Source implementation is present; CI, migration application and runtime acceptance must be verified independently.
 - Separate Community backend: `apps/community-backend` is deployed in Staging as `amal-community-backend-staging`, uses its own `amal-community-staging` D1 database, and delegates account/session validation to the main staging backend. This is a separate service, not a fourteenth module in the main modular monolith; Community Production deployment remains unverified.
 
 ### Workflows and URLs

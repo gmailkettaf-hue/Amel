@@ -65,5 +65,7 @@
   "organization_work_order_comments": "organizations",
   "organization_invoices": "organizations",
   "organization_invoice_lines": "organizations",
-  "r2_media_assets": "reels"
+  "r2_media_assets": "reels",
+  "job_listings": "jobs",
+  "job_applications": "jobs"
 }
