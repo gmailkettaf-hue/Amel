@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { API_BASE, AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
 import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
 import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
 import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
-import ReelVideo from "../../reels/src/components/ReelVideo";
+const ReelVideo = lazy(() => import("../../reels/src/components/ReelVideo"));
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 type Props = {
@@ -173,14 +173,16 @@ export default function CoreLauncher(props: Props) {
             </header>
             <div className="core-reels-viewer-stage">
               {activeReelMediaUrl ? (
-                <ReelVideo
-                  src={activeReelMediaUrl}
-                  reelId={activeReel.reel_id}
-                  poster={activeReelPosterUrl}
-                  title={activeReel.caption?.trim() || "مقطع من مجتمع أمال"}
-                  activeVideoRef={activeVideoRef}
-                  onPlay={() => {}}
-                />
+                <Suspense fallback={<p className="core-reels-viewer-loading" role="status">جارٍ فتح المقطع…</p>}>
+                  <ReelVideo
+                    src={activeReelMediaUrl}
+                    reelId={activeReel.reel_id}
+                    poster={activeReelPosterUrl}
+                    title={activeReel.caption?.trim() || "مقطع من مجتمع أمال"}
+                    activeVideoRef={activeVideoRef}
+                    onPlay={() => {}}
+                  />
+                </Suspense>
               ) : (
                 <div className="core-reels-viewer-unavailable">
                   {activeReelPosterUrl ? <img src={activeReelPosterUrl} alt="" /> : <span aria-hidden="true">أ</span>}
