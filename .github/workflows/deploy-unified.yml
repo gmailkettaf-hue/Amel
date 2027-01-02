@@ -3,15 +3,6 @@ name: AMAL Unified Production Deploy
 on:
   push:
     branches: [main]
-    paths:
-      - "apps/amal/**"
-      - "shared/**"
-      - "scripts/verify-unified-build.mjs"
-      - "scripts/verify-pwa-build.mjs"
-      - "pnpm-lock.yaml"
-      - "package.json"
-      - "pnpm-workspace.yaml"
-      - ".github/workflows/deploy-unified.yml"
   workflow_dispatch:
     inputs:
       scope:
@@ -44,7 +35,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      RELEASE_SCOPE: ${{ inputs.scope || 'partial' }}
+      RELEASE_SCOPE: ${{ inputs.scope || 'full' }}
       SELECTED_APPS: ${{ inputs.applications || 'amal' }}
     steps:
       - name: Checkout exact main commit
