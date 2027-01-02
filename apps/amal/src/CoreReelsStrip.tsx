@@ -15,7 +15,7 @@ export default function CoreReelsStrip({
   onOpen,
   onOpenAll,
 }: {
-  onOpen: (reel: ReelPreview) => void;
+  onOpen: (reels: ReelPreview[], index: number) => void;
   onOpenAll: () => void;
 }) {
   const [items, setItems] = useState<ReelPreview[]>([]);
@@ -62,7 +62,7 @@ export default function CoreReelsStrip({
               className="core-home-reel"
               type="button"
               key={item.reel_id}
-              onClick={() => onOpen(item)}
+              onClick={() => onOpen(items, index)}
               aria-label={item.caption?.trim() || `مشاهدة المقطع ${index + 1}`}
             >
               <span className="core-home-reel-poster">
