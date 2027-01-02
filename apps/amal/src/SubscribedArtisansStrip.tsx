@@ -62,7 +62,7 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
               <span className="core-subscribed-artisan-avatar">
                 {image
                   ? <img src={image} alt="" loading="lazy" decoding="async" />
-                  : <span aria-hidden="true">{artisan.display_name.trim().slice(0, 1) || "أ"}</span>}
+                  : <span className="core-subscribed-artisan-placeholder" aria-hidden="true"><i /><b /></span>}
               </span>
               <strong>{artisan.display_name}</strong>
               <small>{artisan.title}</small>

@@ -67,7 +67,7 @@
   font-size: 23px;
   font-weight: 800;
 }
-.core-subscribed-artisan-avatar img {
+.core-subscribed-artisan-placeholder {\n  position: relative;\n  display: block;\n  width: 100%;\n  height: 100%;\n  background: #fff;\n}\n.core-subscribed-artisan-placeholder i {\n  position: absolute;\n  top: 15px;\n  left: 50%;\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  background: #263b31;\n  transform: translateX(-50%);\n}\n.core-subscribed-artisan-placeholder b {\n  position: absolute;\n  bottom: 8px;\n  left: 50%;\n  width: 34px;\n  height: 19px;\n  border-radius: 19px 19px 8px 8px;\n  background: #263b31;\n  transform: translateX(-50%);\n}\n.core-subscribed-artisan-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
