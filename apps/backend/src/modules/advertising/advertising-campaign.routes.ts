@@ -30,7 +30,11 @@ export function registerAdvertisingCampaignRoutes(app: Hono<AppEnv>, base: strin
       await activeUser(c);
       const campaignId = idParam(c), campaign = await ownedCampaign(c, campaignId);
       if (campaign.status !== "draft" && campaign.status !== "rejected") throw new ConflictError("Creatives can only be changed while the campaign is a draft or rejected");
-      const v = c.get("validatedInput") as CreativeInput, id = ulid(), now = Date.now();
+      const v = c.get("validatedInput") as CreativeInput;
+      const asset = await c.env.DB.prepare("SELECT id FROM advertising_media_assets WHERE id=? AND owner_id=? AND status='ready'")
+        .bind(v.assetId, c.get("auth").userId).first<{ id: string }>();
+      if (!asset) throw new BadRequestError("يجب رفع ملف إعلاني صالح إلى حسابك قبل إضافته للحملة.");
+      const id = ulid(), now = Date.now();
       const inserted = await c.env.DB.prepare("INSERT INTO advertising_creatives(id,campaign_id,owner_id,title,asset_id,destination_url,status,created_at,updated_at) SELECT ?,?,?,?,?,?,'draft',?,? WHERE EXISTS (SELECT 1 FROM advertising_campaigns WHERE id=? AND owner_id=? AND status IN ('draft','rejected'))")
         .bind(id, campaignId, c.get("auth").userId, v.title, v.assetId, v.destinationUrl, now, now, campaignId, c.get("auth").userId).run();
       if (inserted.meta.changes !== 1) throw new ConflictError("Campaign changed while the creative was being added; reload and try again");
@@ -38,7 +42,7 @@ export function registerAdvertisingCampaignRoutes(app: Hono<AppEnv>, base: strin
     });
     app.get(base + "/campaigns/:id/creatives", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {
       await activeUser(c); const campaignId = idParam(c); await ownedCampaign(c, campaignId);
-      const result = await c.env.DB.prepare("SELECT id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id=? ORDER BY created_at DESC").bind(campaignId).all();
+      const result = await c.env.DB.prepare("SELECT x.id,x.title,x.asset_id,x.destination_url,x.status,x.review_note,x.created_at,a.media_type FROM advertising_creatives x LEFT JOIN advertising_media_assets a ON a.id=x.asset_id AND a.status='ready' WHERE x.campaign_id=? ORDER BY x.created_at DESC").bind(campaignId).all();
       return c.json({ creatives: result.results });
     });
     app.post(base + "/campaigns/:id/submit", auth, requester, submitRequests, validateInput(emptyInputSchema, "none"), async c => {

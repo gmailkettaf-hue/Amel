@@ -13,8 +13,8 @@ export function registerAdvertisingTrackingRoutes(app: Hono<AppEnv>, base: strin
     const secret = c.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new ServiceUnavailableError("Advertising tracking is not configured");
     const now = Date.now();
-    const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id WHERE c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? ORDER BY c.created_at DESC LIMIT 20")
-      .bind(now, now).all<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string }>();
+    const rows = await c.env.DB.prepare("SELECT c.id AS campaign_id,x.id AS creative_id,x.title,x.asset_id,x.destination_url,a.media_type,'/api/v1/advertising/media/' || a.id AS asset_url FROM advertising_campaigns c JOIN advertising_creatives x ON x.campaign_id=c.id LEFT JOIN advertising_media_assets a ON a.id=x.asset_id AND a.status='ready' WHERE c.status='approved' AND c.activated_at IS NOT NULL AND x.status='approved' AND c.starts_at<=? AND c.ends_at>? ORDER BY c.created_at DESC LIMIT 20")
+      .bind(now, now).all<{ campaign_id: string; creative_id: string; title: string; asset_id: string; destination_url: string; media_type: "image" | "video" | null; asset_url: string | null }>();
     const items = await Promise.all(rows.results.map(async row => ({
       ...row,
       impressionToken: await createAdvertisingTrackingToken(secret, { creativeId: row.creative_id, event: "impression", surface }, now),

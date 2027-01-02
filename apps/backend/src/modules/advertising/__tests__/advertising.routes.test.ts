@@ -34,12 +34,14 @@ describe("Advertising HTTP routes", () => {
   let adminToken = "";
   let campaignId = "";
   let creativeId = "";
+  let uploadedAssetId = "";
 
   beforeEach(async () => {
     ownerId = ulid();
     otherId = ulid();
     adminId = ulid();
     noRoleId = ulid();
+    uploadedAssetId = "asset-" + ownerId;
     campaignId = "";
     creativeId = "";
     await env.DB.batch([
@@ -78,6 +80,14 @@ describe("Advertising HTTP routes", () => {
     return id;
   }
 
+  it("fails closed when the R2 binding is unavailable", async () => {
+    const response = await app.request("/api/v1/advertising/uploads", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "image/png", "Content-Length": "8" },
+      body: new Uint8Array([137,80,78,71,13,10,26,10]),
+    }, workerEnv);
+    expect(response.status).toBe(503);
+  });
   it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
     const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET)).token;
@@ -120,7 +130,7 @@ describe("Advertising HTTP routes", () => {
     expect(invalid.status).toBe(422);
 
     const created = await jsonRequest(`/api/v1/advertising/campaigns/${campaignId}/creatives`, "POST", {
-      title: "Creative one", assetId: "asset-1", destinationUrl: "https://example.com/offer",
+      title: "Creative one", assetId: uploadedAssetId, destinationUrl: "https://example.com/offer",
     }, ownerToken);
     expect(created.status).toBe(201);
     creativeId = (await created.json() as { id: string }).id;

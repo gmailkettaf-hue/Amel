@@ -58,6 +58,7 @@ export default function App() {
         creatives={creatives}
         totals={totals}
         busy={busy}
+        uploadProgress={uploadProgress}
         session={session}
         apiReady={apiReady}
         onCreateCampaign={createCampaign}

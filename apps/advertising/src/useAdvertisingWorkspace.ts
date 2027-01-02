@@ -15,6 +15,7 @@ export function useAdvertisingWorkspace() {
   const creativesRequestRef = useRef(0);
   const [reports, setReports] = useState<Report[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -138,6 +139,7 @@ export function useAdvertisingWorkspace() {
     selectedCampaign,
     selectedIdRef,
     setBusy,
+    setUploadProgress,
     setError,
     setNotice,
     loadWorkspace,
@@ -145,7 +147,7 @@ export function useAdvertisingWorkspace() {
   });
 
   return {
-    session,section,setSection,campaigns,reviewQueue,selectedId,creatives,reports,busy,loading,error,notice,apiReady,isAdmin,
+    session,section,setSection,campaigns,reviewQueue,selectedId,creatives,reports,busy,uploadProgress,loading,error,notice,apiReady,isAdmin,
     selectedCampaign,selectedReport,totals,signOut,...campaignActions,loadWorkspace,loadCreatives,updateSelectedId,
   };
 }

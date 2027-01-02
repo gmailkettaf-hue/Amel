@@ -1,11 +1,12 @@
 import { useEffect, useRef, type FormEvent, type MutableRefObject } from "react";
-import { api, runAction } from "@amal/ui";
+import { api, runAction, uploadApiWithProgress } from "@amal/ui";
 import type { Campaign } from "./types";
 
 type CampaignActions = {
   selectedCampaign: Campaign | null;
   selectedIdRef: MutableRefObject<string>;
   setBusy: (busy: boolean) => void;
+  setUploadProgress: (progress: number) => void;
   setError: (message: string) => void;
   setNotice: (message: string) => void;
   loadWorkspace: () => Promise<void>;
@@ -13,7 +14,7 @@ type CampaignActions = {
 };
 
 export function useAdvertisingCampaignActions({
-  selectedCampaign, selectedIdRef, setBusy, setError, setNotice, loadWorkspace, loadCreatives,
+  selectedCampaign, selectedIdRef, setBusy, setUploadProgress, setError, setNotice, loadWorkspace, loadCreatives,
 }: CampaignActions) {
   const mountedRef = useRef(false);
   const generationRef = useRef(0);
@@ -65,23 +66,35 @@ export function useAdvertisingCampaignActions({
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     setNotice("");
-    await runAction(() => api(`/api/v1/advertising/campaigns/${targetCampaignId}/creatives`, {
-      method: "POST",
-      body: JSON.stringify({
-        title: String(form.get("title")),
-        assetId: String(form.get("assetId")),
-        destinationUrl: String(form.get("destinationUrl")),
-      }),
-    }), {
+    const file = form.get("asset");
+    if (!(file instanceof File) || file.size === 0) {
+      setError("اختر صورة أو فيديو قبل إضافة المادة الإعلانية.");
+      return;
+    }
+    setUploadProgress(0);
+    await runAction(async () => {
+      const uploaded = await uploadApiWithProgress<{ assetId: string }>("/api/v1/advertising/uploads", file, setUploadProgress);
+      try {
+        await api(`/api/v1/advertising/campaigns/${targetCampaignId}/creatives`, {
+          method: "POST",
+          body: JSON.stringify({ title: String(form.get("title")), assetId: uploaded.assetId, destinationUrl: String(form.get("destinationUrl")) }),
+        });
+      } catch (error) {
+        await api(`/api/v1/advertising/uploads/${uploaded.assetId}`, { method: "DELETE" }).catch(() => undefined);
+        throw error;
+      }
+    }, {
       fallbackError: "تعذرت إضافة المادة", setBusy, setError,
       shouldUpdate: () => mountedRef.current && generation === generationRef.current,
       onSuccess: async () => {
         formElement.reset();
-        setNotice("تمت إضافة مادة إلى الطلب الإعلاني.");
+        setUploadProgress(0);
+        setNotice("تم رفع المادة وإضافتها إلى الطلب الإعلاني.");
         if (mountedRef.current && generation === generationRef.current && selectedIdRef.current === targetCampaignId) await loadCreatives(targetCampaignId);
         if (mountedRef.current && generation === generationRef.current) await loadWorkspace();
       },
     });
+    setUploadProgress(0);
   }
 
   async function submitCampaign(id: string) {
