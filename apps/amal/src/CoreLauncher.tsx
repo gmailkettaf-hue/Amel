@@ -6,6 +6,7 @@ import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
 import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
 import SubscribedArtisansStrip from "./SubscribedArtisansStrip";
+import JobsOpportunitiesStrip from "./JobsOpportunitiesStrip";
 import ArtisanProfileDialog from "./ArtisanProfileDialog";
 import type { ArtisanPreview } from "./artisanDirectoryTypes";
 const ReelVideo = lazy(() => import("../../reels/src/components/ReelVideo"));
@@ -162,6 +163,7 @@ export default function CoreLauncher(props: Props) {
       />
 
       <SubscribedArtisansStrip onOpen={setSelectedSubscribedArtisan} />
+      <JobsOpportunitiesStrip />
 
       <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
         {appEntries.map(entry => {

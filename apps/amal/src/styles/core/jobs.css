@@ -1,0 +1,89 @@
+.core-subscribed-artisans { margin-bottom: 28px; }
+.core-jobs {
+  width: min(1160px, calc(100% - 32px));
+  margin: 0 auto 104px;
+  color: #244b68;
+}
+.core-jobs-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.core-jobs-heading > div > span {
+  color: #6684a0;
+  font-size: 10px;
+  font-weight: 700;
+}
+.core-jobs-heading h2 {
+  margin: 3px 0 0;
+  color: #264e6d;
+  font-size: clamp(17px, 2.5vw, 22px);
+}
+.core-jobs-note {
+  flex: 0 0 auto;
+  color: #64819a;
+  font-size: 10px;
+}
+.core-jobs-state {
+  margin: 0;
+  padding: 18px 14px;
+  border: 1px dashed rgba(75, 119, 151, .28);
+  border-radius: 15px;
+  color: #71869b;
+  background: rgba(255,255,255,.34);
+  font-size: 12px;
+  text-align: center;
+}
+.core-jobs-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.core-job-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 17px;
+  color: #2b506c;
+  background: rgba(255,255,255,.52);
+  box-shadow: 0 6px 18px rgba(42,100,147,.06), inset 0 1px 0 rgba(255,255,255,.8);
+}
+.core-job-card-top, .core-job-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #71869b;
+  font-size: 10px;
+}
+.core-job-occupation {
+  color: #397553;
+  font-weight: 700;
+}
+.core-job-card h3 {
+  margin: 9px 0 5px;
+  color: #264e6d;
+  font-size: 15px;
+}
+.core-job-description, .core-job-requirements {
+  margin: 6px 0;
+  color: #58738a;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.core-job-requirements strong { color: #315a76; }
+.core-job-meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(87,122,149,.13);
+}
+@media (max-width: 680px) {
+  .core-jobs { width: calc(100% - 28px); margin-bottom: 92px; }
+  .core-jobs-list { grid-template-columns: 1fr; gap: 9px; }
+  .core-job-card { padding: 12px; }
+}

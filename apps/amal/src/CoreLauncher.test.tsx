@@ -88,6 +88,12 @@ describe("Green glass Core launcher", () => {
     expect(within(dock).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
   });
 
+  it("keeps the Jobs section visible when there are no published listings", async () => {
+    renderLauncher();
+    expect(screen.getByRole("region", { name: "فرص العمل" })).toBeTruthy();
+    expect(await screen.findByText("لا توجد فرص عمل منشورة حالياً.")).toBeTruthy();
+  });
+
   it("opens a selected Reel in a full-screen overlay without navigating away", async () => {
     const { onNavigate } = renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
