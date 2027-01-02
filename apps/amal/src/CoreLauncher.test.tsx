@@ -122,7 +122,9 @@ describe("Green glass Core launcher", () => {
   it("opens a selected Reel in a full-screen overlay without navigating away", async () => {
     const { onNavigate } = renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
-    expect(screen.getByRole("dialog", { name: "مشاهدة Reels" })).toBeTruthy();
+    const viewer = screen.getByRole("dialog", { name: "مشاهدة Reels" });
+    expect(viewer).toBeTruthy();
+    expect(viewer.parentElement).toBe(document.body);
     expect(await screen.findByLabelText("مقطع اختبار")).toBeTruthy();
     expect((screen.getByLabelText("مقطع اختبار") as HTMLVideoElement).preload).toBe("auto");
     expect((screen.getByLabelText("المقطع التالي") as HTMLVideoElement).preload).toBe("auto");
