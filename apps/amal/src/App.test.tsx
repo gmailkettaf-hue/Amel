@@ -13,6 +13,7 @@ vi.mock("@amal/ui", () => ({
   SocialAuthButtons: () => null,
   restoreSession: vi.fn(),
   safeHttpUrl: (value: string | null | undefined) => value ?? undefined,
+  safeMediaUrl: (value: string | null | undefined) => value ?? undefined,
   logout: vi.fn(),
 }));
 vi.mock("./InstallButton", () => ({ default: () => null }));
