@@ -7,7 +7,7 @@ import { verifyAccessToken } from "./services/crypto";
 
 const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
   customer: ["organizations:create", "organizations:access", "accounts:read:self", "auth:handoff", "accounts:block", "accounts:unblock", "customers:profile:manage", "reels:interact", "artisans:portfolio:interact", "advertising:request:manage", "advertising:media:preview", "jobs:apply", "jobs:organization:publish", "jobs:manage:own"],
-  artisan: ["organizations:create", "organizations:access", "accounts:read:self", "auth:handoff", "accounts:block", "accounts:unblock", "artisans:profile:manage", "reels:interact", "reels:publish", "artisans:portfolio:interact", "advertising:request:manage", "jobs:publish", "jobs:apply", "jobs:organization:publish", "jobs:manage:own"],
+  artisan: ["organizations:create", "organizations:access", "accounts:read:self", "auth:handoff", "accounts:block", "accounts:unblock", "artisans:profile:manage", "reels:interact", "reels:publish", "artisans:portfolio:interact", "advertising:request:manage", "advertising:media:preview", "jobs:publish", "jobs:apply", "jobs:organization:publish", "jobs:manage:own"],
   admin: ["organizations:create", "organizations:access", "accounts:read:self", "auth:handoff", "accounts:read:any", "accounts:block", "accounts:unblock", "catalog:manage", "admin:moderation:manage", "reels:interact", "reels:publish", "artisans:portfolio:interact", "advertising:campaign:manage", "advertising:media:preview", "jobs:publish", "jobs:organization:publish", "jobs:manage:own"],
   super_admin: ["*"],
 };
