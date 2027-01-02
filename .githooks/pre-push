@@ -16,5 +16,5 @@ done
 
 if (( NEW_BRANCHES > 0 )); then
   ROOT="$(git rev-parse --show-toplevel)"
-  "$ROOT/scripts/check-branch-limit.sh" "$REMOTE" "$NEW_BRANCHES"
+  bash "$ROOT/scripts/check-branch-limit.sh" "$REMOTE" "$NEW_BRANCHES"
 fi
