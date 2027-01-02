@@ -70,7 +70,7 @@ test("390px Core launcher keeps the workspace dock usable", async ({ page }) => 
   await expect(page.getByRole("button", { name: "العميل" })).toBeVisible();
   await expect(page.getByRole("button", { name: "الحرفي" })).toBeVisible();
   await expect(page.getByRole("button", { name: "المؤسسات" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reels" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reels", exact: true })).toBeVisible();
   const dock = page.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
   await expect(dock.getByRole("button")).toHaveCount(7);
   await expect(dock.getByRole("button", { name: "Reels" })).toBeVisible();
