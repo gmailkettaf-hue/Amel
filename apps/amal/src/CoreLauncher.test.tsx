@@ -90,13 +90,24 @@ describe("Green glass Core launcher", () => {
   it("opens a selected Reel in a full-screen overlay without navigating away", async () => {
     const { onNavigate } = renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
-    expect(screen.getByRole("dialog", { name: "مشاهدة Reel" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "مشاهدة Reels" })).toBeTruthy();
     expect(await screen.findByLabelText("مقطع اختبار")).toBeTruthy();
     expect(screen.getByLabelText("المقطع 2 من 2")).toBeTruthy();
     expect(screen.getByLabelText("المقطع التالي")).toBeTruthy();
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "إغلاق المشاهدة" }));
-    expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "مشاهدة Reels" })).toBeNull();
+  });
+
+  it("moves to the next Reel on an upward touch swipe", () => {
+    renderLauncher(signedInSession);
+    fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
+    const stage = screen.getByLabelText("مقاطع Reels، مرر للأعلى للمقطع التالي");
+    Object.defineProperty(stage, "clientHeight", { configurable: true, value: 600 });
+    fireEvent.touchStart(stage, { touches: [{ clientY: 520 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientY: 120 }] });
+    expect(screen.getByLabelText("المقطع 2 من 2")).toBeTruthy();
+    expect((stage as HTMLDivElement).scrollTop).toBe(600);
   });
 
   it("closes the in-place viewer with Escape and restores page scrolling", () => {
