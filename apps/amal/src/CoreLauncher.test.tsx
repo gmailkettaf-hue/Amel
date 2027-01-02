@@ -17,6 +17,11 @@ vi.mock("@amal/ui", () => ({
 
 vi.mock("./InstallButton", () => ({ default: () => <button type="button">تثبيت التطبيق</button> }));
 vi.mock("./SponsoredDisplay", () => ({ SponsoredDisplay: () => <section aria-label="المساحة الإعلانية" /> }));
+vi.mock("./CoreReelsStrip", () => ({
+  default: ({ onOpen }: { onOpen: () => void }) => (
+    <section aria-label="معاينة Reels"><button type="button" onClick={onOpen}>عرض كل Reels</button></section>
+  ),
+}));
 vi.mock("./SignInDialog", () => ({
   default: ({ onAuthenticated, onClose }: {
     onAuthenticated: (session: typeof signedInSession) => void;
@@ -61,6 +66,13 @@ describe("Green glass Core launcher", () => {
     expect(within(dock).getByRole("button", { name: "Reels" })).toBeTruthy();
     expect(within(dock).getByRole("button", { name: "المنشورات" })).toBeTruthy();
     expect(within(dock).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
+  });
+
+  it("shows the horizontal Reels preview and opens the full feed", () => {
+    const { onNavigate } = renderLauncher();
+    expect(screen.getByRole("region", { name: "معاينة Reels" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "عرض كل Reels" }));
+    expect(onNavigate).toHaveBeenCalledWith("/reels/");
   });
 
   it("opens public Reels without requiring a session", () => {

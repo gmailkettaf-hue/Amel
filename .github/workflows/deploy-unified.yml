@@ -156,11 +156,13 @@ jobs:
               amal)
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/" -o "$RUNNER_TEMP/amal-production.html"
                 grep -qi '<html' "$RUNNER_TEMP/amal-production.html"
-                for route in customer artisan admin; do
+                for route in customer artisan admin reels; do
                   curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/$route/" -o "$RUNNER_TEMP/amal-$route.html"
                   grep -q '<div id="root">' "$RUNNER_TEMP/amal-$route.html"
                   echo "Verified unified route: /$route/"
                 done
+                curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/api/v1/reels/feed?limit=1" -o "$RUNNER_TEMP/amal-reels-feed.json"
+                node -e 'const fs=require("node:fs");const data=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!Array.isArray(data.items))throw new Error("Reels feed response has no items array");console.log("Verified public Reels feed API.")' "$RUNNER_TEMP/amal-reels-feed.json"
                 curl --fail --silent --show-error --retry 8 --retry-delay 3 --retry-all-errors "https://amal-core.pages.dev/wallpapers/amal-green-glass.jpg" -o "$RUNNER_TEMP/amal-green-glass.jpg"
                 test -s "$RUNNER_TEMP/amal-green-glass.jpg"
                 echo "Verified production wallpaper asset."

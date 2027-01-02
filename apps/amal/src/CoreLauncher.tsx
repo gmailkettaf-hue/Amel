@@ -4,6 +4,7 @@ import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
 import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
+import CoreReelsStrip from "./CoreReelsStrip";
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
 type Props = {
@@ -100,6 +101,8 @@ export default function CoreLauncher(props: Props) {
       <section className="core-launcher-layout" aria-label="المحتوى المميز">
         <SponsoredDisplay creative={props.sponsored?.[0]} />
       </section>
+
+      <CoreReelsStrip onOpen={() => props.onNavigate("/reels/")} />
 
       <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
         {appEntries.map(entry => {
