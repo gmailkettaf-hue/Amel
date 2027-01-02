@@ -130,6 +130,21 @@ describe("Green glass Core launcher", () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it("shows عرض الكل for artisans and opens the full artisans directory", () => {
+    const { onNavigate } = renderLauncher();
+    const artisans = screen.getByRole("region", { name: "ملفات الحرفيين" });
+    fireEvent.click(within(artisans).getByRole("button", { name: /عرض الكل/ }));
+    expect(onNavigate).toHaveBeenCalledWith("/customer/");
+  });
+
+  it("opens the complete jobs list from its عرض الكل control", async () => {
+    renderLauncher();
+    const jobs = screen.getByRole("region", { name: "فرص العمل" });
+    fireEvent.click(within(jobs).getByRole("button", { name: /عرض الكل/ }));
+    expect(await screen.findByRole("dialog", { name: "جميع فرص العمل" })).toBeTruthy();
+    expect(await screen.findByText("لا توجد فرص عمل منشورة حالياً.")).toBeTruthy();
+  });
+
   it("opens the full Reels feed only when the user selects عرض الكل", () => {
     const { onNavigate } = renderLauncher();
     expect(screen.getByRole("region", { name: "معاينة Reels" })).toBeTruthy();

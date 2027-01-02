@@ -37,8 +37,6 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
     return url.startsWith("/") ? `${API_BASE}${url}` : url;
   }
 
-  if (!loading && items.length === 0) return null;
-
   const subscribed = mode === "subscribed";
   return (
     <section className="core-subscribed-artisans" aria-labelledby="core-subscribed-artisans-title" dir="rtl">
@@ -52,6 +50,8 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
       <div className="core-subscribed-artisans-rail" aria-label="ملفات الحرفيين">
         {loading ? (
           <p className="core-subscribed-artisans-loading" role="status">جارٍ تحميل الملفات…</p>
+        ) : items.length === 0 ? (
+          <p className="core-subscribed-artisans-loading">لا توجد ملفات حرفيين للعرض حالياً.</p>
         ) : items.map(artisan => {
           const image = resolveImage(artisan.image_url);
           return (

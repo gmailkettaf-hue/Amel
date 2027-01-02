@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@amal/ui";
 
-type JobListing = {
+export type JobListing = {
   id: string;
   title: string;
   description: string;
@@ -21,12 +21,30 @@ const arrangementLabels: Record<JobListing["work_arrangement"], string> = {
   project: "حسب المشروع",
 };
 
+export function JobCard({ job }: { job: JobListing }) {
+  return (
+    <article className="core-job-card" key={job.id}>
+      <div className="core-job-card-top">
+        <span className="core-job-occupation">{job.occupation}</span>
+        <time dateTime={new Date(job.published_at).toISOString()}>{publicationDate(job.published_at)}</time>
+      </div>
+      <h3>{job.title}</h3>
+      <p className="core-job-description">{job.description}</p>
+      <p className="core-job-requirements"><strong>المتطلبات:</strong> {job.requirements}</p>
+      <div className="core-job-meta">
+        <span>{[job.commune, job.wilaya].filter(Boolean).join("، ")}</span>
+        <span>{arrangementLabels[job.work_arrangement] ?? "نوع العمل غير محدد"}</span>
+      </div>
+    </article>
+  );
+}
+
 function publicationDate(value: number): string {
   if (!Number.isFinite(value)) return "";
   return new Intl.DateTimeFormat("ar-DZ", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
 }
 
-export default function JobsOpportunitiesStrip() {
+export default function JobsOpportunitiesStrip(props: { onOpenAll: () => void }) {
   const [items, setItems] = useState<JobListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -53,7 +71,10 @@ export default function JobsOpportunitiesStrip() {
           <span>فرص مهنية من مجتمع أمال</span>
           <h2 id="core-jobs-title">فرص العمل</h2>
         </div>
-        <span className="core-jobs-note">تُحذف الإعلانات بعد 7 أيام</span>
+        <div className="core-strip-heading-actions">
+          <span className="core-jobs-note">تُحذف الإعلانات بعد 7 أيام</span>
+          <button type="button" className="core-strip-view-all" onClick={props.onOpenAll}>عرض الكل <span aria-hidden="true">←</span></button>
+        </div>
       </div>
       {loading ? (
         <p className="core-jobs-state" role="status">جارٍ تحميل فرص العمل…</p>
@@ -62,23 +83,7 @@ export default function JobsOpportunitiesStrip() {
       ) : items.length === 0 ? (
         <p className="core-jobs-state">لا توجد فرص عمل منشورة حالياً.</p>
       ) : (
-        <div className="core-jobs-list">
-          {items.map(job => (
-            <article className="core-job-card" key={job.id}>
-              <div className="core-job-card-top">
-                <span className="core-job-occupation">{job.occupation}</span>
-                <time dateTime={new Date(job.published_at).toISOString()}>{publicationDate(job.published_at)}</time>
-              </div>
-              <h3>{job.title}</h3>
-              <p className="core-job-description">{job.description}</p>
-              <p className="core-job-requirements"><strong>المتطلبات:</strong> {job.requirements}</p>
-              <div className="core-job-meta">
-                <span>{[job.commune, job.wilaya].filter(Boolean).join("، ")}</span>
-                <span>{arrangementLabels[job.work_arrangement] ?? "نوع العمل غير محدد"}</span>
-              </div>
-            </article>
-          ))}
-        </div>
+        <div className="core-jobs-list">{items.map(job => <JobCard key={job.id} job={job} />)}</div>
       )}
     </section>
   );

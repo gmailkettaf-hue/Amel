@@ -7,6 +7,7 @@ import { SponsoredDisplay } from "./SponsoredDisplay";
 import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
 import SubscribedArtisansStrip from "./SubscribedArtisansStrip";
 import JobsOpportunitiesStrip from "./JobsOpportunitiesStrip";
+import JobsDirectoryDialog from "./JobsDirectoryDialog";
 import ArtisanProfileDialog from "./ArtisanProfileDialog";
 import type { ArtisanPreview } from "./artisanDirectoryTypes";
 const ReelVideo = lazy(() => import("../../reels/src/components/ReelVideo"));
@@ -44,6 +45,7 @@ export default function CoreLauncher(props: Props) {
   const [activeReels, setActiveReels] = useState<ReelPreview[]>([]);
   const [activeReelIndex, setActiveReelIndex] = useState(0);
   const [selectedSubscribedArtisan, setSelectedSubscribedArtisan] = useState<ArtisanPreview | null>(null);
+  const [jobsDirectoryOpen, setJobsDirectoryOpen] = useState(false);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const reelsStageRef = useRef<HTMLDivElement | null>(null);
   const initialReelIndexRef = useRef(0);
@@ -162,8 +164,8 @@ export default function CoreLauncher(props: Props) {
         onOpenAll={() => props.onNavigate("/reels/")}
       />
 
-      <SubscribedArtisansStrip onOpen={setSelectedSubscribedArtisan} />
-      <JobsOpportunitiesStrip />
+      <SubscribedArtisansStrip onOpen={setSelectedSubscribedArtisan} onOpenAll={() => props.onNavigate("/customer/")} />
+      <JobsOpportunitiesStrip onOpenAll={() => setJobsDirectoryOpen(true)} />
 
       <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
         {appEntries.map(entry => {
@@ -243,6 +245,8 @@ export default function CoreLauncher(props: Props) {
           </section>
         </div>
       ) : null}
+
+      {jobsDirectoryOpen ? <JobsDirectoryDialog onClose={() => setJobsDirectoryOpen(false)} /> : null}
 
       {selectedSubscribedArtisan ? (
         <ArtisanProfileDialog
