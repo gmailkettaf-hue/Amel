@@ -8,11 +8,13 @@ type JobListing = {
   published_at: number; expires_at: number; status: string;
 };
 type JobDraft = Omit<JobListing, "id" | "published_at" | "expires_at" | "status">;
+type JobDraftRow = JobDraft & { id: string; created_at: number; updated_at: number };
 const emptyDraft: JobDraft = { title: "", description: "", occupation: "", requirements: "", wilaya: "سطيف", commune: "", work_arrangement: "full_time" };
 const arrangementLabels: Record<JobDraft["work_arrangement"], string> = { full_time: "دوام كامل", part_time: "دوام جزئي", temporary: "مؤقت", project: "حسب المشروع" };
 
 export default function ArtisanJobsWorkspace() {
   const [items, setItems] = useState<JobListing[]>([]);
+  const [drafts, setDrafts] = useState<JobDraftRow[]>([]);
   const [draft, setDraft] = useState<JobDraft>(emptyDraft);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -22,8 +24,9 @@ export default function ArtisanJobsWorkspace() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await api<{ items: JobListing[] }>("/api/v1/jobs/me");
+      const result = await api<{ items: JobListing[]; drafts: JobDraftRow[] }>("/api/v1/jobs/me");
       setItems(result.items ?? []);
+      setDrafts(result.drafts ?? []);
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل عروضك.");
@@ -41,7 +44,7 @@ export default function ArtisanJobsWorkspace() {
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("");
-    await runAction(() => api("/api/v1/jobs", { method: "POST", body: JSON.stringify({
+    await runAction(() => api("/api/v1/jobs/drafts", { method: "POST", body: JSON.stringify({
       ...draft, commune: draft.commune?.trim() || undefined,
     }) }), {
       fallbackError: "تعذر نشر عرض العمل.",
@@ -50,8 +53,24 @@ export default function ArtisanJobsWorkspace() {
       onSuccess: async () => {
         setDraft(emptyDraft);
         await load();
-        setNotice("تم نشر عرض العمل وأصبح ظاهراً للجميع في قسم عروض العمل.");
+        setNotice("تم حفظ العرض كمسودة خاصة بك. لن يظهر للآخرين حتى تنشره.");
       },
+    });
+  }
+
+  async function publishDraft(draftId: string) {
+    setNotice("");
+    await runAction(() => api(`/api/v1/jobs/drafts/${draftId}/publish`, { method: "POST" }), {
+      fallbackError: "تعذر نشر المسودة.", setBusy, setError,
+      onSuccess: async () => { await load(); setNotice("تم نشر عرض العمل وأصبح ظاهراً للجميع لمدة 7 أيام."); },
+    });
+  }
+
+  async function deleteDraft(draftId: string) {
+    if (!window.confirm("هل تريد حذف المسودة؟")) return;
+    await runAction(() => api(`/api/v1/jobs/drafts/${draftId}`, { method: "DELETE" }), {
+      fallbackError: "تعذر حذف المسودة.", setBusy, setError,
+      onSuccess: async () => { setDrafts(current => current.filter(item => item.id !== draftId)); },
     });
   }
 
@@ -83,11 +102,11 @@ export default function ArtisanJobsWorkspace() {
       <label>وصف العمل<textarea required minLength={10} maxLength={5000} rows={3} value={draft.description} onChange={e => update("description", e.target.value)} /></label>
       <label>متطلبات الوظيفة<textarea required minLength={2} maxLength={2000} rows={3} value={draft.requirements} onChange={e => update("requirements", e.target.value)} placeholder="الخبرة والمهارات المطلوبة..." /></label>
       <p className="muted">لا يتضمن العرض الأجر. يُحذف تلقائياً بعد 7 أيام من النشر.</p>
-      <button type="submit" className="primary" disabled={busy}>{busy ? "جارٍ النشر..." : "نشر عرض العمل"}</button>
+      <button type="submit" className="primary" disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ كمسودة خاصة"}</button>
     </form>
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="artisan-own-jobs"><h3>إعلاناتي المنشورة ({items.length})</h3>
+    <div className="artisan-own-jobs"><h3>مسوداتي الخاصة ({drafts.length})</h3>{drafts.map(draft => <article className="artisan-own-job" key={draft.id}><div><b>{draft.title}</b><p>{draft.description}</p><small>{draft.occupation} · {draft.wilaya}{draft.commune ? " · " + draft.commune : ""}</small><small>مسودة خاصة — لا تظهر للعامة</small></div><div className="artisan-job-actions"><button type="button" className="primary" disabled={busy} onClick={() => void publishDraft(draft.id)}>نشر للجميع</button><button type="button" className="ghost danger" disabled={busy} onClick={() => void deleteDraft(draft.id)}>حذف المسودة</button></div></article>)}{!loading && drafts.length === 0 && <p className="muted">لا توجد مسودات خاصة.</p>}<h3>إعلاناتي المنشورة ({items.length})</h3>
       {loading && <p className="muted">جارٍ تحميل عروضك...</p>}
       {!loading && items.map(job => <article className="artisan-own-job" key={job.id}>
         <div><b>{job.title}</b><p>{job.description}</p><small>{job.occupation} · {job.wilaya}{job.commune ? " · " + job.commune : ""} · {arrangementLabels[job.work_arrangement]}</small><small>نُشر: {new Date(job.published_at).toLocaleDateString("ar-DZ")} · ينتهي: {new Date(job.expires_at).toLocaleDateString("ar-DZ")}</small></div>
