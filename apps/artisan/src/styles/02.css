@@ -130,3 +130,19 @@ html,body,.dashboard{background:#F5F0F2;color:#29232D}.dashboard .topbar{backgro
 /* App shell: views stay mounted, switched by class */
 .app-view-hidden{display:none!important}
 @media(prefers-reduced-motion:reduce){.dash-hero,.professional-cover,.panel{animation:none}}
+
+
+/* Artisan-only job publishing workspace */
+.artisan-jobs-workspace{margin:22px 0;padding:clamp(16px,3vw,26px)}
+.artisan-jobs-workspace h3{margin:8px 0 14px;color:#59416A}
+.artisan-job-form{display:grid;gap:13px;padding:17px;border:1px solid #E8DFE8;border-radius:15px;background:#FBF7FA}
+.artisan-job-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.artisan-job-form label{display:grid;gap:6px;color:#59416A;font-size:13px;font-weight:650}
+.artisan-job-form input,.artisan-job-form select,.artisan-job-form textarea{width:100%;min-width:0;padding:10px 12px}
+.artisan-own-jobs{margin-top:22px}
+.artisan-own-job{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:10px;padding:15px;border:1px solid #E8DFE8;border-radius:13px;background:#fff}
+.artisan-own-job>div{display:grid;gap:5px;min-width:0}
+.artisan-own-job p{margin:0;color:#766D78;font-size:13px}
+.artisan-own-job small{color:#766D78;font-size:11px}
+.artisan-own-job .danger{color:#9a424d;border-color:#e8cfd3;white-space:nowrap}
+@media(max-width:600px){.artisan-job-fields{grid-template-columns:1fr}.artisan-own-job{align-items:flex-start;flex-direction:column}.artisan-own-job .danger{align-self:flex-start}}
