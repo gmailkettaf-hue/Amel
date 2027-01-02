@@ -39,7 +39,7 @@ vi.mock("./CoreReelsStrip", () => ({
   ),
 }));
 vi.mock("../../reels/src/components/ReelVideo", () => ({
-  default: ({ src, title }: { src: string; title: string }) => <video src={src} aria-label={title} />,
+  default: ({ src, title, preloadHint }: { src: string; title: string; preloadHint?: string }) => <video src={src} aria-label={title} preload={preloadHint} />,
 }));
 vi.mock("./SignInDialog", () => ({
   default: ({ onAuthenticated, onClose }: {
@@ -92,6 +92,8 @@ describe("Green glass Core launcher", () => {
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
     expect(screen.getByRole("dialog", { name: "مشاهدة Reels" })).toBeTruthy();
     expect(await screen.findByLabelText("مقطع اختبار")).toBeTruthy();
+    expect((screen.getByLabelText("مقطع اختبار") as HTMLVideoElement).preload).toBe("auto");
+    expect((screen.getByLabelText("المقطع التالي") as HTMLVideoElement).preload).toBe("auto");
     expect(screen.getByLabelText("المقطع 2 من 2")).toBeTruthy();
     expect(screen.getByLabelText("المقطع التالي")).toBeTruthy();
     expect(onNavigate).not.toHaveBeenCalled();
@@ -116,7 +118,7 @@ describe("Green glass Core launcher", () => {
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "مشاهدة Reels" })).toBeNull();
     expect(document.body.style.overflow).toBe(previousOverflow);
     expect(onNavigate).not.toHaveBeenCalled();
   });
