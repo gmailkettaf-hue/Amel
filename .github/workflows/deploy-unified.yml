@@ -117,7 +117,7 @@ jobs:
             case "$app" in
               backend)
                 echo "::group::Deploy Backend"
-                pnpm deploy:prod
+                (cd "$GITHUB_WORKSPACE" && pnpm deploy:prod)
                 echo "::endgroup::"
                 ;;
               amal)
