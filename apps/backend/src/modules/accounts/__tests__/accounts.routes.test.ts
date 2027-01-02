@@ -424,7 +424,7 @@ describe("Accounts HTTP routes", () => {
       const credential = signingInput + "." + encodeBase64Url(new Uint8Array(signature));
 
       const response = await jsonRequest("/api/v1/accounts/social", {
-        provider: "google", credential, nonce: challenge.nonce, roles: ["customer"],
+        provider: "google", credential, nonce: challenge.nonce,
       });
       expect(response.status).toBe(200);
       const session = await response.json() as {
@@ -482,7 +482,7 @@ describe("Accounts HTTP routes", () => {
         provider: "facebook",
         credential: "facebook-access-token-for-tests",
         nonce: challenge.nonce,
-        roles: ["artisan"],
+        
       });
       expect(response.status).toBe(200);
       const session = await response.json() as {
@@ -492,7 +492,7 @@ describe("Accounts HTTP routes", () => {
       expect(session.accessToken).toBeTruthy();
       expect(session.user.phone).toBeNull();
       expect(session.user.email).toBe("facebook-test@example.com");
-      expect(session.user.roles).toContain("artisan");
+      expect(session.user.roles).toEqual(["customer"]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
       fetchMock.mockRestore();
