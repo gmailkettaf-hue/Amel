@@ -16,7 +16,7 @@ const sections: { id: Section; label: string; mark: string }[] = [
 
 export default function App() {
   const {
-    session,section,setSection,campaigns,reviewQueue,selectedId,creatives,busy,loading,error,notice,apiReady,isAdmin,
+    session,section,setSection,campaigns,reviewQueue,selectedId,creatives,busy,uploadProgress,loading,error,notice,apiReady,isAdmin,
     selectedCampaign,selectedReport,totals,signOut,createCampaign,addCreative,loadWorkspace,loadCreatives,
     submitCampaign,reviewCampaign,updateSelectedId,
   } = useAdvertisingWorkspace();
