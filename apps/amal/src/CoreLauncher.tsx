@@ -39,6 +39,14 @@ export default function CoreLauncher(props: Props) {
     else setAccessError("لا يملك هذا الحساب صلاحية فتح هذه المساحة.");
   }, [props.session, pendingPath, props.onNavigate]);
 
+  function handleAuthenticated(session: AmalSession): void {
+    // Close the login overlay immediately after the API confirms a valid session.
+    // Keep pendingPath intact so the existing effect can continue protected navigation.
+    setAuthOpen(false);
+    setAccessError("");
+    props.onAuthenticated(session);
+  }
+
   function openApp(entry: AppEntry): void {
     setAccessError("");
     if (!entry.href) {
@@ -116,7 +124,7 @@ export default function CoreLauncher(props: Props) {
       {authOpen ? (
         <SignInDialog
           authLoading={props.authLoading}
-          onAuthenticated={props.onAuthenticated}
+          onAuthenticated={handleAuthenticated}
           onClose={() => { setAuthOpen(false); setPendingPath(null); }}
         />
       ) : null}
