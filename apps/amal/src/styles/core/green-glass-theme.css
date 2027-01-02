@@ -190,7 +190,7 @@
 }
 
 /* Keep decorative Android background layers behind every launcher section. */
-.android-green-bg > :not(.launcher-atmosphere):not(.core-app-dock):not(.launcher-overlay) {
+.android-green-bg > :not(.launcher-atmosphere):not(.core-app-dock):not(.launcher-overlay):not(.core-reels-viewer) {
   position: relative;
   z-index: 1;
 }
