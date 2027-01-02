@@ -28,7 +28,7 @@ export default function PersonalProfileShortcut(props: {
   onNavigate: (path: string) => void;
 }) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const isArtisan = props.session.user.roles.includes("artisan");
+  const isArtisan = (props.session.user.roles ?? []).includes("artisan");
 
   useEffect(() => {
     if (!isArtisan) return;
