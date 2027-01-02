@@ -25,7 +25,7 @@
 .core-app-dock-button--community .core-app-dock-mark{color:#287f9a}
 .core-app-dock-button--advertising .core-app-dock-mark{color:#3976b8}
 .core-app-dock-button--admin .core-app-dock-mark{color:#526b84}
-@media(max-width:680px){.core-launcher-layout{width:100%;margin-bottom:125px}.core-app-dock{justify-content:flex-start;gap:3px;padding:7px;border-radius:24px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.core-app-dock::-webkit-scrollbar{display:none}.core-app-dock-button{flex:0 0 68px;min-height:58px}.core-app-dock-label{font-size:9px}}
+@media(max-width:680px){.core-launcher-layout{width:100%;margin-bottom:8px}.core-app-dock{justify-content:flex-start;gap:3px;padding:7px;border-radius:24px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.core-app-dock::-webkit-scrollbar{display:none}.core-app-dock-button{flex:0 0 68px;min-height:58px}.core-app-dock-label{font-size:9px}}
 @media(max-width:360px){.core-app-dock-button{flex-basis:61px}.core-app-dock-mark{width:29px;height:29px}}
 @media(prefers-reduced-motion:reduce){.core-app-dock-button{transition:none}}
 
