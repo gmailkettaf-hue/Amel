@@ -5,13 +5,10 @@ import type { Env } from "../../../types";
 import { createOpaqueToken, hashOpaqueToken, signAccessToken } from "./crypto";
 import { encodeBase64Url, sha256Hex, verifyFacebookCredential, verifyGoogleCredential, type Provider } from "./social-auth.providers";
 
-type PublicRole = "customer" | "artisan";
-
 interface SocialAuthInput {
   provider: Provider;
   credential: string;
   nonce: string;
-  roles: PublicRole[];
 }
 
 interface RequestMeta {
@@ -188,9 +185,9 @@ export class SocialAuthService {
             (id, user_id, provider, provider_subject, email, created_at, last_login_at)
           VALUES (?, ?, ?, ?, ?, ?, ?)
         `).bind(ulid(), userId, identity.provider, identity.subject, identity.email, now, now),
-        ...input.roles.map(role => this.db.prepare(
-          "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)",
-        ).bind(userId, role, now)),
+        this.db.prepare(
+          "INSERT INTO user_roles (user_id, role, assigned_at) VALUES (?, 'customer', ?)",
+        ).bind(userId, now),
       ];
       await this.db.batch(statements);
       user = {
@@ -203,9 +200,7 @@ export class SocialAuthService {
         this.db.prepare(
           "UPDATE user_identities SET last_login_at = ? WHERE provider = ? AND provider_subject = ?",
         ).bind(now, identity.provider, identity.subject),
-        ...input.roles.map(role => this.db.prepare(
-          "INSERT OR IGNORE INTO user_roles (user_id, role, assigned_at) VALUES (?, ?, ?)",
-        ).bind(user!.id, role, now)),
+
       ]);
     }
 
