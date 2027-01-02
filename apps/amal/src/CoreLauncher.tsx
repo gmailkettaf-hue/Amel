@@ -75,7 +75,7 @@ export default function CoreLauncher(props: Props) {
     const stage = reelsStageRef.current;
     if (!activeReel || !stage) return;
     stage.scrollTop = activeReelIndex * stage.clientHeight;
-  }, [activeReels, activeReelIndex, activeReel]);
+  }, [activeReels]);
 
   useEffect(() => {
     if (!props.session || !pendingPath) return;
