@@ -9,18 +9,37 @@ const signedInSession = {
   user: { id: "customer-1", phone: null, displayName: "عميل اختبار", roles: ["customer"] },
 };
 
+const previewReel = {
+  reel_id: "reel-preview-1",
+  caption: "مقطع اختبار",
+  publisher_type: "artisan",
+  media_url: "https://media.example.test/reel-preview-1.mp4",
+  poster_url: "https://media.example.test/reel-preview-1.jpg",
+};
+
 vi.mock("@amal/ui", () => ({
+  API_BASE: "https://api.example.test",
   AmalBrandMark: () => <span aria-hidden="true">أ</span>,
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
   logout: vi.fn(),
+  safeMediaUrl: (value?: string | null) => value || undefined,
 }));
 
 vi.mock("./InstallButton", () => ({ default: () => <button type="button">تثبيت التطبيق</button> }));
 vi.mock("./SponsoredDisplay", () => ({ SponsoredDisplay: () => <section aria-label="المساحة الإعلانية" /> }));
 vi.mock("./CoreReelsStrip", () => ({
-  default: ({ onOpen }: { onOpen: () => void }) => (
-    <section aria-label="معاينة Reels"><button type="button" onClick={onOpen}>عرض كل Reels</button></section>
+  default: ({ onOpen, onOpenAll }: {
+    onOpen: (reel: typeof previewReel) => void;
+    onOpenAll: () => void;
+  }) => (
+    <section aria-label="معاينة Reels">
+      <button type="button" onClick={() => onOpen(previewReel)}>مشاهدة مقطع تجريبي</button>
+      <button type="button" onClick={onOpenAll}>عرض كل Reels</button>
+    </section>
   ),
+}));
+vi.mock("../../reels/src/components/ReelVideo", () => ({
+  default: ({ src, title }: { src: string; title: string }) => <video src={src} aria-label={title} />,
 }));
 vi.mock("./SignInDialog", () => ({
   default: ({ onAuthenticated, onClose }: {
@@ -68,7 +87,17 @@ describe("Green glass Core launcher", () => {
     expect(within(dock).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
   });
 
-  it("shows the horizontal Reels preview and opens the full feed", () => {
+  it("opens a selected Reel in a full-screen overlay without navigating away", () => {
+    const { onNavigate } = renderLauncher(signedInSession);
+    fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
+    expect(screen.getByRole("dialog", { name: "مشاهدة Reel" })).toBeTruthy();
+    expect(screen.getByLabelText("مقطع اختبار")).toBeTruthy();
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "إغلاق المشاهدة" }));
+    expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
+  });
+
+  it("opens the full Reels feed only when the user selects عرض الكل", () => {
     const { onNavigate } = renderLauncher();
     expect(screen.getByRole("region", { name: "معاينة Reels" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "عرض كل Reels" }));
