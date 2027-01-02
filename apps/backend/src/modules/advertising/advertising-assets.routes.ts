@@ -44,6 +44,7 @@ export function registerAdvertisingAssetRoutes(app: Hono<AppEnv>, base: string):
   const advertiser = accountsAuth.requireRole(["customer", "artisan"]);
   const previewRoles = accountsAuth.requireRole(["customer", "artisan", "admin", "super_admin"]);
   const manage = accountsAuth.requirePermission("advertising:request:manage");
+  const preview = accountsAuth.requirePermission("advertising:media:preview");
 
   app.post(base + "/uploads", auth, advertiser, manage, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activeAccount(c);
@@ -107,7 +108,7 @@ export function registerAdvertisingAssetRoutes(app: Hono<AppEnv>, base: string):
     return c.body(null, 204);
   });
 
-  app.get(base + "/uploads/:id/preview", auth, previewRoles, manage, validateInput(emptyInputSchema, "none"), async c => {
+  app.get(base + "/uploads/:id/preview", auth, previewRoles, preview, validateInput(emptyInputSchema, "none"), async c => {
     const account = await activeAccount(c);
     const id = c.req.param("id");
     const row = await c.env.DB.prepare("SELECT owner_id,object_key,content_type FROM advertising_media_assets WHERE id=? AND status='ready'").bind(id).first<{owner_id:string;object_key:string;content_type:string}>();
