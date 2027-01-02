@@ -39,3 +39,45 @@
  .core-jobs-directory-panel { padding: 13px; border-radius: 17px; }
  .core-jobs-directory-header { top: -13px; margin: -13px -13px 13px; padding: 13px; }
 }
+
+ 
+/* Core home sections share one width, one rhythm and the green-glass palette. */
+.core-subscribed-artisans,
+.core-jobs{width:min(1160px,calc(100% - 32px));color:#254b3a}
+.core-subscribed-artisans{margin:0 auto 22px}
+.core-subscribed-artisans-heading,
+.core-jobs-heading{align-items:center;margin-bottom:10px}
+.core-subscribed-artisans-heading>div>span,
+.core-jobs-heading>div>span{color:#688474}
+.core-subscribed-artisans-heading h2,
+.core-jobs-heading h2{color:#17583e}
+.core-subscribed-artisans-note,
+.core-jobs-note{color:#688474}
+.core-subscribed-artisans-rail{gap:10px;padding-bottom:6px}
+.core-subscribed-artisan,
+.core-job-card{border-color:rgba(255,255,255,.88);color:#254b3a;background:rgba(232,247,237,.68);box-shadow:0 8px 22px rgba(28,105,69,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+.core-subscribed-artisan:focus-visible{outline-color:#237c57}
+.core-subscribed-artisan-avatar{background:linear-gradient(145deg,#fff,#e6f4eb)}
+.core-subscribed-artisan small,
+.core-jobs-state,
+.core-job-description,
+.core-job-requirements{color:#587d6c}
+.core-subscribed-artisan-badge{color:#17583e;background:#dcefe3}
+.core-strip-view-all{border-color:rgba(35,124,87,.22);color:#17583e;background:rgba(255,255,255,.68)}
+.core-jobs{margin:0 auto 96px}
+.core-jobs-heading>div>span{color:#688474}
+.core-job-card h3{color:#17583e}
+.core-job-card-top,.core-job-meta{color:#688474}
+.core-job-occupation,.core-job-requirements strong{color:#237c57}
+.core-job-meta{border-color:rgba(35,124,87,.16)}
+.core-jobs-state{border-color:rgba(35,124,87,.24);background:rgba(232,247,237,.42)}
+@media(max-width:680px){
+ .core-subscribed-artisans,
+ .core-jobs{width:calc(100% - 32px)}
+ .core-subscribed-artisans{margin:0 auto 22px}
+ .core-subscribed-artisans-heading,
+ .core-jobs-heading{align-items:center}
+ .core-strip-heading-actions{flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px}
+ .core-jobs{margin:0 auto 88px}
+ .core-jobs-list{grid-template-columns:1fr;gap:8px}
+}
