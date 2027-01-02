@@ -87,11 +87,11 @@ describe("Green glass Core launcher", () => {
     expect(within(dock).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
   });
 
-  it("opens a selected Reel in a full-screen overlay without navigating away", () => {
+  it("opens a selected Reel in a full-screen overlay without navigating away", async () => {
     const { onNavigate } = renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
     expect(screen.getByRole("dialog", { name: "مشاهدة Reel" })).toBeTruthy();
-    expect(screen.getByLabelText("مقطع اختبار")).toBeTruthy();
+    expect(await screen.findByLabelText("مقطع اختبار")).toBeTruthy();
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "إغلاق المشاهدة" }));
     expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
