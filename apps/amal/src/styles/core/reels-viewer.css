@@ -16,3 +16,106 @@
 @media(prefers-reduced-motion:reduce){.core-reels-viewer{animation:none}}
 
 .core-reels-viewer-loading{align-self:center;margin:auto;color:#e6f4eb;font-size:13px}
+
+
+/* Vertical feed mode for the Core launcher overlay. */
+.core-reels-viewer {
+  z-index: 100;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: #07130e;
+}
+.core-reels-viewer-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  height: 100%;
+  min-height: 0;
+}
+.core-reels-viewer-header {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 0 0 calc(52px + env(safe-area-inset-top));
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  background: #07130e;
+}
+.core-reels-viewer-count {
+  color: rgba(255,255,255,.72);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.core-reels-viewer-stage {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.core-reels-viewer-stage::-webkit-scrollbar { display: none; }
+.core-reels-viewer-slide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #000;
+}
+.core-reels-viewer-slide .reel-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.core-reels-viewer-slide .core-reels-viewer-caption {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 32px 18px calc(18px + env(safe-area-inset-bottom));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: right;
+  text-shadow: 0 1px 5px rgba(0,0,0,.85);
+  background: linear-gradient(0deg,rgba(0,0,0,.66),transparent);
+  pointer-events: none;
+}
+.core-reels-viewer-loading,
+.core-reels-viewer-unavailable {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: #fff;
+  background: #07130e;
+}
+.core-reels-viewer-unavailable img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-reels-viewer-stage { scroll-behavior: auto; }
+}
