@@ -209,3 +209,6 @@
     flex-basis: 40px;
   }
 }
+
+.core-launcher .ad-copy-link{color:inherit;text-decoration:none;pointer-events:auto}
+.core-launcher .ad-copy-link:hover{text-decoration:underline;text-underline-offset:4px}

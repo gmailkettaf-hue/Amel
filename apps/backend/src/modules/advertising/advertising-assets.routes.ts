@@ -140,6 +140,7 @@ export function registerAdvertisingAssetRoutes(app: Hono<AppEnv>, base: string):
     const headers = responseHeaders(row.content_type, "public, max-age=60, s-maxage=60");
     object.writeHttpMetadata(headers);
     headers.set("Content-Type", row.content_type);
+    headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
     headers.set("X-Content-Type-Options", "nosniff");
     return new Response(object.body, { headers });
   });
