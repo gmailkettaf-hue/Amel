@@ -45,7 +45,7 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
           <span>{subscribed ? "حضور مهني مميز" : "اكتشف حرفيي منطقتك"}</span>
           <h2 id="core-subscribed-artisans-title">{subscribed ? "حرفيون باشتراك شهري" : "حرفيون مقترحون"}</h2>
         </div>
-        <span className="core-subscribed-artisans-note">{subscribed ? "اشتراكات نشطة" : "عرض مؤقت حتى تفعيل الاشتراكات"}</span>
+        <div className="core-strip-heading-actions"><span className="core-subscribed-artisans-note">{subscribed ? "اشتراكات نشطة" : "عرض مؤقت حتى تفعيل الاشتراكات"}</span><button type="button" className="core-strip-view-all" onClick={props.onOpenAll}>عرض الكل <span aria-hidden="true">←</span></button></div>
       </div>
       <div className="core-subscribed-artisans-rail" aria-label="ملفات الحرفيين">
         {loading ? (
