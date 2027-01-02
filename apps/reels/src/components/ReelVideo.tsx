@@ -9,9 +9,11 @@ type Props = {
   activeVideoRef: MutableRefObject<HTMLVideoElement | null>;
   preloadHint?: "none" | "metadata" | "auto";
   onPlay: () => void;
+  loop?: boolean;
+  onEnded?: () => void;
 };
 
-export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, preloadHint = "none", onPlay }: Props) {
+export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, preloadHint = "none", onPlay, loop = true, onEnded }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const preloadHintRef = useRef(preloadHint);
   preloadHintRef.current = preloadHint;
@@ -149,7 +151,8 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       controls
       playsInline
       muted
-      loop
+      loop={loop}
+      onEnded={onEnded}
       width={720}
       height={1280}
       preload={preloadHint}

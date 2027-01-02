@@ -223,6 +223,14 @@ export default function CoreLauncher(props: Props) {
                           activeVideoRef={activeVideoRef}
                           preloadHint={index === activeReelIndex || index === activeReelIndex + 1 ? "auto" : index === activeReelIndex - 1 ? "metadata" : "none"}
                           onPlay={() => {}}
+                          loop={false}
+                          onEnded={() => {
+                            const stage = reelsStageRef.current;
+                            const nextIndex = index + 1;
+                            if (stage && nextIndex < activeReels.length) {
+                              stage.scrollTo({ top: nextIndex * stage.clientHeight, behavior: "smooth" });
+                            }
+                          }}
                         />
                       </Suspense>
                     ) : (

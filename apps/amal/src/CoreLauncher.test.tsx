@@ -40,7 +40,7 @@ vi.mock("./CoreReelsStrip", () => ({
   ),
 }));
 vi.mock("../../reels/src/components/ReelVideo", () => ({
-  default: ({ src, title, preloadHint }: { src: string; title: string; preloadHint?: string }) => <video src={src} aria-label={title} preload={preloadHint} />,
+  default: ({ src, title, preloadHint, loop = true, onEnded }: { src: string; title: string; preloadHint?: string; loop?: boolean; onEnded?: () => void }) => <video src={src} aria-label={title} preload={preloadHint} loop={loop} onEnded={onEnded} />,
 }));
 vi.mock("./SignInDialog", () => ({
   default: ({ onAuthenticated, onClose }: {
@@ -131,6 +131,21 @@ describe("Green glass Core launcher", () => {
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "إغلاق المشاهدة" }));
     expect(screen.queryByRole("dialog", { name: "مشاهدة Reels" })).toBeNull();
+  });
+
+  it("advances to the next Reel when the active clip ends", () => {
+    renderLauncher(signedInSession);
+    fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
+    const stage = screen.getByLabelText("مقاطع Reels، مرر للأعلى للمقطع التالي") as HTMLDivElement;
+    Object.defineProperty(stage, "clientHeight", { configurable: true, value: 600 });
+    const scrollTo = vi.fn();
+    Object.defineProperty(stage, "scrollTo", { configurable: true, value: scrollTo });
+
+    const currentVideo = screen.getByLabelText("مقطع اختبار") as HTMLVideoElement;
+    expect(currentVideo.loop).toBe(false);
+    fireEvent.ended(currentVideo);
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 600, behavior: "smooth" });
   });
 
   it("updates the active Reel from native vertical scrolling without resetting the scroll position", () => {
