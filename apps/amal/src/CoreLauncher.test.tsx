@@ -89,6 +89,14 @@ describe("Green glass Core launcher", () => {
   });
 
 
+  it("shows the agreed white silhouette when no profile photo is available", () => {
+    renderLauncher(signedInSession);
+    const shortcut = screen.getByRole("button", { name: "مساحتي الشخصية" });
+    expect(shortcut.querySelector(".launcher-profile-shortcut-fallback")).toBeTruthy();
+    expect(shortcut.querySelector("svg circle")).toBeTruthy();
+    expect(shortcut.querySelector("svg path")).toBeTruthy();
+  });
+
   it("opens the signed-in customer's personal space from the circular profile shortcut", () => {
     const { onNavigate } = renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مساحتي الشخصية" }));
