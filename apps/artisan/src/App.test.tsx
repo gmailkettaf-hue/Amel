@@ -3,6 +3,7 @@ import { cleanup,fireEvent,render,screen,waitFor,within } from "@testing-library
 import userEvent from "@testing-library/user-event";
 import { api,logout,restoreSession,type AmalSession } from "@amal/ui";
 import App from "./App";
+import ArtisanJobsWorkspace from "./screens/ArtisanJobsWorkspace";
 vi.mock("@amal/ui",async()=>({...(await vi.importActual<typeof import("@amal/ui")>("@amal/ui")),getCoreAppUrl:vi.fn(() => "https://amal-core.pages.dev/"),AmalAppNavigation:()=>null,api:vi.fn(),logout:vi.fn(),restoreSession:vi.fn(),SupportCenter:()=>null,isStaleSessionRequest:vi.fn(()=>false)}));
 const session:AmalSession={accessToken:"a",tokenType:"Bearer",expiresIn:900,user:{id:"a1",phone:"0550000000",displayName:"حرفي",roles:["artisan"]}};
 const profile={userId:"a1",displayName:"حرفي سطيف",bio:"كهربائي",commune:"سطيف",yearsExperience:5,isAvailable:true,approvalStatus:"approved" as const,approvalReason:null};
@@ -221,4 +222,48 @@ expect(await screen.findByRole("link",{name:"المتابعة إلى تسجيل 
 expect(screen.queryByRole("alert")).toBeNull();
 });
 
+});
+
+
+describe("artisan jobs workspace",()=>{
+  const job={id:"job-1",title:"مطلوب كهربائي",description:"تنفيذ أعمال كهربائية",occupation:"كهربائي",requirements:"خبرة سنتين",wilaya:"سطيف",commune:"العلمة",work_arrangement:"full_time" as const,published_at:1700000000000,expires_at:1700600000000,status:"published"};
+  const draft={id:"draft-1",title:"مطلوب نجار",description:"أعمال نجارة",occupation:"نجار",requirements:"خبرة",wilaya:"سطيف",commune:"",work_arrangement:"project" as const,created_at:1700000000000,updated_at:1700000000000};
+  it("creates, publishes and removes job listings and private drafts",async()=>{
+    const u=userEvent.setup();
+    const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+    vi.mocked(api).mockImplementation(async(path,init)=>{
+      const p=String(path);
+      if(p==="/api/v1/jobs/me")return {items:[job],drafts:[draft]} as never;
+      return {} as never;
+    });
+    render(<ArtisanJobsWorkspace/>);
+    expect(await screen.findByText("مطلوب كهربائي")).toBeTruthy();
+    expect(screen.getByText("مطلوب نجار")).toBeTruthy();
+    await u.click(screen.getByRole("button",{name:"نشر للجميع"}));
+    await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/jobs/drafts/draft-1/publish",{method:"POST"}));
+    expect(await screen.findByText("تم نشر عرض العمل وأصبح ظاهراً للجميع لمدة 7 أيام.")).toBeTruthy();
+    await u.click(screen.getByRole("button",{name:"حذف المسودة"}));
+    await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/jobs/drafts/draft-1",{method:"DELETE"}));
+    await u.click(screen.getByRole("button",{name:"حذف العرض"}));
+    await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/jobs/job-1",{method:"DELETE"}));
+    expect(await screen.findByText("تم حذف عرض العمل.")).toBeTruthy();
+    await u.type(screen.getByLabelText("عنوان العرض"),"مطلوب سباك");
+    await u.type(screen.getByLabelText("المهنة المطلوبة"),"سباك");
+    await u.type(screen.getByLabelText("وصف العمل"),"تنفيذ أعمال السباكة");
+    await u.type(screen.getByLabelText("متطلبات الوظيفة"),"خبرة عملية");
+    await u.clear(screen.getByLabelText("البلدية (اختياري)"));
+    await u.selectOptions(screen.getByLabelText("نوع العمل"),"temporary");
+    await u.click(screen.getByRole("button",{name:"حفظ كمسودة خاصة"}));
+    await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/jobs/drafts",expect.objectContaining({method:"POST"})));
+    expect(await screen.findByText("تم حفظ العرض كمسودة خاصة بك. لن يظهر للآخرين حتى تنشره.")).toBeTruthy();
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+  it("handles loading and mutation errors and cancelled deletion",async()=>{
+    const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
+    vi.mocked(api).mockRejectedValue(new Error("jobs unavailable"));
+    render(<ArtisanJobsWorkspace/>);
+    expect(await screen.findByText("jobs unavailable")).toBeTruthy();
+    await waitFor(()=>expect(screen.getByText("لا توجد مسودات خاصة.")).toBeTruthy());
+    expect(confirm).not.toHaveBeenCalled();
+  });
 });
