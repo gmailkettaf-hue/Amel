@@ -33,12 +33,6 @@ export default function App() {
           <h1>شاهد المهارة.<br /><em>اكتشف من يصنعها.</em></h1>
           <p>اكتشف أعمال الحرفيين ومقاطع الفيديو المنشورة. المشاهدة متاحة للجميع، والتفاعل بحساب أمال.</p>
         </div>
-        <div className="intro-art" aria-hidden="true">
-          <span className="art-orbit orbit-a" />
-          <span className="art-orbit orbit-b" />
-          <span className="art-core">أ</span>
-          <span className="art-caption">MADE WITH SKILL</span>
-        </div>
       </section>
 
       <div className="feed-heading">
