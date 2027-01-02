@@ -188,3 +188,24 @@
   .android-green-bg::before { width: 78%; right: -24%; }
   .android-green-bg::after { top: 42%; height: 30%; }
 }
+
+/* Keep decorative Android background layers behind every launcher section. */
+.android-green-bg > :not(.launcher-atmosphere):not(.core-app-dock):not(.launcher-overlay) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The signed-in profile shortcut must remain visible in the header. */
+.android-green-bg > .launcher-header .launcher-profile-shortcut {
+  position: relative;
+  z-index: 3;
+  display: inline-grid;
+  flex: 0 0 44px;
+  visibility: visible;
+  opacity: 1;
+}
+@media (max-width: 560px) {
+  .android-green-bg > .launcher-header .launcher-profile-shortcut {
+    flex-basis: 40px;
+  }
+}
