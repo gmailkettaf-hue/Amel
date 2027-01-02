@@ -239,7 +239,11 @@ describe("Accounts HTTP routes", () => {
     expect(challenge.nonce).toMatch(/^[A-Za-z0-9_-]{40,}$/);
     expect(challenge.expiresAt).toBeGreaterThan(Date.now());
 
-    const payload = { provider: "google", credential: "not.a.valid.jwt.invalid", nonce: challenge.nonce, roles: ["customer"] };
+    const payload = { provider: "google", credential: "not.a.valid.jwt.invalid", nonce: challenge.nonce };
+    const clientSelectedRole = await jsonRequest("/api/v1/accounts/social", {
+      ...payload, roles: ["artisan"],
+    });
+    expect(clientSelectedRole.status).toBe(422);
     const providerMismatch = await jsonRequest("/api/v1/accounts/social", { ...payload, provider: "facebook" });
     expect(providerMismatch.status).toBe(401);
     const invalidCredential = await jsonRequest("/api/v1/accounts/social", payload);
@@ -274,14 +278,14 @@ describe("Accounts HTTP routes", () => {
       expect(challenge?.nonce_hash).toBeTruthy();
       const response = await otherIpRequest({
         provider: "google", credential: "invalid.jwt.credential",
-        nonce: "rate-limit-test-" + attempt, roles: ["customer"],
+        nonce: "rate-limit-test-" + attempt,
       });
       // The nonce hash is deliberately not the real SHA-256 hash, so these are rejected after consuming the rate bucket.
       expect(response.status).toBe(401);
     }
     const blocked = await otherIpRequest({
       provider: "google", credential: "invalid.jwt.credential",
-      nonce: "rate-limit-final", roles: ["customer"],
+      nonce: "rate-limit-final",
     });
     expect(blocked.status).toBe(429);
   }, 20_000);
@@ -329,7 +333,7 @@ describe("Accounts HTTP routes", () => {
       );
       const credential = signingInput + "." + encodeBase64Url(new Uint8Array(signature));
       const response = await jsonRequest("/api/v1/accounts/social", {
-        provider: "google", credential, nonce: challenge.nonce, roles: ["customer"],
+        provider: "google", credential, nonce: challenge.nonce,
       });
       expect(response.status).toBe(200);
       const session = await response.json() as {
@@ -339,7 +343,7 @@ describe("Accounts HTTP routes", () => {
       expect(session.accessToken).toBeTruthy();
       expect(session.user.phone).toBeNull();
       expect(session.user.email).toBe("google-test@example.com");
-      expect(session.user.roles).toContain("customer");
+      expect(session.user.roles).toEqual(["customer"]);
       const tokenPayload = JSON.parse(atob(session.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { sid?: string };
       const storedSession = await env.DB.prepare(
         "SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
