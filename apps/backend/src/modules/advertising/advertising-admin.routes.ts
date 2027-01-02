@@ -23,7 +23,7 @@ export function registerAdvertisingAdminRoutes(app: Hono<AppEnv>, base: string):
       if (!ids.length) return c.json({ campaigns: [] });
       const placeholders = ids.map(() => "?").join(",");
       const creativeRows = await c.env.DB.prepare(
-        `SELECT id,campaign_id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id IN (${placeholders}) ORDER BY created_at ASC`,
+        `SELECT x.id,x.campaign_id,x.title,x.asset_id,x.destination_url,x.status,x.review_note,x.created_at,a.media_type FROM advertising_creatives x LEFT JOIN advertising_media_assets a ON a.id=x.asset_id AND a.status='ready' WHERE x.campaign_id IN (${placeholders}) ORDER BY x.created_at ASC`,
       ).bind(...ids).all<{
         id:string;campaign_id:string;title:string;asset_id:string;destination_url:string;status:string;review_note:string|null;created_at:number;
       }>();
@@ -45,7 +45,7 @@ export function registerAdvertisingAdminRoutes(app: Hono<AppEnv>, base: string):
       const ids = rows.results.map(row => String(row.id));
       if (!ids.length) return c.json({ campaigns: [] });
       const placeholders = ids.map(() => "?").join(",");
-      const creativeRows = await c.env.DB.prepare("SELECT id,campaign_id,title,asset_id,destination_url,status,review_note,created_at FROM advertising_creatives WHERE campaign_id IN (" + placeholders + ") ORDER BY created_at ASC").bind(...ids).all<Record<string, unknown>>();
+      const creativeRows = await c.env.DB.prepare("SELECT x.id,x.campaign_id,x.title,x.asset_id,x.destination_url,x.status,x.review_note,x.created_at,a.media_type FROM advertising_creatives x LEFT JOIN advertising_media_assets a ON a.id=x.asset_id AND a.status='ready' WHERE x.campaign_id IN (" + placeholders + ") ORDER BY x.created_at ASC").bind(...ids).all<Record<string, unknown>>();
       const grouped = new Map<string, Record<string, unknown>[]>();
       for (const creative of creativeRows.results) {
         const key = String(creative.campaign_id);

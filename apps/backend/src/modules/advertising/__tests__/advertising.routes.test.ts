@@ -34,12 +34,14 @@ describe("Advertising HTTP routes", () => {
   let adminToken = "";
   let campaignId = "";
   let creativeId = "";
+  let uploadedAssetId = "";
 
   beforeEach(async () => {
     ownerId = ulid();
     otherId = ulid();
     adminId = ulid();
     noRoleId = ulid();
+    uploadedAssetId = "asset-" + ownerId;
     campaignId = "";
     creativeId = "";
     await env.DB.batch([
@@ -47,6 +49,7 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("DELETE FROM advertising_event_rate_limits"),
       env.DB.prepare("DELETE FROM advertising_creatives"),
       env.DB.prepare("DELETE FROM advertising_campaigns"),
+      env.DB.prepare("DELETE FROM advertising_media_assets"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Owner test','active',1,1,1)").bind(ownerId, "+21355" + ownerId.slice(-8)),
@@ -57,6 +60,8 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(otherId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'admin',1)").bind(adminId),
     ]);
+    await env.DB.prepare("INSERT INTO advertising_media_assets (id,owner_id,object_key,media_type,content_type,size_bytes,status,created_at,updated_at) VALUES (?,?,?, ?, ?, ?, ?, ?, ?)")
+      .bind(uploadedAssetId, ownerId, "test/advertising/" + uploadedAssetId + ".png", "image", "image/png", 8, "ready", Date.now(), Date.now()).run();
     ownerToken = (await signAccessToken(ownerId, ["customer"], workerEnv.JWT_SECRET)).token;
     otherToken = (await signAccessToken(otherId, ["customer"], workerEnv.JWT_SECRET)).token;
     adminToken = (await signAccessToken(adminId, ["super_admin"], workerEnv.JWT_SECRET)).token;
@@ -77,6 +82,31 @@ describe("Advertising HTTP routes", () => {
       .bind(id, campaign, owner, now, now).run();
     return id;
   }
+
+  it("fails closed when the R2 binding is unavailable", async () => {
+    const response = await app.request("/api/v1/advertising/uploads", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${ownerToken}`, "Content-Type": "image/png", "Content-Length": "8" },
+      body: new Uint8Array([137,80,78,71,13,10,26,10]),
+    }, workerEnv);
+    expect(response.status).toBe(503);
+  });
+  it("allows owner and admin preview authorization but denies unrelated accounts", async () => {
+    const ownerPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    }, workerEnv);
+    expect(ownerPreview.status).toBe(503);
+
+    const adminPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    }, workerEnv);
+    expect(adminPreview.status).toBe(503);
+
+    const foreignPreview = await app.request(`/api/v1/advertising/uploads/${uploadedAssetId}/preview`, {
+      headers: { Authorization: `Bearer ${otherToken}` },
+    }, workerEnv);
+    expect(foreignPreview.status).toBe(403);
+  });
 
   it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
@@ -120,7 +150,7 @@ describe("Advertising HTTP routes", () => {
     expect(invalid.status).toBe(422);
 
     const created = await jsonRequest(`/api/v1/advertising/campaigns/${campaignId}/creatives`, "POST", {
-      title: "Creative one", assetId: "asset-1", destinationUrl: "https://example.com/offer",
+      title: "Creative one", assetId: uploadedAssetId, destinationUrl: "https://example.com/offer",
     }, ownerToken);
     expect(created.status).toBe(201);
     creativeId = (await created.json() as { id: string }).id;

@@ -6,8 +6,8 @@ export type Campaign = {
 };
 export type Creative = {
   id: string; title: string; asset_id: string; destination_url: string;
-  status: string; review_note?: string | null; created_at: number;
+  status: string; media_type?: "image" | "video" | null; review_note?: string | null; created_at: number;
 };
-export type ReviewCreative = { id: string; title: string; asset_id: string; destination_url: string; status: string; review_note?: string | null };
+export type ReviewCreative = { id: string; title: string; asset_id: string; destination_url: string; status: string; media_type?: "image" | "video" | null; review_note?: string | null };
 export type ReviewCampaign = Campaign & { owner_id: string; creative_count: number; creatives: ReviewCreative[] };
 export type Report = { campaignId: string; events: { event_type: string; surface: string; total: number }[] };
