@@ -70,19 +70,9 @@ export default function App() {
       <AmalAppNavigation currentApp="core" roles={roles} onNavigate={(url) => continueToDestination(url, session)} />
 
       <section className="discovery-layout" aria-label="اكتشف خدمات أمال">
-        <section className="discover-apps" aria-labelledby="apps-heading">
-          <div className="section-topline">
-            <span className="section-kicker">مساحات أمال</span>
-            <span className="section-count">01 — 07</span>
-          </div>
+        <SponsoredDisplay creative={sponsored[0]} />
+        <section className="discover-apps" aria-label="الدخول والخدمات في أمال">
           {authError ? <p className="error" role="alert">{authError}</p> : null}
-          <div className="apps-intro">
-            <div>
-              <h1 id="apps-heading">كل ما تبحث عنه،<br /><span>في مكانه.</span></h1>
-              <p>تنقّل بين الخدمات والمجتمع والإدارة من تجربة واحدة.</p>
-            </div>
-            <span className="intro-spark" aria-hidden="true">✳</span>
-          </div>
 
           {!session ? (
             <div className="panel auth-panel">
@@ -144,7 +134,6 @@ export default function App() {
           </div> : null}
         </section>
 
-        <SponsoredDisplay creative={sponsored[0]} />
       </section>
 
       
