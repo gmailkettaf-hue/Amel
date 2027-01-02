@@ -76,10 +76,20 @@ jobs:
           fi
 
           pnpm --filter @amal/amal build
-          pnpm --filter @amal/backend exec wrangler pages deploy ../amal/dist --project-name amal-core --branch main
+          # Pages Functions are resolved from the Wrangler process working directory.
+          # Run Wrangler from apps/amal so it bundles apps/amal/functions with dist.
+          WRANGLER_BIN="$GITHUB_WORKSPACE/apps/backend/node_modules/.bin/wrangler"
+          test -x "$WRANGLER_BIN"
+          (cd apps/amal && "$WRANGLER_BIN" pages deploy dist --project-name amal-core --branch main)
 
           BASE_URL="https://amal-backend.wissal-algeria.workers.dev"
+          CORE_URL="https://amal-core.pages.dev"
           curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$BASE_URL/health"
+          for path in "/api/v1/reels/feed?limit=5" "/api/v1/advertising/inventory"; do
+            STATUS="$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$CORE_URL$path")"
+            test "$STATUS" = "200"
+            echo "PASS Pages Functions proxy: $path"
+          done
           for path in "/api/v1/reels/feed?limit=5" "/api/v1/advertising/inventory"; do
             STATUS="$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$BASE_URL$path")"
             test "$STATUS" = "200"
