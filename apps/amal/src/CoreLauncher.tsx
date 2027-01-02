@@ -225,6 +225,7 @@ export default function CoreLauncher(props: Props) {
                           poster={posterUrl}
                           title={title}
                           activeVideoRef={activeVideoRef}
+                          preloadHint={index === activeReelIndex || index === activeReelIndex + 1 ? "auto" : index === activeReelIndex - 1 ? "metadata" : "none"}
                           onPlay={() => {}}
                         />
                       </Suspense>
