@@ -14,3 +14,5 @@
 @keyframes core-reels-viewer-in{from{opacity:0}to{opacity:1}}
 @media(min-width:700px){.core-reels-viewer-panel{border-inline:1px solid rgba(255,255,255,.12)}}
 @media(prefers-reduced-motion:reduce){.core-reels-viewer{animation:none}}
+
+.core-reels-viewer-loading{align-self:center;margin:auto;color:#e6f4eb;font-size:13px}
