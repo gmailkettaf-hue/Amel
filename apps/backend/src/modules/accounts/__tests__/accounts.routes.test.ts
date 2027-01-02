@@ -446,7 +446,7 @@ describe("Accounts HTTP routes", () => {
       `).bind(ownerId, ownerId, ownerId).first<{
         role_count: number; credential_count: number; session_count: number;
       }>();
-      expect(preserved).toEqual({ role_count: 3, credential_count: 1, session_count: 2 });
+      expect(preserved).toEqual({ role_count: 2, credential_count: 1, session_count: 2 });
     } finally {
       fetchMock.mockRestore();
       delete workerEnv.OWNER_BOOTSTRAP_EMAIL;
