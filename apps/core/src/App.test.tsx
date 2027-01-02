@@ -38,6 +38,19 @@ describe("Core session recovery", () => {
     expect(screen.queryByRole("heading", { name: "مرحباً بك في أمال" })).toBeNull();
   });
 
+  it("shows the advertising area before login and app content on the home page", async () => {
+    window.history.replaceState({}, "", "/");
+    vi.mocked(restoreSession).mockResolvedValue(null);
+    vi.mocked(api).mockResolvedValue({ items: [] } as never);
+    render(<App />);
+    await screen.findByRole("heading", { name: "مرحباً بك في أمال" });
+    const adSpace = document.querySelector(".ad-space");
+    const appContent = document.querySelector(".discover-apps");
+    expect(adSpace).not.toBeNull();
+    expect(appContent).not.toBeNull();
+    expect(adSpace!.compareDocumentPosition(appContent!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("keeps the public Reels workspace accessible without signing in", async () => {
     window.history.replaceState({}, "", "/reels/");
     vi.mocked(restoreSession).mockResolvedValue(null);
