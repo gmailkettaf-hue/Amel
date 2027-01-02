@@ -214,7 +214,7 @@ render(<App/>);
 await screen.findByText("إصلاح منزل");
 failPath="/requests/open";
 failWithError=true;
-await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
+await u.click(within(document.querySelector("#requests") as HTMLElement).getByRole("button",{name:"تحديث"}));
 expect(await screen.findByText("api failure")).toBeTruthy();
 await u.click(screen.getByRole("button",{name:"تسجيل الخروج"}));
 expect(await screen.findByRole("link",{name:"المتابعة إلى تسجيل الدخول"})).toBeTruthy();
