@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { API_BASE, AmalBrandMark, isAdminRole, logout, safeMediaUrl, type AmalSession } from "@amal/ui";
 import { appEntries, type AppEntry } from "./config/apps";
 import InstallButton from "./InstallButton";
+import PersonalProfileShortcut from "./PersonalProfileShortcut";
 import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
 import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
@@ -130,6 +131,7 @@ export default function CoreLauncher(props: Props) {
           <span>أمال</span>
         </a>
         <span className="launcher-header-note">منصة واحدة · فرص وخدمات ومجتمع</span>
+        {props.session ? <PersonalProfileShortcut session={props.session} onNavigate={props.onNavigate} /> : null}
         <InstallButton />
         {props.session
           ? <button className="launcher-login-trigger" type="button" onClick={() => { void logout(); }}>خروج</button>

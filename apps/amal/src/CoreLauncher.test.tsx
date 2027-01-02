@@ -88,6 +88,23 @@ describe("Green glass Core launcher", () => {
     expect(within(dock).getByRole("button", { name: "الإعلانات" })).toBeTruthy();
   });
 
+
+  it("opens the signed-in customer's personal space from the circular profile shortcut", () => {
+    const { onNavigate } = renderLauncher(signedInSession);
+    fireEvent.click(screen.getByRole("button", { name: "مساحتي الشخصية" }));
+    expect(onNavigate).toHaveBeenCalledWith("/customer/");
+  });
+
+  it("opens the signed-in artisan's personal space from the circular profile shortcut", () => {
+    const artisanSession = {
+      ...signedInSession,
+      user: { ...signedInSession.user, id: "artisan-1", displayName: "حرفي اختبار", roles: ["artisan"] },
+    };
+    const { onNavigate } = renderLauncher(artisanSession);
+    fireEvent.click(screen.getByRole("button", { name: "مساحتي الشخصية" }));
+    expect(onNavigate).toHaveBeenCalledWith("/artisan/");
+  });
+
   it("keeps the Jobs section visible when there are no published listings", async () => {
     renderLauncher();
     expect(screen.getByRole("region", { name: "فرص العمل" })).toBeTruthy();
