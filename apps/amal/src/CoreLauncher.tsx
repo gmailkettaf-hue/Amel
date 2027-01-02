@@ -5,6 +5,9 @@ import InstallButton from "./InstallButton";
 import SignInDialog from "./SignInDialog";
 import { SponsoredDisplay } from "./SponsoredDisplay";
 import CoreReelsStrip, { type ReelPreview } from "./CoreReelsStrip";
+import SubscribedArtisansStrip from "./SubscribedArtisansStrip";
+import ArtisanProfileDialog from "./ArtisanProfileDialog";
+import type { ArtisanPreview } from "./artisanDirectoryTypes";
 const ReelVideo = lazy(() => import("../../reels/src/components/ReelVideo"));
 import type { SponsoredCreative } from "./useCoreSponsoredInventory";
 
@@ -39,6 +42,7 @@ export default function CoreLauncher(props: Props) {
   const [accessError, setAccessError] = useState("");
   const [activeReels, setActiveReels] = useState<ReelPreview[]>([]);
   const [activeReelIndex, setActiveReelIndex] = useState(0);
+  const [selectedSubscribedArtisan, setSelectedSubscribedArtisan] = useState<ArtisanPreview | null>(null);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const reelsStageRef = useRef<HTMLDivElement | null>(null);
   const initialReelIndexRef = useRef(0);
@@ -157,6 +161,8 @@ export default function CoreLauncher(props: Props) {
         onOpenAll={() => props.onNavigate("/reels/")}
       />
 
+      <SubscribedArtisansStrip onOpen={setSelectedSubscribedArtisan} />
+
       <nav className="core-app-dock" aria-label="التنقل بين تطبيقات أمال">
         {appEntries.map(entry => {
           const allowed = canOpen(entry, props.session);
@@ -234,6 +240,14 @@ export default function CoreLauncher(props: Props) {
             </div>
           </section>
         </div>
+      ) : null}
+
+      {selectedSubscribedArtisan ? (
+        <ArtisanProfileDialog
+          artisan={selectedSubscribedArtisan}
+          onClose={() => setSelectedSubscribedArtisan(null)}
+          onRequest={() => { setSelectedSubscribedArtisan(null); openApp(appEntries.find(entry => entry.id === "customer") ?? appEntries[0]); }}
+        />
       ) : null}
 
       {authOpen ? (

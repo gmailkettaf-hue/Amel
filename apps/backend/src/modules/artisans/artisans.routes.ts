@@ -10,6 +10,7 @@ import { accountsAuth, createAdminManagedArtisan } from "../accounts";
 import { ulid } from "ulid";
 import { ArtisansService } from "./services/artisans.service";
 import { registerArtisanPortfolioRoutes } from "./portfolio.routes";
+import { registerSubscribedArtisansRoutes } from "./subscribed-artisans.routes";
 import { artisanOfferingCreateSchema, artisanProfileUpdateSchema, artisanSearchSchema, type ArtisanOfferingCreateInput, type ArtisanProfileUpdateInput, type ArtisanSearchInput } from "./schema";
 function svc(c:Context<AppEnv>){return new ArtisansService(c.env.DB);}
 function idParam(c:Context<AppEnv>){return requireUlidParam(c, "id");}

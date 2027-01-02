@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+import { API_BASE, api, safeMediaUrl } from "@amal/ui";
+import type { ArtisanPreview } from "./artisanDirectoryTypes";
+
+type SubscribedArtisan = Pick<
+  ArtisanPreview,
+  "user_id" | "display_name" | "bio" | "commune" | "years_experience" | "is_available" | "is_showcase" |
+  "offering_id" | "title" | "description" | "price_min" | "price_max" | "image_url"
+>;
+
+type Response = { items: SubscribedArtisan[] };
+
+export default function SubscribedArtisansStrip(props: { onOpen: (artisan: ArtisanPreview) => void }) {
+  const [items, setItems] = useState<SubscribedArtisan[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void api<Response>("/api/v1/artisans/subscribed?limit=12")
+      .then(result => { if (active) setItems(result.items.slice(0, 12)); })
+      .catch(error => {
+        if (active) setItems([]);
+        console.warn("AMAL subscribed artisans unavailable:", error instanceof Error ? error.name : "UnknownError");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  function resolveImage(value: string | null | undefined): string | undefined {
+    const url = safeMediaUrl(value);
+    if (!url) return undefined;
+    return url.startsWith("/") ? `${API_BASE}${url}` : url;
+  }
+
+  if (!loading && items.length === 0) return null;
+
+  return (
+    <section className="core-subscribed-artisans" aria-labelledby="core-subscribed-artisans-title" dir="rtl">
+      <div className="core-subscribed-artisans-heading">
+        <div>
+          <span>حضور مهني مميز</span>
+          <h2 id="core-subscribed-artisans-title">حرفيون باشتراك شهري</h2>
+        </div>
+        <span className="core-subscribed-artisans-note">اشتراكات نشطة</span>
+      </div>
+      <div className="core-subscribed-artisans-rail" aria-label="ملفات الحرفيين أصحاب الاشتراكات النشطة">
+        {loading ? (
+          <p className="core-subscribed-artisans-loading" role="status">جارٍ تحميل الملفات…</p>
+        ) : items.map(artisan => {
+          const image = resolveImage(artisan.image_url);
+          return (
+            <button
+              className="core-subscribed-artisan"
+              type="button"
+              key={artisan.user_id}
+              onClick={() => props.onOpen({
+                ...artisan,
+                avatar_url: artisan.image_url,
+              })}
+              aria-label={`فتح ملف ${artisan.display_name}، ${artisan.title}`}
+            >
+              <span className="core-subscribed-artisan-avatar">
+                {image
+                  ? <img src={image} alt="" loading="lazy" decoding="async" />
+                  : <span aria-hidden="true">{artisan.display_name.trim().slice(0, 1) || "أ"}</span>}
+              </span>
+              <strong>{artisan.display_name}</strong>
+              <small>{artisan.title}</small>
+              <span className="core-subscribed-artisan-badge">مشترك</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
