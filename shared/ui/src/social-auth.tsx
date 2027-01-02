@@ -92,7 +92,6 @@ export function SocialAuthButtons(props: {
           setBusy(true); setError("");
           void authenticate("/api/v1/accounts/social", {
             provider: "google", credential: response.credential, nonce: challenge.nonce,
-            roles: parseSocialRoles(rolesKey),
           }).then(session => {
             onAuthenticated.current(session);
           }).catch(reason => {
@@ -159,7 +158,6 @@ export function SocialAuthButtons(props: {
         }
         void authenticate("/api/v1/accounts/social", {
           provider: "facebook", credential, nonce,
-          roles: parseSocialRoles(rolesKey),
         }).then(session => onAuthenticated.current(session)).catch(reason => {
           if (mounted.current) setError(reason instanceof Error ? reason.message : "تعذر تسجيل الدخول عبر Facebook");
         }).finally(async () => {
