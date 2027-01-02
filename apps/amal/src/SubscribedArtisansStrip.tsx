@@ -10,7 +10,7 @@ type SubscribedArtisan = Pick<
 
 type Response = { mode?: "subscribed" | "showcase"; items: SubscribedArtisan[] };
 
-export default function SubscribedArtisansStrip(props: { onOpen: (artisan: ArtisanPreview) => void }) {
+export default function SubscribedArtisansStrip(props: { onOpen: (artisan: ArtisanPreview) => void; onOpenAll: () => void }) {
   const [items, setItems] = useState<SubscribedArtisan[]>([]);
   const [mode, setMode] = useState<"subscribed" | "showcase">("showcase");
   const [loading, setLoading] = useState(true);
