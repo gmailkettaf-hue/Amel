@@ -19,6 +19,7 @@ const previewReel = {
 
 vi.mock("@amal/ui", () => ({
   API_BASE: "https://api.example.test",
+  api: vi.fn().mockResolvedValue({ items: [], mode: "showcase" }),
   AmalBrandMark: () => <span aria-hidden="true">أ</span>,
   isAdminRole: (roles: string[]) => roles.includes("admin") || roles.includes("super_admin"),
   logout: vi.fn(),
