@@ -101,7 +101,7 @@ const item=(screen.getAllByText("كهرباء المنازل").map(node=>node.cl
 await u.click(within(item).getByRole("button",{name:"إلغاء النشر"}));
 expect(await screen.findByText("تعذر إلغاء النشر")).toBeTruthy();
 failPath="/requests/open";
-await u.click(screen.getAllByRole("button",{name:"تحديث"})[0]);
+await u.click(within(document.querySelector("#requests") as HTMLElement).getByRole("button",{name:"تحديث"}));
 expect(await screen.findByText("تعذر تحميل البيانات")).toBeTruthy();
 failPath="";
 });
