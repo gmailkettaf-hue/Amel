@@ -1,0 +1,20 @@
+name: Amal branch limit
+
+on:
+  create:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enforce:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'create' && github.event.ref_type == 'branch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main policy
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check non-main branch count
+        run: bash scripts/check-branch-limit.sh origin 0
