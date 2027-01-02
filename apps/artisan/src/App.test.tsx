@@ -231,7 +231,7 @@ describe("artisan jobs workspace",()=>{
   it("creates, publishes and removes job listings and private drafts",async()=>{
     const u=userEvent.setup();
     const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
-    vi.mocked(api).mockImplementation(async(path,init)=>{
+    vi.mocked(api).mockImplementation(async(path)=>{
       const p=String(path);
       if(p==="/api/v1/jobs/me")return {items:[job],drafts:[draft]} as never;
       return {} as never;
