@@ -7,7 +7,7 @@ const { api, safeMediaUrl } = vi.hoisted(() => ({
   safeMediaUrl: (value: string | null | undefined) => value?.startsWith("/") ? value : undefined,
 }));
 
-vi.mock("@amal/ui", () => ({ api, safeMediaUrl }));
+vi.mock("@amal/ui", () => ({ API_BASE: "https://api.example.test", api, safeMediaUrl }));
 
 afterEach(() => {
   cleanup();
@@ -21,7 +21,8 @@ describe("CoreReelsStrip", () => {
       { reel_id: "r2", caption: null, publisher_type: "community", poster_url: null },
     ] });
     const onOpen = vi.fn();
-    render(<CoreReelsStrip onOpen={onOpen} />);
+    const onOpenAll = vi.fn();
+    render(<CoreReelsStrip onOpen={onOpen} onOpenAll={onOpenAll} />);
 
     const first = await screen.findByRole("button", { name: "نجارة" });
     expect(screen.getByRole("button", { name: "عرض الكل" })).toBeTruthy();
@@ -29,19 +30,23 @@ describe("CoreReelsStrip", () => {
     first.click();
     expect(onOpen).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "مشاهدة المقطع 2" })).toBeTruthy();
+    screen.getByRole("button", { name: "عرض الكل" }).click();
+    expect(onOpenAll).toHaveBeenCalledOnce();
   });
 
   it("keeps a visible Reels entry point when the public feed is empty or unavailable", async () => {
     api.mockResolvedValue({ items: [] });
     const onOpen = vi.fn();
-    const empty = render(<CoreReelsStrip onOpen={onOpen} />);
+    const onOpenAll = vi.fn();
+    const empty = render(<CoreReelsStrip onOpen={onOpen} onOpenAll={onOpenAll} />);
     expect(await screen.findByRole("button", { name: "اكتشف Reels" })).toBeTruthy();
     empty.unmount();
 
     api.mockRejectedValueOnce(new Error("offline"));
-    render(<CoreReelsStrip onOpen={onOpen} />);
+    render(<CoreReelsStrip onOpen={onOpen} onOpenAll={onOpenAll} />);
     expect(await screen.findByRole("button", { name: "اكتشف Reels" })).toBeTruthy();
     screen.getByRole("button", { name: "اكتشف Reels" }).click();
-    expect(onOpen).toHaveBeenCalledOnce();
+    expect(onOpenAll).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });
