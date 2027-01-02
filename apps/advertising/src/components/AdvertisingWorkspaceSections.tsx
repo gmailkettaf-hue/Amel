@@ -31,17 +31,31 @@ type Props = {
 
 function CreativeMediaPreview({ assetId, mediaType }: { assetId: string; mediaType?: "image" | "video" | null }) {
   const [source, setSource] = useState("");
-  useEffect(() => {
-    let active = true;
-    let objectUrl = "";
-    void downloadApiBlob(`/api/v1/advertising/uploads/${assetId}/preview`).then(blob => {
-      objectUrl = URL.createObjectURL(blob);
-      if (active) setSource(objectUrl);
-      else URL.revokeObjectURL(objectUrl);
-    }).catch(() => { if (active) setSource(""); });
-    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [assetId]);
-  if (!source) return <small className="table-subtitle">معاينة الملف غير متاحة</small>;
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => () => {
+    if (source) URL.revokeObjectURL(source);
+  }, [source]);
+
+  async function loadPreview() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const blob = await downloadApiBlob(`/api/v1/advertising/uploads/${assetId}/preview`);
+      setSource(URL.createObjectURL(blob));
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (!source) {
+    return <button type="button" disabled={loading} onClick={() => void loadPreview()}>
+      {loading ? "جار تحميل المعاينة…" : failed ? "إعادة محاولة المعاينة" : "معاينة الملف"}
+    </button>;
+  }
   return mediaType === "video"
     ? <video className="creative-preview" src={source} controls preload="metadata" />
     : <img className="creative-preview" src={source} alt="معاينة المادة الإعلانية" loading="lazy" />;
