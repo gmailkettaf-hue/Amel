@@ -49,6 +49,7 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("DELETE FROM advertising_event_rate_limits"),
       env.DB.prepare("DELETE FROM advertising_creatives"),
       env.DB.prepare("DELETE FROM advertising_campaigns"),
+      env.DB.prepare("DELETE FROM advertising_media_assets"),
       env.DB.prepare("DELETE FROM user_roles WHERE user_id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("DELETE FROM users WHERE id IN (?, ?, ?, ?)").bind(ownerId, otherId, adminId, noRoleId),
       env.DB.prepare("INSERT INTO users (id,phone,display_name,status,phone_verified_at,created_at,updated_at) VALUES (?,?,'Owner test','active',1,1,1)").bind(ownerId, "+21355" + ownerId.slice(-8)),
@@ -59,6 +60,8 @@ describe("Advertising HTTP routes", () => {
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'customer',1)").bind(otherId),
       env.DB.prepare("INSERT INTO user_roles (user_id,role,assigned_at) VALUES (?,'admin',1)").bind(adminId),
     ]);
+    await env.DB.prepare("INSERT INTO advertising_media_assets (id,owner_id,object_key,media_type,content_type,size_bytes,status,created_at,updated_at) VALUES (?,?,?, ?, ?, ?, ?, ?, ?)")
+      .bind(uploadedAssetId, ownerId, "test/advertising/" + uploadedAssetId + ".png", "image", "image/png", 8, "ready", Date.now(), Date.now()).run();
     ownerToken = (await signAccessToken(ownerId, ["customer"], workerEnv.JWT_SECRET)).token;
     otherToken = (await signAccessToken(otherId, ["customer"], workerEnv.JWT_SECRET)).token;
     adminToken = (await signAccessToken(adminId, ["super_admin"], workerEnv.JWT_SECRET)).token;
