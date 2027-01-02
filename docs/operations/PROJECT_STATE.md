@@ -67,7 +67,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 
 1. **PWA implementation:** the six PWA-enabled apps (Core, Customer, Artisan, Reels, Advertising and Admin) have manifests, the AMAL install icon, service-worker registration injected at build time, build-versioned precache caches, atomic precache installation, no forced `skipWaiting`, API bypass, cached-shell navigation fallback, and retention of the current plus previous cache. CI run `51652387905` verified those six built outputs. Community is a separate frontend and is not yet included in PWA acceptance. Real-device update/rollback acceptance and an interrupted-work test remain open; status: **IMPLEMENTED / CI VERIFIED; DEVICE ACCEPTANCE OPEN**.
 2. **Frontend test parity:** Customer, Artisan and Admin declare Vitest coverage scripts. Core, Reels, Advertising and Community do not. Build/typecheck is not a substitute for meaningful app behavior tests.
-3. **Jobs & Recruitment:** target domain in Constitution, absent from backend implementation. Requires domain boundaries, data ownership, API, migrations and tests before implementation.
+3. **Jobs & Recruitment:** backend module, migration, API routes and schema tests are now present on main. CI, Staging migration application and runtime acceptance remain pending.
 4. **CORS runtime:** staging preflight verification passed for Customer, Artisan, Reels, Advertising and Admin, and an untrusted origin was rejected (workflow run `51337069471`); current staging checks also verified Core↔Community and Community→main API origins (workflow run `52410502521`). Community production CORS and production runtime remain unverified.
 5. **Core deploy trigger:** shared workspace changes must trigger Core rebuild because Core consumes shared packages. The Core workflow now includes `shared/**` in its path filters.
 6. **Operational/commercial gates:** OTP remains fail-closed pending an Algeria-capable provider and superseding ADR. Edge rate limits, external alert delivery, privacy/e-commerce legal review under Laws 18-07 as amended by 25-11 and 18-05, media-provider approval, frontend test parity and real-user acceptance remain open.
@@ -99,7 +99,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 1. **Validation hold:** do not run CI, tests, typecheck, lint, architecture validation or builds until the owner explicitly lifts the hold. The empty `.github/workflows/ci.yml` was deleted on 2026-12-24; restoring a validation workflow and executing it require explicit authorization.
 2. Complete real-device PWA update, interrupted-work, failed-install and rollback acceptance for all six apps; the build-level implementation and CI contract now pass.
 3. Add meaningful app-level tests and entry-point E2E smoke tests for Core, Reels and Advertising; verify parity for all six apps.
-4. Design Jobs & Recruitment boundaries and implement only after its domain/data/API contract is explicit.
+4. Complete CI validation for Jobs, then apply its additive migration to Staging after approval and verify publisher permissions, applications and seven-day expiry.
 5. Staging CORS is verified for the five existing standalone origins and current Core/Community cross-origin paths; Community production CORS and production runtime remain pending an authorized production Worker deployment and preflight checks.
 6. Verify production Environment required reviewers, complete Algerian privacy/e-commerce compliance, edge rate limits, OTP, media-provider and alerting gates, and complete real-user acceptance.
 
@@ -108,7 +108,7 @@ Constitution §4.1 defines fourteen target domains. The thirteen implemented mod
 - No production Worker deployment, production D1 migration or production D1 write was performed. One push-triggered Core Pages production deploy completed unexpectedly on commit `b930876b6802025ed26872f4c2e58859fe51c786` (workflow run `51366085560`) before the Core workflow was hardened; subsequent push-triggered Core runs are skipped, and all production frontend workflows now enforce the commercial gate.
 - No database schema or migration was changed.
 - No paid provider or media service was enabled.
-- PWA source/build parity is implemented and CI-verified; do not mark device-level update/rollback acceptance complete until real-device evidence exists. Jobs & Recruitment, OTP, observability, frontend test parity and commercial/legal gates remain open.
+- PWA source/build parity is implemented and CI-verified; do not mark device-level update/rollback acceptance complete until real-device evidence exists. Jobs source is implemented; CI, Staging migration and runtime acceptance remain open. OTP, observability, frontend test parity and commercial/legal gates also remain open.
 
 ## Identity and invariants
 
@@ -116,7 +116,7 @@ Canonical product and architecture invariants are listed in sections 1 and 7 abo
 
 ## Current blockers
 
-PWA real-device lifecycle acceptance, frontend test parity, Jobs & Recruitment (planned), OTP provider, edge rate limits, external alert delivery, Algerian privacy/e-commerce legal sign-off, media provider approval, production Environment reviewers and real-user acceptance remain open. The commercial gate is intentionally false.
+PWA real-device lifecycle acceptance, frontend test parity, Jobs CI/migration/runtime acceptance, OTP provider, edge rate limits, external alert delivery, Algerian privacy/e-commerce legal sign-off, media provider approval, production Environment reviewers and real-user acceptance remain open. The commercial gate is intentionally false.
 
 ## Workstream order
 
@@ -145,7 +145,7 @@ The following additions were committed directly to `main` after the recorded bas
 - Email verification and password recovery: no email sending provider/binding is configured. SMS/OTP remains fail-closed outside permitted development bypass until an Algeria-capable provider is selected and configured.
 - Full media governance and ad asset upload/inspection: D-008 / ADR-005 requires an approved media lifecycle and explicit provider/cost approval. Current Mux Reels polling is not a complete platform media system.
 - Advertising budget enforcement, pricing/billing, payment/refunds, and campaign frequency/targeting require an approved pricing/payment contract and real provider; no fake financial flows are permitted.
-- Jobs & Recruitment remains planned, not implemented. Artisan social publishing/analytics and remaining Admin catalog/financial operations remain incomplete.
+- Jobs backend source has been added; Staging migration and end-to-end UI remain pending. Artisan social publishing/analytics and remaining Admin catalog/financial operations remain incomplete.
 - Real-device PWA update/rollback acceptance, frontend test parity for Core/Reels/Advertising, external alert delivery, edge rate limits, legal/compliance sign-off, and real-user acceptance remain open.
 
 This section supersedes earlier statements in this file that no migrations were changed; those statements describe the 2026-12-23 reconciliation only.
