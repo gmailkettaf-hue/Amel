@@ -29,11 +29,11 @@ vi.mock("./InstallButton", () => ({ default: () => <button type="button">تثب�
 vi.mock("./SponsoredDisplay", () => ({ SponsoredDisplay: () => <section aria-label="المساحة الإعلانية" /> }));
 vi.mock("./CoreReelsStrip", () => ({
   default: ({ onOpen, onOpenAll }: {
-    onOpen: (reel: typeof previewReel) => void;
+    onOpen: (reels: typeof previewReel[], index: number) => void;
     onOpenAll: () => void;
   }) => (
     <section aria-label="معاينة Reels">
-      <button type="button" onClick={() => onOpen(previewReel)}>مشاهدة مقطع تجريبي</button>
+      <button type="button" onClick={() => onOpen([previewReel, { ...previewReel, reel_id: "reel-preview-2", caption: "المقطع التالي", media_url: "https://media.example.test/reel-preview-2.mp4" }], 0)}>مشاهدة مقطع تجريبي</button>
       <button type="button" onClick={onOpenAll}>عرض كل Reels</button>
     </section>
   ),
@@ -92,6 +92,8 @@ describe("Green glass Core launcher", () => {
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
     expect(screen.getByRole("dialog", { name: "مشاهدة Reel" })).toBeTruthy();
     expect(await screen.findByLabelText("مقطع اختبار")).toBeTruthy();
+    expect(screen.getByLabelText("المقطع 2 من 2")).toBeTruthy();
+    expect(screen.getByLabelText("المقطع التالي")).toBeTruthy();
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "إغلاق المشاهدة" }));
     expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
