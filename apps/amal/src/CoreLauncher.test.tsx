@@ -29,7 +29,7 @@ vi.mock("./InstallButton", () => ({ default: () => <button type="button">تثب�
 vi.mock("./SponsoredDisplay", () => ({ SponsoredDisplay: () => <section aria-label="المساحة الإعلانية" /> }));
 vi.mock("./CoreReelsStrip", () => ({
   default: ({ onOpen, onOpenAll }: {
-    onOpen: (reels: typeof previewReel[], index: number) => void;
+    onOpen: (reels: (typeof previewReel)[], index: number) => void;
     onOpenAll: () => void;
   }) => (
     <section aria-label="معاينة Reels">
