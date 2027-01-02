@@ -19,6 +19,7 @@ export default function CoreReelsStrip({
   onOpenAll: () => void;
 }) {
   const [items, setItems] = useState<ReelPreview[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +30,9 @@ export default function CoreReelsStrip({
       .catch(error => {
         if (active) setItems([]);
         console.warn("AMAL home Reels preview unavailable:", error instanceof Error ? error.name : "UnknownError");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => { active = false; };
   }, []);
@@ -49,7 +53,9 @@ export default function CoreReelsStrip({
         <button type="button" className="core-home-reels-all" onClick={onOpenAll}>عرض الكل <span aria-hidden="true">←</span></button>
       </div>
       <div className="core-home-reels-rail" aria-label="مقاطع Reels الأخيرة">
-        {items.length ? items.map((item, index) => {
+        {loading ? (
+          <div className="core-home-reels-loading" role="status" aria-live="polite">جارٍ تحميل المقاطع…</div>
+        ) : items.length ? items.map((item, index) => {
           const poster = resolveMedia(item.poster_url);
           return (
             <button
