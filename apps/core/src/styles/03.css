@@ -47,3 +47,22 @@ html,body,.amal-home{background:#F5F0F2;color:#29232D}.site-header{background:#3
   color: #64788d;
   line-height: 1.8;
 }
+
+
+/* Put the advertising surface first and remove the oversized intro above it. */
+@media (min-width: 761px) {
+  .discovery-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (max-width: 760px) {
+  .discovery-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    padding: 14px 0 24px;
+  }
+  .ad-space { order: 0; }
+  .discover-apps { order: 1; }
+  .ad-header { margin-bottom: 8px; }
+  .ad-canvas { min-height: 260px; }
+}
