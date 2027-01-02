@@ -7,10 +7,11 @@ type Props = {
   poster?: string | null;
   title: string;
   activeVideoRef: MutableRefObject<HTMLVideoElement | null>;
+  preloadHint?: "none" | "metadata" | "auto";
   onPlay: () => void;
 };
 
-export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, onPlay }: Props) {
+export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, preloadHint = "none", onPlay }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const watchSessionRef = useRef<string | null>(null);
   const watchSessionPromiseRef = useRef<Promise<string | null> | null>(null);
@@ -34,8 +35,11 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.target !== video) continue;
-        if (entry.isIntersecting && video.preload !== "metadata") { video.preload = "metadata"; if (video.readyState === 0) video.load(); }
-        else if (!entry.isIntersecting) video.preload = "none";
+        const desiredPreload = entry.isIntersecting && entry.intersectionRatio >= 0.65 ? "auto" : preloadHint;
+        if (video.preload !== desiredPreload) {
+          video.preload = desiredPreload;
+          if (desiredPreload !== "none" && video.readyState === 0) video.load();
+        }
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65 && document.visibilityState === "visible") {
           const previousVideo = activeVideoRef.current;
           activeVideoRef.current = video;
@@ -66,7 +70,7 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       releasePlayback();
     };
-  }, [activeVideoRef]);
+  }, [activeVideoRef, preloadHint]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -139,7 +143,7 @@ export default function ReelVideo({ src, reelId, poster, title, activeVideoRef, 
       loop
       width={720}
       height={1280}
-      preload="none"
+      preload={preloadHint}
       onPlay={handlePlay}
       onPause={handlePause}
     />
