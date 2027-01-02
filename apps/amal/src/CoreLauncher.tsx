@@ -37,8 +37,11 @@ export default function CoreLauncher(props: Props) {
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [accessError, setAccessError] = useState("");
-  const [activeReel, setActiveReel] = useState<ReelPreview | null>(null);
+  const [activeReels, setActiveReels] = useState<ReelPreview[]>([]);
+  const [activeReelIndex, setActiveReelIndex] = useState(0);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const reelsStageRef = useRef<HTMLDivElement | null>(null);
+  const activeReel = activeReels[activeReelIndex] ?? null;
 
   useEffect(() => {
     if (!activeReel) return;
@@ -50,7 +53,14 @@ export default function CoreLauncher(props: Props) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        setActiveReel(null);
+        setActiveReels([]);
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const stage = reelsStageRef.current;
+        if (!stage) return;
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const nextIndex = Math.max(0, Math.min(activeReels.length - 1, activeReelIndex + direction));
+        stage.scrollTo({ top: nextIndex * stage.clientHeight, behavior: "smooth" });
       }
     }
     document.addEventListener("keydown", handleKeyDown);
@@ -59,7 +69,13 @@ export default function CoreLauncher(props: Props) {
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousRootOverflow;
     };
-  }, [activeReel]);
+  }, [activeReel, activeReelIndex, activeReels.length]);
+
+  useEffect(() => {
+    const stage = reelsStageRef.current;
+    if (!activeReel || !stage) return;
+    stage.scrollTop = activeReelIndex * stage.clientHeight;
+  }, [activeReels, activeReelIndex, activeReel]);
 
   useEffect(() => {
     if (!props.session || !pendingPath) return;
@@ -95,8 +111,6 @@ export default function CoreLauncher(props: Props) {
     else setAccessError("لا يملك هذا الحساب صلاحية فتح هذه المساحة.");
   }
 
-  const activeReelMediaUrl = resolveReelMediaUrl(activeReel?.media_url);
-  const activeReelPosterUrl = resolveReelMediaUrl(activeReel?.poster_url);
 
   return (
     <main className="launcher core-launcher android-green-bg" dir="rtl">
@@ -134,7 +148,7 @@ export default function CoreLauncher(props: Props) {
       </section>
 
       <CoreReelsStrip
-        onOpen={reel => setActiveReel(reel)}
+        onOpen={(reels, index) => { setActiveReels(reels); setActiveReelIndex(index); }}
         onOpenAll={() => props.onNavigate("/reels/")}
       />
 
@@ -163,34 +177,55 @@ export default function CoreLauncher(props: Props) {
           className="core-reels-viewer"
           role="dialog"
           aria-modal="true"
-          aria-label="مشاهدة Reel"
-          onClick={event => { if (event.target === event.currentTarget) setActiveReel(null); }}
+          aria-label="مشاهدة Reels"
+          onClick={event => { if (event.target === event.currentTarget) setActiveReels([]); }}
         >
           <section className="core-reels-viewer-panel" dir="rtl">
             <header className="core-reels-viewer-header">
               <span className="core-reels-viewer-brand"><AmalBrandMark size={20} /> أمال <b>REELS</b></span>
-              <button type="button" className="core-reels-viewer-close" autoFocus onClick={() => setActiveReel(null)} aria-label="إغلاق المشاهدة">×</button>
+              <span className="core-reels-viewer-count" aria-live="polite">{activeReelIndex + 1} / {activeReels.length}</span>
+              <button type="button" className="core-reels-viewer-close" autoFocus onClick={() => setActiveReels([])} aria-label="إغلاق المشاهدة">×</button>
             </header>
-            <div className="core-reels-viewer-stage">
-              {activeReelMediaUrl ? (
-                <Suspense fallback={<p className="core-reels-viewer-loading" role="status">جارٍ فتح المقطع…</p>}>
-                  <ReelVideo
-                    src={activeReelMediaUrl}
-                    reelId={activeReel.reel_id}
-                    poster={activeReelPosterUrl}
-                    title={activeReel.caption?.trim() || "مقطع من مجتمع أمال"}
-                    activeVideoRef={activeVideoRef}
-                    onPlay={() => {}}
-                  />
-                </Suspense>
-              ) : (
-                <div className="core-reels-viewer-unavailable">
-                  {activeReelPosterUrl ? <img src={activeReelPosterUrl} alt="" /> : <span aria-hidden="true">أ</span>}
-                  <p>الفيديو غير متاح حالياً.</p>
-                </div>
-              )}
+            <div
+              className="core-reels-viewer-stage"
+              ref={reelsStageRef}
+              onScroll={event => {
+                const stage = event.currentTarget;
+                if (stage.clientHeight > 0) {
+                  const nextIndex = Math.max(0, Math.min(activeReels.length - 1, Math.round(stage.scrollTop / stage.clientHeight)));
+                  setActiveReelIndex(current => current === nextIndex ? current : nextIndex);
+                }
+              }}
+              aria-label="مقاطع Reels، مرر للأعلى للمقطع التالي"
+            >
+              {activeReels.map((reel, index) => {
+                const mediaUrl = resolveReelMediaUrl(reel.media_url);
+                const posterUrl = resolveReelMediaUrl(reel.poster_url);
+                const title = reel.caption?.trim() || (reel.publisher_type === "artisan" ? "عمل حرفي جديد" : "مقطع من مجتمع أمال");
+                return (
+                  <article className="core-reels-viewer-slide" key={reel.reel_id} aria-label={`المقطع ${index + 1} من ${activeReels.length}`}>
+                    {mediaUrl ? (
+                      <Suspense fallback={<p className="core-reels-viewer-loading" role="status">جارٍ تحميل الفيديو…</p>}>
+                        <ReelVideo
+                          src={mediaUrl}
+                          reelId={reel.reel_id}
+                          poster={posterUrl}
+                          title={title}
+                          activeVideoRef={activeVideoRef}
+                          onPlay={() => {}}
+                        />
+                      </Suspense>
+                    ) : (
+                      <div className="core-reels-viewer-unavailable">
+                        {posterUrl ? <img src={posterUrl} alt="" /> : <span aria-hidden="true">أ</span>}
+                        <p>الفيديو غير متاح حالياً.</p>
+                      </div>
+                    )}
+                    <p className="core-reels-viewer-caption">{title}</p>
+                  </article>
+                );
+              })}
             </div>
-            <p className="core-reels-viewer-caption">{activeReel.caption?.trim() || (activeReel.publisher_type === "artisan" ? "عمل حرفي جديد" : "من مجتمع أمال")}</p>
           </section>
         </div>
       ) : null}
