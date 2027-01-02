@@ -9,7 +9,7 @@
 .core-launcher .launcher-subtitle,.core-launcher .core-launcher-welcome{color:#587d6c}
 .core-launcher .launcher-live-dot{color:#3d8062}
 .core-launcher .launcher-live-dot:before{background:#39a574;box-shadow:0 0 0 4px rgba(57,165,116,.14)}
-.core-launcher-layout{display:block;width:min(1160px,calc(100% - 32px));margin:0 auto 140px}
+.core-launcher-layout{display:block;width:min(1160px,calc(100% - 32px));margin:0 auto 12px}
 .core-launcher-layout .core-launcher-apps{display:none}
 .core-app-dock{position:fixed;z-index:30;left:50%;right:auto;inset-inline-start:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:stretch;justify-content:space-around;gap:5px;width:min(860px,calc(100vw - 24px));padding:9px;border:1px solid rgba(255,255,255,.88);border-radius:28px;background:rgba(238,250,243,.78);box-shadow:0 8px 22px rgba(25,104,69,.10),inset 0 1px 0 rgba(255,255,255,.96);-webkit-backdrop-filter:blur(22px) saturate(165%);backdrop-filter:blur(22px) saturate(165%)}
 .core-app-dock-button{display:flex;flex:1 1 0;min-width:0;min-height:62px;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:5px 3px;border:1px solid transparent;border-radius:19px;color:#527564;background:transparent;font:inherit;cursor:pointer;transition:background .18s ease,transform .18s ease,border-color .18s ease}
