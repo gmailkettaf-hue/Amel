@@ -106,4 +106,5 @@ export function registerArtisanRoutes(app:Hono<AppEnv>){
  app.post(base+"/offerings",auth,role,permission,validateInput(artisanOfferingCreateSchema),async c=>c.json(await svc(c).createOffering(c.get("auth").userId,c.get("validatedInput") as ArtisanOfferingCreateInput),201));
  app.delete(base+"/offerings/:id",auth,role,permission,validateInput(emptyInputSchema,"none"),async c=>{await svc(c).deactivateOffering(c.get("auth").userId,idParam(c));return c.body(null,204);});
  registerArtisanPortfolioRoutes(app);
+ registerSubscribedArtisansRoutes(app);
 }
