@@ -97,6 +97,29 @@ describe("Green glass Core launcher", () => {
     expect(onNavigate).toHaveBeenCalledWith("/customer/");
   });
 
+  it("closes the login dialog and welcomes the user after header sign-in", () => {
+    const { rerender, onAuthenticated, onNavigate } = renderLauncher();
+    fireEvent.click(screen.getByRole("button", { name: /دخول/ }));
+    expect(screen.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "تسجيل دخول تجريبي" }));
+    expect(onAuthenticated).toHaveBeenCalledWith(signedInSession);
+    expect(screen.queryByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeNull();
+
+    rerender(
+      <CoreLauncher
+        session={signedInSession}
+        sponsored={[]}
+        authLoading={false}
+        authError=""
+        onAuthenticated={onAuthenticated}
+        onNavigate={onNavigate}
+      />,
+    );
+    expect(screen.getByText(/مرحباً عميل اختبار/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "خروج" })).toBeTruthy();
+  });
+
   it("blocks administrator apps for a regular customer", () => {
     renderLauncher(signedInSession);
     const dock = screen.getByRole("navigation", { name: "التنقل بين تطبيقات أمال" });
