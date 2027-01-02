@@ -12,6 +12,17 @@ function personalPath(session: AmalSession): string {
   return "/customer/";
 }
 
+function ProfileSilhouette() {
+  return (
+    <span className="launcher-profile-shortcut-fallback" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4.5 21c.45-4.1 3.4-6.5 7.5-6.5s7.05 2.4 7.5 6.5" />
+      </svg>
+    </span>
+  );
+}
+
 export default function PersonalProfileShortcut(props: {
   session: AmalSession;
   onNavigate: (path: string) => void;
@@ -29,15 +40,13 @@ export default function PersonalProfileShortcut(props: {
           .filter(item => item.media_type === "image" && item.media_url)
           .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
         const safeUrl = safeMediaUrl(firstPhoto?.media_url);
-        if (safeUrl) setPhotoUrl(safeUrl.startsWith("/") ? API_BASE + safeUrl : safeUrl);
+        setPhotoUrl(safeUrl ? (safeUrl.startsWith("/") ? API_BASE + safeUrl : safeUrl) : null);
       })
       .catch(error => {
         console.warn("AMAL profile shortcut photo unavailable:", error instanceof Error ? error.name : "UnknownError");
       });
     return () => { active = false; };
   }, [isArtisan, props.session.user.id]);
-
-  const initial = props.session.user.displayName.trim().slice(0, 1) || "م";
 
   return (
     <button
@@ -48,8 +57,14 @@ export default function PersonalProfileShortcut(props: {
       onClick={() => props.onNavigate(personalPath(props.session))}
     >
       {photoUrl
-        ? <img src={photoUrl} alt="" loading="lazy" decoding="async" />
-        : <span className="launcher-profile-shortcut-fallback" aria-hidden="true">{initial}</span>}
+        ? <img
+            src={photoUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setPhotoUrl(null)}
+          />
+        : <ProfileSilhouette />}
     </button>
   );
 }
