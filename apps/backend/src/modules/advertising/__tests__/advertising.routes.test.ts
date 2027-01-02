@@ -108,7 +108,7 @@ describe("Advertising HTTP routes", () => {
     expect(foreignPreview.status).toBe(403);
   });
 
-  it("requires an authenticated advertiser and creates and lists owned campaigns", async () => 
+  it("requires an authenticated advertiser and creates and lists owned campaigns", async () => {
     expect((await app.request("/api/v1/advertising/campaigns/me", undefined, workerEnv)).status).toBe(401);
     const forbiddenToken = (await signAccessToken(noRoleId, ["unknown"], workerEnv.JWT_SECRET)).token;
     expect((await jsonRequest("/api/v1/advertising/campaigns", "POST", {}, forbiddenToken)).status).toBe(403);
