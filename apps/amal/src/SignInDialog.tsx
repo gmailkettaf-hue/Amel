@@ -15,8 +15,6 @@ export default function SignInDialog(props: {
       <section className="launcher-auth glass-dialog" role="dialog" aria-modal="true" aria-label="تسجيل الدخول إلى أمال">
         <button className="launcher-close" type="button" onClick={props.onClose} aria-label="إغلاق">×</button>
         <span className="launcher-auth-mark"><AmalBrandMark size={27} /></span>
-        <h2>مرحباً بك في أمال</h2>
-        <p>سجّل الدخول لمتابعة طلباتك والتواصل مع الحرفيين.</p>
         {props.authLoading ? <p role="status">جارٍ التحقق من الجلسة…</p> : null}
         <EmailPasswordLogin roles={[]} onAuthenticated={props.onAuthenticated} />
         <SocialAuthButtons roles={[]} providers={["google"]} onAuthenticated={props.onAuthenticated} />

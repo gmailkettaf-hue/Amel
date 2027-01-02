@@ -138,20 +138,12 @@ export default function CoreLauncher(props: Props) {
           : <button className="launcher-login-trigger" type="button" onClick={() => { setPendingPath(null); setAuthOpen(true); }}>دخول <span aria-hidden="true">⌁</span></button>}
       </header>
 
-      <section className="launcher-hero core-launcher-hero">
-        <p className="launcher-eyebrow">مرحباً بك في أمال</p>
-        <h1>كل أمال، <em>من مكان واحد.</em></h1>
-        <p className="launcher-subtitle">اكتشف الخدمات، اعرض خبرتك، شاهد الأعمال، وتواصل مع مجتمع أمال من خلال بوابة موحدة.</p>
-        <p className="core-launcher-welcome">
-          {props.session
-            ? `مرحباً ${props.session.user.displayName}، اختر المساحة التي تريدها.`
-            : "يمكنك مشاهدة Reels دون تسجيل، وبقية المساحات تتطلب الدخول والصلاحية المناسبة."}
-        </p>
-        {props.authLoading ? <p className="launcher-loading" role="status">جارٍ التحقق من الجلسة…</p> : null}
-        {props.authError || accessError
-          ? <p className="launcher-error" role="alert">{accessError || props.authError}</p>
-          : null}
-      </section>
+      {(props.authLoading || props.authError || accessError) ? (
+        <div className="core-launcher-feedback" aria-live="polite">
+          {props.authLoading ? <p className="launcher-loading" role="status">جارٍ التحقق من الجلسة…</p> : null}
+          {props.authError || accessError ? <p className="launcher-error" role="alert">{accessError || props.authError}</p> : null}
+        </div>
+      ) : null}
 
       <section className="core-launcher-layout" aria-label="المحتوى المميز">
         <SponsoredDisplay creative={props.sponsored?.[0]} />

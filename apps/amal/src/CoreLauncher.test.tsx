@@ -211,7 +211,7 @@ describe("Green glass Core launcher", () => {
     expect(onNavigate).toHaveBeenCalledWith("/customer/");
   });
 
-  it("closes the login dialog and welcomes the user after header sign-in", () => {
+  it("closes the login dialog and keeps signed-in controls without a welcome heading", () => {
     const { rerender, onAuthenticated, onNavigate } = renderLauncher();
     fireEvent.click(screen.getByRole("button", { name: /دخول/ }));
     expect(screen.getByRole("dialog", { name: "تسجيل الدخول إلى أمال" })).toBeTruthy();
@@ -230,7 +230,7 @@ describe("Green glass Core launcher", () => {
         onNavigate={onNavigate}
       />,
     );
-    expect(screen.getByText(/مرحباً عميل اختبار/)).toBeTruthy();
+    expect(screen.queryByText(/مرحباً عميل اختبار/)).toBeNull();
     expect(screen.getByRole("button", { name: "خروج" })).toBeTruthy();
   });
 
