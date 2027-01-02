@@ -37,7 +37,6 @@ for (const app of apps) {
 
 const workers = [
   ["backend-default", "apps/backend/dist"],
-  ["backend-staging", "apps/backend/dist-staging"],
   ["backend-production", "apps/backend/dist-production"],
   ["community-backend", "apps/community-backend/dist"],
 ];
