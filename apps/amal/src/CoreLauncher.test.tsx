@@ -97,6 +97,17 @@ describe("Green glass Core launcher", () => {
     expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
   });
 
+  it("closes the in-place viewer with Escape and restores page scrolling", () => {
+    const { onNavigate } = renderLauncher(signedInSession);
+    const previousOverflow = document.body.style.overflow;
+    fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "مشاهدة Reel" })).toBeNull();
+    expect(document.body.style.overflow).toBe(previousOverflow);
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
   it("opens the full Reels feed only when the user selects عرض الكل", () => {
     const { onNavigate } = renderLauncher();
     expect(screen.getByRole("region", { name: "معاينة Reels" })).toBeTruthy();
