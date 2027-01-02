@@ -25,11 +25,7 @@ export function SponsoredDisplay({ creative }: { creative?: SponsoredCreative })
     </>
   );
   return (
-    <section className="ad-space" aria-labelledby="ad-heading">
-      <div className="ad-header">
-        <div><span className="section-kicker">مساحة العرض</span><h2 id="ad-heading">اكتشف ما حولك.</h2></div>
-        <span className="ad-label"><i /> إعلانات ممولة</span>
-      </div>
+    <section className="ad-space" aria-label="الإعلانات الممولة">
       <div className="ad-canvas">
         {destinationUrl && !isVideo && assetUrl ? <a className="ad-media-link" href={destinationUrl} target="_blank" rel="noopener noreferrer" onClick={trackClick}>{content}</a> : content}
         <div className="ad-copy">
