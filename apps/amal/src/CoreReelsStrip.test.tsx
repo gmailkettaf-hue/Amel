@@ -34,6 +34,21 @@ describe("CoreReelsStrip", () => {
     expect(onOpenAll).toHaveBeenCalledOnce();
   });
 
+  it("does not navigate to Reels while the home feed is loading", async () => {
+    let finish!: (value: { items: Array<{ reel_id: string; caption: string; publisher_type: string }> }) => void;
+    api.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const onOpenAll = vi.fn();
+    render(<CoreReelsStrip onOpen={vi.fn()} onOpenAll={onOpenAll} />);
+
+    expect(screen.getByRole("status").textContent).toContain("جارٍ تحميل المقاطع");
+    expect(screen.queryByRole("button", { name: "اكتشف Reels" })).toBeNull();
+    expect(onOpenAll).not.toHaveBeenCalled();
+
+    finish({ items: [{ reel_id: "r-loaded", caption: "مقطع جاهز", publisher_type: "artisan" }] });
+    expect(await screen.findByRole("button", { name: "مقطع جاهز" })).toBeTruthy();
+    expect(onOpenAll).not.toHaveBeenCalled();
+  });
+
   it("keeps a visible Reels entry point when the public feed is empty or unavailable", async () => {
     api.mockResolvedValue({ items: [] });
     const onOpen = vi.fn();
