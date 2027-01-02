@@ -8,19 +8,24 @@ type SubscribedArtisan = Pick<
   "offering_id" | "title" | "description" | "price_min" | "price_max" | "image_url"
 >;
 
-type Response = { items: SubscribedArtisan[] };
+type Response = { mode?: "subscribed" | "showcase"; items: SubscribedArtisan[] };
 
 export default function SubscribedArtisansStrip(props: { onOpen: (artisan: ArtisanPreview) => void }) {
   const [items, setItems] = useState<SubscribedArtisan[]>([]);
+  const [mode, setMode] = useState<"subscribed" | "showcase">("showcase");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     void api<Response>("/api/v1/artisans/subscribed?limit=12")
-      .then(result => { if (active) setItems(result.items.slice(0, 12)); })
+      .then(result => {
+        if (!active) return;
+        setItems(result.items.slice(0, 12));
+        setMode(result.mode === "subscribed" ? "subscribed" : "showcase");
+      })
       .catch(error => {
         if (active) setItems([]);
-        console.warn("AMAL subscribed artisans unavailable:", error instanceof Error ? error.name : "UnknownError");
+        console.warn("AMAL artisans strip unavailable:", error instanceof Error ? error.name : "UnknownError");
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -34,16 +39,17 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
 
   if (!loading && items.length === 0) return null;
 
+  const subscribed = mode === "subscribed";
   return (
     <section className="core-subscribed-artisans" aria-labelledby="core-subscribed-artisans-title" dir="rtl">
       <div className="core-subscribed-artisans-heading">
         <div>
-          <span>حضور مهني مميز</span>
-          <h2 id="core-subscribed-artisans-title">حرفيون باشتراك شهري</h2>
+          <span>{subscribed ? "حضور مهني مميز" : "اكتشف حرفيي منطقتك"}</span>
+          <h2 id="core-subscribed-artisans-title">{subscribed ? "حرفيون باشتراك شهري" : "حرفيون مقترحون"}</h2>
         </div>
-        <span className="core-subscribed-artisans-note">اشتراكات نشطة</span>
+        <span className="core-subscribed-artisans-note">{subscribed ? "اشتراكات نشطة" : "عرض مؤقت حتى تفعيل الاشتراكات"}</span>
       </div>
-      <div className="core-subscribed-artisans-rail" aria-label="ملفات الحرفيين أصحاب الاشتراكات النشطة">
+      <div className="core-subscribed-artisans-rail" aria-label="ملفات الحرفيين">
         {loading ? (
           <p className="core-subscribed-artisans-loading" role="status">جارٍ تحميل الملفات…</p>
         ) : items.map(artisan => {
@@ -66,7 +72,7 @@ export default function SubscribedArtisansStrip(props: { onOpen: (artisan: Artis
               </span>
               <strong>{artisan.display_name}</strong>
               <small>{artisan.title}</small>
-              <span className="core-subscribed-artisan-badge">مشترك</span>
+              <span className="core-subscribed-artisan-badge">{subscribed ? "مشترك" : "مقترح"}</span>
             </button>
           );
         })}
