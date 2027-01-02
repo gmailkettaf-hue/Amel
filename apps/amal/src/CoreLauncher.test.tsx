@@ -101,15 +101,15 @@ describe("Green glass Core launcher", () => {
     expect(screen.queryByRole("dialog", { name: "مشاهدة Reels" })).toBeNull();
   });
 
-  it("moves to the next Reel on an upward touch swipe", () => {
+  it("updates the active Reel from native vertical scrolling without resetting the scroll position", () => {
     renderLauncher(signedInSession);
     fireEvent.click(screen.getByRole("button", { name: "مشاهدة مقطع تجريبي" }));
-    const stage = screen.getByLabelText("مقاطع Reels، مرر للأعلى للمقطع التالي");
+    const stage = screen.getByLabelText("مقاطع Reels، مرر للأعلى للمقطع التالي") as HTMLDivElement;
     Object.defineProperty(stage, "clientHeight", { configurable: true, value: 600 });
-    fireEvent.touchStart(stage, { touches: [{ clientY: 520 }] });
-    fireEvent.touchEnd(stage, { changedTouches: [{ clientY: 120 }] });
+    stage.scrollTop = 600;
+    fireEvent.scroll(stage);
     expect(screen.getByLabelText("المقطع 2 من 2")).toBeTruthy();
-    expect((stage as HTMLDivElement).scrollTop).toBe(600);
+    expect(stage.scrollTop).toBe(600);
   });
 
   it("closes the in-place viewer with Escape and restores page scrolling", () => {
