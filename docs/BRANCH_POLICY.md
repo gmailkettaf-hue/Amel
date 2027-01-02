@@ -10,7 +10,8 @@
 Run once in each clone:
 
 ```bash
-git config core.hooksPath .githooks
+chmod +x .githooks/pre-push
+git config core.hooksPath "$(git rev-parse --show-toplevel)/.githooks"
 ```
 
 The committed `.githooks/pre-push` hook checks the remote branch count before pushing a newly-created branch. Existing branch updates are not blocked.
