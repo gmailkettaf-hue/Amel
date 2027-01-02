@@ -53,7 +53,7 @@ export default function JobsOpportunitiesStrip(props: { onOpenAll: () => void })
     let active = true;
     void api<JobsResponse>("/api/v1/jobs?limit=6")
       .then(result => {
-        if (active) setItems(Array.isArray(result.items) ? result.items.slice(0, 6) : []);
+        if (active) setItems(Array.isArray(result.items) ? result.items.slice(0, 3) : []);
       })
       .catch(error => {
         if (!active) return;
